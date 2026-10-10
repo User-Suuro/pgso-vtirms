@@ -1,0 +1,49 @@
+"use client"
+
+import * as React from "react"
+import { Toaster as Sonner, type ToasterProps } from "sonner"
+
+function Toaster({
+  position = "bottom-right",
+  closeButton = false,
+  visibleToasts = 4,
+  gap = 4,
+  duration = 5000,
+  ...props
+}: ToasterProps) {
+  return (
+    <Sonner
+      className="toaster group"
+      position={position}
+      closeButton={closeButton}
+      visibleToasts={visibleToasts}
+      gap={gap}
+      duration={duration}
+      toastOptions={{
+        classNames: {
+          toast:
+            "group toast group-[.toaster]:bg-card group-[.toaster]:text-card-foreground group-[.toaster]:border-border group-[.toaster]:shadow-lg group-[.toaster]:rounded-xl group-[.toaster]:p-4 group-[.toaster]:pb-5 group-[.toaster]:gap-3 group-[.toaster]:border font-sans text-sm relative select-none cursor-pointer data-[dismissible=false]:cursor-default data-[type=loading]:cursor-default data-[disabled=true]:cursor-default",
+          description:
+            "group-[.toast]:text-muted-foreground group-[.toast]:text-xs leading-normal",
+          actionButton:
+            "relative z-20 pointer-events-auto group-[.toast]:bg-primary group-[.toast]:text-primary-foreground group-[.toast]:rounded-lg group-[.toast]:px-3 group-[.toast]:py-2 group-[.toast]:text-xs group-[.toast]:font-semibold shadow-xs hover:bg-primary/90",
+          cancelButton:
+            "relative z-20 pointer-events-auto group-[.toast]:bg-secondary group-[.toast]:text-secondary-foreground group-[.toast]:rounded-lg group-[.toast]:px-3 group-[.toast]:py-2 group-[.toast]:text-xs group-[.toast]:font-medium hover:bg-secondary/80",
+          success:
+            "group-[.toaster]:border-emerald-500/40 group-[.toaster]:text-foreground",
+          error:
+            "group-[.toaster]:border-destructive/40 group-[.toaster]:text-foreground",
+          warning:
+            "group-[.toaster]:border-amber-500/40 group-[.toaster]:text-foreground",
+          info:
+            "group-[.toaster]:border-primary/40 group-[.toaster]:text-foreground",
+          loading:
+            "group-[.toaster]:border-primary/40 group-[.toaster]:text-foreground",
+        },
+      }}
+      {...props}
+    />
+  )
+}
+
+export { Toaster }

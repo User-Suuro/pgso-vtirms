@@ -1,0 +1,96 @@
+/* Ensure toaster container has solid hit testing */
+[data-sonner-toaster] {
+    pointer-events: auto;
+}
+
+/* Non-dismissible and loading toasts show normal default cursor */
+[data-sonner-toast][data-dismissible="false"],
+[data-sonner-toast][data-type="loading"],
+[data-sonner-toast][data-disabled="true"] {
+    cursor: default !important;
+}
+
+/* Seamless hover bridges: keep hit testing active between stacked cards and eliminate in-out flicker */
+[data-sonner-toast][data-expanded="true"]::after {
+    content: "" !important;
+    position: absolute !important;
+    bottom: 100% !important;
+    left: -12px !important;
+    right: -12px !important;
+    width: calc(100% + 24px) !important;
+    height: calc(var(--gap, 4px) + 8px) !important;
+    pointer-events: auto !important;
+    z-index: 1 !important;
+}
+
+[data-sonner-toast][data-expanded="true"]:not([data-removed="true"])::before {
+    content: "" !important;
+    position: absolute !important;
+    top: 100% !important;
+    left: -12px !important;
+    right: -12px !important;
+    width: calc(100% + 24px) !important;
+    height: calc(var(--gap, 4px) + 8px) !important;
+    pointer-events: auto !important;
+    z-index: 1 !important;
+}
+
+/* Tightly stack collapsed cards without awkward gaps between them */
+[data-sonner-toast][data-expanded="false"][data-front="false"] {
+    --lift-amount: -8px;
+}
+
+/* Toast exit animation: slides horizontally to the right from current vertical position */
+@keyframes toast-slide-out-right {
+    from {
+        transform: var(--y) translateX(0);
+        opacity: 1;
+    }
+
+    to {
+        transform: var(--y) translateX(calc(100% + 40px));
+        opacity: 0;
+    }
+}
+
+/* Maintain exact current vertical position during exit animation — prevent Sonner from dropping toast to bottom */
+html [data-sonner-toaster] [data-sonner-toast][data-removed="true"],
+html [data-sonner-toaster] [data-sonner-toast][data-removed="true"][data-front="true"][data-swipe-out="false"],
+html [data-sonner-toaster] [data-sonner-toast][data-removed="true"][data-front="false"][data-swipe-out="false"][data-expanded="true"],
+html [data-sonner-toaster] [data-sonner-toast][data-removed="true"][data-front="false"][data-swipe-out="false"][data-expanded="false"] {
+    --y: translateY(calc(var(--lift, -1) * var(--offset, 0px))) !important;
+    animation: toast-slide-out-right 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
+    pointer-events: none !important;
+}
+
+@keyframes toast-progress {
+    from {
+        transform: scaleX(1);
+    }
+
+    to {
+        transform: scaleX(0);
+    }
+}
+
+@keyframes toast-indeterminate {
+    0% {
+        transform: translateX(-100%);
+    }
+
+    100% {
+        transform: translateX(100%);
+    }
+}
+
+.animate-toast-progress {
+    transform-origin: left;
+    animation-name: toast-progress;
+    animation-timing-function: linear;
+    animation-fill-mode: forwards;
+    animation-play-state: running !important;
+}
+
+.animate-toast-indeterminate {
+    animation: toast-indeterminate 1.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
