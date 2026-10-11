@@ -16,8 +16,8 @@ export function EmployeeCredentialsSection() {
 
   return (
     <section className="space-y-4">
-      <h2 className="text-xs font-bold uppercase tracking-normal text-primary">
-        Government Employee Credentials
+      <h2 className="text-xs font-bold text-primary">
+        Government employee credentials
       </h2>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">

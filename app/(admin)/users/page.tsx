@@ -1,11 +1,17 @@
 import { UserManagementBreadcrumb } from "@/components/users/user-management-breadcrumb";
 import { UserProvisioningForm } from "@/components/users/user-provisioning-form";
+import { getOfficesAction } from "@/actions/office.actions";
 
-export default function UsersPage() {
+export const instant = false;
+
+export default async function UsersPage() {
+  const offices = await getOfficesAction();
+  const availableOffices = offices.map((o) => o.officeName);
+
   return (
     <div className="space-y-4 sm:space-y-6">
       <UserManagementBreadcrumb />
-      <UserProvisioningForm />
+      <UserProvisioningForm availableOffices={availableOffices} />
     </div>
   );
 }

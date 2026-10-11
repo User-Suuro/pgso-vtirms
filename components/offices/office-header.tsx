@@ -1,0 +1,35 @@
+"use client";
+
+import { Building2, Plus } from "lucide-react";
+import { Button } from "@/components/ui/button";
+
+interface OfficeHeaderProps {
+  totalCount: number;
+  onAddOffice: () => void;
+}
+
+export function OfficeHeader({ totalCount, onAddOffice }: OfficeHeaderProps) {
+  return (
+    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2">
+      <div className="space-y-1">
+        <div className="flex items-center gap-2">
+          <Building2 className="size-5 text-primary" />
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
+            Office Management
+          </h1>
+        </div>
+        <p className="text-xs sm:text-sm text-muted-foreground">
+          Directory of registered Provincial Capitol departments, authorized fleet units, and staff members.
+        </p>
+      </div>
+
+      <Button
+        onClick={onAddOffice}
+        className="h-10 px-4 text-xs sm:text-sm font-bold gap-2 bg-primary text-primary-foreground hover:bg-primary/90 shrink-0 shadow-sm"
+      >
+        <Plus className="size-4" />
+        <span>Add New Office</span>
+      </Button>
+    </div>
+  );
+}

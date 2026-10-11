@@ -103,7 +103,7 @@ function ConfirmationModal({
         >
           <IconComponent className="size-6" />
         </div>
-        <div className="flex flex-col gap-1 pt-0.5">
+        <div className="flex flex-col gap-1 pt-1">
           <h3 className="font-heading text-base font-semibold tracking-tight text-foreground">
             {title}
           </h3>

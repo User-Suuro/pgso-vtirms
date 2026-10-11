@@ -44,6 +44,7 @@ export function isLinkActive(link: NavLinkItem, currentHref?: string): boolean {
 export const DEFAULT_ADMIN_NAV_LINKS: NavLinkItem[] = [
   { label: "Dashboard", href: "/dashboard" },
   { label: "User Management", href: "/users" },
+  { label: "Office Management", href: "/offices" },
   { label: "Driver Management", href: "/drivers" },
   { label: "Vehicle Management", href: "/vehicles" },
   { label: "Trip Tickets", href: "/trip-tickets" },

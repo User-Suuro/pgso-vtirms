@@ -19,6 +19,7 @@ import {
   userProvisioningSchema,
   type UserProvisioningFormData,
 } from "@/schemas/user-provisioning.schema";
+import { provisionUserAction } from "@/actions/user.actions";
 
 const INITIAL_FORM_VALUES: UserProvisioningFormData = {
   employeeId: "",
@@ -29,7 +30,13 @@ const INITIAL_FORM_VALUES: UserProvisioningFormData = {
   roleId: "",
 };
 
-export function UserProvisioningForm() {
+interface UserProvisioningFormProps {
+  availableOffices?: string[];
+}
+
+export function UserProvisioningForm({
+  availableOffices,
+}: UserProvisioningFormProps = {}) {
   const [isConfirmProvisionOpen, setIsConfirmProvisionOpen] = useState(false);
   const [isResetConfirmOpen, setIsResetConfirmOpen] = useState(false);
   const [pendingFormData, setPendingFormData] =
@@ -84,35 +91,30 @@ export function UserProvisioningForm() {
       pendingFormData.capitolOffice.split(" — ")[0] ||
       pendingFormData.capitolOffice;
 
-    const provisionPromise = new Promise<{
-      fullName: string;
-      employeeId: string;
-      roleTitle: string;
-      office: string;
-    }>(async (resolve, reject) => {
-      try {
-        // Simulate server action / API provisioning latency
-        await new Promise((r) => setTimeout(r, 1200));
-        resolve({
-          fullName: pendingFormData.fullName,
-          employeeId: pendingFormData.employeeId,
-          roleTitle,
-          office: officeShortName,
-        });
-      } catch (error) {
-        reject(error);
-      }
-    });
+    const provisionPromise = provisionUserAction(pendingFormData);
 
     toast.promise(provisionPromise, {
       loading: `Provisioning account for ${pendingFormData.fullName}...`,
-      success: (data) => `Account provisioned: ${data.employeeId}`,
-      error: "Failed to provision user account. Please try again.",
+      success: (res) => {
+        if (!res.success) throw new Error(res.error || "Provisioning failed.");
+        return `Account provisioned: ${res.user?.employeeId}`;
+      },
+      error: (err: any) => err?.message || "Failed to provision user account.",
       description: `Assigned to ${officeShortName} with ${roleTitle} permissions.`,
     });
 
     try {
-      await provisionPromise;
+      const res = await provisionPromise;
+      if (!res.success) {
+        if (res.fieldError) {
+          form.setError(res.fieldError.field, {
+            type: "server",
+            message: res.fieldError.message,
+          });
+        }
+        return;
+      }
+
       setIsConfirmProvisionOpen(false);
       form.reset(INITIAL_FORM_VALUES);
       setPendingFormData(null);
@@ -162,14 +164,31 @@ export function UserProvisioningForm() {
             >
               <EmployeeCredentialsSection />
 
-              <CapitolOfficeSection />
+              <CapitolOfficeSection availableOffices={availableOffices} />
 
               <RoleSelectionSection />
 
-              <FormActionButtons
-                isSubmitting={isSubmitting || isSubmittingProvision}
-                onReset={handleResetClick}
-              />
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-3 pt-4 border-t border-border">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={handleResetClick}
+                  disabled={isSubmitting || isSubmittingProvision}
+                  className="h-10 px-4 font-semibold text-xs sm:text-sm cursor-pointer order-2 sm:order-1 active:scale-[0.98] transition-all duration-150 ease-out focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+                >
+                  Reset Form
+                </Button>
+
+                <Button
+                  type="submit"
+                  disabled={isSubmitting || isSubmittingProvision}
+                  className="h-10 px-6 bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs sm:text-sm rounded-lg shadow-sm cursor-pointer order-1 sm:order-2 active:scale-[0.98] transition-all duration-150 ease-out focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+                >
+                  {isSubmitting || isSubmittingProvision
+                    ? "Provisioning..."
+                    : "Provision User Account"}
+                </Button>
+              </div>
             </form>
           </Form>
         </CardContent>
@@ -209,35 +228,5 @@ export function UserProvisioningForm() {
         onConfirm={handleConfirmReset}
       />
     </>
-  );
-}
-
-function FormActionButtons({
-  isSubmitting,
-  onReset,
-}: {
-  isSubmitting: boolean;
-  onReset: () => void;
-}) {
-  return (
-    <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-3 pt-4 border-t border-border">
-      <Button
-        type="button"
-        variant="outline"
-        onClick={onReset}
-        disabled={isSubmitting}
-        className="h-10 px-4 font-semibold text-xs sm:text-sm cursor-pointer order-2 sm:order-1 active:scale-[0.98] transition-all duration-150 ease-out focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
-      >
-        Reset Form
-      </Button>
-
-      <Button
-        type="submit"
-        disabled={isSubmitting}
-        className="h-10 px-6 bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs sm:text-sm rounded-lg shadow-sm cursor-pointer order-1 sm:order-2 active:scale-[0.98] transition-all duration-150 ease-out focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
-      >
-        {isSubmitting ? "Provisioning..." : "Provision User Account"}
-      </Button>
-    </div>
   );
 }

@@ -1,0 +1,75 @@
+import "server-only";
+import { cookies } from "next/headers";
+import crypto from "crypto";
+
+const SESSION_COOKIE_NAME = "vtirms_session";
+const SESSION_SECRET =
+  process.env.SESSION_SECRET || "pgso-vtirms-secure-session-key-camarines-norte-2026";
+
+export interface AuthSessionUser {
+  id: number;
+  employeeId: string;
+  fullName: string;
+  email: string;
+  role: "admin" | "ro" | "ttp" | "irp" | "driver";
+  capitolOffice: string;
+}
+
+function signSession(data: AuthSessionUser): string {
+  const payload = Buffer.from(JSON.stringify(data)).toString("base64url");
+  const signature = crypto
+    .createHmac("sha256", SESSION_SECRET)
+    .update(payload)
+    .digest("base64url");
+  return `${payload}.${signature}`;
+}
+
+function verifySession(token: string): AuthSessionUser | null {
+  try {
+    const parts = token.split(".");
+    if (parts.length !== 2) return null;
+    const [payload, signature] = parts;
+    const expectedSignature = crypto
+      .createHmac("sha256", SESSION_SECRET)
+      .update(payload)
+      .digest("base64url");
+
+    if (
+      signature.length === expectedSignature.length &&
+      crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expectedSignature))
+    ) {
+      const json = Buffer.from(payload, "base64url").toString("utf8");
+      return JSON.parse(json) as AuthSessionUser;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export async function createSession(user: AuthSessionUser): Promise<void> {
+  const token = signSession(user);
+  const cookieStore = await cookies();
+
+  cookieStore.set(SESSION_COOKIE_NAME, token, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: 60 * 60 * 24 * 7, // 7 days
+  });
+}
+
+export async function getSession(): Promise<AuthSessionUser | null> {
+  const cookieStore = await cookies();
+  const sessionCookie = cookieStore.get(SESSION_COOKIE_NAME);
+  if (!sessionCookie?.value) {
+    return null;
+  }
+  return verifySession(sessionCookie.value);
+}
+
+export async function deleteSession(): Promise<void> {
+  const cookieStore = await cookies();
+  cookieStore.delete(SESSION_COOKIE_NAME);
+}

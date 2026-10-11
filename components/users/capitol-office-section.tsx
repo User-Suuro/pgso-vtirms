@@ -11,13 +11,24 @@ import {
 import { CAPITOL_OFFICES } from "@/types/user.types";
 import type { UserProvisioningFormData } from "@/schemas/user-provisioning.schema";
 
-export function CapitolOfficeSection() {
+interface CapitolOfficeSectionProps {
+  availableOffices?: string[];
+}
+
+export function CapitolOfficeSection({
+  availableOffices,
+}: CapitolOfficeSectionProps = {}) {
   const { control } = useFormContext<UserProvisioningFormData>();
+
+  const officeList =
+    availableOffices && availableOffices.length > 0
+      ? Array.from(new Set([...availableOffices, ...CAPITOL_OFFICES]))
+      : CAPITOL_OFFICES;
 
   return (
     <section className="space-y-4">
-      <h2 className="text-xs font-bold uppercase tracking-normal text-primary">
-        Assigned Provincial Department
+      <h2 className="text-xs font-bold text-primary">
+        Assigned provincial department
       </h2>
 
       <FormField
@@ -37,7 +48,7 @@ export function CapitolOfficeSection() {
                   className="h-10 px-3 w-full rounded-lg border border-input bg-card text-foreground text-xs sm:text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 cursor-pointer shadow-2xs transition-colors appearance-none aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20"
                 >
                   <option value="">Select an assigned Capitol Office</option>
-                  {CAPITOL_OFFICES.map((office) => (
+                  {officeList.map((office) => (
                     <option key={office} value={office}>
                       {office}
                     </option>
