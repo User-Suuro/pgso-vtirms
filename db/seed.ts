@@ -50,7 +50,10 @@ async function seed() {
         contactNumber: item.contactNumber,
         description: `Official Provincial Department of Camarines Norte: ${item.name}`,
       });
-      officeMap.set(item.name, (result as any).insertId);
+      officeMap.set(
+        item.name,
+        (result as unknown as { insertId: number }).insertId
+      );
     }
   }
 

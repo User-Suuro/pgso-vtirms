@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { Building2, Users, Eye, Trash2, Phone, UserCheck } from "lucide-react";
+import { Users, Eye, Trash2, Phone, UserCheck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DataGrid, type DataGridColumn } from "@/components/shared/data-grid";

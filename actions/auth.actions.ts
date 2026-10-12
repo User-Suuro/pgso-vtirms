@@ -1,7 +1,10 @@
 "use server";
 
+import { connection } from "next/server";
+import { redirect } from "next/navigation";
 import bcrypt from "bcryptjs";
 import { db } from "@/db";
+import { checkDatabaseConnection } from "@/lib/db-health";
 import { loginSchema, type LoginFormData } from "@/schemas/login.schema";
 import { createSession, deleteSession, getSession, type AuthSessionUser } from "@/lib/auth";
 
@@ -97,6 +100,7 @@ import * as schema from "@/db/schema";
 import { setupAdminSchema, type SetupAdminFormData } from "@/schemas/setup-admin.schema";
 
 export async function hasSuperAdminAction(): Promise<boolean> {
+  await connection();
   try {
     const admin = await db.query.users.findFirst({
       where: (users, { eq }) => eq(users.role, "admin"),
@@ -104,6 +108,10 @@ export async function hasSuperAdminAction(): Promise<boolean> {
     return !!admin;
   } catch (error) {
     console.error("Error checking super admin existence:", error);
+    const dbStatus = await checkDatabaseConnection();
+    if (!dbStatus.isConnected) {
+      redirect("/unavailable");
+    }
     return false;
   }
 }
@@ -167,7 +175,7 @@ export async function setupInitialAdminAction(
     }
 
     // Find or create default office
-    let office = await db.query.offices.findFirst({
+    const office = await db.query.offices.findFirst({
       where: (offices, { eq }) => eq(offices.officeName, capitolOffice.trim()),
     });
 
@@ -180,7 +188,7 @@ export async function setupInitialAdminAction(
         contactNumber: contactNumber.trim(),
         description: "Provincial General Services Office - Administrator",
       });
-      officeId = (insertOffice as any).insertId || null;
+      officeId = (insertOffice as unknown as { insertId: number }).insertId || null;
     }
 
     const passwordHash = await bcrypt.hash(password, 10);
@@ -199,7 +207,7 @@ export async function setupInitialAdminAction(
     });
 
     const sessionUser: AuthSessionUser = {
-      id: (insertResult as any).insertId || 1,
+      id: (insertResult as unknown as { insertId: number }).insertId || 1,
       employeeId: employeeId.trim(),
       fullName: fullName.trim(),
       email: email.trim().toLowerCase(),

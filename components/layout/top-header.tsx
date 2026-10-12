@@ -1,11 +1,10 @@
 "use client";
 
+import { useState } from "react";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
 import { Search, Bell, LogOut } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { toast } from "@/lib/toast";
-import { logoutAction } from "@/actions/auth.actions";
+import { LogoutConfirmationModal } from "@/components/shared/logout-confirmation-modal";
 import type { TopHeaderUser } from "@/types/dashboard.types";
 
 export type { TopHeaderUser };
@@ -34,17 +33,8 @@ export function TopHeader({
   onSearchChange,
   className = "",
 }: TopHeaderProps) {
-  const router = useRouter();
+  const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
   const avatarInitials = user.avatarText || user.name.slice(0, 2).toUpperCase();
-
-  async function handleLogout() {
-    await logoutAction();
-    toast.info("Signed out", {
-      description: "You have securely signed out of PGSO-VTIRMS.",
-    });
-    router.push("/");
-    router.refresh();
-  }
 
   return (
     <header
@@ -108,7 +98,7 @@ export function TopHeader({
 
         <button
           type="button"
-          onClick={handleLogout}
+          onClick={() => setIsLogoutModalOpen(true)}
           aria-label="Sign out"
           title="Sign out of PGSO-VTIRMS"
           className="relative size-10 flex items-center justify-center text-primary-foreground/80 hover:text-primary-foreground hover:bg-primary-foreground/10 transition-all duration-150 ease-out cursor-pointer shrink-0 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-foreground rounded-lg"
@@ -116,6 +106,11 @@ export function TopHeader({
           <LogOut className="size-4" />
         </button>
       </div>
+
+      <LogoutConfirmationModal
+        open={isLogoutModalOpen}
+        onOpenChange={setIsLogoutModalOpen}
+      />
     </header>
   );
 }

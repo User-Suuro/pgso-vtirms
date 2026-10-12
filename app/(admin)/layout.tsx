@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
+import { checkDatabaseConnection } from "@/lib/db-health";
 import { TopHeader } from "@/components/layout/top-header";
 import { Navbar } from "@/components/layout/navbar";
 import { DEFAULT_ADMIN_NAV_LINKS } from "@/types/dashboard.types";
@@ -11,16 +12,21 @@ export default async function AdminLayout({
 }: {
   children: React.ReactNode;
 }) {
+  const dbStatus = await checkDatabaseConnection();
+  if (!dbStatus.isConnected) {
+    redirect("/unavailable");
+  }
+
   const session = await getSession();
 
-  // Route protection gate: Unauthenticated users are redirected to login
-  if (!session) {
-    redirect("/");
+  // Authorization gate: Unauthenticated visitors and non-admin roles are routed to /unauthorized instead of redirecting to login
+  if (!session || session.role !== "admin") {
+    redirect("/unauthorized");
   }
 
   const currentUser = {
     name: session.fullName,
-    role: session.role === "admin" ? "Administrator" : session.role.toUpperCase(),
+    role: "Administrator",
     avatarText: session.fullName.slice(0, 2).toUpperCase(),
   };
 

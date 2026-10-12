@@ -1,0 +1,57 @@
+"use client";
+
+import Image from "next/image";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent } from "@/components/ui/card";
+import { FileQuestion } from "lucide-react";
+
+export function NotFoundView() {
+  return (
+    <div className="w-full max-w-lg mx-auto space-y-6 text-center">
+      {/* Provincial Seal & Title */}
+      <div className="flex items-center justify-center gap-3">
+        <div className="size-10 rounded-full bg-white flex items-center justify-center p-1 shadow-xs border border-border">
+          <Image
+            src="/logo.svg"
+            alt="PGSO Provincial Seal"
+            width={32}
+            height={32}
+            className="size-full object-contain"
+          />
+        </div>
+        <div className="text-left">
+          <p className="text-xs font-bold tracking-wider uppercase text-primary">
+            Provincial Government of Camarines Norte
+          </p>
+          <p className="text-xs text-muted-foreground font-medium">
+            Provincial General Services Office (PGSO)
+          </p>
+        </div>
+      </div>
+
+      <Card className="border-border bg-card shadow-sm p-6 sm:p-8">
+        <CardContent className="p-0 flex flex-col items-center gap-4">
+          <Badge
+            variant="outline"
+            className="font-mono text-xs px-3 py-1 font-bold text-muted-foreground border-border"
+          >
+            HTTP 404 — Resource Not Found
+          </Badge>
+
+          <div className="size-16 rounded-2xl bg-muted/60 text-muted-foreground flex items-center justify-center border border-border">
+            <FileQuestion className="size-8" />
+          </div>
+
+          <div className="space-y-1">
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
+              Page Not Found
+            </h1>
+            <p className="text-xs sm:text-sm text-muted-foreground max-w-sm mx-auto leading-relaxed">
+              The provincial dispatch view, route, or resource you are attempting to access does not exist or has been relocated.
+            </p>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

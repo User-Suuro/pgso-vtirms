@@ -1,6 +1,9 @@
 "use server";
 
+import { connection } from "next/server";
+import { redirect } from "next/navigation";
 import { db } from "@/db";
+import { checkDatabaseConnection } from "@/lib/db-health";
 import type { DispatchRecord } from "@/types/dashboard.types";
 
 export interface DashboardStats {
@@ -12,6 +15,7 @@ export interface DashboardStats {
 }
 
 export async function getDashboardStatsAction(): Promise<DashboardStats> {
+  await connection();
   try {
     const allUsers = await db.query.users.findMany({
       columns: { id: true },
@@ -29,6 +33,10 @@ export async function getDashboardStatsAction(): Promise<DashboardStats> {
     };
   } catch (error) {
     console.error("Failed to load dashboard stats:", error);
+    const dbStatus = await checkDatabaseConnection();
+    if (!dbStatus.isConnected) {
+      redirect("/unavailable");
+    }
     return {
       activeDispatches: 0,
       totalOffices: 0,

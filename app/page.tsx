@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
+import { checkDatabaseConnection } from "@/lib/db-health";
 import { LoginForm } from "@/components/login/login-form";
 import { SetupAdminForm } from "@/components/login/setup-admin-form";
 import { hasSuperAdminAction } from "@/actions/auth.actions";
@@ -7,10 +8,19 @@ import { hasSuperAdminAction } from "@/actions/auth.actions";
 export const instant = false;
 
 export default async function Home() {
+  const dbStatus = await checkDatabaseConnection();
+  if (!dbStatus.isConnected) {
+    redirect("/unavailable");
+  }
+
   const session = await getSession();
 
   if (session) {
-    redirect("/dashboard");
+    if (session.role === "admin") {
+      redirect("/dashboard");
+    } else {
+      redirect("/unauthorized");
+    }
   }
 
   const hasSuperAdmin = await hasSuperAdminAction();

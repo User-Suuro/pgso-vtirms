@@ -45,9 +45,20 @@ export interface DataGridProps<TData> {
   toolbarActions?: React.ReactNode;
   className?: string;
   isLoading?: boolean;
+  getRowKey?: (item: TData, index: number) => React.Key;
 }
 
 type SortDirection = "asc" | "desc" | null;
+
+function getRowKeyFallback<T>(item: T, index: number): React.Key {
+  if (typeof item === "object" && item !== null && "id" in item) {
+    const idVal = (item as { id: unknown }).id;
+    if (typeof idVal === "string" || typeof idVal === "number") {
+      return idVal;
+    }
+  }
+  return index;
+}
 
 export function DataGrid<TData>({
   data,
@@ -60,6 +71,7 @@ export function DataGrid<TData>({
   toolbarActions,
   className = "",
   isLoading = false,
+  getRowKey,
 }: DataGridProps<TData>) {
   const [searchQuery, setSearchQuery] = React.useState("");
   const [currentPage, setCurrentPage] = React.useState(1);
@@ -116,16 +128,12 @@ export function DataGrid<TData>({
   // Pagination
   const totalItems = sortedData.length;
   const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
-
-  // Reset page when search or total pages changes
-  React.useEffect(() => {
-    setCurrentPage(1);
-  }, [searchQuery, pageSize]);
+  const safeCurrentPage = Math.min(Math.max(1, currentPage), totalPages);
 
   const paginatedData = React.useMemo(() => {
-    const startIndex = (currentPage - 1) * pageSize;
+    const startIndex = (safeCurrentPage - 1) * pageSize;
     return sortedData.slice(startIndex, startIndex + pageSize);
-  }, [sortedData, currentPage, pageSize]);
+  }, [sortedData, safeCurrentPage, pageSize]);
 
   function handleSort(columnId: string, sortable?: boolean) {
     if (!sortable) return;
@@ -141,8 +149,8 @@ export function DataGrid<TData>({
     }
   }
 
-  const startRecord = totalItems === 0 ? 0 : (currentPage - 1) * pageSize + 1;
-  const endRecord = Math.min(currentPage * pageSize, totalItems);
+  const startRecord = totalItems === 0 ? 0 : (safeCurrentPage - 1) * pageSize + 1;
+  const endRecord = Math.min(safeCurrentPage * pageSize, totalItems);
 
   return (
     <div className={`space-y-4 ${className}`}>
@@ -154,14 +162,20 @@ export function DataGrid<TData>({
             <Input
               type="text"
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                setCurrentPage(1);
+              }}
               placeholder={searchPlaceholder}
               className="h-10 pl-9 pr-8 text-xs sm:text-sm bg-card border-input rounded-lg focus-visible:ring-primary/30"
             />
             {searchQuery && (
               <button
                 type="button"
-                onClick={() => setSearchQuery("")}
+                onClick={() => {
+                  setSearchQuery("");
+                  setCurrentPage(1);
+                }}
                 className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-muted-foreground hover:text-foreground rounded cursor-pointer"
                 aria-label="Clear search"
               >
@@ -270,7 +284,11 @@ export function DataGrid<TData>({
               ) : (
                 paginatedData.map((row, rowIndex) => (
                   <TableRow
-                    key={(row as any).id ?? rowIndex}
+                    key={
+                      getRowKey
+                        ? getRowKey(row, rowIndex)
+                        : getRowKeyFallback(row, rowIndex)
+                    }
                     className="hover:bg-muted/30 transition-colors border-b border-border last:border-0"
                   >
                     {columns.map((col) => {
@@ -291,7 +309,7 @@ export function DataGrid<TData>({
                           {col.cell
                             ? col.cell(
                                 row,
-                                (currentPage - 1) * pageSize + rowIndex
+                                (safeCurrentPage - 1) * pageSize + rowIndex
                               )
                             : col.accessorKey
                             ? String(row[col.accessorKey] ?? "—")
@@ -320,7 +338,7 @@ export function DataGrid<TData>({
                 variant="outline"
                 size="sm"
                 onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                disabled={currentPage <= 1}
+                disabled={safeCurrentPage <= 1}
                 className="h-8 px-2 text-xs"
               >
                 <ChevronLeft className="size-4" />
@@ -328,14 +346,14 @@ export function DataGrid<TData>({
               </Button>
 
               <div className="text-xs font-semibold px-2">
-                Page {currentPage} of {totalPages}
+                Page {safeCurrentPage} of {totalPages}
               </div>
 
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                disabled={currentPage >= totalPages}
+                disabled={safeCurrentPage >= totalPages}
                 className="h-8 px-2 text-xs"
               >
                 <span className="hidden sm:inline">Next</span>

@@ -30,4 +30,6 @@ if (process.env.NODE_ENV !== "production") {
   globalForDb.pool = pool;
 }
 
+export const dbConfig = { host, port, user, database };
+export { pool };
 export const db = drizzle(pool, { schema, mode: "default" });

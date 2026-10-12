@@ -99,7 +99,8 @@ export function UserProvisioningForm({
         if (!res.success) throw new Error(res.error || "Provisioning failed.");
         return `Account provisioned: ${res.user?.employeeId}`;
       },
-      error: (err: any) => err?.message || "Failed to provision user account.",
+      error: (err: unknown) =>
+        err instanceof Error ? err.message : "Failed to provision user account.",
       description: `Assigned to ${officeShortName} with ${roleTitle} permissions.`,
     });
 

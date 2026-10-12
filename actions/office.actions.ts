@@ -1,8 +1,11 @@
 "use server";
 
+import { connection } from "next/server";
+import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
+import { checkDatabaseConnection } from "@/lib/db-health";
 import * as schema from "@/db/schema";
 import { officeSchema, type OfficeFormData } from "@/schemas/office.schema";
 
@@ -40,6 +43,7 @@ export interface OfficeActionResult {
 }
 
 export async function getOfficesAction(): Promise<OfficeWithEmployees[]> {
+  await connection();
   try {
     const officesList = await db.query.offices.findMany({
       orderBy: (offices, { asc }) => [asc(offices.officeName)],
@@ -87,6 +91,10 @@ export async function getOfficesAction(): Promise<OfficeWithEmployees[]> {
     });
   } catch (error) {
     console.error("Failed to fetch offices:", error);
+    const dbStatus = await checkDatabaseConnection();
+    if (!dbStatus.isConnected) {
+      redirect("/unavailable");
+    }
     return [];
   }
 }
@@ -94,6 +102,7 @@ export async function getOfficesAction(): Promise<OfficeWithEmployees[]> {
 export async function getOfficeDetailsAction(
   officeId: number
 ): Promise<OfficeWithEmployees | null> {
+  await connection();
   try {
     const office = await db.query.offices.findFirst({
       where: (offices, { eq }) => eq(offices.id, officeId),
@@ -122,6 +131,10 @@ export async function getOfficeDetailsAction(
     };
   } catch (error) {
     console.error(`Failed to fetch office ${officeId}:`, error);
+    const dbStatus = await checkDatabaseConnection();
+    if (!dbStatus.isConnected) {
+      redirect("/unavailable");
+    }
     return null;
   }
 }
@@ -169,7 +182,7 @@ export async function createOfficeAction(
       description: description?.trim() || null,
     });
 
-    const newId = (insertResult as any).insertId;
+    const newId = (insertResult as unknown as { insertId: number }).insertId;
     const newOffice = await db.query.offices.findFirst({
       where: (offices, { eq }) => eq(offices.id, newId),
     });

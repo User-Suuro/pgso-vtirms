@@ -2,6 +2,7 @@
 
 import { Building2, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 
 interface OfficeHeaderProps {
   totalCount: number;
@@ -17,6 +18,9 @@ export function OfficeHeader({ totalCount, onAddOffice }: OfficeHeaderProps) {
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
             Office Management
           </h1>
+          <Badge variant="secondary" className="text-xs font-mono ml-1">
+            {totalCount} {totalCount === 1 ? "Office" : "Offices"}
+          </Badge>
         </div>
         <p className="text-xs sm:text-sm text-muted-foreground">
           Directory of registered Provincial Capitol departments, authorized fleet units, and staff members.

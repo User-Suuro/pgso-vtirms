@@ -1,8 +1,11 @@
 "use server";
 
+import { connection } from "next/server";
+import { redirect } from "next/navigation";
 import bcrypt from "bcryptjs";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
+import { checkDatabaseConnection } from "@/lib/db-health";
 import * as schema from "@/db/schema";
 import {
   userProvisioningSchema,
@@ -76,7 +79,7 @@ export async function provisionUserAction(
       };
     }
 
-    let office = await db.query.offices.findFirst({
+    const office = await db.query.offices.findFirst({
       where: (offices, { eq }) => eq(offices.officeName, capitolOffice.trim()),
     });
 
@@ -90,7 +93,7 @@ export async function provisionUserAction(
         contactNumber: "054-721-0000",
         description: `Office of ${capitolOffice.trim()}`,
       });
-      officeId = (newOffice as any).insertId || null;
+      officeId = (newOffice as unknown as { insertId: number }).insertId || null;
     }
 
     const defaultPasswordHash = await bcrypt.hash("password123", 10);
@@ -118,7 +121,7 @@ export async function provisionUserAction(
     return {
       success: true,
       user: {
-        id: (insertResult as any).insertId || 0,
+        id: (insertResult as unknown as { insertId: number }).insertId || 0,
         employeeId,
         fullName,
         email,
@@ -136,12 +139,17 @@ export async function provisionUserAction(
 }
 
 export async function getProvisionedUsersAction() {
+  await connection();
   try {
     return await db.query.users.findMany({
       orderBy: (users, { desc }) => [desc(users.createdAt)],
     });
   } catch (error) {
     console.error("Failed to fetch users:", error);
+    const dbStatus = await checkDatabaseConnection();
+    if (!dbStatus.isConnected) {
+      redirect("/unavailable");
+    }
     return [];
   }
 }

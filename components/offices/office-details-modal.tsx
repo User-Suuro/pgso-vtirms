@@ -6,11 +6,8 @@ import {
   Users,
   Phone,
   UserCheck,
-  Calendar,
   UserPlus,
   Mail,
-  Shield,
-  Briefcase,
 } from "lucide-react";
 
 import {

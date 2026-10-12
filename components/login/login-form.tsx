@@ -62,7 +62,11 @@ export function LoginForm() {
       description: `Signed in as ${result.user?.fullName} (${result.user?.role.toUpperCase()})`,
     });
 
-    router.push("/dashboard");
+    if (result.user?.role === "admin") {
+      router.push("/dashboard");
+    } else {
+      router.push("/unauthorized");
+    }
     router.refresh();
   }
 
@@ -179,13 +183,7 @@ export function LoginForm() {
             </Link>
           </div>
 
-          <div className="flex items-center justify-center gap-2 text-xs text-muted-foreground pt-1">
-            <span
-              className="size-2 rounded-full bg-emerald-500 inline-block shrink-0"
-              aria-hidden="true"
-            />
-            <span className="font-medium">Connected via Tailscale</span>
-          </div>
+
         </div>
       </CardContent>
     </Card>
