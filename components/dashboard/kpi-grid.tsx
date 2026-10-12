@@ -22,9 +22,9 @@ const DEFAULT_KPIS: KpiItem[] = [
     icon: Navigation,
   },
   {
-    label: "Registered Capitol Offices",
+    label: "Requester Offices",
     value: "0",
-    description: "Provincial departments & units",
+    description: "Registered requesting offices",
     icon: Building2,
   },
   {

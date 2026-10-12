@@ -37,7 +37,7 @@ export function OfficeTableSection({
       },
       {
         id: "officeName",
-        header: "Office / Department Name",
+        header: "Requester Office Name",
         accessorKey: "officeName",
         sortable: true,
         cell: (item) => (
@@ -132,10 +132,10 @@ export function OfficeTableSection({
         searchKey={(item) =>
           `${item.officeName} ${item.shortCode || ""} ${item.contactPerson || ""}`
         }
-        searchPlaceholder="Filter offices by name, acronym, or head..."
+        searchPlaceholder="Filter requester offices by name, acronym, or head..."
         pageSize={10}
-        emptyMessage="No offices registered yet"
-        emptySubMessage="Click 'Add New Office' above to register a provincial office."
+        emptyMessage="No requester offices registered yet"
+        emptySubMessage="Click 'Register Requester Office' above to add an authorized provincial requesting department."
       />
     </div>
   );

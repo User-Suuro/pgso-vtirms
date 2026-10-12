@@ -51,13 +51,13 @@ export function OfficeManagementView({
       toast.error("Deletion Prevented", {
         description:
           result.error ||
-          "Cannot remove this office. Ensure all employees are reassigned first.",
+          "Cannot remove this requester office. Ensure all assigned requesters are reassigned first.",
       });
       return;
     }
 
-    toast.success("Office Removed", {
-      description: `${officeToDelete.officeName} was removed from the directory.`,
+    toast.success("Requester Office Removed", {
+      description: `${officeToDelete.officeName} was removed from the requester directory.`,
     });
 
     setOfficeToDelete(null);
@@ -103,7 +103,7 @@ export function OfficeManagementView({
             <div className="flex items-center gap-2 text-destructive font-bold">
               <AlertCircle className="size-5" />
               <DialogTitle className="text-base">
-                Delete Office Confirmation
+                Delete Requester Office
               </DialogTitle>
             </div>
             <DialogDescription className="text-xs text-muted-foreground leading-relaxed">
@@ -111,15 +111,14 @@ export function OfficeManagementView({
               <span className="font-bold text-foreground">
                 {officeToDelete?.officeName}
               </span>{" "}
-              from the directory? This action cannot be undone.
+              from the directory? Personnel under this office will no longer be eligible to request vehicle dispatches.
             </DialogDescription>
           </DialogHeader>
 
           {officeToDelete && officeToDelete.employeeCount > 0 && (
             <div className="p-3 rounded-lg border border-destructive/20 bg-destructive/10 text-destructive text-xs font-semibold">
-              Warning: This office has {officeToDelete.employeeCount} registered
-              employee(s). The database will prevent deletion until they are
-              reassigned.
+              Warning: This requester office has {officeToDelete.employeeCount} registered
+              requester(s). The system requires them to be reassigned before deletion.
             </div>
           )}
 

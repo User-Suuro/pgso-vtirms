@@ -68,7 +68,7 @@ export function OfficeDetailsModal({
             )}
           </div>
           <DialogDescription className="text-xs text-muted-foreground">
-            Provincial Department Profile & Assigned Personnel Directory
+            Requester Office Profile & Authorized Requesting Personnel Directory
           </DialogDescription>
         </DialogHeader>
 
@@ -98,10 +98,10 @@ export function OfficeDetailsModal({
             <div className="space-y-1">
               <span className="text-[11px] font-bold text-muted-foreground uppercase flex items-center gap-1.5">
                 <Users className="size-3.5 text-primary" />
-                Registered Staff
+                Authorized Requesters
               </span>
               <p className="text-xs sm:text-sm font-semibold text-foreground">
-                {office.employeeCount} {office.employeeCount === 1 ? "Employee" : "Employees"}
+                {office.employeeCount} {office.employeeCount === 1 ? "Requester" : "Requesters"}
               </p>
             </div>
           </div>
@@ -115,13 +115,13 @@ export function OfficeDetailsModal({
             </div>
           )}
 
-          {/* Registered Employees Section */}
+          {/* Registered Requesters Section */}
           <div className="space-y-3">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Users className="size-4 text-primary" />
                 <h4 className="text-sm font-bold text-foreground">
-                  Registered Employees ({office.users.length})
+                  Authorized Requesters ({office.users.length})
                 </h4>
               </div>
 
@@ -130,7 +130,7 @@ export function OfficeDetailsModal({
                 className="inline-flex items-center gap-1 text-xs font-bold text-primary hover:underline"
               >
                 <UserPlus className="size-3.5" />
-                <span>Provision New Employee</span>
+                <span>Provision Requester Account</span>
               </Link>
             </div>
 
@@ -138,16 +138,16 @@ export function OfficeDetailsModal({
               <div className="rounded-xl border border-dashed border-border p-8 text-center space-y-2 bg-muted/20">
                 <Users className="size-8 text-muted-foreground/50 mx-auto" />
                 <p className="text-xs font-semibold text-foreground">
-                  No staff members currently registered under this office.
+                  No personnel currently registered under this requester office.
                 </p>
                 <p className="text-[11px] text-muted-foreground max-w-sm mx-auto">
-                  When new personnel are provisioned with this office assignment, they will appear here.
+                  Personnel registered under this office are authorized to submit vehicle dispatch and trip ticket requests for provincial travel.
                 </p>
                 <div className="pt-2">
                   <Link href="/users">
                     <Button size="sm" variant="outline" className="text-xs gap-1.5 font-bold">
                       <UserPlus className="size-3.5" />
-                      Provision User Account
+                      Provision Requester Account
                     </Button>
                   </Link>
                 </div>

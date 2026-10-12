@@ -2,6 +2,7 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   /* PGSO VTIRMS Config */
+  allowedDevOrigins: ['godwin-1.porpoise-hadar.ts.net'],
   experimental: {
     agentFeedback: true,
   },
@@ -15,6 +16,7 @@ const nextConfig: NextConfig = {
       },
     },
   },
+
 };
 
 export default nextConfig;

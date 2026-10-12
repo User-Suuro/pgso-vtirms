@@ -9,22 +9,110 @@ const user = process.env.SQL_USER || "root";
 const password = process.env.SQL_PASS || "";
 const database = process.env.SQL_DB || "pgso_vtirms";
 
-const SEED_OFFICES = [
-  { name: "Provincial Governor's Office (PGO) — [Office #1 of 15]", shortCode: "PGO", contactPerson: "Office of the Governor", contactNumber: "054-721-0001" },
-  { name: "Provincial Administrator's Office (PAO) — [Office #2 of 15]", shortCode: "PAO", contactPerson: "Provincial Administrator", contactNumber: "054-721-0002" },
-  { name: "Provincial General Services Office (PGSO) — [Office #3 of 15]", shortCode: "PGSO", contactPerson: "PGSO Department Head", contactNumber: "054-721-0003" },
-  { name: "Provincial Planning & Development Office (PPDO) — [Office #4 of 15]", shortCode: "PPDO", contactPerson: "Planning Coordinator", contactNumber: "054-721-0004" },
-  { name: "Provincial Engineering Office (PEO) — [Office #5 of 15]", shortCode: "PEO", contactPerson: "Provincial Engineer", contactNumber: "054-721-0005" },
-  { name: "Provincial Health Office (PHO) — [Office #6 of 15]", shortCode: "PHO", contactPerson: "Provincial Health Officer", contactNumber: "054-721-0006" },
-  { name: "Provincial Agriculture Office (OPAg) — [Office #7 of 15]", shortCode: "OPAg", contactPerson: "Provincial Agriculturist", contactNumber: "054-721-0007" },
-  { name: "Provincial Disaster Risk Reduction & Management Office (PDRRMO) — [Office #8 of 15]", shortCode: "PDRRMO", contactPerson: "PDRRMO Officer", contactNumber: "054-721-0008" },
-  { name: "Provincial Social Welfare & Development Office (PSWDO) — [Office #9 of 15]", shortCode: "PSWDO", contactPerson: "Social Welfare Officer", contactNumber: "054-721-0009" },
-  { name: "Provincial Treasurer's Office (PTO) — [Office #10 of 15]", shortCode: "PTO", contactPerson: "Provincial Treasurer", contactNumber: "054-721-0010" },
-  { name: "Provincial Accounting Office (PACCO) — [Office #11 of 15]", shortCode: "PACCO", contactPerson: "Provincial Accountant", contactNumber: "054-721-0011" },
-  { name: "Provincial Budget Office (PBO) — [Office #12 of 15]", shortCode: "PBO", contactPerson: "Provincial Budget Officer", contactNumber: "054-721-0012" },
-  { name: "Provincial Assessor's Office (PASSO) — [Office #13 of 15]", shortCode: "PASSO", contactPerson: "Provincial Assessor", contactNumber: "054-721-0013" },
-  { name: "Provincial Legal Office (PLO) — [Office #14 of 15]", shortCode: "PLO", contactPerson: "Provincial Legal Officer", contactNumber: "054-721-0014" },
-  { name: "Provincial Veterinary Office (ProVet) — [Office #15 of 15]", shortCode: "ProVet", contactPerson: "Provincial Veterinarian", contactNumber: "054-721-0015" },
+/**
+ * Clean, official Requester Offices for the Provincial Government of Camarines Norte.
+ * Note: PGSO is the central fleet management provider and internal administrator,
+ * so it is NOT registered as a requester office.
+ */
+const SEED_REQUESTER_OFFICES = [
+  {
+    name: "Provincial Governor's Office (PGO)",
+    shortCode: "PGO",
+    contactPerson: "Office of the Governor",
+    contactNumber: "054-721-0001",
+    description: "Executive office of the Provincial Governor of Camarines Norte.",
+  },
+  {
+    name: "Provincial Administrator's Office (PAO)",
+    shortCode: "PAO",
+    contactPerson: "Provincial Administrator",
+    contactNumber: "054-721-0002",
+    description: "Administrative management and executive coordination for Camarines Norte.",
+  },
+  {
+    name: "Provincial Planning and Development Office (PPDO)",
+    shortCode: "PPDO",
+    contactPerson: "Provincial Planning Coordinator",
+    contactNumber: "054-721-0004",
+    description: "Comprehensive socioeconomic and physical development planning.",
+  },
+  {
+    name: "Provincial Engineering Office (PEO)",
+    shortCode: "PEO",
+    contactPerson: "Provincial Engineer",
+    contactNumber: "054-721-0005",
+    description: "Provincial infrastructure, civil works, and engineering operations.",
+  },
+  {
+    name: "Provincial Health Office (PHO)",
+    shortCode: "PHO",
+    contactPerson: "Provincial Health Officer",
+    contactNumber: "054-721-0006",
+    description: "Provincial healthcare services, hospitals, and rural health administration.",
+  },
+  {
+    name: "Office of the Provincial Agriculturist (OPAg)",
+    shortCode: "OPAg",
+    contactPerson: "Provincial Agriculturist",
+    contactNumber: "054-721-0007",
+    description: "Agricultural development, food security, and farmer support.",
+  },
+  {
+    name: "Provincial Disaster Risk Reduction and Management Office (PDRRMO)",
+    shortCode: "PDRRMO",
+    contactPerson: "PDRRMO Officer",
+    contactNumber: "054-721-0008",
+    description: "Disaster preparedness, emergency response, and rescue operations.",
+  },
+  {
+    name: "Provincial Social Welfare and Development Office (PSWDO)",
+    shortCode: "PSWDO",
+    contactPerson: "Provincial Social Welfare Officer",
+    contactNumber: "054-721-0009",
+    description: "Social protection, welfare programs, and community assistance.",
+  },
+  {
+    name: "Provincial Treasurer's Office (PTO)",
+    shortCode: "PTO",
+    contactPerson: "Provincial Treasurer",
+    contactNumber: "054-721-0010",
+    description: "Revenue collection, treasury services, and fund disbursement.",
+  },
+  {
+    name: "Provincial Accounting Office (PACCO)",
+    shortCode: "PACCO",
+    contactPerson: "Provincial Accountant",
+    contactNumber: "054-721-0011",
+    description: "Financial accounting, fiscal audit, and provincial bookkeeping.",
+  },
+  {
+    name: "Provincial Budget Office (PBO)",
+    shortCode: "PBO",
+    contactPerson: "Provincial Budget Officer",
+    contactNumber: "054-721-0012",
+    description: "Budget preparation, expenditure management, and appropriations.",
+  },
+  {
+    name: "Provincial Assessor's Office (PASSO)",
+    shortCode: "PASSO",
+    contactPerson: "Provincial Assessor",
+    contactNumber: "054-721-0013",
+    description: "Real property assessment, taxation appraisal, and records.",
+  },
+  {
+    name: "Provincial Legal Office (PLO)",
+    shortCode: "PLO",
+    contactPerson: "Provincial Legal Officer",
+    contactNumber: "054-721-0014",
+    description: "Legal counsel, contract review, and provincial representation.",
+  },
+  {
+    name: "Provincial Veterinary Office (ProVet)",
+    shortCode: "ProVet",
+    contactPerson: "Provincial Veterinarian",
+    contactNumber: "054-721-0015",
+    description: "Veterinary services, livestock development, and animal disease control.",
+  },
 ];
 
 async function seed() {
@@ -32,111 +120,54 @@ async function seed() {
   const connection = await mysql.createConnection({ host, port, user, password, database });
   const db = drizzle(connection, { schema, mode: "default" });
 
-  console.log("Seeding Capitol Offices...");
-  const officeMap = new Map<string, number>();
+  console.log("Seeding Requester Offices...");
+  let seededOfficesCount = 0;
 
-  for (const item of SEED_OFFICES) {
+  for (const item of SEED_REQUESTER_OFFICES) {
     const existing = await db.query.offices.findFirst({
       where: (offices, { eq }) => eq(offices.officeName, item.name),
     });
 
-    if (existing) {
-      officeMap.set(item.name, existing.id);
-    } else {
-      const [result] = await db.insert(schema.offices).values({
+    if (!existing) {
+      await db.insert(schema.offices).values({
         officeName: item.name,
         shortCode: item.shortCode,
         contactPerson: item.contactPerson,
         contactNumber: item.contactNumber,
-        description: `Official Provincial Department of Camarines Norte: ${item.name}`,
+        description: item.description,
       });
-      officeMap.set(
-        item.name,
-        (result as unknown as { insertId: number }).insertId
-      );
+      seededOfficesCount++;
     }
   }
 
-  console.log(`Ensured ${officeMap.size} offices in database.`);
+  console.log(`Requester offices initialized (seeded: ${seededOfficesCount}, total: ${SEED_REQUESTER_OFFICES.length}).`);
 
-  const defaultPasswordHash = await bcrypt.hash("password123", 10);
+  // Ensure default System Administrator exists if table is empty
+  const adminEmail = process.env.ADMIN_EMAIL || "admin@camarinesnorte.gov.ph";
+  const existingAdmin = await db.query.users.findFirst({
+    where: (users, { eq }) => eq(users.role, "admin"),
+  });
 
-  const SEED_USERS = [
-    {
+  if (!existingAdmin) {
+    const defaultPasswordHash = await bcrypt.hash("password123", 10);
+    await db.insert(schema.users).values({
       employeeId: "EMP-ADMIN-0001",
       fullName: "System Administrator",
-      email: "admin@camarinesnorte.gov.ph",
+      email: adminEmail,
+      passwordHash: defaultPasswordHash,
       contactNumber: "0919-552-0001",
-      capitolOffice: "Provincial General Services Office (PGSO) — [Office #3 of 15]",
-      role: "admin" as const,
+      officeId: null, // PGSO internal administrator, not assigned to requester office
+      capitolOffice: "Provincial General Services Office (PGSO)",
       position: "IT Systems Administrator",
-    },
-    {
-      employeeId: "EMP-PHO-0192",
-      fullName: "Dr. Arlene G. Mendoza, MD",
-      email: "arlene.mendoza@camarinesnorte.gov.ph",
-      contactNumber: "0919-552-3341",
-      capitolOffice: "Provincial Health Office (PHO) — [Office #6 of 15]",
-      role: "ro" as const,
-      position: "Provincial Medical Officer",
-    },
-    {
-      employeeId: "EMP-PGSO-0045",
-      fullName: "Reynaldo D. Santos",
-      email: "reynaldo.santos@camarinesnorte.gov.ph",
-      contactNumber: "0919-552-1188",
-      capitolOffice: "Provincial General Services Office (PGSO) — [Office #3 of 15]",
-      role: "ttp" as const,
-      position: "Trip Ticket Dispatcher",
-    },
-    {
-      employeeId: "EMP-MOTOR-0082",
-      fullName: "Efren R. Ramirez",
-      email: "efren.ramirez@camarinesnorte.gov.ph",
-      contactNumber: "0919-552-4412",
-      capitolOffice: "Provincial General Services Office (PGSO) — [Office #3 of 15]",
-      role: "driver" as const,
-      position: "Plantilla Heavy/Pool Driver",
-    },
-    {
-      employeeId: "EMP-PGSO-0077",
-      fullName: "Maricel V. Ramos",
-      email: "maricel.ramos@camarinesnorte.gov.ph",
-      contactNumber: "0919-552-9901",
-      capitolOffice: "Provincial General Services Office (PGSO) — [Office #3 of 15]",
-      role: "irp" as const,
-      position: "Insurance & LTO Officer",
-    },
-  ];
-
-  console.log("Seeding system users...");
-  for (const u of SEED_USERS) {
-    const existing = await db.query.users.findFirst({
-      where: (users, { eq }) => eq(users.employeeId, u.employeeId),
+      role: "admin",
+      isActive: true,
     });
-
-    const officeId = officeMap.get(u.capitolOffice);
-
-    if (!existing) {
-      await db.insert(schema.users).values({
-        employeeId: u.employeeId,
-        fullName: u.fullName,
-        email: u.email,
-        passwordHash: defaultPasswordHash,
-        contactNumber: u.contactNumber,
-        officeId: officeId,
-        capitolOffice: u.capitolOffice,
-        position: u.position,
-        role: u.role,
-        isActive: true,
-      });
-      console.log(`  + Seeded user ${u.fullName} (${u.email}) [Role: ${u.role}]`);
-    } else {
-      console.log(`  = User ${u.employeeId} already exists.`);
-    }
+    console.log(`Created initial administrator (${adminEmail}).`);
+  } else {
+    console.log(`Administrator already present (${existingAdmin.email}).`);
   }
 
-  console.log("Database seeding completed successfully!");
+  console.log("Database seed complete without dummy test records.");
   await connection.end();
 }
 

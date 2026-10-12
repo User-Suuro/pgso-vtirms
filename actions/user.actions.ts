@@ -79,28 +79,59 @@ export async function provisionUserAction(
       };
     }
 
-    const office = await db.query.offices.findFirst({
-      where: (offices, { eq }) => eq(offices.officeName, capitolOffice.trim()),
-    });
-
-    let officeId = office ? office.id : null;
-    if (!officeId) {
-      const acronym = capitolOffice.match(/\(([^)]+)\)/)?.[1] || "OFFICE";
-      const [newOffice] = await db.insert(schema.offices).values({
-        officeName: capitolOffice.trim(),
-        shortCode: acronym,
-        contactPerson: "Department Head",
-        contactNumber: "054-721-0000",
-        description: `Office of ${capitolOffice.trim()}`,
-      });
-      officeId = (newOffice as unknown as { insertId: number }).insertId || null;
-    }
-
-    const defaultPasswordHash = await bcrypt.hash("password123", 10);
-
     const validRole = (
       ["admin", "ro", "ttp", "irp", "driver"].includes(roleId) ? roleId : "ro"
     ) as "admin" | "ro" | "ttp" | "irp" | "driver";
+
+    const isPgso =
+      capitolOffice.includes("PGSO") ||
+      capitolOffice.toLowerCase().includes("general services");
+
+    if (isPgso && validRole === "ro") {
+      return {
+        success: false,
+        error: "PGSO personnel cannot be assigned the Requesting Office (RO) role. Please select an internal operational role (TTP, IRP, Driver, or Admin).",
+        fieldError: {
+          field: "roleId",
+          message: "Requesting Office role is not applicable for PGSO personnel.",
+        },
+      };
+    }
+
+    if (!isPgso && validRole !== "ro") {
+      return {
+        success: false,
+        error: "Personnel under provincial departments outside PGSO must be assigned the Requesting Office (RO) role.",
+        fieldError: {
+          field: "roleId",
+          message: "Requesting departments only support the Requesting Office (RO) role.",
+        },
+      };
+    }
+
+    let officeId: number | null = null;
+    // Only Requesting Office (RO) personnel belong to Requester Offices
+    if (validRole === "ro") {
+      const office = await db.query.offices.findFirst({
+        where: (offices, { eq }) => eq(offices.officeName, capitolOffice.trim()),
+      });
+
+      if (office) {
+        officeId = office.id;
+      } else {
+        const acronym = capitolOffice.match(/\(([^)]+)\)/)?.[1] || "RO";
+        const [newOffice] = await db.insert(schema.offices).values({
+          officeName: capitolOffice.trim(),
+          shortCode: acronym,
+          contactPerson: "Department Head",
+          contactNumber: "054-721-0000",
+          description: `Provincial Requesting Department: ${capitolOffice.trim()}`,
+        });
+        officeId = (newOffice as unknown as { insertId: number }).insertId || null;
+      }
+    }
+
+    const defaultPasswordHash = await bcrypt.hash("password123", 10);
 
     const [insertResult] = await db.insert(schema.users).values({
       employeeId: employeeId.trim(),

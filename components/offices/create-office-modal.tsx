@@ -60,14 +60,14 @@ export function CreateOfficeModal({
           message: result.fieldError.message,
         });
       }
-      toast.error("Failed to add office", {
-        description: result.error || "Please verify the office information.",
+      toast.error("Failed to register requester office", {
+        description: result.error || "Please verify the requester office information.",
       });
       return;
     }
 
-    toast.success("Office Added Successfully", {
-      description: `${data.officeName} is now registered in the provincial directory.`,
+    toast.success("Requester Office Registered", {
+      description: `${data.officeName} is now registered in the provincial requester directory.`,
     });
 
     form.reset();
@@ -81,10 +81,10 @@ export function CreateOfficeModal({
         <DialogHeader className="space-y-1">
           <div className="flex items-center gap-2 text-primary font-bold">
             <Building2 className="size-5" />
-            <DialogTitle className="text-lg">Register New Office</DialogTitle>
+            <DialogTitle className="text-lg">Register Requester Office</DialogTitle>
           </div>
           <DialogDescription className="text-xs text-muted-foreground">
-            Add a provincial department or external agency to the PGSO fleet dispatch directory.
+            Add an authorized provincial department to submit vehicle dispatch requests to PGSO.
           </DialogDescription>
         </DialogHeader>
 
@@ -100,7 +100,7 @@ export function CreateOfficeModal({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>
-                    Office Name <span className="text-destructive">*</span>
+                    Requester Office Name <span className="text-destructive">*</span>
                   </FormLabel>
                   <FormControl>
                     <Input

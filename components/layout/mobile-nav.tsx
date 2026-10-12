@@ -36,11 +36,13 @@ interface MobileNavProps {
 const NAV_ICONS: Record<string, LucideIcon> = {
   "Dashboard": LayoutDashboard,
   "User Management": Users,
-  "Office Management": Building2,
+  "Requester Office Management": Building2,
   "Driver Management": UserCheck,
   "Vehicle Management": Car,
   "Trip Tickets": FileText,
   "Insurance & Registration": ShieldAlert,
+  "Registration & Insurance": ShieldAlert,
+  "Borrowed Clearances": FileText,
   "Audit Reports": ClipboardList,
 };
 

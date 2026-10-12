@@ -64,6 +64,8 @@ export function LoginForm() {
 
     if (result.user?.role === "admin") {
       router.push("/dashboard");
+    } else if (result.user?.role === "irp") {
+      router.push("/vehicles");
     } else {
       router.push("/unauthorized");
     }

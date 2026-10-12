@@ -16,23 +16,23 @@ export function OfficeHeader({ totalCount, onAddOffice }: OfficeHeaderProps) {
         <div className="flex items-center gap-2">
           <Building2 className="size-5 text-primary" />
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
-            Office Management
+            Requester Office Management
           </h1>
           <Badge variant="secondary" className="text-xs font-mono ml-1">
-            {totalCount} {totalCount === 1 ? "Office" : "Offices"}
+            {totalCount} {totalCount === 1 ? "Requester Office" : "Requester Offices"}
           </Badge>
         </div>
         <p className="text-xs sm:text-sm text-muted-foreground">
-          Directory of registered Provincial Capitol departments, authorized fleet units, and staff members.
+          Directory of registered Provincial Capitol departments and offices authorized to submit vehicle dispatch requests.
         </p>
       </div>
 
       <Button
         onClick={onAddOffice}
-        className="h-10 px-4 text-xs sm:text-sm font-bold gap-2 bg-primary text-primary-foreground hover:bg-primary/90 shrink-0 shadow-sm"
+        className="h-10 px-4 text-xs sm:text-sm font-bold gap-2 bg-primary text-primary-foreground hover:bg-primary/90 shrink-0 shadow-sm cursor-pointer"
       >
         <Plus className="size-4" />
-        <span>Add New Office</span>
+        <span>Register Requester Office</span>
       </Button>
     </div>
   );

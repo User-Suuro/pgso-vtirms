@@ -18,8 +18,6 @@ export default async function AdminLayout({
   }
 
   const session = await getSession();
-
-  // Authorization gate: Unauthenticated visitors and non-admin roles are routed to /unauthorized instead of redirecting to login
   if (!session || session.role !== "admin") {
     redirect("/unauthorized");
   }

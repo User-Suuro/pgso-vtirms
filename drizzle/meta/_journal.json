@@ -8,6 +8,20 @@
       "when": 1791746036956,
       "tag": "0000_chunky_abomination",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "5",
+      "when": 1791797497825,
+      "tag": "0001_majestic_human_robot",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "5",
+      "when": 1791802166792,
+      "tag": "0002_open_goblin_queen",
+      "breakpoints": true
     }
   ]
 }

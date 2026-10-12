@@ -20,12 +20,12 @@ export default async function DashboardPage() {
       icon: Navigation,
     },
     {
-      label: "Registered Capitol Offices",
+      label: "Requester Offices",
       value: String(stats.totalOffices),
       description:
         stats.totalOffices > 0
-          ? `${stats.totalOffices} offices in directory`
-          : "No offices registered yet",
+          ? `${stats.totalOffices} registered requesting offices`
+          : "No requester offices registered",
       icon: Building2,
     },
     {

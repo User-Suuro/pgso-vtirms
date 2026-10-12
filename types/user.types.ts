@@ -7,21 +7,21 @@ export interface RoleOption {
 }
 
 export const CAPITOL_OFFICES: string[] = [
-  "Provincial Health Office (PHO) — [Office #6 of 15]",
-  "Provincial Governor's Office (PGO) — [Office #1 of 15]",
-  "Provincial Administrator's Office (PAO) — [Office #2 of 15]",
-  "Provincial General Services Office (PGSO) — [Office #3 of 15]",
-  "Provincial Planning & Development Office (PPDO) — [Office #4 of 15]",
-  "Provincial Engineering Office (PEO) — [Office #5 of 15]",
-  "Provincial Agriculture Office (OPAg) — [Office #7 of 15]",
-  "Provincial Disaster Risk Reduction & Management Office (PDRRMO) — [Office #8 of 15]",
-  "Provincial Social Welfare & Development Office (PSWDO) — [Office #9 of 15]",
-  "Provincial Treasurer's Office (PTO) — [Office #10 of 15]",
-  "Provincial Accounting Office (PACCO) — [Office #11 of 15]",
-  "Provincial Budget Office (PBO) — [Office #12 of 15]",
-  "Provincial Assessor's Office (PASSO) — [Office #13 of 15]",
-  "Provincial Legal Office (PLO) — [Office #14 of 15]",
-  "Provincial Veterinary Office (ProVet) — [Office #15 of 15]",
+  "Provincial Governor's Office (PGO)",
+  "Provincial Administrator's Office (PAO)",
+  "Provincial General Services Office (PGSO)",
+  "Provincial Planning and Development Office (PPDO)",
+  "Provincial Engineering Office (PEO)",
+  "Provincial Health Office (PHO)",
+  "Office of the Provincial Agriculturist (OPAg)",
+  "Provincial Disaster Risk Reduction and Management Office (PDRRMO)",
+  "Provincial Social Welfare and Development Office (PSWDO)",
+  "Provincial Treasurer's Office (PTO)",
+  "Provincial Accounting Office (PACCO)",
+  "Provincial Budget Office (PBO)",
+  "Provincial Assessor's Office (PASSO)",
+  "Provincial Legal Office (PLO)",
+  "Provincial Veterinary Office (ProVet)",
 ];
 
 export const DEFAULT_ROLES: RoleOption[] = [

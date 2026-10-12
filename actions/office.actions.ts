@@ -166,10 +166,10 @@ export async function createOfficeAction(
     if (existingOffice) {
       return {
         success: false,
-        error: `Office "${officeName.trim()}" already exists in the system.`,
+        error: `Requester office "${officeName.trim()}" already exists in the system.`,
         fieldError: {
           field: "officeName",
-          message: "An office with this name is already registered.",
+          message: "A requester office with this name is already registered.",
         },
       };
     }
@@ -199,7 +199,7 @@ export async function createOfficeAction(
     console.error("Failed to create office:", error);
     return {
       success: false,
-      error: "Database error while adding office. Please try again.",
+      error: "Database error while registering requester office. Please try again.",
     };
   }
 }
@@ -215,7 +215,7 @@ export async function deleteOfficeAction(
     if (userCount.length > 0) {
       return {
         success: false,
-        error: `Cannot delete office with ${userCount.length} active registered employee(s). Please reassign them first.`,
+        error: `Cannot delete requester office with ${userCount.length} active registered requester(s). Please reassign them first.`,
       };
     }
 
@@ -230,7 +230,7 @@ export async function deleteOfficeAction(
     console.error("Failed to delete office:", error);
     return {
       success: false,
-      error: "Database error while deleting office.",
+      error: "Database error while deleting requester office.",
     };
   }
 }

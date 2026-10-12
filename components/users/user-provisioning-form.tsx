@@ -87,9 +87,7 @@ export function UserProvisioningForm({
       (role) => role.id === pendingFormData.roleId
     );
     const roleTitle = selectedRole?.title || "Assigned Role";
-    const officeShortName =
-      pendingFormData.capitolOffice.split(" — ")[0] ||
-      pendingFormData.capitolOffice;
+    const officeShortName = pendingFormData.capitolOffice;
 
     const provisionPromise = provisionUserAction(pendingFormData);
 
@@ -131,9 +129,7 @@ export function UserProvisioningForm({
   );
   const selectedRoleTitle = selectedRole?.title || "System Role";
   const selectedOfficeShortName =
-    pendingFormData?.capitolOffice.split(" — ")[0] ||
-    pendingFormData?.capitolOffice ||
-    "Designated Office";
+    pendingFormData?.capitolOffice || "Designated Office";
 
   return (
     <>
