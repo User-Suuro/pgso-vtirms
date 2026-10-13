@@ -17,6 +17,8 @@ export const offices = mysqlTable("offices", {
   contactPerson: varchar("contact_person", { length: 255 }),
   contactNumber: varchar("contact_number", { length: 50 }),
   description: text("description"),
+  logoId: int("logo_id").references(() => files.id, { onDelete: "set null" }),
+  logoUrl: text("logo_url"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
@@ -83,6 +85,14 @@ export const vehicles = mysqlTable("vehicles", {
     .default("0.0"),
   imageId: int("image_id").references(() => files.id, { onDelete: "set null" }),
   imageUrl: text("image_url"),
+  frontImageId: int("front_image_id").references(() => files.id, { onDelete: "set null" }),
+  frontImageUrl: text("front_image_url"),
+  angleImageId: int("angle_image_id").references(() => files.id, { onDelete: "set null" }),
+  angleImageUrl: text("angle_image_url"),
+  sideImageId: int("side_image_id").references(() => files.id, { onDelete: "set null" }),
+  sideImageUrl: text("side_image_url"),
+  rearImageId: int("rear_image_id").references(() => files.id, { onDelete: "set null" }),
+  rearImageUrl: text("rear_image_url"),
   dateAcquired: date("date_acquired"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
@@ -93,14 +103,21 @@ export const registrations = mysqlTable("registrations", {
   vehicleId: int("vehicle_id")
     .notNull()
     .references(() => vehicles.id, { onDelete: "cascade" }),
-  registrationOrNo: varchar("registration_or_no", { length: 100 }).notNull(),
+  registrationOrNo: varchar("registration_or_no", { length: 100 }),
   crNo: varchar("cr_no", { length: 100 }),
   mvFileNo: varchar("mv_file_no", { length: 100 }),
   emissionOrNo: varchar("emission_or_no", { length: 100 }),
+  disbursementVoucherNo: varchar("disbursement_voucher_no", { length: 100 }),
   checkNo: varchar("check_no", { length: 100 }),
   ltoAmount: varchar("lto_amount", { length: 50 }),
   dateRegistered: date("date_registered"),
   expiryDate: date("expiry_date"),
+  receiptFileId: int("receipt_file_id").references(() => files.id, { onDelete: "set null" }),
+  crFileId: int("cr_file_id").references(() => files.id, { onDelete: "set null" }),
+  voucherFileId: int("voucher_file_id").references(() => files.id, { onDelete: "set null" }),
+  documentStatus: mysqlEnum("document_status", ["pending_documents", "complete"])
+    .notNull()
+    .default("complete"),
   status: mysqlEnum("status", [
     "valid",
     "expiring_soon",
@@ -119,13 +136,20 @@ export const insurances = mysqlTable("insurances", {
   vehicleId: int("vehicle_id")
     .notNull()
     .references(() => vehicles.id, { onDelete: "cascade" }),
-  policyNo: varchar("policy_no", { length: 100 }).notNull(),
+  policyNo: varchar("policy_no", { length: 100 }),
   cocNo: varchar("coc_no", { length: 100 }),
   gsisOrNo: varchar("gsis_or_no", { length: 100 }),
+  disbursementVoucherNo: varchar("disbursement_voucher_no", { length: 100 }),
   checkNo: varchar("check_no", { length: 100 }),
   gsisAmount: varchar("gsis_amount", { length: 50 }),
   dateInsured: date("date_insured"),
   expiryDate: date("expiry_date"),
+  policyFileId: int("policy_file_id").references(() => files.id, { onDelete: "set null" }),
+  receiptFileId: int("receipt_file_id").references(() => files.id, { onDelete: "set null" }),
+  voucherFileId: int("voucher_file_id").references(() => files.id, { onDelete: "set null" }),
+  documentStatus: mysqlEnum("document_status", ["pending_documents", "complete"])
+    .notNull()
+    .default("complete"),
   status: mysqlEnum("status", [
     "valid",
     "expiring_soon",
@@ -139,9 +163,21 @@ export const insurances = mysqlTable("insurances", {
   updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
 });
 
-export const officesRelations = relations(offices, ({ many }) => ({
+export const systemSettings = mysqlTable("system_settings", {
+  id: int("id").autoincrement().primaryKey(),
+  settingKey: varchar("setting_key", { length: 100 }).notNull().unique(),
+  value: text("value").notNull(),
+  description: text("description"),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+});
+
+export const officesRelations = relations(offices, ({ one, many }) => ({
   users: many(users),
   vehicles: many(vehicles),
+  logoFile: one(files, {
+    fields: [offices.logoId],
+    references: [files.id],
+  }),
 }));
 
 export const usersRelations = relations(users, ({ one }) => ({
@@ -153,6 +189,13 @@ export const usersRelations = relations(users, ({ one }) => ({
 
 export const filesRelations = relations(files, ({ many }) => ({
   vehicles: many(vehicles),
+  offices: many(offices),
+  registrationsAsReceipt: many(registrations, { relationName: "regReceipt" }),
+  registrationsAsCr: many(registrations, { relationName: "regCr" }),
+  registrationsAsVoucher: many(registrations, { relationName: "regVoucher" }),
+  insurancesAsPolicy: many(insurances, { relationName: "insPolicy" }),
+  insurancesAsReceipt: many(insurances, { relationName: "insReceipt" }),
+  insurancesAsVoucher: many(insurances, { relationName: "insVoucher" }),
 }));
 
 export const vehiclesRelations = relations(vehicles, ({ one, many }) => ({
@@ -173,12 +216,42 @@ export const registrationsRelations = relations(registrations, ({ one }) => ({
     fields: [registrations.vehicleId],
     references: [vehicles.id],
   }),
+  receiptFile: one(files, {
+    fields: [registrations.receiptFileId],
+    references: [files.id],
+    relationName: "regReceipt",
+  }),
+  crFile: one(files, {
+    fields: [registrations.crFileId],
+    references: [files.id],
+    relationName: "regCr",
+  }),
+  voucherFile: one(files, {
+    fields: [registrations.voucherFileId],
+    references: [files.id],
+    relationName: "regVoucher",
+  }),
 }));
 
 export const insurancesRelations = relations(insurances, ({ one }) => ({
   vehicle: one(vehicles, {
     fields: [insurances.vehicleId],
     references: [vehicles.id],
+  }),
+  policyFile: one(files, {
+    fields: [insurances.policyFileId],
+    references: [files.id],
+    relationName: "insPolicy",
+  }),
+  receiptFile: one(files, {
+    fields: [insurances.receiptFileId],
+    references: [files.id],
+    relationName: "insReceipt",
+  }),
+  voucherFile: one(files, {
+    fields: [insurances.voucherFileId],
+    references: [files.id],
+    relationName: "insVoucher",
   }),
 }));
 
@@ -199,3 +272,6 @@ export type InsertRegistration = typeof registrations.$inferInsert;
 
 export type Insurance = typeof insurances.$inferSelect;
 export type InsertInsurance = typeof insurances.$inferInsert;
+
+export type SystemSetting = typeof systemSettings.$inferSelect;
+export type InsertSystemSetting = typeof systemSettings.$inferInsert;

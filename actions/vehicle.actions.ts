@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { eq, desc } from "drizzle-orm";
+import { eq, desc, or } from "drizzle-orm";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { checkDatabaseConnection } from "@/lib/db-health";
@@ -14,7 +14,29 @@ import type {
   VehicleStatus,
   RegistrationStatus,
   InsuranceStatus,
+  DocumentStatus,
 } from "@/types/vehicle.types";
+
+function toIsoDateString(val: unknown): string | null {
+  if (!val) return null;
+  if (val instanceof Date) {
+    const y = val.getFullYear();
+    const m = String(val.getMonth() + 1).padStart(2, "0");
+    const d = String(val.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+  }
+  const str = String(val);
+  const isoMatch = str.match(/(\d{4})-(\d{2})-(\d{2})/);
+  if (isoMatch) return `${isoMatch[1]}-${isoMatch[2]}-${isoMatch[3]}`;
+  const d = new Date(str);
+  if (!isNaN(d.getTime())) {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  }
+  return str;
+}
 
 function calculateDaysRemaining(dateString: string | null): number | undefined {
   if (!dateString) return undefined;
@@ -43,6 +65,9 @@ export async function getVehiclesAction(): Promise<VehicleWithDetails[]> {
 
     const allOffices = await db.select().from(schema.offices);
     const officeMap = new Map(allOffices.map((o) => [o.id, o]));
+
+    const allFiles = await db.select().from(schema.files);
+    const fileMap = new Map(allFiles.map((f) => [f.id, f]));
 
     const allRegistrations = await db
       .select()
@@ -73,8 +98,8 @@ export async function getVehiclesAction(): Promise<VehicleWithDetails[]> {
       const latestIns = latestInsMap.get(v.id) || null;
       const office = v.officeId ? officeMap.get(v.officeId) || null : null;
 
-      const regExpiryStr = latestReg?.expiryDate ? String(latestReg.expiryDate) : null;
-      const insExpiryStr = latestIns?.expiryDate ? String(latestIns.expiryDate) : null;
+      const regExpiryStr = toIsoDateString(latestReg?.expiryDate);
+      const insExpiryStr = toIsoDateString(latestIns?.expiryDate);
 
       const regDaysRemaining = calculateDaysRemaining(regExpiryStr);
       const insDaysRemaining = calculateDaysRemaining(insExpiryStr);
@@ -97,9 +122,17 @@ export async function getVehiclesAction(): Promise<VehicleWithDetails[]> {
         status: v.status as VehicleStatus,
         odometerKm: v.odometerKm,
         fuelBalanceLiters: v.fuelBalanceLiters,
-        imageUrl: v.imageUrl,
+        imageUrl: v.imageUrl || (v.imageId ? `/api/files/${v.imageId}` : null),
         imageId: v.imageId,
-        dateAcquired: v.dateAcquired ? String(v.dateAcquired) : null,
+        frontImageUrl: v.frontImageUrl || (v.frontImageId ? `/api/files/${v.frontImageId}` : (v.imageUrl || (v.imageId ? `/api/files/${v.imageId}` : null))),
+        frontImageId: v.frontImageId || v.imageId,
+        angleImageUrl: v.angleImageUrl || (v.angleImageId ? `/api/files/${v.angleImageId}` : null),
+        angleImageId: v.angleImageId,
+        sideImageUrl: v.sideImageUrl || (v.sideImageId ? `/api/files/${v.sideImageId}` : null),
+        sideImageId: v.sideImageId,
+        rearImageUrl: v.rearImageUrl || (v.rearImageId ? `/api/files/${v.rearImageId}` : null),
+        rearImageId: v.rearImageId,
+        dateAcquired: toIsoDateString(v.dateAcquired),
         createdAt: v.createdAt.toISOString(),
         updatedAt: v.updatedAt.toISOString(),
         latestRegistration: latestReg
@@ -109,10 +142,21 @@ export async function getVehiclesAction(): Promise<VehicleWithDetails[]> {
               crNo: latestReg.crNo,
               mvFileNo: latestReg.mvFileNo,
               emissionOrNo: latestReg.emissionOrNo,
+              disbursementVoucherNo: latestReg.disbursementVoucherNo,
               checkNo: latestReg.checkNo,
               ltoAmount: latestReg.ltoAmount,
-              dateRegistered: latestReg.dateRegistered ? String(latestReg.dateRegistered) : null,
+              dateRegistered: toIsoDateString(latestReg.dateRegistered),
               expiryDate: regExpiryStr,
+              receiptFileId: latestReg.receiptFileId,
+              receiptFileUrl: latestReg.receiptFileId ? `/api/files/${latestReg.receiptFileId}` : null,
+              receiptFileName: latestReg.receiptFileId ? fileMap.get(latestReg.receiptFileId)?.originalFilename : null,
+              crFileId: latestReg.crFileId,
+              crFileUrl: latestReg.crFileId ? `/api/files/${latestReg.crFileId}` : null,
+              crFileName: latestReg.crFileId ? fileMap.get(latestReg.crFileId)?.originalFilename : null,
+              voucherFileId: latestReg.voucherFileId,
+              voucherFileUrl: latestReg.voucherFileId ? `/api/files/${latestReg.voucherFileId}` : null,
+              voucherFileName: latestReg.voucherFileId ? fileMap.get(latestReg.voucherFileId)?.originalFilename : null,
+              documentStatus: (latestReg.documentStatus || "complete") as DocumentStatus,
               status: latestReg.status as RegistrationStatus,
               remarks: latestReg.remarks,
               daysRemaining: regDaysRemaining,
@@ -124,10 +168,21 @@ export async function getVehiclesAction(): Promise<VehicleWithDetails[]> {
               policyNo: latestIns.policyNo,
               cocNo: latestIns.cocNo,
               gsisOrNo: latestIns.gsisOrNo,
+              disbursementVoucherNo: latestIns.disbursementVoucherNo,
               checkNo: latestIns.checkNo,
               gsisAmount: latestIns.gsisAmount,
-              dateInsured: latestIns.dateInsured ? String(latestIns.dateInsured) : null,
+              dateInsured: toIsoDateString(latestIns.dateInsured),
               expiryDate: insExpiryStr,
+              policyFileId: latestIns.policyFileId,
+              policyFileUrl: latestIns.policyFileId ? `/api/files/${latestIns.policyFileId}` : null,
+              policyFileName: latestIns.policyFileId ? fileMap.get(latestIns.policyFileId)?.originalFilename : null,
+              receiptFileId: latestIns.receiptFileId,
+              receiptFileUrl: latestIns.receiptFileId ? `/api/files/${latestIns.receiptFileId}` : null,
+              receiptFileName: latestIns.receiptFileId ? fileMap.get(latestIns.receiptFileId)?.originalFilename : null,
+              voucherFileId: latestIns.voucherFileId,
+              voucherFileUrl: latestIns.voucherFileId ? `/api/files/${latestIns.voucherFileId}` : null,
+              voucherFileName: latestIns.voucherFileId ? fileMap.get(latestIns.voucherFileId)?.originalFilename : null,
+              documentStatus: (latestIns.documentStatus || "complete") as DocumentStatus,
               status: latestIns.status as InsuranceStatus,
               remarks: latestIns.remarks,
               daysRemaining: insDaysRemaining,
@@ -154,6 +209,204 @@ export async function getVehiclesAction(): Promise<VehicleWithDetails[]> {
   }
 }
 
+export async function getVehicleByChassisOrIdAction(
+  identifier: string | number
+): Promise<VehicleWithDetails | null> {
+  try {
+    const dbStatus = await checkDatabaseConnection();
+    if (!dbStatus.isConnected) {
+      redirect("/unavailable");
+    }
+
+    let condition;
+    if (typeof identifier === "number") {
+      condition = eq(schema.vehicles.id, identifier);
+    } else {
+      const decoded = decodeURIComponent(identifier).trim();
+      const num = Number(decoded);
+      if (!isNaN(num) && num > 0 && String(num) === decoded) {
+        condition = or(
+          eq(schema.vehicles.id, num),
+          eq(schema.vehicles.chassisNo, decoded),
+          eq(schema.vehicles.plateNo, decoded)
+        );
+      } else {
+        condition = or(
+          eq(schema.vehicles.chassisNo, decoded),
+          eq(schema.vehicles.plateNo, decoded)
+        );
+      }
+    }
+
+    const [v] = await db
+      .select()
+      .from(schema.vehicles)
+      .where(condition)
+      .limit(1);
+
+    if (!v) return null;
+
+    let office: typeof schema.offices.$inferSelect | null = null;
+    if (v.officeId) {
+      const [o] = await db
+        .select()
+        .from(schema.offices)
+        .where(eq(schema.offices.id, v.officeId))
+        .limit(1);
+      office = o || null;
+    }
+
+    const [latestReg] = await db
+      .select()
+      .from(schema.registrations)
+      .where(eq(schema.registrations.vehicleId, v.id))
+      .orderBy(desc(schema.registrations.id))
+      .limit(1);
+
+    const [latestIns] = await db
+      .select()
+      .from(schema.insurances)
+      .where(eq(schema.insurances.vehicleId, v.id))
+      .orderBy(desc(schema.insurances.id))
+      .limit(1);
+
+    const fileIds: number[] = [];
+    if (v.imageId) fileIds.push(v.imageId);
+    if (v.frontImageId) fileIds.push(v.frontImageId);
+    if (v.angleImageId) fileIds.push(v.angleImageId);
+    if (v.sideImageId) fileIds.push(v.sideImageId);
+    if (v.rearImageId) fileIds.push(v.rearImageId);
+    if (latestReg?.receiptFileId) fileIds.push(latestReg.receiptFileId);
+    if (latestReg?.crFileId) fileIds.push(latestReg.crFileId);
+    if (latestReg?.voucherFileId) fileIds.push(latestReg.voucherFileId);
+    if (latestIns?.policyFileId) fileIds.push(latestIns.policyFileId);
+    if (latestIns?.receiptFileId) fileIds.push(latestIns.receiptFileId);
+    if (latestIns?.voucherFileId) fileIds.push(latestIns.voucherFileId);
+
+    const fileMap = new Map<number, typeof schema.files.$inferSelect>();
+    if (fileIds.length > 0) {
+      const allFiles = await db.select().from(schema.files);
+      for (const f of allFiles) {
+        if (fileIds.includes(f.id)) {
+          fileMap.set(f.id, f);
+        }
+      }
+    }
+
+    const regExpiryStr = toIsoDateString(latestReg?.expiryDate);
+    const insExpiryStr = toIsoDateString(latestIns?.expiryDate);
+
+    const regDaysRemaining = calculateDaysRemaining(regExpiryStr);
+    const insDaysRemaining = calculateDaysRemaining(insExpiryStr);
+
+    return {
+      id: v.id,
+      plateNo: v.plateNo,
+      chassisNo: v.chassisNo,
+      engineNo: v.engineNo,
+      brand: v.brand,
+      model: v.model,
+      yearModel: v.yearModel,
+      vehicleType: v.vehicleType,
+      fuelType: v.fuelType,
+      color: v.color,
+      officeId: v.officeId,
+      assignedOffice: v.assignedOffice,
+      officeName: office?.officeName,
+      ownershipType: v.ownershipType,
+      status: v.status as VehicleStatus,
+      odometerKm: v.odometerKm,
+      fuelBalanceLiters: v.fuelBalanceLiters,
+      imageUrl: v.imageUrl || (v.imageId ? `/api/files/${v.imageId}` : null),
+      imageId: v.imageId,
+      frontImageUrl: v.frontImageUrl || (v.frontImageId ? `/api/files/${v.frontImageId}` : (v.imageUrl || (v.imageId ? `/api/files/${v.imageId}` : null))),
+      frontImageId: v.frontImageId || v.imageId,
+      angleImageUrl: v.angleImageUrl || (v.angleImageId ? `/api/files/${v.angleImageId}` : null),
+      angleImageId: v.angleImageId,
+      sideImageUrl: v.sideImageUrl || (v.sideImageId ? `/api/files/${v.sideImageId}` : null),
+      sideImageId: v.sideImageId,
+      rearImageUrl: v.rearImageUrl || (v.rearImageId ? `/api/files/${v.rearImageId}` : null),
+      rearImageId: v.rearImageId,
+      dateAcquired: toIsoDateString(v.dateAcquired),
+      createdAt: v.createdAt.toISOString(),
+      updatedAt: v.updatedAt.toISOString(),
+      latestRegistration: latestReg
+        ? {
+            id: latestReg.id,
+            registrationOrNo: latestReg.registrationOrNo,
+            crNo: latestReg.crNo,
+            mvFileNo: latestReg.mvFileNo,
+            emissionOrNo: latestReg.emissionOrNo,
+            disbursementVoucherNo: latestReg.disbursementVoucherNo,
+            checkNo: latestReg.checkNo,
+            ltoAmount: latestReg.ltoAmount,
+            dateRegistered: toIsoDateString(latestReg.dateRegistered),
+            expiryDate: regExpiryStr,
+            receiptFileId: latestReg.receiptFileId,
+            receiptFileUrl: latestReg.receiptFileId ? `/api/files/${latestReg.receiptFileId}` : null,
+            receiptFileName: latestReg.receiptFileId ? fileMap.get(latestReg.receiptFileId)?.originalFilename : null,
+            crFileId: latestReg.crFileId,
+            crFileUrl: latestReg.crFileId ? `/api/files/${latestReg.crFileId}` : null,
+            crFileName: latestReg.crFileId ? fileMap.get(latestReg.crFileId)?.originalFilename : null,
+            voucherFileId: latestReg.voucherFileId,
+            voucherFileUrl: latestReg.voucherFileId ? `/api/files/${latestReg.voucherFileId}` : null,
+            voucherFileName: latestReg.voucherFileId ? fileMap.get(latestReg.voucherFileId)?.originalFilename : null,
+            documentStatus: (latestReg.documentStatus || "complete") as DocumentStatus,
+            status: latestReg.status as RegistrationStatus,
+            remarks: latestReg.remarks,
+            daysRemaining: regDaysRemaining,
+          }
+        : null,
+      latestInsurance: latestIns
+        ? {
+            id: latestIns.id,
+            policyNo: latestIns.policyNo,
+            cocNo: latestIns.cocNo,
+            gsisOrNo: latestIns.gsisOrNo,
+            disbursementVoucherNo: latestIns.disbursementVoucherNo,
+            checkNo: latestIns.checkNo,
+            gsisAmount: latestIns.gsisAmount,
+            dateInsured: toIsoDateString(latestIns.dateInsured),
+            expiryDate: insExpiryStr,
+            policyFileId: latestIns.policyFileId,
+            policyFileUrl: latestIns.policyFileId ? `/api/files/${latestIns.policyFileId}` : null,
+            policyFileName: latestIns.policyFileId ? fileMap.get(latestIns.policyFileId)?.originalFilename : null,
+            receiptFileId: latestIns.receiptFileId,
+            receiptFileUrl: latestIns.receiptFileId ? `/api/files/${latestIns.receiptFileId}` : null,
+            receiptFileName: latestIns.receiptFileId ? fileMap.get(latestIns.receiptFileId)?.originalFilename : null,
+            voucherFileId: latestIns.voucherFileId,
+            voucherFileUrl: latestIns.voucherFileId ? `/api/files/${latestIns.voucherFileId}` : null,
+            voucherFileName: latestIns.voucherFileId ? fileMap.get(latestIns.voucherFileId)?.originalFilename : null,
+            documentStatus: (latestIns.documentStatus || "complete") as DocumentStatus,
+            status: latestIns.status as InsuranceStatus,
+            remarks: latestIns.remarks,
+            daysRemaining: insDaysRemaining,
+          }
+        : null,
+    };
+  } catch (err: unknown) {
+    if (
+      err &&
+      typeof err === "object" &&
+      "digest" in err &&
+      typeof (err as { digest: string }).digest === "string" &&
+      (err as { digest: string }).digest.startsWith("NEXT_REDIRECT")
+    ) {
+      throw err;
+    }
+    console.error("Failed to fetch vehicle:", err);
+    return null;
+  }
+}
+
+export async function getVehicleByIdAction(id: number): Promise<VehicleWithDetails | null> {
+  return getVehicleByChassisOrIdAction(id);
+}
+
+export async function getVehicleByChassisAction(chassisNo: string): Promise<VehicleWithDetails | null> {
+  return getVehicleByChassisOrIdAction(chassisNo);
+}
+
 export async function logRenewalAction(
   data: RenewalFormData
 ): Promise<{ success: boolean; message?: string; error?: string }> {
@@ -174,12 +427,20 @@ export async function logRenewalAction(
     const {
       vehicleId,
       renewalType,
-      referenceNumber,
-      amount,
-      effectiveDate,
-      expiryDate,
-      checkNo,
-      remarks,
+      ltoRegistrationOrNo,
+      ltoCrNo,
+      ltoAmount,
+      ltoDateRegistered,
+      ltoExpiryDate,
+      ltoCheckNo,
+      ltoRemarks,
+      gsisPolicyNo,
+      gsisCocNo,
+      gsisAmount,
+      gsisDateInsured,
+      gsisExpiryDate,
+      gsisCheckNo,
+      gsisRemarks,
     } = validated.data;
 
     const existingVehicle = await db.query.vehicles.findFirst({
@@ -196,42 +457,69 @@ export async function logRenewalAction(
     if (renewalType === "lto" || renewalType === "both") {
       await db.insert(schema.registrations).values({
         vehicleId,
-        registrationOrNo: referenceNumber,
-        checkNo: checkNo || null,
-        ltoAmount: amount,
-        dateRegistered: effectiveDate as unknown as Date,
-        expiryDate: expiryDate as unknown as Date,
+        registrationOrNo: ltoRegistrationOrNo!,
+        crNo: ltoCrNo || null,
+        checkNo: ltoCheckNo || null,
+        ltoAmount: ltoAmount!,
+        dateRegistered: ltoDateRegistered as unknown as Date,
+        expiryDate: ltoExpiryDate as unknown as Date,
         status: "valid",
-        remarks: remarks || `Logged LTO registration renewal for ${existingVehicle.plateNo}`,
+        remarks: ltoRemarks?.trim() || null,
       });
-
-      // Update vehicle status back to compliant if it was expiring
-      if (existingVehicle.status === "expiring_soon") {
-        await db
-          .update(schema.vehicles)
-          .set({ status: "compliant_active" })
-          .where(eq(schema.vehicles.id, vehicleId));
-      }
     }
 
     if (renewalType === "gsis" || renewalType === "both") {
       await db.insert(schema.insurances).values({
         vehicleId,
-        policyNo: referenceNumber,
-        checkNo: checkNo || null,
-        gsisAmount: amount,
-        dateInsured: effectiveDate as unknown as Date,
-        expiryDate: expiryDate as unknown as Date,
+        policyNo: gsisPolicyNo!,
+        cocNo: gsisCocNo || null,
+        checkNo: gsisCheckNo || null,
+        gsisAmount: gsisAmount!,
+        dateInsured: gsisDateInsured as unknown as Date,
+        expiryDate: gsisExpiryDate as unknown as Date,
         status: "valid",
-        remarks: remarks || `Logged GSIS policy renewal for ${existingVehicle.plateNo}`,
+        remarks: gsisRemarks?.trim() || null,
       });
     }
 
+    // Check if vehicle has both registration & insurance and can be set to compliant
+    const hasReg =
+      renewalType === "lto" ||
+      renewalType === "both" ||
+      Boolean(
+        await db.query.registrations.findFirst({
+          where: (regs, { eq }) => eq(regs.vehicleId, vehicleId),
+        })
+      );
+    const hasIns =
+      renewalType === "gsis" ||
+      renewalType === "both" ||
+      Boolean(
+        await db.query.insurances.findFirst({
+          where: (ins, { eq }) => eq(ins.vehicleId, vehicleId),
+        })
+      );
+
+    if (hasReg && hasIns && existingVehicle.status !== "under_repair") {
+      await db
+        .update(schema.vehicles)
+        .set({ status: "compliant_active" })
+        .where(eq(schema.vehicles.id, vehicleId));
+    }
+
+    const typeLabel =
+      renewalType === "both"
+        ? "LTO Registration & GSIS Insurance"
+        : renewalType === "lto"
+        ? "LTO Registration"
+        : "GSIS Insurance";
+
     revalidatePath("/vehicles");
+    revalidatePath("/dashboard");
 
     return {
       success: true,
-      message: `Successfully logged ${renewalType.toUpperCase()} renewal for ${existingVehicle.plateNo}.`,
+      message: `Successfully logged ${typeLabel} renewal for ${existingVehicle.plateNo}.`,
     };
   } catch (err: unknown) {
     if (
@@ -246,6 +534,284 @@ export async function logRenewalAction(
     return {
       success: false,
       error: "A database error occurred while recording the renewal.",
+    };
+  }
+}
+
+async function processUploadedDocument(fileItem: unknown): Promise<number | null> {
+  if (
+    fileItem &&
+    typeof fileItem === "object" &&
+    "name" in fileItem &&
+    "size" in fileItem &&
+    typeof (fileItem as { size: number }).size === "number" &&
+    (fileItem as { size: number }).size > 0 &&
+    typeof (fileItem as { name: string }).name === "string" &&
+    (fileItem as { name: string }).name.trim().length > 0
+  ) {
+    const file = fileItem as File;
+    const buffer = Buffer.from(await file.arrayBuffer());
+    const storedFile = await saveFile({
+      buffer,
+      originalFilename: file.name,
+      mimeType: file.type || "application/pdf",
+      type: "documents",
+    });
+    return storedFile.id;
+  }
+  return null;
+}
+
+export async function saveRenewalProgressAction(
+  formData: FormData
+): Promise<{
+  success: boolean;
+  message?: string;
+  error?: string;
+  documentStatus?: "complete" | "pending_documents";
+  pendingItems?: string[];
+}> {
+  try {
+    const dbStatus = await checkDatabaseConnection();
+    if (!dbStatus.isConnected) {
+      redirect("/unavailable");
+    }
+
+    const vehicleId = Number(formData.get("vehicleId"));
+    if (!vehicleId || isNaN(vehicleId)) {
+      return { success: false, error: "Please select a vehicle from the fleet." };
+    }
+
+    const existingVehicle = await db.query.vehicles.findFirst({
+      where: (vehicles, { eq }) => eq(vehicles.id, vehicleId),
+    });
+
+    if (!existingVehicle) {
+      return { success: false, error: "Selected vehicle could not be found." };
+    }
+
+    const renewalType = String(formData.get("renewalType") || "lto");
+
+    // Process LTO documents if renewing LTO or both
+    const ltoPendingItems: string[] = [];
+
+    if (renewalType === "lto" || renewalType === "both") {
+      const ltoRegistrationOrNo = String(formData.get("ltoRegistrationOrNo") || "").trim() || null;
+      const ltoCrNo = String(formData.get("ltoCrNo") || "").trim() || null;
+      const ltoDisbursementVoucherNo = String(formData.get("ltoDisbursementVoucherNo") || "").trim() || null;
+      const ltoCheckNo = String(formData.get("ltoCheckNo") || "").trim() || null;
+      const ltoAmount = String(formData.get("ltoAmount") || "").trim() || null;
+      const ltoDateRegistered = String(formData.get("ltoDateRegistered") || "").trim() || null;
+      const ltoExpiryDate = String(formData.get("ltoExpiryDate") || "").trim() || null;
+      const ltoRemarks = String(formData.get("ltoRemarks") || "").trim() || null;
+
+      const existingReceiptFileId = Number(formData.get("ltoReceiptExistingFileId") || 0) || null;
+      const existingCrFileId = Number(formData.get("ltoCrExistingFileId") || 0) || null;
+      const existingVoucherFileId = Number(formData.get("ltoVoucherExistingFileId") || 0) || null;
+
+      const newReceiptFileId = await processUploadedDocument(formData.get("ltoReceiptFile"));
+      const newCrFileId = await processUploadedDocument(formData.get("ltoCrFile"));
+      const newVoucherFileId = await processUploadedDocument(formData.get("ltoVoucherFile"));
+
+      const receiptFileId = newReceiptFileId || existingReceiptFileId;
+      const crFileId = newCrFileId || existingCrFileId;
+      const voucherFileId = newVoucherFileId || existingVoucherFileId;
+
+      // Verification of completeness (CR and DV are mandatory per user requirement):
+      if (!ltoDisbursementVoucherNo) ltoPendingItems.push("Disbursement Voucher (DV) No.");
+      if (!voucherFileId) ltoPendingItems.push("Disbursement Voucher PDF");
+      if (!ltoRegistrationOrNo) ltoPendingItems.push("Official Receipt (OR) No.");
+      if (!receiptFileId) ltoPendingItems.push("Official Receipt PDF");
+      if (!ltoCrNo) ltoPendingItems.push("Certificate of Registration (CR) No.");
+      if (!crFileId) ltoPendingItems.push("Certificate of Registration (CR) PDF");
+      if (!ltoExpiryDate) ltoPendingItems.push("Registration Expiration Date");
+
+      const isLtoDone = ltoPendingItems.length === 0;
+      const documentStatus = isLtoDone ? "complete" : "pending_documents";
+
+      let generatedRemarks = ltoRemarks;
+      if (!isLtoDone) {
+        const pendingNote = `Pending: ${ltoPendingItems.join(", ")}`;
+        generatedRemarks = ltoRemarks ? `${ltoRemarks} • ${pendingNote}` : pendingNote;
+      }
+
+      const latestReg = await db.query.registrations.findFirst({
+        where: (regs, { eq }) => eq(regs.vehicleId, vehicleId),
+        orderBy: (regs, { desc }) => [desc(regs.id)],
+      });
+
+      const shouldInsertNewReg = !latestReg || latestReg.documentStatus === "complete";
+
+      if (shouldInsertNewReg) {
+        await db.insert(schema.registrations).values({
+          vehicleId,
+          registrationOrNo: ltoRegistrationOrNo,
+          crNo: ltoCrNo,
+          disbursementVoucherNo: ltoDisbursementVoucherNo,
+          checkNo: ltoCheckNo,
+          ltoAmount,
+          dateRegistered: ltoDateRegistered ? (ltoDateRegistered as unknown as Date) : null,
+          expiryDate: ltoExpiryDate ? (ltoExpiryDate as unknown as Date) : null,
+          receiptFileId,
+          crFileId,
+          voucherFileId,
+          documentStatus,
+          status: "valid",
+          remarks: generatedRemarks,
+        });
+      } else {
+        await db
+          .update(schema.registrations)
+          .set({
+            registrationOrNo: ltoRegistrationOrNo,
+            crNo: ltoCrNo,
+            disbursementVoucherNo: ltoDisbursementVoucherNo,
+            checkNo: ltoCheckNo,
+            ltoAmount,
+            dateRegistered: ltoDateRegistered ? (ltoDateRegistered as unknown as Date) : null,
+            expiryDate: ltoExpiryDate ? (ltoExpiryDate as unknown as Date) : null,
+            receiptFileId,
+            crFileId,
+            voucherFileId,
+            documentStatus,
+            status: "valid",
+            remarks: generatedRemarks,
+          })
+          .where(eq(schema.registrations.id, latestReg.id));
+      }
+    }
+
+    // Process GSIS documents if renewing GSIS or both
+    const gsisPendingItems: string[] = [];
+
+    if (renewalType === "gsis" || renewalType === "both") {
+      const gsisPolicyNo = String(formData.get("gsisPolicyNo") || "").trim() || null;
+      const gsisCocNo = String(formData.get("gsisCocNo") || "").trim() || null;
+      const gsisOrNo = String(formData.get("gsisOrNo") || "").trim() || null;
+      const gsisDisbursementVoucherNo = String(formData.get("gsisDisbursementVoucherNo") || "").trim() || null;
+      const gsisCheckNo = String(formData.get("gsisCheckNo") || "").trim() || null;
+      const gsisAmount = String(formData.get("gsisAmount") || "").trim() || null;
+      const gsisDateInsured = String(formData.get("gsisDateInsured") || "").trim() || null;
+      const gsisExpiryDate = String(formData.get("gsisExpiryDate") || "").trim() || null;
+      const gsisRemarks = String(formData.get("gsisRemarks") || "").trim() || null;
+
+      const existingPolicyFileId = Number(formData.get("gsisPolicyExistingFileId") || 0) || null;
+      const existingReceiptFileId = Number(formData.get("gsisReceiptExistingFileId") || 0) || null;
+      const existingVoucherFileId = Number(formData.get("gsisVoucherExistingFileId") || 0) || null;
+
+      const newPolicyFileId = await processUploadedDocument(formData.get("gsisPolicyFile"));
+      const newReceiptFileId = await processUploadedDocument(formData.get("gsisReceiptFile"));
+      const newVoucherFileId = await processUploadedDocument(formData.get("gsisVoucherFile"));
+
+      const policyFileId = newPolicyFileId || existingPolicyFileId;
+      const receiptFileId = newReceiptFileId || existingReceiptFileId;
+      const voucherFileId = newVoucherFileId || existingVoucherFileId;
+
+      // Mandatory for complete: Policy No & File, DV No & File, OR No & File
+      if (!gsisDisbursementVoucherNo) gsisPendingItems.push("Disbursement Voucher (DV) No.");
+      if (!voucherFileId) gsisPendingItems.push("Disbursement Voucher PDF");
+      if (!gsisOrNo) gsisPendingItems.push("GSIS Official Receipt (OR) No.");
+      if (!receiptFileId) gsisPendingItems.push("GSIS Official Receipt PDF");
+      if (!gsisPolicyNo) gsisPendingItems.push("GSIS Policy Number");
+      if (!policyFileId) gsisPendingItems.push("GSIS Policy / COC PDF");
+      if (!gsisExpiryDate) gsisPendingItems.push("Policy Expiration Date");
+
+      const isGsisDone = gsisPendingItems.length === 0;
+      const documentStatus = isGsisDone ? "complete" : "pending_documents";
+
+      let generatedRemarks = gsisRemarks;
+      if (!isGsisDone) {
+        const pendingNote = `Pending: ${gsisPendingItems.join(", ")}`;
+        generatedRemarks = gsisRemarks ? `${gsisRemarks} • ${pendingNote}` : pendingNote;
+      }
+
+      const latestIns = await db.query.insurances.findFirst({
+        where: (ins, { eq }) => eq(ins.vehicleId, vehicleId),
+        orderBy: (ins, { desc }) => [desc(ins.id)],
+      });
+
+      const shouldInsertNewIns = !latestIns || latestIns.documentStatus === "complete";
+
+      if (shouldInsertNewIns) {
+        await db.insert(schema.insurances).values({
+          vehicleId,
+          policyNo: gsisPolicyNo,
+          cocNo: gsisCocNo,
+          gsisOrNo,
+          disbursementVoucherNo: gsisDisbursementVoucherNo,
+          checkNo: gsisCheckNo,
+          gsisAmount,
+          dateInsured: gsisDateInsured ? (gsisDateInsured as unknown as Date) : null,
+          expiryDate: gsisExpiryDate ? (gsisExpiryDate as unknown as Date) : null,
+          policyFileId,
+          receiptFileId,
+          voucherFileId,
+          documentStatus,
+          status: "valid",
+          remarks: generatedRemarks,
+        });
+      } else {
+        await db
+          .update(schema.insurances)
+          .set({
+            policyNo: gsisPolicyNo,
+            cocNo: gsisCocNo,
+            gsisOrNo,
+            disbursementVoucherNo: gsisDisbursementVoucherNo,
+            checkNo: gsisCheckNo,
+            gsisAmount,
+            dateInsured: gsisDateInsured ? (gsisDateInsured as unknown as Date) : null,
+            expiryDate: gsisExpiryDate ? (gsisExpiryDate as unknown as Date) : null,
+            policyFileId,
+            receiptFileId,
+            voucherFileId,
+            documentStatus,
+            status: "valid",
+            remarks: generatedRemarks,
+          })
+      }
+    }
+
+    // Evaluate vehicle overall compliance
+    const currentReg = await db.query.registrations.findFirst({
+      where: (regs, { eq }) => eq(regs.vehicleId, vehicleId),
+      orderBy: (regs, { desc }) => [desc(regs.id)],
+    });
+    const currentIns = await db.query.insurances.findFirst({
+      where: (ins, { eq }) => eq(ins.vehicleId, vehicleId),
+      orderBy: (ins, { desc }) => [desc(ins.id)],
+    });
+
+    const isExempt = existingVehicle.status === "exempt_active" || existingVehicle.ownershipType === "donated";
+    const regComplete = isExempt || currentReg?.documentStatus === "complete";
+    const insComplete = currentIns?.documentStatus === "complete";
+
+    if (regComplete && insComplete && existingVehicle.status !== "under_repair") {
+      await db
+        .update(schema.vehicles)
+        .set({ status: "compliant_active" })
+        .where(eq(schema.vehicles.id, vehicleId));
+    }
+
+    revalidatePath("/vehicles");
+    revalidatePath("/dashboard");
+
+    const allPending = [...ltoPendingItems, ...gsisPendingItems];
+    const isFullyComplete = allPending.length === 0;
+
+    return {
+      success: true,
+      documentStatus: isFullyComplete ? "complete" : "pending_documents",
+      pendingItems: allPending,
+      message: isFullyComplete
+        ? `All documents verified and recorded for ${existingVehicle.plateNo}. Vehicle is fully compliant.`
+        : `Progress saved for ${existingVehicle.plateNo}. Pending: ${allPending.join(", ")}.`,
+    };
+  } catch (err: unknown) {
+    console.error("saveRenewalProgressAction error:", err);
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : "A database error occurred while updating documents.",
     };
   }
 }
@@ -292,7 +858,13 @@ export interface CreateVehicleResult {
   success: boolean;
   error?: string;
   fieldError?: {
-    field: keyof VehicleFormData | "image";
+    field:
+      | keyof VehicleFormData
+      | "image"
+      | "frontImage"
+      | "angleImage"
+      | "sideImage"
+      | "rearImage";
     message: string;
   };
   vehicleId?: number;
@@ -372,60 +944,127 @@ export async function createVehicleAction(
       };
     }
 
-    // Handle image file upload per file-handling rule
-    let imageId: number | null = null;
-    let imageUrl: string | null = null;
-
-    const imageFile = formData.get("image");
-    if (imageFile && imageFile instanceof File && imageFile.name) {
-      if (imageFile.size === 0) {
-        return {
-          success: false,
-          error: `File "${imageFile.name}" is empty (0 bytes). Empty files are rejected.`,
-          fieldError: {
-            field: "image",
-            message: `File "${imageFile.name}" is empty (0 bytes). Empty files are rejected.`,
-          },
-        };
+    // Handle image file uploads per file-handling rule
+    async function processVehiclePhoto(
+      fileItem: unknown,
+      fieldName: "frontImage" | "angleImage" | "sideImage" | "rearImage" | "image",
+      fieldLabel: string
+    ): Promise<{ id: number; url: string } | null | { error: string; field: typeof fieldName }> {
+      if (!fileItem || !(fileItem instanceof File) || !fileItem.name || fileItem.name === "undefined") {
+        return null;
       }
-
-      if (!imageFile.type.startsWith("image/")) {
-        return {
-          success: false,
-          error: "Uploaded file must be a valid image (JPEG, PNG, WebP).",
-          fieldError: {
-            field: "image",
-            message: "Only image files are accepted for vehicle photos.",
-          },
-        };
+      if (fileItem.size === 0) {
+        const errMsg = `File "${fileItem.name}" is empty (0 bytes). Empty files are rejected.`;
+        return { error: errMsg, field: fieldName };
       }
-
+      const maxMb = 10;
+      if (fileItem.size > maxMb * 1024 * 1024) {
+        const sizeFormatted = (fileItem.size / (1024 * 1024)).toFixed(2);
+        const errMsg = `File "${fileItem.name}" (${sizeFormatted} MB) exceeds the limit of ${maxMb} MB.`;
+        return { error: errMsg, field: fieldName };
+      }
+      if (!fileItem.type.startsWith("image/")) {
+        const errMsg = `File "${fileItem.name}" must be a valid image (JPEG, PNG, WebP).`;
+        return { error: errMsg, field: fieldName };
+      }
       try {
-        const buffer = Buffer.from(await imageFile.arrayBuffer());
+        const buffer = Buffer.from(await fileItem.arrayBuffer());
         const storedFile = await saveFile({
           buffer,
-          originalFilename: imageFile.name,
-          mimeType: imageFile.type,
+          originalFilename: fileItem.name,
+          mimeType: fileItem.type,
           type: "images",
         });
-
-        imageId = storedFile.id;
-        imageUrl = `/api/files/${storedFile.id}`;
+        return { id: storedFile.id, url: `/api/files/${storedFile.id}` };
       } catch (fileErr) {
         const errMsg =
           fileErr instanceof Error
             ? fileErr.message
-            : "Failed to store uploaded vehicle photo.";
-        return {
-          success: false,
-          error: errMsg,
-          fieldError: {
-            field: "image",
-            message: errMsg,
-          },
-        };
+            : `Failed to store ${fieldLabel} photo.`;
+        return { error: errMsg, field: fieldName };
       }
     }
+
+    let frontImageId: number | null = null;
+    let frontImageUrl: string | null = null;
+    let angleImageId: number | null = null;
+    let angleImageUrl: string | null = null;
+    let sideImageId: number | null = null;
+    let sideImageUrl: string | null = null;
+    let rearImageId: number | null = null;
+    let rearImageUrl: string | null = null;
+
+    // 1. Front View (supports "frontImage" or legacy "image")
+    const frontFile = formData.get("frontImage") || formData.get("image");
+    if (frontFile) {
+      const res = await processVehiclePhoto(frontFile, "frontImage", "Front View");
+      if (res && "error" in res) {
+        return {
+          success: false,
+          error: res.error,
+          fieldError: { field: res.field, message: res.error },
+        };
+      }
+      if (res) {
+        frontImageId = res.id;
+        frontImageUrl = res.url;
+      }
+    }
+
+    // 2. Front 3/4 Angle
+    const angleFile = formData.get("angleImage");
+    if (angleFile) {
+      const res = await processVehiclePhoto(angleFile, "angleImage", "Front 3/4 Angle");
+      if (res && "error" in res) {
+        return {
+          success: false,
+          error: res.error,
+          fieldError: { field: res.field, message: res.error },
+        };
+      }
+      if (res) {
+        angleImageId = res.id;
+        angleImageUrl = res.url;
+      }
+    }
+
+    // 3. Side Profile
+    const sideFile = formData.get("sideImage");
+    if (sideFile) {
+      const res = await processVehiclePhoto(sideFile, "sideImage", "Side Profile");
+      if (res && "error" in res) {
+        return {
+          success: false,
+          error: res.error,
+          fieldError: { field: res.field, message: res.error },
+        };
+      }
+      if (res) {
+        sideImageId = res.id;
+        sideImageUrl = res.url;
+      }
+    }
+
+    // 4. Rear / Cargo Bed
+    const rearFile = formData.get("rearImage");
+    if (rearFile) {
+      const res = await processVehiclePhoto(rearFile, "rearImage", "Rear / Cargo Bed");
+      if (res && "error" in res) {
+        return {
+          success: false,
+          error: res.error,
+          fieldError: { field: res.field, message: res.error },
+        };
+      }
+      if (res) {
+        rearImageId = res.id;
+        rearImageUrl = res.url;
+      }
+    }
+
+    // Keep legacy imageId / imageUrl synchronized with primary front photo
+    const imageId = frontImageId;
+    const imageUrl = frontImageUrl;
 
     // Insert into vehicles table
     const [insertResult] = await db.insert(schema.vehicles).values({
@@ -446,6 +1085,14 @@ export async function createVehicleAction(
       fuelBalanceLiters: validated.fuelBalanceLiters,
       imageId,
       imageUrl,
+      frontImageId,
+      frontImageUrl,
+      angleImageId,
+      angleImageUrl,
+      sideImageId,
+      sideImageUrl,
+      rearImageId,
+      rearImageUrl,
       dateAcquired: validated.dateAcquired as unknown as Date,
     });
 

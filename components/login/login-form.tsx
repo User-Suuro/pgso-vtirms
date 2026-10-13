@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -22,11 +22,19 @@ import {
 import { toast } from "@/lib/toast";
 import { loginSchema, type LoginFormData } from "@/schemas/login.schema";
 import { loginAction } from "@/actions/auth.actions";
+import {
+  useRememberedCredentials,
+  saveRememberedCredentials,
+} from "@/lib/user-preferences";
 
 export function LoginForm() {
   const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
+  const remembered = useRememberedCredentials();
+  const [userToggledRemember, setUserToggledRemember] = useState<boolean | null>(null);
+
+  const rememberMe = userToggledRemember ?? remembered.rememberMe;
 
   const form = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
@@ -36,6 +44,13 @@ export function LoginForm() {
       password: "",
     },
   });
+
+  // Restore remembered username in form fields safely
+  useEffect(() => {
+    if (remembered.rememberMe && remembered.username) {
+      form.setValue("username", remembered.username);
+    }
+  }, [form, remembered.rememberMe, remembered.username]);
 
   const { isSubmitting } = form.formState;
 
@@ -58,14 +73,15 @@ export function LoginForm() {
       return;
     }
 
+    // Persist or clear credentials preference based on checkbox
+    saveRememberedCredentials(data.username, rememberMe);
+
     toast.success("Welcome back!", {
       description: `Signed in as ${result.user?.fullName} (${result.user?.role.toUpperCase()})`,
     });
 
-    if (result.user?.role === "admin") {
+    if (result.user?.role === "admin" || result.user?.role === "irp") {
       router.push("/dashboard");
-    } else if (result.user?.role === "irp") {
-      router.push("/vehicles");
     } else {
       router.push("/unauthorized");
     }
@@ -165,6 +181,27 @@ export function LoginForm() {
               )}
             />
 
+            <div className="flex items-center justify-between pt-1 pb-1">
+              <label className="flex items-center gap-2 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={rememberMe}
+                  onChange={(e) => setUserToggledRemember(e.target.checked)}
+                  className="size-4 rounded border-input bg-card text-primary accent-primary focus:ring-primary/30 cursor-pointer"
+                />
+                <span className="text-xs text-muted-foreground font-medium hover:text-foreground transition-colors">
+                  Remember me
+                </span>
+              </label>
+
+              <Link
+                href="/forgot-password"
+                className="text-xs font-semibold text-primary hover:underline transition-colors"
+              >
+                Forgot password?
+              </Link>
+            </div>
+
             <Button
               type="submit"
               disabled={isSubmitting}
@@ -174,19 +211,6 @@ export function LoginForm() {
             </Button>
           </form>
         </Form>
-
-        <div className="space-y-4 text-center">
-          <div>
-            <Link
-              href="/forgot-password"
-              className="min-h-10 inline-flex items-center text-xs font-semibold text-primary hover:underline transition-colors"
-            >
-              Forgot password?
-            </Link>
-          </div>
-
-
-        </div>
       </CardContent>
     </Card>
   );

@@ -19,16 +19,29 @@ export type InsuranceStatus =
   | "expired"
   | "one_time_initial";
 
+export type DocumentStatus = "pending_documents" | "complete";
+
 export interface VehicleRegistrationInfo {
   id: number;
-  registrationOrNo: string;
+  registrationOrNo: string | null;
   crNo: string | null;
   mvFileNo: string | null;
   emissionOrNo: string | null;
+  disbursementVoucherNo: string | null;
   checkNo: string | null;
   ltoAmount: string | null;
   dateRegistered: string | null;
   expiryDate: string | null;
+  receiptFileId: number | null;
+  receiptFileUrl?: string | null;
+  receiptFileName?: string | null;
+  crFileId: number | null;
+  crFileUrl?: string | null;
+  crFileName?: string | null;
+  voucherFileId: number | null;
+  voucherFileUrl?: string | null;
+  voucherFileName?: string | null;
+  documentStatus: DocumentStatus;
   status: RegistrationStatus;
   remarks: string | null;
   daysRemaining?: number;
@@ -36,13 +49,24 @@ export interface VehicleRegistrationInfo {
 
 export interface VehicleInsuranceInfo {
   id: number;
-  policyNo: string;
+  policyNo: string | null;
   cocNo: string | null;
   gsisOrNo: string | null;
+  disbursementVoucherNo: string | null;
   checkNo: string | null;
   gsisAmount: string | null;
   dateInsured: string | null;
   expiryDate: string | null;
+  policyFileId: number | null;
+  policyFileUrl?: string | null;
+  policyFileName?: string | null;
+  receiptFileId: number | null;
+  receiptFileUrl?: string | null;
+  receiptFileName?: string | null;
+  voucherFileId: number | null;
+  voucherFileUrl?: string | null;
+  voucherFileName?: string | null;
+  documentStatus: DocumentStatus;
   status: InsuranceStatus;
   remarks: string | null;
   daysRemaining?: number;
@@ -67,6 +91,14 @@ export interface VehicleWithDetails {
   fuelBalanceLiters: string;
   imageUrl: string | null;
   imageId?: number | null;
+  frontImageUrl?: string | null;
+  frontImageId?: number | null;
+  angleImageUrl?: string | null;
+  angleImageId?: number | null;
+  sideImageUrl?: string | null;
+  sideImageId?: number | null;
+  rearImageUrl?: string | null;
+  rearImageId?: number | null;
   officeName?: string | null;
   dateAcquired: string | null;
   createdAt: string;

@@ -36,7 +36,7 @@ export function LogoutConfirmationModal({
           toast.info("Signed out", {
             description: "You have securely signed out of PGSO-VTIRMS.",
           });
-          router.push("/");
+          router.replace("/");
           router.refresh();
         } else {
           toast.error("Sign out failed", {

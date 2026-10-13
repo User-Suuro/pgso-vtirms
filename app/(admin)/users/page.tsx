@@ -3,22 +3,30 @@ import { getSession } from "@/lib/auth";
 import { UserManagementBreadcrumb } from "@/components/users/user-management-breadcrumb";
 import { UserProvisioningForm } from "@/components/users/user-provisioning-form";
 import { getOfficesAction } from "@/actions/office.actions";
+import { getProvisionedUsersAction } from "@/actions/user.actions";
+import { UserTableSection } from "@/components/users/user-table-section";
 
 export const instant = false;
 
 export default async function UsersPage() {
   const session = await getSession();
-  if (session?.role !== "admin") {
+  if (!session) {
+    redirect("/");
+  }
+  if (session.role !== "admin") {
     redirect("/unauthorized");
   }
 
-  const offices = await getOfficesAction();
-  const availableOffices = offices.map((o) => o.officeName);
+  const [offices, users] = await Promise.all([
+    getOfficesAction(),
+    getProvisionedUsersAction(),
+  ]);
 
   return (
     <div className="space-y-4 sm:space-y-6">
       <UserManagementBreadcrumb />
-      <UserProvisioningForm availableOffices={availableOffices} />
+      <UserProvisioningForm availableOffices={offices} />
+      <UserTableSection users={users} />
     </div>
   );
 }

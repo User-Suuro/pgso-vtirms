@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { OfficeCombobox } from "@/components/shared/office-combobox";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -36,7 +37,7 @@ import {
   OWNERSHIP_TYPES,
 } from "@/schemas/vehicle.schema";
 import { createVehicleAction } from "@/actions/vehicle.actions";
-import { VehicleImageUpload } from "@/components/vehicles/vehicle-image-upload";
+import { VehiclePhotoUploadGrid } from "@/components/vehicles/vehicle-photo-upload-grid";
 import type { OfficeWithEmployees } from "@/actions/office.actions";
 
 interface AddVehicleFormProps {
@@ -45,8 +46,19 @@ interface AddVehicleFormProps {
 
 export function AddVehicleForm({ offices }: AddVehicleFormProps) {
   const router = useRouter();
-  const [selectedImageFile, setSelectedImageFile] = useState<File | null>(null);
-  const [imageError, setImageError] = useState<string | undefined>(undefined);
+
+  // 4 Photographic Angle File States
+  const [frontImage, setFrontImage] = useState<File | null>(null);
+  const [frontImageError, setFrontImageError] = useState<string | undefined>(undefined);
+
+  const [angleImage, setAngleImage] = useState<File | null>(null);
+  const [angleImageError, setAngleImageError] = useState<string | undefined>(undefined);
+
+  const [sideImage, setSideImage] = useState<File | null>(null);
+  const [sideImageError, setSideImageError] = useState<string | undefined>(undefined);
+
+  const [rearImage, setRearImage] = useState<File | null>(null);
+  const [rearImageError, setRearImageError] = useState<string | undefined>(undefined);
 
   const form = useForm<VehicleFormData>({
     resolver: zodResolver(vehicleSchema),
@@ -73,24 +85,38 @@ export function AddVehicleForm({ offices }: AddVehicleFormProps) {
   const { isSubmitting } = form.formState;
 
   async function onSubmit(data: VehicleFormData) {
-    setImageError(undefined);
+    setFrontImageError(undefined);
+    setAngleImageError(undefined);
+    setSideImageError(undefined);
+    setRearImageError(undefined);
 
-    if (selectedImageFile) {
-      if (selectedImageFile.size === 0) {
-        const errorMsg = `File "${selectedImageFile.name}" is empty (0 bytes). Empty files are rejected.`;
-        setImageError(errorMsg);
-        toast.error("File Rejected", { description: errorMsg });
-        return;
-      }
+    const imageSlots = [
+      { file: frontImage, setError: setFrontImageError, label: "Front View" },
+      { file: angleImage, setError: setAngleImageError, label: "Front 3/4 Angle" },
+      { file: sideImage, setError: setSideImageError, label: "Side Profile" },
+      { file: rearImage, setError: setRearImageError, label: "Rear / Cargo Bed" },
+    ];
 
-      const maxMb = 10;
-      if (selectedImageFile.size > maxMb * 1024 * 1024) {
-        const sizeFormatted = (selectedImageFile.size / (1024 * 1024)).toFixed(2);
-        const errorMsg = `File "${selectedImageFile.name}" (${sizeFormatted} MB) exceeds the limit of ${maxMb} MB.`;
-        setImageError(errorMsg);
-        toast.error("File Limit Exceeded", { description: errorMsg });
-        return;
+    let hasClientFileError = false;
+    for (const slot of imageSlots) {
+      if (slot.file) {
+        if (slot.file.size === 0) {
+          const errorMsg = `File "${slot.file.name}" is empty (0 bytes). Empty files are rejected.`;
+          slot.setError(errorMsg);
+          toast.error("File Rejected", { description: errorMsg });
+          hasClientFileError = true;
+        } else if (slot.file.size > 10 * 1024 * 1024) {
+          const sizeFormatted = (slot.file.size / (1024 * 1024)).toFixed(2);
+          const errorMsg = `File "${slot.file.name}" (${sizeFormatted} MB) exceeds the limit of 10 MB.`;
+          slot.setError(errorMsg);
+          toast.error("File Limit Exceeded", { description: errorMsg });
+          hasClientFileError = true;
+        }
       }
+    }
+
+    if (hasClientFileError) {
+      return;
     }
 
     const formData = new FormData();
@@ -112,16 +138,32 @@ export function AddVehicleForm({ offices }: AddVehicleFormProps) {
     formData.append("fuelBalanceLiters", data.fuelBalanceLiters);
     formData.append("dateAcquired", data.dateAcquired);
 
-    if (selectedImageFile) {
-      formData.append("image", selectedImageFile);
+    if (frontImage) {
+      formData.append("frontImage", frontImage);
+      formData.append("image", frontImage);
+    }
+    if (angleImage) {
+      formData.append("angleImage", angleImage);
+    }
+    if (sideImage) {
+      formData.append("sideImage", sideImage);
+    }
+    if (rearImage) {
+      formData.append("rearImage", rearImage);
     }
 
     const result = await createVehicleAction(formData);
 
     if (!result.success) {
       if (result.fieldError) {
-        if (result.fieldError.field === "image") {
-          setImageError(result.fieldError.message);
+        if (result.fieldError.field === "frontImage" || result.fieldError.field === "image") {
+          setFrontImageError(result.fieldError.message);
+        } else if (result.fieldError.field === "angleImage") {
+          setAngleImageError(result.fieldError.message);
+        } else if (result.fieldError.field === "sideImage") {
+          setSideImageError(result.fieldError.message);
+        } else if (result.fieldError.field === "rearImage") {
+          setRearImageError(result.fieldError.message);
         } else {
           form.setError(result.fieldError.field, {
             type: "server",
@@ -155,6 +197,18 @@ export function AddVehicleForm({ offices }: AddVehicleFormProps) {
       form.setValue("officeId", match ? match.id : null);
     }
   }
+
+  const vehicleOfficeOptions = useMemo(
+    () => [
+      {
+        officeName: "Provincial General Services Office (PGSO)",
+        shortCode: "PGSO",
+        logoUrl: "/logo.svg",
+      },
+      ...offices,
+    ],
+    [offices]
+  );
 
   return (
     <Form {...form}>
@@ -420,20 +474,12 @@ export function AddVehicleForm({ offices }: AddVehicleFormProps) {
                     Assigned Department / Pool <span className="text-destructive">*</span>
                   </FormLabel>
                   <FormControl>
-                    <select
+                    <OfficeCombobox
                       value={field.value}
-                      onChange={(e) => handleOfficeChange(e.target.value, field.onChange)}
-                      className="h-10 px-3 w-full rounded-lg border border-input bg-card text-foreground text-xs sm:text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 cursor-pointer shadow-2xs"
-                    >
-                      <option value="Provincial General Services Office (PGSO)">
-                        PGSO Central Motor Pool (General Fleet)
-                      </option>
-                      {offices.map((office) => (
-                        <option key={office.id} value={office.officeName}>
-                          {office.officeName}
-                        </option>
-                      ))}
-                    </select>
+                      onChange={(val) => handleOfficeChange(val, field.onChange)}
+                      offices={vehicleOfficeOptions}
+                      placeholder="Search and select Department or Pool..."
+                    />
                   </FormControl>
                   <p className="text-[11px] text-muted-foreground">
                     Vehicles assigned to PGSO serve the central pool. Requester office assignments designate dedicated departmental units.
@@ -499,6 +545,7 @@ export function AddVehicleForm({ offices }: AddVehicleFormProps) {
                   </FormLabel>
                   <FormControl>
                     <Input
+                      name={field.name}
                       type="number"
                       min={0}
                       value={field.value}
@@ -553,28 +600,53 @@ export function AddVehicleForm({ offices }: AddVehicleFormProps) {
           </CardContent>
         </Card>
 
-        {/* Section 5: Vehicle Image (File Entity) */}
+        {/* Section 5: Vehicle Photographic Records (4 Exterior Angles) */}
         <Card className="border-border bg-card shadow-xs rounded-xl overflow-hidden">
-          <CardHeader className="p-4 sm:p-5 bg-muted/20 border-b border-border/80 flex flex-row items-center gap-3">
-            <div className="size-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
-              <Camera className="size-4" />
+          <CardHeader className="p-4 sm:p-5 bg-muted/20 border-b border-border/80 flex flex-row items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="size-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                <Camera className="size-4" />
+              </div>
+              <div>
+                <CardTitle className="text-sm font-bold text-foreground">
+                  Vehicle Photographic Records (4 Exterior Angles)
+                </CardTitle>
+                <p className="text-xs text-muted-foreground">
+                  Upload photos for the 4 standard vehicle inspection angles (Front, 3/4 Angle, Side Profile, and Rear / Cargo Bed).
+                </p>
+              </div>
             </div>
-            <div>
-              <CardTitle className="text-sm font-bold text-foreground">
-                Vehicle Official Photo
-              </CardTitle>
-              <p className="text-xs text-muted-foreground">
-                Upload front or three-quarters photo for visual inspection and gate clearance.
-              </p>
-            </div>
+            <span className="hidden sm:inline-flex text-[11px] font-semibold px-2.5 py-1 rounded-full bg-primary/10 text-primary border border-primary/20 shrink-0">
+              4 Angles Supported
+            </span>
           </CardHeader>
           <CardContent className="p-4 sm:p-6">
-            <VehicleImageUpload
-              onFileSelect={(file) => {
-                setSelectedImageFile(file);
-                setImageError(undefined);
+            <VehiclePhotoUploadGrid
+              frontImage={frontImage}
+              onFrontImageChange={(file) => {
+                setFrontImage(file);
+                setFrontImageError(undefined);
               }}
-              error={imageError}
+              frontImageError={frontImageError}
+              angleImage={angleImage}
+              onAngleImageChange={(file) => {
+                setAngleImage(file);
+                setAngleImageError(undefined);
+              }}
+              angleImageError={angleImageError}
+              sideImage={sideImage}
+              onSideImageChange={(file) => {
+                setSideImage(file);
+                setSideImageError(undefined);
+              }}
+              sideImageError={sideImageError}
+              rearImage={rearImage}
+              onRearImageChange={(file) => {
+                setRearImage(file);
+                setRearImageError(undefined);
+              }}
+              rearImageError={rearImageError}
+              disabled={isSubmitting}
             />
           </CardContent>
         </Card>

@@ -24,7 +24,10 @@ export default async function NewVehiclePage() {
   }
 
   const session = await getSession();
-  if (!session || (session.role !== "admin" && session.role !== "irp")) {
+  if (!session) {
+    redirect("/");
+  }
+  if (session.role !== "admin" && session.role !== "irp") {
     redirect("/unauthorized");
   }
 

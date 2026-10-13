@@ -5,8 +5,6 @@ import { useRouter } from "next/navigation";
 import { VehicleHeader } from "@/components/vehicles/vehicle-header";
 import { VehicleFilters } from "@/components/vehicles/vehicle-filters";
 import { VehicleTableSection } from "@/components/vehicles/vehicle-table-section";
-import { VehicleProfileModal } from "@/components/vehicles/vehicle-profile-modal";
-import { LogRenewalModal } from "@/components/vehicles/log-renewal-modal";
 import type { VehicleWithDetails } from "@/types/vehicle.types";
 
 interface VehicleManagementViewProps {
@@ -22,13 +20,6 @@ export function VehicleManagementView({
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [selectedStatus, setSelectedStatus] = useState("all");
-
-  // Modals State
-  const [isRenewalModalOpen, setIsRenewalModalOpen] = useState(false);
-  const [selectedVehicleForRenewal, setSelectedVehicleForRenewal] =
-    useState<VehicleWithDetails | null>(null);
-  const [selectedVehicleForProfile, setSelectedVehicleForProfile] =
-    useState<VehicleWithDetails | null>(null);
 
   // Filtered Vehicles
   const filteredVehicles = useMemo(() => {
@@ -73,11 +64,6 @@ export function VehicleManagementView({
     setSelectedStatus("all");
   }
 
-  function handleRenewSpecificVehicle(vehicle: VehicleWithDetails) {
-    setSelectedVehicleForRenewal(vehicle);
-    setIsRenewalModalOpen(true);
-  }
-
   return (
     <div className="space-y-4 sm:space-y-6">
       {/* Page Header */}
@@ -97,26 +83,10 @@ export function VehicleManagementView({
       {/* Vehicle Inventory Table */}
       <VehicleTableSection
         vehicles={filteredVehicles}
-        onViewProfile={(v) => setSelectedVehicleForProfile(v)}
-        onRenewVehicle={handleRenewSpecificVehicle}
-      />
-
-      {/* Vehicle Profile Details Modal */}
-      <VehicleProfileModal
-        vehicle={selectedVehicleForProfile}
-        open={!!selectedVehicleForProfile}
-        onOpenChange={(open) => !open && setSelectedVehicleForProfile(null)}
-        onRenew={handleRenewSpecificVehicle}
-      />
-
-      {/* Log Renewal Modal */}
-      <LogRenewalModal
-        open={isRenewalModalOpen}
-        onOpenChange={setIsRenewalModalOpen}
-        vehicles={initialVehicles}
-        preselectedVehicle={selectedVehicleForRenewal}
-        onSuccess={() => router.refresh()}
+        onViewProfile={(v) => router.push(`/vehicles/${encodeURIComponent(v.chassisNo)}`)}
+        onRenewVehicle={(v) => router.push(`/vehicles/${encodeURIComponent(v.chassisNo)}/renewal`)}
       />
     </div>
   );
 }
+

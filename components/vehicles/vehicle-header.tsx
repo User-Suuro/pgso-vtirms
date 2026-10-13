@@ -1,5 +1,7 @@
+"use client";
+
 import Link from "next/link";
-import { Plus } from "lucide-react";
+import { Plus, Calendar } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export function VehicleHeader() {
@@ -14,14 +16,25 @@ export function VehicleHeader() {
         </p>
       </div>
 
-      <Link href="/vehicles/new">
-        <Button
-          className="h-10 px-5 text-xs sm:text-sm font-semibold gap-2 bg-primary text-primary-foreground hover:bg-primary/90 shrink-0 shadow-xs cursor-pointer"
-        >
-          <Plus className="size-4" />
-          <span>Add Vehicle</span>
-        </Button>
-      </Link>
+      <div className="flex items-center gap-3 self-start sm:self-auto shrink-0">
+        <Link href="/event-calendar">
+          <Button
+            variant="outline"
+            className="h-10 px-4 text-xs sm:text-sm font-semibold gap-2 border-border cursor-pointer shadow-2xs"
+          >
+            <Calendar className="size-4 text-primary" />
+            <span>Event Calendar</span>
+          </Button>
+        </Link>
+
+        <Link href="/vehicles/new">
+          <Button className="h-10 px-5 text-xs sm:text-sm font-semibold gap-2 bg-primary text-primary-foreground hover:bg-primary/90 shrink-0 shadow-xs cursor-pointer">
+            <Plus className="size-4" />
+            <span>Add Vehicle</span>
+          </Button>
+        </Link>
+      </div>
     </div>
   );
 }
+

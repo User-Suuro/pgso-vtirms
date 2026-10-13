@@ -1,10 +1,15 @@
 "use client";
 
 import { useMemo } from "react";
-import { Users, Eye, Trash2, Phone, UserCheck } from "lucide-react";
+import Image from "next/image";
+import { Users, Eye, Trash2, Phone, UserCheck, Building2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { DataGrid, type DataGridColumn } from "@/components/shared/data-grid";
+import {
+  DataGrid,
+  type DataGridColumn,
+  type DataGridRowAction,
+} from "@/components/shared/data-grid";
 import type { OfficeWithEmployees } from "@/actions/office.actions";
 
 interface OfficeTableSectionProps {
@@ -41,15 +46,42 @@ export function OfficeTableSection({
         accessorKey: "officeName",
         sortable: true,
         cell: (item) => (
-          <div className="space-y-0.5 max-w-sm sm:max-w-md">
-            <p className="font-bold text-foreground text-xs sm:text-sm">
-              {item.officeName}
-            </p>
-            {item.description && (
-              <p className="text-[11px] text-muted-foreground truncate">
-                {item.description}
-              </p>
+          <div className="flex items-center gap-3 max-w-sm sm:max-w-md">
+            {item.logoUrl ? (
+              <div className="size-8 rounded-lg overflow-hidden border border-border bg-white flex items-center justify-center shrink-0 p-0.5 shadow-2xs">
+                <Image
+                  src={item.logoUrl}
+                  alt={item.officeName}
+                  width={32}
+                  height={32}
+                  className="size-full object-contain"
+                />
+              </div>
+            ) : item.shortCode === "PGSO" || item.officeName.includes("General Services") ? (
+              <div className="size-8 rounded-lg overflow-hidden border border-border bg-white flex items-center justify-center shrink-0 p-0.5 shadow-2xs">
+                <Image
+                  src="/logo.svg"
+                  alt="PGSO Seal"
+                  width={32}
+                  height={32}
+                  className="size-full object-contain"
+                />
+              </div>
+            ) : (
+              <div className="size-8 rounded-lg border border-border bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                <Building2 className="size-4" />
+              </div>
             )}
+            <div className="space-y-0.5 min-w-0">
+              <p className="font-bold text-foreground text-xs sm:text-sm truncate">
+                {item.officeName}
+              </p>
+              {item.description && (
+                <p className="text-[11px] text-muted-foreground truncate">
+                  {item.description}
+                </p>
+              )}
+            </div>
           </div>
         ),
       },
@@ -85,7 +117,10 @@ export function OfficeTableSection({
         cell: (item) => (
           <button
             type="button"
-            onClick={() => onViewDetails(item)}
+            onClick={(e) => {
+              e.stopPropagation();
+              onViewDetails(item);
+            }}
             className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-muted hover:bg-muted/80 text-foreground cursor-pointer transition-colors"
           >
             <Users className="size-3.5 text-primary" />
@@ -102,7 +137,10 @@ export function OfficeTableSection({
             <Button
               variant="outline"
               size="sm"
-              onClick={() => onViewDetails(item)}
+              onClick={(e) => {
+                e.stopPropagation();
+                onViewDetails(item);
+              }}
               className="h-8 px-2.5 text-xs font-semibold gap-1.5"
             >
               <Eye className="size-3.5 text-primary" />
@@ -111,7 +149,10 @@ export function OfficeTableSection({
             <Button
               variant="ghost"
               size="sm"
-              onClick={() => onDeleteOffice(item)}
+              onClick={(e) => {
+                e.stopPropagation();
+                onDeleteOffice(item);
+              }}
               aria-label={`Delete ${item.officeName}`}
               className="h-8 px-2 text-xs text-destructive hover:text-destructive hover:bg-destructive/10"
             >
@@ -119,6 +160,27 @@ export function OfficeTableSection({
             </Button>
           </div>
         ),
+      },
+    ],
+    [onViewDetails, onDeleteOffice]
+  );
+
+  const rowActions: DataGridRowAction<OfficeWithEmployees>[] = useMemo(
+    () => [
+      {
+        id: "view-details",
+        label: "View Office Details & Staff",
+        description: `Inspect department head, contact hotline, and view registered staff members.`,
+        icon: Eye,
+        onClick: (item) => onViewDetails(item),
+      },
+      {
+        id: "delete-office",
+        label: "Delete Requester Office",
+        description: "Remove this department from active provincial fleet routing.",
+        icon: Trash2,
+        variant: "destructive",
+        onClick: (item) => onDeleteOffice(item),
       },
     ],
     [onViewDetails, onDeleteOffice]
@@ -134,6 +196,13 @@ export function OfficeTableSection({
         }
         searchPlaceholder="Filter requester offices by name, acronym, or head..."
         pageSize={10}
+        pageSizeOptions={[5, 10, 25, 50]}
+        preferenceKey="offices-table"
+        rowActions={rowActions}
+        rowActionTitle={(item) => `${item.officeName} (${item.shortCode || "Office"})`}
+        rowActionSubtitle={(item) =>
+          `Department Head: ${item.contactPerson || "Not assigned"} • Hotline: ${item.contactNumber || "N/A"} • ${item.employeeCount} Staff Members`
+        }
         emptyMessage="No requester offices registered yet"
         emptySubMessage="Click 'Register Requester Office' above to add an authorized provincial requesting department."
       />

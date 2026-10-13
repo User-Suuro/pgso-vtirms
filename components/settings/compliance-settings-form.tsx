@@ -1,0 +1,441 @@
+"use client";
+
+import { useState } from "react";
+import { useForm, useWatch } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import {
+  CalendarClock,
+  CheckCircle2,
+  RotateCcw,
+  Loader2,
+  AlertTriangle,
+  Info,
+  Calendar,
+} from "lucide-react";
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+  CardContent,
+} from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import {
+  Form,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormControl,
+  FormMessage,
+  FormDescription,
+} from "@/components/ui/form";
+import { toast } from "@/lib/toast";
+import {
+  systemSettingsSchema,
+  type SystemSettingsFormData,
+} from "@/schemas/settings.schema";
+import {
+  updateSystemSettingsAction,
+  resetSystemSettingsAction,
+} from "@/actions/settings.actions";
+import {
+  type SystemSettings,
+  DEFAULT_RENEWAL_WINDOW_MONTHS,
+  DEFAULT_EXPIRING_THRESHOLD_DAYS,
+} from "@/types/settings.types";
+
+interface ComplianceSettingsFormProps {
+  initialSettings: SystemSettings;
+  onSettingsUpdated?: (settings: SystemSettings) => void;
+}
+
+const RENEWAL_MONTH_PRESETS = [
+  { months: 1, label: "1 Month (30 Days)", description: "Strictest window" },
+  { months: 2, label: "2 Months (60 Days)", description: "Short window" },
+  {
+    months: 3,
+    label: "3 Months (90 Days)",
+    description: "Default / Standard Provincial Policy",
+    isDefault: true,
+  },
+  { months: 4, label: "4 Months (120 Days)", description: "Extended window" },
+  { months: 6, label: "6 Months (180 Days)", description: "Bi-annual window" },
+];
+
+const THRESHOLD_DAY_PRESETS = [
+  { days: 15, label: "15 Days" },
+  { days: 30, label: "30 Days (Default)", isDefault: true },
+  { days: 45, label: "45 Days" },
+  { days: 60, label: "60 Days" },
+];
+
+export function ComplianceSettingsForm({
+  initialSettings,
+  onSettingsUpdated,
+}: ComplianceSettingsFormProps) {
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isResetting, setIsResetting] = useState(false);
+
+  const form = useForm<SystemSettingsFormData>({
+    resolver: zodResolver(systemSettingsSchema),
+    defaultValues: {
+      renewalWindowMonths:
+        initialSettings.renewalWindowMonths ?? DEFAULT_RENEWAL_WINDOW_MONTHS,
+      expiringThresholdDays:
+        initialSettings.expiringThresholdDays ?? DEFAULT_EXPIRING_THRESHOLD_DAYS,
+    },
+    mode: "onTouched",
+  });
+
+  const watchedMonths =
+    useWatch({ control: form.control, name: "renewalWindowMonths" }) ??
+    DEFAULT_RENEWAL_WINDOW_MONTHS;
+  const watchedDays =
+    useWatch({ control: form.control, name: "expiringThresholdDays" }) ??
+    DEFAULT_EXPIRING_THRESHOLD_DAYS;
+  const calculatedRenewalDays = Number(watchedMonths) * 30;
+
+  async function onSubmit(data: SystemSettingsFormData) {
+    setIsSubmitting(true);
+    try {
+      const result = await updateSystemSettingsAction(data);
+
+      if (!result.success) {
+        toast.error("Settings Update Failed", {
+          description: result.error || "Unable to save system settings.",
+        });
+        return;
+      }
+
+      toast.success("Settings Saved Successfully", {
+        description: `Renewal eligibility window set to ${data.renewalWindowMonths} month(s) (${data.renewalWindowMonths * 30} days).`,
+      });
+
+      if (result.settings && onSettingsUpdated) {
+        onSettingsUpdated(result.settings);
+      }
+    } catch (error: unknown) {
+      toast.error("Unexpected Error", {
+        description:
+          error instanceof Error ? error.message : "An unexpected error occurred while saving.",
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  async function handleResetToDefaults() {
+    setIsResetting(true);
+    try {
+      const result = await resetSystemSettingsAction();
+
+      if (!result.success) {
+        toast.error("Reset Failed", {
+          description: result.error || "Unable to reset settings to default values.",
+        });
+        return;
+      }
+
+      form.setValue("renewalWindowMonths", DEFAULT_RENEWAL_WINDOW_MONTHS, {
+        shouldValidate: true,
+      });
+      form.setValue("expiringThresholdDays", DEFAULT_EXPIRING_THRESHOLD_DAYS, {
+        shouldValidate: true,
+      });
+
+      toast.success("Reset to 3 Months Default", {
+        description: "Renewal window set back to 3 months (90 days) and threshold to 30 days.",
+      });
+
+      if (result.settings && onSettingsUpdated) {
+        onSettingsUpdated(result.settings);
+      }
+    } catch (error: unknown) {
+      toast.error("Reset Error", {
+        description:
+          error instanceof Error ? error.message : "An unexpected error occurred during reset.",
+      });
+    } finally {
+      setIsResetting(false);
+    }
+  }
+
+  const isFormModified =
+    watchedMonths !== initialSettings.renewalWindowMonths ||
+    watchedDays !== initialSettings.expiringThresholdDays;
+
+  return (
+    <Card className="border-border bg-card shadow-xs rounded-2xl overflow-hidden p-0">
+      <CardHeader className="p-4 sm:p-6 border-b border-border bg-muted/20">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <CalendarClock className="size-5 text-primary" />
+              <CardTitle className="text-base sm:text-lg font-bold text-foreground">
+                Document Renewal &amp; Compliance Configuration
+              </CardTitle>
+            </div>
+            <CardDescription className="text-xs sm:text-sm text-muted-foreground">
+              Define the advance renewal threshold for provincial vehicles and compliance warning triggers.
+            </CardDescription>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <Badge
+              variant="outline"
+              className={
+                watchedMonths === DEFAULT_RENEWAL_WINDOW_MONTHS
+                  ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/30 text-xs font-semibold"
+                  : "bg-amber-500/10 text-amber-600 border-amber-500/30 text-xs font-semibold"
+              }
+            >
+              {watchedMonths === DEFAULT_RENEWAL_WINDOW_MONTHS
+                ? "3-Month Default Active"
+                : `Custom: ${watchedMonths} Months`}
+            </Badge>
+          </div>
+        </div>
+      </CardHeader>
+
+      <CardContent className="p-4 sm:p-6 space-y-6">
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+            {/* Setting 1: Renewal Advance Window (Months) */}
+            <div className="space-y-4 p-4 sm:p-5 rounded-xl border border-border bg-muted/10">
+              <FormField
+                control={form.control}
+                name="renewalWindowMonths"
+                render={({ field }) => (
+                  <FormItem className="space-y-3">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                      <FormLabel className="text-sm font-bold text-foreground flex items-center gap-1.5">
+                        <Calendar className="size-4 text-primary" />
+                        <span>Renewal Advance Eligibility Window (Months)</span>
+                        <span className="text-destructive">*</span>
+                      </FormLabel>
+                      <span className="text-xs font-mono font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-md">
+                        {calculatedRenewalDays} Days Prior to Expiry
+                      </span>
+                    </div>
+
+                    <FormDescription className="text-xs text-muted-foreground leading-relaxed">
+                      Provincial vehicles with complete documents will be locked from renewal until their
+                      expiration date is within this number of months. Default policy is{" "}
+                      <strong>3 months (90 days)</strong>.
+                    </FormDescription>
+
+                    {/* Numeric Input & Quick Presets */}
+                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
+                      <FormControl>
+                        <div className="w-full sm:w-44">
+                          <Input
+                            type="number"
+                            min={1}
+                            max={12}
+                            step={1}
+                            placeholder="3"
+                            value={field.value ?? 3}
+                            onChange={(e) =>
+                              field.onChange(e.target.value === "" ? 0 : Number(e.target.value))
+                            }
+                            onBlur={field.onBlur}
+                            className="h-10 text-sm font-bold font-mono text-center"
+                          />
+                        </div>
+                      </FormControl>
+                      <span className="text-xs font-semibold text-muted-foreground self-center">
+                        Month(s) ahead
+                      </span>
+                    </div>
+
+                    {/* Preset Buttons */}
+                    <div className="space-y-1.5 pt-1">
+                      <span className="text-[11px] font-semibold text-muted-foreground block">
+                        Quick Preset Windows:
+                      </span>
+                      <div className="flex flex-wrap gap-2">
+                        {RENEWAL_MONTH_PRESETS.map((preset) => {
+                          const isSelected = Number(watchedMonths) === preset.months;
+                          return (
+                            <button
+                              key={preset.months}
+                              type="button"
+                              onClick={() => {
+                                form.setValue("renewalWindowMonths", preset.months, {
+                                  shouldValidate: true,
+                                  shouldTouch: true,
+                                });
+                              }}
+                              className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all cursor-pointer flex items-center gap-1.5 ${
+                                isSelected
+                                  ? "bg-primary text-primary-foreground border-primary shadow-xs ring-1 ring-primary/40 font-bold"
+                                  : "bg-card text-foreground border-border hover:bg-muted"
+                              }`}
+                            >
+                              <span>{preset.label}</span>
+                              {preset.isDefault && (
+                                <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
+                                  isSelected ? "bg-white/20 text-white" : "bg-primary/10 text-primary"
+                                }`}>
+                                  Default
+                                </span>
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              {/* Dynamic Live Policy Summary Box */}
+              <div className="p-3.5 rounded-xl border border-border/80 bg-background/80 flex items-start gap-3 text-xs leading-relaxed">
+                <Info className="size-4 text-primary shrink-0 mt-0.5" />
+                <div className="text-muted-foreground">
+                  <strong className="text-foreground font-semibold">Active Enforcement Preview: </strong>
+                  A vehicle expiring on any given date can only be renewed when its remaining validity is{" "}
+                  <strong className="text-foreground">≤ {calculatedRenewalDays} days ({watchedMonths} months)</strong>.
+                  Vehicles with more than {watchedMonths} months of valid LTO or GSIS protection will have the
+                  renewal form locked to prevent unauthorized early disbursements.
+                </div>
+              </div>
+            </div>
+
+            {/* Setting 2: Expiring Soon Warning Threshold */}
+            <div className="space-y-4 p-4 sm:p-5 rounded-xl border border-border bg-muted/10">
+              <FormField
+                control={form.control}
+                name="expiringThresholdDays"
+                render={({ field }) => (
+                  <FormItem className="space-y-3">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                      <FormLabel className="text-sm font-bold text-foreground flex items-center gap-1.5">
+                        <AlertTriangle className="size-4 text-amber-500" />
+                        <span>&ldquo;Expiring Soon&rdquo; Warning Threshold (Days)</span>
+                        <span className="text-destructive">*</span>
+                      </FormLabel>
+                      <span className="text-xs font-mono font-bold text-amber-600 dark:text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-md">
+                        {watchedDays} Days Alert Trigger
+                      </span>
+                    </div>
+
+                    <FormDescription className="text-xs text-muted-foreground leading-relaxed">
+                      Vehicles whose registration or insurance expires within this many days will display
+                      amber &ldquo;Due Soon&rdquo; compliance badges on the dashboard and vehicle lists.
+                    </FormDescription>
+
+                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
+                      <FormControl>
+                        <div className="w-full sm:w-44">
+                          <Input
+                            type="number"
+                            min={7}
+                            max={90}
+                            step={1}
+                            placeholder="30"
+                            value={field.value ?? 30}
+                            onChange={(e) =>
+                              field.onChange(e.target.value === "" ? 0 : Number(e.target.value))
+                            }
+                            onBlur={field.onBlur}
+                            className="h-10 text-sm font-bold font-mono text-center"
+                          />
+                        </div>
+                      </FormControl>
+                      <span className="text-xs font-semibold text-muted-foreground self-center">
+                        Days remaining
+                      </span>
+                    </div>
+
+                    {/* Presets */}
+                    <div className="space-y-1.5 pt-1">
+                      <span className="text-[11px] font-semibold text-muted-foreground block">
+                        Quick Preset Thresholds:
+                      </span>
+                      <div className="flex flex-wrap gap-2">
+                        {THRESHOLD_DAY_PRESETS.map((preset) => {
+                          const isSelected = Number(watchedDays) === preset.days;
+                          return (
+                            <button
+                              key={preset.days}
+                              type="button"
+                              onClick={() => {
+                                form.setValue("expiringThresholdDays", preset.days, {
+                                  shouldValidate: true,
+                                  shouldTouch: true,
+                                });
+                              }}
+                              className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all cursor-pointer flex items-center gap-1.5 ${
+                                isSelected
+                                  ? "bg-amber-600 text-white border-amber-600 shadow-xs ring-1 ring-amber-600/40 font-bold"
+                                  : "bg-card text-foreground border-border hover:bg-muted"
+                              }`}
+                            >
+                              <span>{preset.label}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+
+            {/* Actions Bar */}
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-2 border-t border-border">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={handleResetToDefaults}
+                disabled={isResetting || isSubmitting}
+                className="h-10 px-4 text-xs font-semibold text-muted-foreground hover:text-foreground cursor-pointer"
+              >
+                {isResetting ? (
+                  <>
+                    <Loader2 className="size-4 animate-spin mr-1.5" />
+                    <span>Resetting to Defaults...</span>
+                  </>
+                ) : (
+                  <>
+                    <RotateCcw className="size-3.5 mr-1.5" />
+                    <span>Reset to 3 Months Default</span>
+                  </>
+                )}
+              </Button>
+
+              <div className="flex items-center gap-2">
+                <Button
+                  type="submit"
+                  size="sm"
+                  disabled={isSubmitting || !isFormModified}
+                  className="h-10 px-6 text-xs font-bold gap-2 bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm cursor-pointer disabled:opacity-50"
+                >
+                  {isSubmitting ? (
+                    <>
+                      <Loader2 className="size-4 animate-spin" />
+                      <span>Saving Changes...</span>
+                    </>
+                  ) : (
+                    <>
+                      <CheckCircle2 className="size-4" />
+                      <span>Save System Settings</span>
+                    </>
+                  )}
+                </Button>
+              </div>
+            </div>
+          </form>
+        </Form>
+      </CardContent>
+    </Card>
+  );
+}

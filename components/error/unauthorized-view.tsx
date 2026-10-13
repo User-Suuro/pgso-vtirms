@@ -1,22 +1,36 @@
 "use client";
 
 import Image from "next/image";
-import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui/button";
+import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { ShieldAlert, ArrowLeft } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
+import { ShieldAlert, LogIn, ArrowLeft } from "lucide-react";
+import { cn } from "cn";
 
-export function UnauthorizedView() {
-  const router = useRouter();
+interface UnauthorizedViewProps {
+  isAuthenticated?: boolean;
+  userRole?: string;
+}
 
-  function handleGoBack() {
-    if (typeof window !== "undefined" && window.history.length > 1) {
-      router.back();
-    } else {
-      router.push("/");
-    }
-  }
+export function UnauthorizedView({
+  isAuthenticated = false,
+  userRole,
+}: UnauthorizedViewProps) {
+  const isDashboardRole = userRole === "admin" || userRole === "irp";
+  const targetUrl = !isAuthenticated
+    ? "/"
+    : userRole === "admin"
+      ? "/dashboard"
+      : userRole === "irp"
+        ? "/vehicles"
+        : "/";
+
+  const buttonLabel = !isAuthenticated
+    ? "Go back to login"
+    : isDashboardRole
+      ? "Return to Dashboard"
+      : "Go back to login";
 
   return (
     <div className="w-full max-w-lg mx-auto space-y-6 text-center">
@@ -47,7 +61,7 @@ export function UnauthorizedView() {
             variant="outline"
             className="font-mono text-xs px-3 py-1 font-bold text-destructive border-destructive/30 bg-destructive/5"
           >
-            Access Restricted
+            {isAuthenticated ? "Access Restricted" : "Authentication Required"}
           </Badge>
 
           <div className="size-16 rounded-2xl bg-destructive/10 text-destructive flex items-center justify-center border border-destructive/20 shadow-xs">
@@ -56,21 +70,30 @@ export function UnauthorizedView() {
 
           <div className="space-y-2">
             <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
-              Unauthorized Access
+              {isAuthenticated ? "Unauthorized Access" : "Session Expired"}
             </h1>
             <p className="text-xs sm:text-sm text-muted-foreground max-w-sm mx-auto leading-relaxed">
-              You do not have the required permissions to view or interact with this section of the provincial portal.
+              {isAuthenticated
+                ? "You do not have the required permissions to view or interact with this section of the provincial portal."
+                : "You are not currently signed in or your session has ended. Please log in with your provincial credentials to access the portal."}
             </p>
           </div>
 
           <div className="flex items-center justify-center w-full pt-2">
-            <Button
-              onClick={handleGoBack}
-              className="w-full sm:w-auto h-10 px-6 gap-2 bg-primary text-primary-foreground hover:bg-primary/90 font-bold text-xs sm:text-sm shadow-sm cursor-pointer"
+            <Link
+              href={targetUrl}
+              className={cn(
+                buttonVariants({ variant: "default", size: "default" }),
+                "w-full sm:w-auto h-10 px-6 gap-2 bg-primary text-primary-foreground hover:bg-primary/90 font-bold text-xs sm:text-sm shadow-sm cursor-pointer"
+              )}
             >
-              <ArrowLeft className="size-4" />
-              <span>Go Back</span>
-            </Button>
+              {!isAuthenticated ? (
+                <LogIn className="size-4" />
+              ) : (
+                <ArrowLeft className="size-4" />
+              )}
+              <span>{buttonLabel}</span>
+            </Link>
           </div>
         </CardContent>
       </Card>

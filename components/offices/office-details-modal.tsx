@@ -1,5 +1,7 @@
 "use client";
 
+import { useMemo } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import {
   Building2,
@@ -8,6 +10,7 @@ import {
   UserCheck,
   UserPlus,
   Mail,
+  Copy,
 } from "lucide-react";
 
 import {
@@ -20,13 +23,11 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+  DataGrid,
+  type DataGridColumn,
+  type DataGridRowAction,
+} from "@/components/shared/data-grid";
+import { toast } from "@/lib/toast";
 import type { OfficeWithEmployees } from "@/actions/office.actions";
 
 interface OfficeDetailsModalProps {
@@ -43,11 +44,121 @@ const ROLE_LABELS: Record<string, { label: string; variant: "default" | "seconda
   driver: { label: "Motorpool Driver", variant: "outline" },
 };
 
+type EmployeeItem = OfficeWithEmployees["users"][number];
+
 export function OfficeDetailsModal({
   office,
   open,
   onOpenChange,
 }: OfficeDetailsModalProps) {
+  const userColumns: DataGridColumn<EmployeeItem>[] = useMemo(
+    () => [
+      {
+        id: "employee",
+        header: "Employee",
+        sortable: true,
+        accessorKey: "fullName",
+        cell: (emp) => (
+          <div className="space-y-0.5">
+            <p className="text-xs font-bold text-foreground">{emp.fullName}</p>
+            <p className="text-[11px] text-muted-foreground font-mono">{emp.employeeId}</p>
+          </div>
+        ),
+      },
+      {
+        id: "role",
+        header: "Role",
+        sortable: true,
+        accessorKey: "role",
+        cell: (emp) => {
+          const roleMeta =
+            ROLE_LABELS[emp.role] || {
+              label: emp.role.toUpperCase(),
+              variant: "outline" as const,
+            };
+          return (
+            <Badge variant={roleMeta.variant} className="text-[10px] font-bold px-2 py-0">
+              {roleMeta.label}
+            </Badge>
+          );
+        },
+      },
+      {
+        id: "position",
+        header: "Position",
+        sortable: true,
+        accessorKey: "position",
+        cell: (emp) => (
+          <span className="text-xs text-muted-foreground">{emp.position || "—"}</span>
+        ),
+      },
+      {
+        id: "contact",
+        header: "Contact",
+        cell: (emp) => (
+          <div className="space-y-0.5 text-xs text-muted-foreground">
+            <p className="flex items-center gap-1">
+              <Mail className="size-3 shrink-0" />
+              <span className="truncate max-w-[150px]">{emp.email}</span>
+            </p>
+            {emp.contactNumber && (
+              <p className="flex items-center gap-1 text-[11px]">
+                <Phone className="size-3 shrink-0" />
+                <span>{emp.contactNumber}</span>
+              </p>
+            )}
+          </div>
+        ),
+      },
+      {
+        id: "status",
+        header: "Status",
+        align: "center",
+        cell: (emp) => (
+          <span
+            className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold ${
+              emp.isActive
+                ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20"
+                : "bg-destructive/10 text-destructive border border-destructive/20"
+            }`}
+          >
+            {emp.isActive ? "Active" : "Inactive"}
+          </span>
+        ),
+      },
+    ],
+    []
+  );
+
+  const userRowActions: DataGridRowAction<EmployeeItem>[] = useMemo(
+    () => [
+      {
+        id: "copy-email",
+        label: "Copy Official Email",
+        description: "Copy email address to clipboard.",
+        icon: Copy,
+        onClick: (emp) => {
+          if (typeof navigator !== "undefined" && navigator.clipboard) {
+            navigator.clipboard.writeText(emp.email);
+            toast.success("Email copied", { description: emp.email });
+          }
+        },
+      },
+      {
+        id: "view-summary",
+        label: "View Requester Profile",
+        description: "Inspect official contact and assignment details.",
+        icon: UserCheck,
+        onClick: (emp) => {
+          toast.info(emp.fullName, {
+            description: `Employee ID: ${emp.employeeId} • Role: ${emp.role.toUpperCase()}`,
+          });
+        },
+      },
+    ],
+    []
+  );
+
   if (!office) return null;
 
   return (
@@ -55,8 +166,32 @@ export function OfficeDetailsModal({
       <DialogContent className="max-w-2xl sm:max-w-3xl p-6 bg-card border-border max-h-[90vh] flex flex-col">
         <DialogHeader className="space-y-1 pb-2 border-b border-border shrink-0">
           <div className="flex items-center justify-between gap-3 pr-6">
-            <div className="flex items-center gap-2 text-primary font-bold">
-              <Building2 className="size-5" />
+            <div className="flex items-center gap-3 text-primary font-bold">
+              {office.logoUrl ? (
+                <div className="size-10 rounded-lg overflow-hidden border border-border bg-white flex items-center justify-center shrink-0 p-1 shadow-2xs">
+                  <Image
+                    src={office.logoUrl}
+                    alt={office.officeName}
+                    width={40}
+                    height={40}
+                    className="size-full object-contain"
+                  />
+                </div>
+              ) : office.shortCode === "PGSO" || office.officeName.includes("General Services") ? (
+                <div className="size-10 rounded-lg overflow-hidden border border-border bg-white flex items-center justify-center shrink-0 p-1 shadow-2xs">
+                  <Image
+                    src="/logo.svg"
+                    alt="PGSO Seal"
+                    width={40}
+                    height={40}
+                    className="size-full object-contain"
+                  />
+                </div>
+              ) : (
+                <div className="size-10 rounded-lg border border-border bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                  <Building2 className="size-5" />
+                </div>
+              )}
               <DialogTitle className="text-lg">
                 {office.officeName}
               </DialogTitle>
@@ -153,85 +288,24 @@ export function OfficeDetailsModal({
                 </div>
               </div>
             ) : (
-              <div className="rounded-xl border border-border bg-card overflow-hidden shadow-2xs">
-                <div className="overflow-x-auto">
-                  <Table>
-                    <TableHeader className="bg-muted/40">
-                      <TableRow className="hover:bg-transparent">
-                        <TableHead className="text-xs font-bold">Employee</TableHead>
-                        <TableHead className="text-xs font-bold">Role</TableHead>
-                        <TableHead className="text-xs font-bold">Position</TableHead>
-                        <TableHead className="text-xs font-bold">Contact</TableHead>
-                        <TableHead className="text-xs font-bold text-center">Status</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {office.users.map((employee) => {
-                        const roleMeta =
-                          ROLE_LABELS[employee.role] || {
-                            label: employee.role.toUpperCase(),
-                            variant: "outline" as const,
-                          };
-
-                        return (
-                          <TableRow key={employee.id} className="hover:bg-muted/30">
-                            <TableCell className="py-2.5">
-                              <div className="space-y-0.5">
-                                <p className="text-xs font-bold text-foreground">
-                                  {employee.fullName}
-                                </p>
-                                <p className="text-[11px] text-muted-foreground font-mono">
-                                  {employee.employeeId}
-                                </p>
-                              </div>
-                            </TableCell>
-
-                            <TableCell className="py-2.5">
-                              <Badge
-                                variant={roleMeta.variant}
-                                className="text-[10px] font-bold px-2 py-0"
-                              >
-                                {roleMeta.label}
-                              </Badge>
-                            </TableCell>
-
-                            <TableCell className="py-2.5 text-xs text-muted-foreground">
-                              {employee.position || "—"}
-                            </TableCell>
-
-                            <TableCell className="py-2.5">
-                              <div className="space-y-0.5 text-xs text-muted-foreground">
-                                <p className="flex items-center gap-1">
-                                  <Mail className="size-3 shrink-0" />
-                                  <span className="truncate max-w-[150px]">{employee.email}</span>
-                                </p>
-                                {employee.contactNumber && (
-                                  <p className="flex items-center gap-1 text-[11px]">
-                                    <Phone className="size-3 shrink-0" />
-                                    <span>{employee.contactNumber}</span>
-                                  </p>
-                                )}
-                              </div>
-                            </TableCell>
-
-                            <TableCell className="py-2.5 text-center">
-                              <span
-                                className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                                  employee.isActive
-                                    ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20"
-                                    : "bg-destructive/10 text-destructive border border-destructive/20"
-                                }`}
-                              >
-                                {employee.isActive ? "Active" : "Inactive"}
-                              </span>
-                            </TableCell>
-                          </TableRow>
-                        );
-                      })}
-                    </TableBody>
-                  </Table>
-                </div>
-              </div>
+              <DataGrid<EmployeeItem>
+                data={office.users}
+                columns={userColumns}
+                searchKey={(u) =>
+                  `${u.fullName} ${u.employeeId} ${u.email} ${u.position || ""}`
+                }
+                searchPlaceholder="Filter personnel by name, employee ID, or email..."
+                pageSize={5}
+                pageSizeOptions={[5, 10, 20]}
+                preferenceKey="office-staff"
+                rowActions={userRowActions}
+                rowActionTitle={(u) => `${u.fullName} (${u.employeeId})`}
+                rowActionSubtitle={(u) =>
+                  `${u.position || u.role.toUpperCase()} • ${u.email}`
+                }
+                emptyMessage="No personnel found"
+                emptySubMessage="Try adjusting your filter search."
+              />
             )}
           </div>
         </div>
@@ -241,7 +315,7 @@ export function OfficeDetailsModal({
             type="button"
             variant="outline"
             onClick={() => onOpenChange(false)}
-            className="h-9 px-4 text-xs font-bold"
+            className="h-9 px-4 text-xs font-bold cursor-pointer"
           >
             Close Details
           </Button>

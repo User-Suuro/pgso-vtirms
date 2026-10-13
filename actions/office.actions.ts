@@ -27,6 +27,8 @@ export interface OfficeWithEmployees {
   contactPerson: string | null;
   contactNumber: string | null;
   description: string | null;
+  logoId?: number | null;
+  logoUrl?: string | null;
   createdAt: Date;
   employeeCount: number;
   users: OfficeEmployee[];
@@ -139,10 +141,31 @@ export async function getOfficeDetailsAction(
   }
 }
 
+import { saveFile } from "@/lib/file-storage";
+
 export async function createOfficeAction(
-  data: OfficeFormData
+  input: OfficeFormData | FormData
 ): Promise<OfficeActionResult> {
-  const parseResult = officeSchema.safeParse(data);
+  let rawData: OfficeFormData;
+  let logoFile: File | null = null;
+
+  if (input instanceof FormData) {
+    rawData = {
+      officeName: String(input.get("officeName") || ""),
+      shortCode: String(input.get("shortCode") || ""),
+      contactPerson: String(input.get("contactPerson") || ""),
+      contactNumber: String(input.get("contactNumber") || ""),
+      description: String(input.get("description") || ""),
+    };
+    const file = input.get("logo");
+    if (file && file instanceof File && file.name && file.size > 0) {
+      logoFile = file;
+    }
+  } else {
+    rawData = input;
+  }
+
+  const parseResult = officeSchema.safeParse(rawData);
   if (!parseResult.success) {
     const issue = parseResult.error.issues[0];
     return {
@@ -174,12 +197,47 @@ export async function createOfficeAction(
       };
     }
 
+    let logoId: number | null = null;
+    let logoUrl: string | null = null;
+
+    if (logoFile) {
+      if (!logoFile.type.startsWith("image/")) {
+        return {
+          success: false,
+          error: "Uploaded logo must be a valid image file (PNG, JPG, SVG, WebP).",
+        };
+      }
+
+      try {
+        const buffer = Buffer.from(await logoFile.arrayBuffer());
+        const storedFile = await saveFile({
+          buffer,
+          originalFilename: logoFile.name,
+          mimeType: logoFile.type,
+          type: "images",
+        });
+        logoId = storedFile.id;
+        logoUrl = `/api/files/${storedFile.id}`;
+      } catch (fileErr) {
+        const errMsg =
+          fileErr instanceof Error
+            ? fileErr.message
+            : "Failed to store uploaded office logo.";
+        return {
+          success: false,
+          error: errMsg,
+        };
+      }
+    }
+
     const [insertResult] = await db.insert(schema.offices).values({
       officeName: officeName.trim(),
       shortCode: shortCode?.trim() || null,
       contactPerson: contactPerson?.trim() || null,
       contactNumber: contactNumber?.trim() || null,
       description: description?.trim() || null,
+      logoId,
+      logoUrl,
     });
 
     const newId = (insertResult as unknown as { insertId: number }).insertId;

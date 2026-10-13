@@ -18,7 +18,10 @@ export default async function InsuranceLayout({
   }
 
   const session = await getSession();
-  if (!session || (session.role !== "irp" && session.role !== "admin")) {
+  if (!session) {
+    redirect("/");
+  }
+  if (session.role !== "irp" && session.role !== "admin") {
     redirect("/unauthorized");
   }
 

@@ -16,10 +16,8 @@ export default async function Home() {
   const session = await getSession();
 
   if (session) {
-    if (session.role === "admin") {
+    if (session.role === "admin" || session.role === "irp") {
       redirect("/dashboard");
-    } else if (session.role === "irp") {
-      redirect("/vehicles");
     } else {
       redirect("/unauthorized");
     }

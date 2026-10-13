@@ -13,6 +13,7 @@ import {
   FileText,
   ShieldAlert,
   ClipboardList,
+  Settings,
   type LucideIcon,
 } from "lucide-react";
 import {
@@ -44,6 +45,7 @@ const NAV_ICONS: Record<string, LucideIcon> = {
   "Registration & Insurance": ShieldAlert,
   "Borrowed Clearances": FileText,
   "Audit Reports": ClipboardList,
+  "Settings": Settings,
 };
 
 export function MobileNav({
@@ -64,7 +66,7 @@ export function MobileNav({
           <span>Menu</span>
         </SheetTrigger>
 
-        <div className="flex-1 overflow-x-auto flex items-center gap-2 py-1">
+        <div className="flex-1 overflow-x-auto overflow-y-hidden no-scrollbar [scrollbar-width:none] [&::-webkit-scrollbar]:hidden flex items-center gap-2 py-1">
           {links.map((link) => {
             const isActive = isLinkActive(link, activeHref);
             return (

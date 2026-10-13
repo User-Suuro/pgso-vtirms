@@ -1,5 +1,6 @@
 "use client";
 
+import { useMemo } from "react";
 import { useFormContext } from "react-hook-form";
 import {
   FormControl,
@@ -8,11 +9,12 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
+import { OfficeCombobox, type OfficeOption } from "@/components/shared/office-combobox";
 import { CAPITOL_OFFICES } from "@/types/user.types";
 import type { UserProvisioningFormData } from "@/schemas/user-provisioning.schema";
 
 interface CapitolOfficeSectionProps {
-  availableOffices?: string[];
+  availableOffices?: (OfficeOption | string)[];
 }
 
 export function CapitolOfficeSection({
@@ -20,10 +22,24 @@ export function CapitolOfficeSection({
 }: CapitolOfficeSectionProps = {}) {
   const { control } = useFormContext<UserProvisioningFormData>();
 
-  const officeList =
-    availableOffices && availableOffices.length > 0
-      ? Array.from(new Set([...availableOffices, ...CAPITOL_OFFICES]))
-      : CAPITOL_OFFICES;
+  const combinedOffices = useMemo(() => {
+    const list: (OfficeOption | string)[] = [];
+    if (availableOffices && availableOffices.length > 0) {
+      list.push(...availableOffices);
+    }
+
+    for (const name of CAPITOL_OFFICES) {
+      const exists = list.some((item) =>
+        typeof item === "string"
+          ? item.toLowerCase().trim() === name.toLowerCase().trim()
+          : item.officeName.toLowerCase().trim() === name.toLowerCase().trim()
+      );
+      if (!exists) {
+        list.push(name);
+      }
+    }
+    return list;
+  }, [availableOffices]);
 
   return (
     <section className="space-y-4">
@@ -40,37 +56,14 @@ export function CapitolOfficeSection({
               Assigned Capitol Office <span className="text-destructive">*</span>
             </FormLabel>
             <FormControl>
-              <div className="relative">
-                <select
-                  {...field}
-                  id="capitolOffice"
-                  aria-invalid={fieldState.invalid}
-                  className="h-10 px-3 w-full rounded-lg border border-input bg-card text-foreground text-xs sm:text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 cursor-pointer shadow-2xs transition-colors appearance-none aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20"
-                >
-                  <option value="">Select an assigned Capitol Office</option>
-                  {officeList.map((office) => (
-                    <option key={office} value={office}>
-                      {office}
-                    </option>
-                  ))}
-                </select>
-                <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-muted-foreground">
-                  <svg
-                    className="size-4"
-                    xmlns="http://www.w3.org/2000/svg"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                    strokeWidth={2}
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      d="M19 9l-7 7-7-7"
-                    />
-                  </svg>
-                </div>
-              </div>
+              <OfficeCombobox
+                id="capitolOffice"
+                value={field.value}
+                onChange={field.onChange}
+                offices={combinedOffices}
+                error={fieldState.invalid}
+                placeholder="Search and select Capitol Office..."
+              />
             </FormControl>
             <p className="text-xs text-muted-foreground">
               This office association strictly partitions trip requests, department fleets, and approvals.

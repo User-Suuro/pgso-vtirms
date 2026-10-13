@@ -35,6 +35,20 @@ export class FileStorageError extends Error {
   }
 }
 
+export class FileNotFoundOnDiskError extends FileStorageError {
+  public readonly record: schema.FileRecord;
+  public readonly absolutePath: string;
+
+  constructor(record: schema.FileRecord, absolutePath: string) {
+    super(
+      `File missing on disk for record ID: ${record.id} (Original filename: "${record.originalFilename}", path: "${record.relativePath}")`
+    );
+    this.name = "FileNotFoundOnDiskError";
+    this.record = record;
+    this.absolutePath = absolutePath;
+  }
+}
+
 /**
  * Formats a byte number into a human-readable string (Bytes, KB, MB, GB).
  */
@@ -301,10 +315,21 @@ export async function getFileRecordById(fileId: number): Promise<{
       throw new Error("Path is not a regular file");
     }
   } catch {
-    throw new FileStorageError(
-      `File missing on disk for record ID: ${record.id} (Original filename: "${record.originalFilename}", path: "${record.relativePath}")`
-    );
+    throw new FileNotFoundOnDiskError(record, absolutePath);
   }
 
   return { record, absolutePath };
+}
+
+/**
+ * Retrieves the database file record without checking or requiring the file on disk.
+ * Useful for inspecting metadata, constructing fallbacks, or checking custody details.
+ */
+export async function getFileRecordMeta(
+  fileId: number
+): Promise<schema.FileRecord | null> {
+  const record = await db.query.files.findFirst({
+    where: (files, { eq }) => eq(files.id, fileId),
+  });
+  return record || null;
 }

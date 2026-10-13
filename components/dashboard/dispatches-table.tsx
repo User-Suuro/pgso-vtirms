@@ -1,5 +1,6 @@
 "use client";
 
+import { useMemo } from "react";
 import {
   Card,
   CardHeader,
@@ -7,17 +8,14 @@ import {
   CardAction,
   CardContent,
 } from "@/components/ui/card";
-import {
-  Table,
-  TableHeader,
-  TableBody,
-  TableHead,
-  TableRow,
-  TableCell,
-} from "@/components/ui/table";
+import { Eye } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Navigation } from "lucide-react";
+import {
+  DataGrid,
+  type DataGridColumn,
+  type DataGridRowAction,
+} from "@/components/shared/data-grid";
 import type { DispatchRecord } from "@/types/dashboard.types";
 
 export type { DispatchRecord };
@@ -33,6 +31,75 @@ export function DispatchesTable({
   onViewQueue,
   className = "",
 }: DispatchesTableProps) {
+  const columns: DataGridColumn<DispatchRecord>[] = useMemo(
+    () => [
+      {
+        id: "tripTicketNumber",
+        header: "Trip Ticket",
+        accessorKey: "tripTicketNumber",
+        sortable: true,
+        className: "font-mono font-semibold tabular-nums text-foreground",
+      },
+      {
+        id: "requestingOffice",
+        header: "Requesting Office",
+        accessorKey: "requestingOffice",
+        sortable: true,
+        className: "font-semibold text-foreground",
+      },
+      {
+        id: "assignedUnit",
+        header: "Assigned Unit & Plate",
+        accessorKey: "assignedUnit",
+        sortable: true,
+        className: "text-muted-foreground",
+      },
+      {
+        id: "driverAndShift",
+        header: "Driver & Shift",
+        accessorKey: "driverAndShift",
+      },
+      {
+        id: "destination",
+        header: "Destination",
+        accessorKey: "destination",
+      },
+      {
+        id: "status",
+        header: "Status",
+        align: "right",
+        headerClassName: "text-right",
+        className: "text-right",
+        cell: (record) => (
+          <Badge
+            variant={record.isWarning ? "destructive" : "secondary"}
+            className={
+              record.isWarning
+                ? "bg-amber-500/10 text-amber-600 border-amber-500/20 font-semibold text-xs"
+                : "font-semibold text-xs"
+            }
+          >
+            {record.status}
+          </Badge>
+        ),
+      },
+    ],
+    []
+  );
+
+  const rowActions: DataGridRowAction<DispatchRecord>[] = useMemo(
+    () => [
+      {
+        id: "view-queue",
+        label: "View Trip Ticket in Queue",
+        description: "Open the TTP dispatch queue to inspect mission destination, driver, and approvals.",
+        icon: Eye,
+        onClick: () => onViewQueue?.(),
+      },
+    ],
+    [onViewQueue]
+  );
+
   return (
     <Card className={`border-border bg-card shadow-2xs ${className}`}>
       <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3">
@@ -56,76 +123,21 @@ export function DispatchesTable({
       </CardHeader>
 
       <CardContent className="p-0">
-        {records.length === 0 ? (
-          <div className="py-12 px-4 text-center flex flex-col items-center justify-center gap-2 border-t border-border">
-            <div className="size-12 rounded-full bg-muted/60 flex items-center justify-center text-muted-foreground/60 mb-1">
-              <Navigation className="size-5" />
-            </div>
-            <p className="text-sm font-semibold text-foreground">
-              No active fleet dispatches or missions
-            </p>
-            <p className="text-xs text-muted-foreground max-w-sm">
-              Live vehicle dispatches, in-transit convoys, and official trips will appear here once approved and dispatched from the queue.
-            </p>
-          </div>
-        ) : (
-          <Table>
-            <TableHeader>
-              <TableRow className="border-border">
-                <TableHead className="font-semibold text-muted-foreground text-xs">
-                  Trip Ticket
-                </TableHead>
-                <TableHead className="font-semibold text-muted-foreground text-xs">
-                  Requesting Office
-                </TableHead>
-                <TableHead className="font-semibold text-muted-foreground text-xs">
-                  Assigned Unit & Plate
-                </TableHead>
-                <TableHead className="font-semibold text-muted-foreground text-xs">
-                  Driver & Shift
-                </TableHead>
-                <TableHead className="font-semibold text-muted-foreground text-xs">
-                  Destination
-                </TableHead>
-                <TableHead className="font-semibold text-muted-foreground text-xs">
-                  Status
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {records.map((record) => (
-                <TableRow
-                  key={record.tripTicketNumber}
-                  className="hover:bg-muted/40 border-border transition-colors duration-150"
-                >
-                  <TableCell className="font-mono font-semibold tabular-nums text-foreground py-3">
-                    {record.tripTicketNumber}
-                  </TableCell>
-                  <TableCell className="font-semibold text-foreground">
-                    {record.requestingOffice}
-                  </TableCell>
-                  <TableCell className="text-muted-foreground">
-                    {record.assignedUnit}
-                  </TableCell>
-                  <TableCell>{record.driverAndShift}</TableCell>
-                  <TableCell>{record.destination}</TableCell>
-                  <TableCell>
-                    <Badge
-                      variant={record.isWarning ? "destructive" : "secondary"}
-                      className={
-                        record.isWarning
-                          ? "bg-warning/10 text-warning border-warning/20 hover:bg-warning/15 font-semibold text-xs"
-                          : "font-semibold text-xs"
-                      }
-                    >
-                      {record.status}
-                    </Badge>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        )}
+        <DataGrid<DispatchRecord>
+          data={records}
+          columns={columns}
+          pageSize={5}
+          preferenceKey="dispatches-table"
+          borderless
+          hideToolbar
+          rowActions={rowActions}
+          rowActionTitle={(record) => `Trip Ticket #${record.tripTicketNumber}`}
+          rowActionSubtitle={(record) =>
+            `${record.requestingOffice} • Unit: ${record.assignedUnit} • Status: ${record.status}`
+          }
+          emptyMessage="No active fleet dispatches or missions"
+          emptySubMessage="Live vehicle dispatches, in-transit convoys, and official trips will appear here once approved and dispatched from the queue."
+        />
       </CardContent>
     </Card>
   );

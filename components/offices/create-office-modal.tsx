@@ -1,8 +1,10 @@
 "use client";
 
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Building2, Plus } from "lucide-react";
+import { FileUpload } from "@/components/shared/file-upload";
 
 import {
   Dialog,
@@ -36,6 +38,8 @@ export function CreateOfficeModal({
   onOpenChange,
   onSuccess,
 }: CreateOfficeModalProps) {
+  const [logoFile, setLogoFile] = useState<File | null>(null);
+
   const form = useForm<OfficeFormData>({
     resolver: zodResolver(officeSchema),
     mode: "onTouched",
@@ -51,7 +55,17 @@ export function CreateOfficeModal({
   const { isSubmitting } = form.formState;
 
   async function handleSubmit(data: OfficeFormData) {
-    const result = await createOfficeAction(data);
+    const formData = new FormData();
+    formData.append("officeName", data.officeName);
+    formData.append("shortCode", data.shortCode);
+    formData.append("contactPerson", data.contactPerson);
+    formData.append("contactNumber", data.contactNumber);
+    if (data.description) formData.append("description", data.description);
+    if (logoFile) {
+      formData.append("logo", logoFile);
+    }
+
+    const result = await createOfficeAction(formData);
 
     if (!result.success) {
       if (result.fieldError) {
@@ -70,6 +84,7 @@ export function CreateOfficeModal({
       description: `${data.officeName} is now registered in the provincial requester directory.`,
     });
 
+    setLogoFile(null);
     form.reset();
     onOpenChange(false);
     onSuccess?.();
@@ -197,6 +212,17 @@ export function CreateOfficeModal({
                   <FormMessage />
                 </FormItem>
               )}
+            />
+
+            {/* Optional Office Logo Upload */}
+            <FileUpload
+              label="Department Logo / Crest (Optional)"
+              fileType="image"
+              maxSizeMb={10}
+              value={logoFile}
+              onChange={setLogoFile}
+              compact
+              placeholder="Upload Department Logo or Official Crest (Optional)"
             />
 
             <div className="flex items-center justify-end gap-3 pt-2">

@@ -33,21 +33,26 @@ export interface DispatchRecord {
 
 /**
  * Navigation links for System Administrators.
- * Excludes Vehicle Management, Trip Tickets, and Insurance Registration (handled in respective role modules).
+ * Exactly: Dashboard, User Management, Driver Management, Requester Office Management, Audit Reports.
  */
 export const DEFAULT_ADMIN_NAV_LINKS: NavLinkItem[] = [
   { label: "Dashboard", href: "/dashboard" },
+  { label: "Vehicle Management", href: "/vehicles" },
+  { label: "Registration & Insurance", href: "/event-calendar" },
   { label: "User Management", href: "/users" },
+  { label: "Driver Management", href: "/drivers" },
   { label: "Requester Office Management", href: "/offices" },
   { label: "Audit Reports", href: "/audit-reports" },
+  { label: "Settings", href: "/settings" },
 ];
 
 /**
  * Navigation links for Registration & Insurance module.
  */
 export const IRP_NAV_LINKS: NavLinkItem[] = [
+  { label: "Dashboard", href: "/dashboard" },
   { label: "Vehicle Management", href: "/vehicles" },
-  { label: "Insurance & Registration", href: "/insurance-registration" },
+  { label: "Registration & Insurance", href: "/event-calendar" },
 ];
 
 /**
@@ -63,6 +68,7 @@ export function isLinkActive(link: NavLinkItem, currentHref?: string): boolean {
   if (
     link.href !== "/" &&
     link.href !== "/dashboard" &&
+    link.href !== "/insurance-dashboard" &&
     currentHref.startsWith(link.href + "/")
   ) {
     return true;

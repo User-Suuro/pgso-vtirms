@@ -14,7 +14,10 @@ export const instant = false;
 
 export default async function OfficesPage() {
   const session = await getSession();
-  if (session?.role !== "admin") {
+  if (!session) {
+    redirect("/");
+  }
+  if (session.role !== "admin") {
     redirect("/unauthorized");
   }
 

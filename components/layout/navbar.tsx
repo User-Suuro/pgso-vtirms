@@ -34,7 +34,7 @@ export function Navbar({
       />
 
       <nav
-        className={`hidden md:flex bg-card border-b border-border px-6 items-center gap-8 text-sm font-semibold overflow-x-auto shadow-2xs ${className}`}
+        className={`hidden md:flex bg-card border-b border-border px-6 items-center gap-8 text-sm font-semibold overflow-x-auto overflow-y-hidden no-scrollbar [scrollbar-width:none] [&::-webkit-scrollbar]:hidden shadow-2xs ${className}`}
         aria-label="Desktop Module Navigation"
       >
         {links.map((link) => {
@@ -61,7 +61,7 @@ export function Navbar({
               )}
               {isActive && (
                 <span
-                  className="absolute -bottom-px left-0 right-0 h-0.5 bg-primary"
+                  className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary"
                   aria-hidden="true"
                 />
               )}

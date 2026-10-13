@@ -22,7 +22,10 @@ export default async function VehiclesPage() {
   }
 
   const session = await getSession();
-  if (!session || (session.role !== "admin" && session.role !== "irp")) {
+  if (!session) {
+    redirect("/");
+  }
+  if (session.role !== "admin" && session.role !== "irp") {
     redirect("/unauthorized");
   }
 

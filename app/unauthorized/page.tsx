@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
+import { getSession } from "@/lib/auth";
 import { checkDatabaseConnection } from "@/lib/db-health";
 import { UnauthorizedView } from "@/components/error/unauthorized-view";
 
@@ -19,9 +20,14 @@ export default async function UnauthorizedPage() {
     redirect("/unavailable");
   }
 
+  const session = await getSession();
+
   return (
     <main className="min-h-screen bg-background flex flex-col items-center justify-center p-4 sm:p-6 lg:p-8">
-      <UnauthorizedView />
+      <UnauthorizedView
+        isAuthenticated={!!session}
+        userRole={session?.role}
+      />
     </main>
   );
 }

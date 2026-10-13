@@ -167,6 +167,31 @@ async function seed() {
     console.log(`Administrator already present (${existingAdmin.email}).`);
   }
 
+  // Ensure default System Settings exist
+  const existingRenewalSetting = await db.query.systemSettings.findFirst({
+    where: (s, { eq }) => eq(s.settingKey, "renewal_window_months"),
+  });
+  if (!existingRenewalSetting) {
+    await db.insert(schema.systemSettings).values({
+      settingKey: "renewal_window_months",
+      value: "3",
+      description: "Advance window in months before expiry when document renewal is permitted",
+    });
+    console.log("Seeded default renewal_window_months: 3 months.");
+  }
+
+  const existingThresholdSetting = await db.query.systemSettings.findFirst({
+    where: (s, { eq }) => eq(s.settingKey, "expiring_threshold_days"),
+  });
+  if (!existingThresholdSetting) {
+    await db.insert(schema.systemSettings).values({
+      settingKey: "expiring_threshold_days",
+      value: "30",
+      description: "Days remaining threshold when document status flags as expiring_soon",
+    });
+    console.log("Seeded default expiring_threshold_days: 30 days.");
+  }
+
   console.log("Database seed complete without dummy test records.");
   await connection.end();
 }

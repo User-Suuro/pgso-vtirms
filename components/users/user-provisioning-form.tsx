@@ -30,8 +30,10 @@ const INITIAL_FORM_VALUES: UserProvisioningFormData = {
   roleId: "",
 };
 
+import type { OfficeOption } from "@/components/shared/office-combobox";
+
 interface UserProvisioningFormProps {
-  availableOffices?: string[];
+  availableOffices?: (OfficeOption | string)[];
 }
 
 export function UserProvisioningForm({

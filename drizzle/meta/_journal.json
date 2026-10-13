@@ -22,6 +22,20 @@
       "when": 1791802166792,
       "tag": "0002_open_goblin_queen",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "5",
+      "when": 1791834806396,
+      "tag": "0003_unusual_flatman",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "5",
+      "when": 1791857600375,
+      "tag": "0004_panoramic_natasha_romanoff",
+      "breakpoints": true
     }
   ]
 }
