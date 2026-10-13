@@ -4,7 +4,7 @@ import { connection } from "next/server";
 import { getSession } from "@/lib/auth";
 import { checkDatabaseConnection } from "@/lib/db-health";
 import { getAuditReportsAction } from "@/actions/audit.actions";
-import { AuditReportsView } from "@/components/audit-reports/audit-reports-view";
+import { AuditReportsView } from "@/components/admin/audit-reports/audit-reports-view";
 
 export const metadata: Metadata = {
   title: "Audit Reports | PGSO-VTIRMS",

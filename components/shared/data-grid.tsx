@@ -37,6 +37,8 @@ export interface DataGridColumn<TData> {
   id: string;
   header: string | React.ReactNode;
   accessorKey?: keyof TData;
+  sortValue?: (item: TData) => unknown;
+  sortFn?: (a: TData, b: TData, direction: "asc" | "desc") => number;
   cell?: (item: TData, index: number) => React.ReactNode;
   className?: string;
   headerClassName?: string;
@@ -176,29 +178,69 @@ export function DataGrid<TData>({
     if (!sortColumn || !sortDirection) return filteredData;
 
     const column = columns.find((c) => c.id === sortColumn);
-    if (!column || !column.accessorKey) return filteredData;
-
-    const key = column.accessorKey;
+    if (!column) return filteredData;
 
     return [...filteredData].sort((a, b) => {
-      const aVal = a[key];
-      const bVal = b[key];
+      // 1. Custom sort function if provided
+      if (column.sortFn) {
+        return column.sortFn(a, b, sortDirection);
+      }
+
+      // 2. Extract value from sortValue, accessorKey, or column id fallback
+      let aVal: unknown;
+      let bVal: unknown;
+
+      if (column.sortValue) {
+        aVal = column.sortValue(a);
+        bVal = column.sortValue(b);
+      } else if (column.accessorKey) {
+        aVal = a[column.accessorKey];
+        bVal = b[column.accessorKey];
+      } else if (typeof a === "object" && a !== null && column.id in a) {
+        aVal = (a as Record<string, unknown>)[column.id];
+        bVal = (b as Record<string, unknown>)[column.id];
+      }
 
       if (aVal === bVal) return 0;
-      if (aVal === null || aVal === undefined) return 1;
-      if (bVal === null || bVal === undefined) return -1;
+      if (aVal === null || aVal === undefined || aVal === "") return 1;
+      if (bVal === null || bVal === undefined || bVal === "") return -1;
 
+      // Handle Date objects
+      if (aVal instanceof Date && bVal instanceof Date) {
+        return sortDirection === "asc"
+          ? aVal.getTime() - bVal.getTime()
+          : bVal.getTime() - aVal.getTime();
+      }
+
+      // Handle numbers
       if (typeof aVal === "number" && typeof bVal === "number") {
         return sortDirection === "asc" ? aVal - bVal : bVal - aVal;
       }
 
-      const aStr = String(aVal).toLowerCase();
-      const bStr = String(bVal).toLowerCase();
-
-      if (sortDirection === "asc") {
-        return aStr.localeCompare(bStr);
+      // Handle date strings
+      if (
+        typeof aVal === "string" &&
+        typeof bVal === "string" &&
+        /^\d{4}-\d{2}-\d{2}/.test(aVal) &&
+        /^\d{4}-\d{2}-\d{2}/.test(bVal)
+      ) {
+        const aTime = Date.parse(aVal);
+        const bTime = Date.parse(bVal);
+        if (!isNaN(aTime) && !isNaN(bTime)) {
+          return sortDirection === "asc" ? aTime - bTime : bTime - aTime;
+        }
       }
-      return bStr.localeCompare(aStr);
+
+      // Default string comparison with numeric & case-insensitive sorting
+      const aStr = String(aVal);
+      const bStr = String(bVal);
+
+      const comparison = aStr.localeCompare(bStr, undefined, {
+        numeric: true,
+        sensitivity: "base",
+      });
+
+      return sortDirection === "asc" ? comparison : -comparison;
     });
   }, [filteredData, sortColumn, sortDirection, columns]);
 
@@ -214,6 +256,8 @@ export function DataGrid<TData>({
 
   function handleSort(columnId: string, sortable?: boolean) {
     if (!sortable) return;
+
+    setCurrentPage(1);
 
     if (sortColumn !== columnId) {
       setSortColumn(columnId);
@@ -306,6 +350,26 @@ export function DataGrid<TData>({
                         <button
                           type="button"
                           onClick={() => handleSort(col.id, col.sortable)}
+                          title={
+                            isSorted
+                              ? `Sorted ${
+                                  sortDirection === "asc"
+                                    ? "Ascending (A-Z)"
+                                    : "Descending (Z-A)"
+                                }. Click to ${
+                                  sortDirection === "asc"
+                                    ? "sort descending (Z-A)"
+                                    : "clear sort"
+                                }`
+                              : `Sort by ${
+                                  typeof col.header === "string"
+                                    ? col.header
+                                    : col.id
+                                } (A-Z)`
+                          }
+                          aria-label={`Sort by ${
+                            typeof col.header === "string" ? col.header : col.id
+                          }`}
                           className={`inline-flex items-center gap-1.5 hover:text-primary transition-colors cursor-pointer ${
                             alignClass === "text-center"
                               ? "justify-center"
@@ -534,8 +598,8 @@ export function DataGrid<TData>({
             if (!open) setActionModalItem(null);
           }}
         >
-          <DialogContent className="sm:max-w-md p-0 overflow-hidden border border-border shadow-xl">
-            <DialogHeader className="p-5 pr-14 pb-4 border-b border-border bg-muted/20 w-full min-w-0">
+          <DialogContent className="w-full sm:max-w-md p-0 overflow-hidden border border-border shadow-xl flex flex-col gap-0 max-h-[85vh]">
+            <DialogHeader className="p-5 pr-14 pb-4 border-b border-border bg-muted/20 w-full min-w-0 shrink-0">
               <div className="flex items-center gap-3 w-full min-w-0">
                 <div className="size-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center border border-primary/20 shrink-0">
                   <Sliders className="size-4" />
@@ -555,7 +619,7 @@ export function DataGrid<TData>({
               </div>
             </DialogHeader>
 
-            <div className="p-4 space-y-2">
+            <div className="p-4 space-y-2 overflow-y-auto flex-1 min-w-0">
               {computedActions.length === 0 ? (
                 <p className="text-xs text-muted-foreground py-4 text-center">
                   No actions available for this item.
@@ -576,13 +640,13 @@ export function DataGrid<TData>({
                         setActionModalItem(null);
                         action.onClick(item);
                       }}
-                      className={`w-full group text-left p-3 rounded-xl border transition-all flex items-center justify-between gap-3 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
+                      className={`w-full group text-left p-3 rounded-xl border transition-all flex items-center justify-between gap-3 cursor-pointer min-w-0 disabled:opacity-50 disabled:cursor-not-allowed ${
                         isDestructive
                           ? "border-destructive/20 bg-destructive/5 hover:bg-destructive/10 hover:border-destructive/40 text-destructive"
                           : "border-border bg-card hover:bg-muted/50 hover:border-primary/40 text-foreground"
                       }`}
                     >
-                      <div className="flex items-center gap-3 min-w-0">
+                      <div className="flex items-center gap-3 min-w-0 flex-1">
                         <div
                           className={`size-9 rounded-lg flex items-center justify-center shrink-0 border transition-colors ${
                             isDestructive
@@ -596,7 +660,7 @@ export function DataGrid<TData>({
                             <Sliders className="size-4" />
                           )}
                         </div>
-                        <div className="min-w-0 space-y-0.5">
+                        <div className="min-w-0 flex-1 space-y-0.5">
                           <p
                             className={`text-xs sm:text-sm font-bold truncate leading-tight ${
                               isDestructive
@@ -627,13 +691,13 @@ export function DataGrid<TData>({
               )}
             </div>
 
-            <DialogFooter className="p-4 pt-2 border-t border-border bg-muted/10">
+            <DialogFooter className="p-4 pt-3 border-t border-border bg-muted/10 shrink-0 w-full flex items-center justify-end">
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
                 onClick={() => setActionModalItem(null)}
-                className="w-full sm:w-auto h-8 px-4 text-xs font-semibold cursor-pointer"
+                className="w-full sm:w-auto h-8 px-4 text-xs font-semibold cursor-pointer shrink-0"
               >
                 Cancel
               </Button>

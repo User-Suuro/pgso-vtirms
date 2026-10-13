@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
-import { OfficeBreadcrumb } from "@/components/offices/office-breadcrumb";
-import { OfficeManagementView } from "@/components/offices/office-management-view";
+import { OfficeBreadcrumb } from "@/components/admin/offices/office-breadcrumb";
+import { OfficeManagementView } from "@/components/admin/offices/office-management-view";
 import { getOfficesAction } from "@/actions/office.actions";
 
 export const metadata: Metadata = {

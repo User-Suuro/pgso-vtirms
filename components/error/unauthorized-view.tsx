@@ -20,11 +20,9 @@ export function UnauthorizedView({
   const isDashboardRole = userRole === "admin" || userRole === "irp";
   const targetUrl = !isAuthenticated
     ? "/"
-    : userRole === "admin"
+    : isDashboardRole
       ? "/dashboard"
-      : userRole === "irp"
-        ? "/vehicles"
-        : "/";
+      : "/";
 
   const buttonLabel = !isAuthenticated
     ? "Go back to login"

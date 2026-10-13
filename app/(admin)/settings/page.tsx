@@ -4,7 +4,7 @@ import { connection } from "next/server";
 import { getSession } from "@/lib/auth";
 import { checkDatabaseConnection } from "@/lib/db-health";
 import { getSystemSettingsAction } from "@/actions/settings.actions";
-import { SettingsView } from "@/components/settings/settings-view";
+import { SettingsView } from "@/components/admin/settings/settings-view";
 
 export const metadata: Metadata = {
   title: "System Settings | PGSO-VTIRMS",

@@ -8,7 +8,7 @@ import {
   getVehiclesAction,
 } from "@/actions/vehicle.actions";
 import { getSystemSettingsAction } from "@/actions/settings.actions";
-import { VehicleRenewalView } from "@/components/vehicles/renewal/vehicle-renewal-view";
+import { VehicleRenewalView } from "@/components/insurance/vehicles/renewal/vehicle-renewal-view";
 
 export async function generateMetadata({
   params,
@@ -49,7 +49,7 @@ export default async function VehicleRenewalPage({
   if (!session) {
     redirect("/");
   }
-  if (session.role !== "admin" && session.role !== "irp") {
+  if (session.role !== "irp") {
     redirect("/unauthorized");
   }
 

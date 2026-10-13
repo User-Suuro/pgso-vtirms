@@ -4,7 +4,7 @@ import { connection } from "next/server";
 import { getSession } from "@/lib/auth";
 import { checkDatabaseConnection } from "@/lib/db-health";
 import { getVehiclesAction } from "@/actions/vehicle.actions";
-import { VehicleManagementView } from "@/components/vehicles/vehicle-management-view";
+import { VehicleManagementView } from "@/components/insurance/vehicles/vehicle-management-view";
 
 export const metadata: Metadata = {
   title: "Vehicle Management | PGSO-VTIRMS",
@@ -25,7 +25,7 @@ export default async function VehiclesPage() {
   if (!session) {
     redirect("/");
   }
-  if (session.role !== "admin" && session.role !== "irp") {
+  if (session.role !== "irp") {
     redirect("/unauthorized");
   }
 

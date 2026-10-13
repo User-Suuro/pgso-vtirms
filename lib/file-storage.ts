@@ -173,22 +173,40 @@ export async function saveFile({
     }
   }
 
-  // Rule: Generate the stored filename yourself (UUID or hash). Never use user-supplied names in paths.
-  // Rule: Organize files as: <type>/<YYYY>/<MM>/<generated-id>.<ext>
+  // Preserve original filename on disk without UUID encryption/obfuscation
+  // Organize files as: <type>/<YYYY>/<MM>/<sanitized-original-name>.<ext>
   const now = new Date();
   const year = String(now.getFullYear());
   const month = String(now.getMonth() + 1).padStart(2, "0");
-  const ext = path.extname(cleanFilename).toLowerCase() || "";
-  const generatedId = crypto.randomUUID();
-  const storedFilename = `${generatedId}${ext}`;
+  const targetDir = path.resolve(path.join(baseDir, type, year, month));
 
-  // Rule: Store only the RELATIVE path, with forward slashes (never absolute paths).
+  // Sanitize original filename (keep clean base name, prevent directory traversal)
+  const parsed = path.parse(cleanFilename);
+  const safeName = parsed.name.replace(/[^a-zA-Z0-9._-]/g, "_") || "file";
+  const ext = parsed.ext.toLowerCase() || "";
+
+  let storedFilename = `${safeName}${ext}`;
+  let targetFilePath = path.resolve(path.join(targetDir, storedFilename));
+
+  // If a file with the same name already exists with different content, append a timestamp suffix
+  try {
+    const existingStat = await fs.stat(targetFilePath);
+    if (existingStat.isFile()) {
+      const existingBuf = await fs.readFile(targetFilePath);
+      const existingHash = crypto.createHash("sha256").update(existingBuf).digest("hex");
+      if (existingHash !== sha256) {
+        storedFilename = `${safeName}_${Date.now()}${ext}`;
+        targetFilePath = path.resolve(path.join(targetDir, storedFilename));
+      }
+    }
+  } catch {
+    // Target file does not exist yet
+  }
+
+  // Store only the RELATIVE path, with forward slashes (never absolute paths).
   const relativePath = `${type}/${year}/${month}/${storedFilename}`;
 
-  // Rule: Before writing, confirm the resolved path is inside FILE_BASE_DIR.
-  const targetDir = path.resolve(path.join(baseDir, type, year, month));
-  const targetFilePath = path.resolve(path.join(targetDir, storedFilename));
-
+  // Before writing, confirm the resolved path is inside FILE_BASE_DIR.
   if (!targetFilePath.startsWith(baseDir)) {
     throw new FileStorageError(
       "Security Exception: Target path resolves outside FILE_BASE_DIR"

@@ -4,7 +4,7 @@ import { connection } from "next/server";
 import { getSession } from "@/lib/auth";
 import { checkDatabaseConnection } from "@/lib/db-health";
 import { getVehicleByChassisOrIdAction } from "@/actions/vehicle.actions";
-import { VehicleProfilePageView } from "@/components/vehicles/profile/vehicle-profile-page-view";
+import { VehicleProfilePageView } from "@/components/insurance/vehicles/profile/vehicle-profile-page-view";
 
 export async function generateMetadata({
   params,
@@ -45,7 +45,7 @@ export default async function VehicleProfilePage({
   if (!session) {
     redirect("/");
   }
-  if (session.role !== "admin" && session.role !== "irp") {
+  if (session.role !== "irp") {
     redirect("/unauthorized");
   }
 

@@ -4,9 +4,10 @@ import { connection } from "next/server";
 import { getSession } from "@/lib/auth";
 import { checkDatabaseConnection } from "@/lib/db-health";
 import { getOfficesAction } from "@/actions/office.actions";
-import { AddVehicleBreadcrumb } from "@/components/vehicles/add-vehicle-breadcrumb";
-import { AddVehicleHeader } from "@/components/vehicles/add-vehicle-header";
-import { AddVehicleForm } from "@/components/vehicles/add-vehicle-form";
+import { getDistinctBrandsAction } from "@/actions/vehicle.actions";
+import { AddVehicleBreadcrumb } from "@/components/insurance/vehicles/add-vehicle-breadcrumb";
+import { AddVehicleHeader } from "@/components/insurance/vehicles/add-vehicle-header";
+import { AddVehicleForm } from "@/components/insurance/vehicles/add-vehicle-form";
 
 export const metadata: Metadata = {
   title: "Add Vehicle | PGSO-VTIRMS",
@@ -27,17 +28,20 @@ export default async function NewVehiclePage() {
   if (!session) {
     redirect("/");
   }
-  if (session.role !== "admin" && session.role !== "irp") {
+  if (session.role !== "irp") {
     redirect("/unauthorized");
   }
 
-  const offices = await getOfficesAction();
+  const [offices, existingBrands] = await Promise.all([
+    getOfficesAction(),
+    getDistinctBrandsAction(),
+  ]);
 
   return (
     <div className="space-y-4 sm:space-y-6 max-w-5xl mx-auto">
       <AddVehicleBreadcrumb />
       <AddVehicleHeader />
-      <AddVehicleForm offices={offices} />
+      <AddVehicleForm offices={offices} existingBrands={existingBrands} />
     </div>
   );
 }

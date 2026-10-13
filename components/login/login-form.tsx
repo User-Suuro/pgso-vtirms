@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from "react";
 import Image from "next/image";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -193,13 +192,6 @@ export function LoginForm() {
                   Remember me
                 </span>
               </label>
-
-              <Link
-                href="/forgot-password"
-                className="text-xs font-semibold text-primary hover:underline transition-colors"
-              >
-                Forgot password?
-              </Link>
             </div>
 
             <Button

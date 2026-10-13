@@ -4,7 +4,7 @@ import { useState, useRef, useEffect, useMemo } from "react";
 import Image from "next/image";
 import { Search, Building2, Check, ChevronsUpDown, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 
 export interface OfficeOption {
   id?: number | string;
@@ -101,6 +101,16 @@ export function OfficeCombobox({
     );
   }, [searchQuery, normalizedOptions]);
 
+  // Focus search input on open
+  useEffect(() => {
+    if (isOpen) {
+      const timer = setTimeout(() => {
+        searchInputRef.current?.focus();
+      }, 50);
+      return () => clearTimeout(timer);
+    }
+  }, [isOpen]);
+
   // Close when clicking outside
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -119,16 +129,6 @@ export function OfficeCombobox({
     return () => {
       document.removeEventListener("mousedown", handleClickOutside);
     };
-  }, [isOpen]);
-
-  // Focus search input when popover opens
-  useEffect(() => {
-    if (isOpen) {
-      const timer = setTimeout(() => {
-        searchInputRef.current?.focus();
-      }, 50);
-      return () => clearTimeout(timer);
-    }
   }, [isOpen]);
 
   function handleSelect(officeName: string) {
@@ -155,7 +155,7 @@ export function OfficeCombobox({
   return (
     <div
       ref={containerRef}
-      className={cn("relative w-full", className)}
+      className={cn("relative w-full", isOpen && "z-50", className)}
       onKeyDown={handleKeyDown}
     >
       {/* Trigger Button */}
@@ -182,7 +182,7 @@ export function OfficeCombobox({
           disabled && "opacity-60 pointer-events-none cursor-not-allowed bg-muted"
         )}
       >
-        <div className="flex items-center gap-2.5 min-w-0 flex-1">
+        <div className="flex items-center gap-2 min-w-0 flex-1">
           {selectedOffice ? (
             <>
               {selectedOffice.logoUrl ? (
@@ -197,7 +197,7 @@ export function OfficeCombobox({
                 </div>
               ) : (
                 <div className="size-6 rounded-md bg-primary/10 text-primary flex items-center justify-center shrink-0 border border-primary/20">
-                  <Building2 className="size-3.5" />
+                  <Building2 className="size-4" />
                 </div>
               )}
               <span className="truncate text-foreground font-semibold">
@@ -206,7 +206,7 @@ export function OfficeCombobox({
               {selectedOffice.shortCode && (
                 <Badge
                   variant="secondary"
-                  className="hidden sm:inline-flex text-[10px] font-bold px-1.5 py-0 uppercase shrink-0"
+                  className="hidden sm:inline-flex text-xs font-bold px-2 py-0 uppercase shrink-0"
                 >
                   {selectedOffice.shortCode}
                 </Badge>
@@ -215,7 +215,7 @@ export function OfficeCombobox({
           ) : (
             <>
               <div className="size-6 rounded-md bg-muted text-muted-foreground flex items-center justify-center shrink-0">
-                <Building2 className="size-3.5" />
+                <Building2 className="size-4" />
               </div>
               <span className="text-muted-foreground font-normal truncate">
                 {placeholder}
@@ -240,16 +240,16 @@ export function OfficeCombobox({
               aria-label="Clear office selection"
               className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
             >
-              <X className="size-3.5" />
+              <X className="size-4" />
             </span>
           )}
           <ChevronsUpDown className="size-4 text-muted-foreground shrink-0" />
         </div>
       </button>
 
-      {/* Popover Dropdown */}
+      {/* Popover Dropdown with generous height (Always opens at bottom) */}
       {isOpen && (
-        <div className="absolute top-full mt-1.5 left-0 right-0 z-50 rounded-xl border border-border bg-card shadow-lg overflow-hidden animate-in fade-in-50 zoom-in-95 duration-100">
+        <div className="absolute left-0 right-0 top-full mt-2 z-50 rounded-xl border border-border bg-card shadow-xl overflow-hidden animate-in fade-in-50 zoom-in-95 duration-100">
           {/* Search Header */}
           <div className="p-2 border-b border-border bg-muted/20 flex items-center gap-2">
             <Search className="size-4 text-muted-foreground shrink-0 ml-1" />
@@ -267,15 +267,15 @@ export function OfficeCombobox({
                 onClick={() => setSearchQuery("")}
                 className="p-1 text-muted-foreground hover:text-foreground rounded-md cursor-pointer"
               >
-                <X className="size-3.5" />
+                <X className="size-4" />
               </button>
             )}
           </div>
 
-          {/* Options List */}
+          {/* Options List with comfortable height */}
           <div
             role="listbox"
-            className="max-h-60 overflow-y-auto p-1.5 space-y-0.5 divide-y-0"
+            className="max-h-72 sm:max-h-80 overflow-y-auto p-2 space-y-1 divide-y-0"
           >
             {filteredOptions.length > 0 ? (
               filteredOptions.map((opt) => {
@@ -293,22 +293,22 @@ export function OfficeCombobox({
                       "w-full flex items-center justify-between gap-3 p-2 rounded-lg text-left text-xs sm:text-sm cursor-pointer transition-colors",
                       isSelected
                         ? "bg-primary/10 text-primary font-bold"
-                        : "hover:bg-muted/80 text-foreground"
+                        : "hover:bg-muted text-foreground"
                     )}
                   >
-                    <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                    <div className="flex items-center gap-2 min-w-0 flex-1">
                       {opt.logoUrl ? (
-                        <div className="size-7 rounded-md overflow-hidden border border-border bg-white flex items-center justify-center shrink-0 p-0.5 shadow-2xs">
+                        <div className="size-8 rounded-md overflow-hidden border border-border bg-white flex items-center justify-center shrink-0 p-0.5 shadow-2xs">
                           <Image
                             src={opt.logoUrl}
                             alt={opt.officeName}
-                            width={28}
-                            height={28}
+                            width={32}
+                            height={32}
                             className="size-full object-contain"
                           />
                         </div>
                       ) : (
-                        <div className="size-7 rounded-md bg-primary/10 text-primary flex items-center justify-center shrink-0 border border-primary/20">
+                        <div className="size-8 rounded-md bg-primary/10 text-primary flex items-center justify-center shrink-0 border border-primary/20">
                           <Building2 className="size-4" />
                         </div>
                       )}
@@ -316,7 +316,7 @@ export function OfficeCombobox({
                       <div className="min-w-0 flex-1">
                         <p className="truncate leading-tight">{opt.officeName}</p>
                         {opt.shortCode && (
-                          <span className="text-[10px] text-muted-foreground font-mono">
+                          <span className="text-xs text-muted-foreground font-mono">
                             {opt.shortCode}
                           </span>
                         )}
@@ -338,7 +338,7 @@ export function OfficeCombobox({
                   <button
                     type="button"
                     onClick={() => handleSelect(searchQuery.trim())}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-primary text-primary-foreground hover:bg-primary/90 transition-colors cursor-pointer shadow-2xs"
+                    className="inline-flex items-center gap-2 px-3 py-1 rounded-lg text-xs font-bold bg-primary text-primary-foreground hover:bg-primary/90 transition-colors cursor-pointer shadow-2xs"
                   >
                     <span>Use &ldquo;{searchQuery.trim()}&rdquo;</span>
                   </button>

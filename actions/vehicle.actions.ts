@@ -7,7 +7,7 @@ import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { checkDatabaseConnection } from "@/lib/db-health";
 import { renewalSchema, type RenewalFormData } from "@/schemas/renewal.schema";
-import { vehicleSchema, type VehicleFormData } from "@/schemas/vehicle.schema";
+import { vehicleSchema, type VehicleFormData, VEHICLE_BRANDS } from "@/schemas/vehicle.schema";
 import { saveFile } from "@/lib/file-storage";
 import type {
   VehicleWithDetails,
@@ -1120,5 +1120,42 @@ export async function createVehicleAction(
       success: false,
       error: "An unexpected database error occurred while creating the vehicle.",
     };
+  }
+}
+
+export async function getDistinctBrandsAction(): Promise<string[]> {
+  try {
+    const dbStatus = await checkDatabaseConnection();
+    if (!dbStatus.isConnected) {
+      return Array.from(VEHICLE_BRANDS);
+    }
+
+    const rows = await db
+      .selectDistinct({ brand: schema.vehicles.brand })
+      .from(schema.vehicles);
+
+    // Basic data cleaning: normalize, merge with standard brands, deduplicate
+    const brandMap = new Map<string, string>();
+
+    // Seed standard brands
+    for (const b of VEHICLE_BRANDS) {
+      const trimmed = b.trim();
+      brandMap.set(trimmed.toLowerCase(), trimmed);
+    }
+
+    // Add existing database brands
+    for (const row of rows) {
+      if (row.brand) {
+        const trimmed = row.brand.trim();
+        if (trimmed.length > 0 && !brandMap.has(trimmed.toLowerCase())) {
+          brandMap.set(trimmed.toLowerCase(), trimmed);
+        }
+      }
+    }
+
+    return Array.from(brandMap.values()).sort((a, b) => a.localeCompare(b));
+  } catch (error) {
+    console.error("Failed to fetch distinct vehicle brands:", error);
+    return Array.from(VEHICLE_BRANDS);
   }
 }

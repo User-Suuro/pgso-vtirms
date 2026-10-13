@@ -4,7 +4,7 @@ import { connection } from "next/server";
 import { getSession } from "@/lib/auth";
 import { checkDatabaseConnection } from "@/lib/db-health";
 import { getDriversAction } from "@/actions/driver.actions";
-import { DriverManagementView } from "@/components/drivers/driver-management-view";
+import { DriverManagementView } from "@/components/admin/drivers/driver-management-view";
 
 export const metadata: Metadata = {
   title: "Driver Management | PGSO-VTIRMS",

@@ -33,12 +33,11 @@ export interface DispatchRecord {
 
 /**
  * Navigation links for System Administrators.
- * Exactly: Dashboard, User Management, Driver Management, Requester Office Management, Audit Reports.
+ * Exactly: Dashboard, User Management, Driver Management, Requester Office Management, Audit Reports, Settings.
+ * Vehicle Management and Registration & Insurance belong to the Insurance Officer (irp) side only.
  */
 export const DEFAULT_ADMIN_NAV_LINKS: NavLinkItem[] = [
   { label: "Dashboard", href: "/dashboard" },
-  { label: "Vehicle Management", href: "/vehicles" },
-  { label: "Registration & Insurance", href: "/event-calendar" },
   { label: "User Management", href: "/users" },
   { label: "Driver Management", href: "/drivers" },
   { label: "Requester Office Management", href: "/offices" },
@@ -53,7 +52,20 @@ export const IRP_NAV_LINKS: NavLinkItem[] = [
   { label: "Dashboard", href: "/dashboard" },
   { label: "Vehicle Management", href: "/vehicles" },
   { label: "Registration & Insurance", href: "/event-calendar" },
+  { label: "Incident Report", href: "/incident-reports" },
 ];
+
+/**
+ * Returns the navigation links for a signed-in role.
+ * Admin and Insurance Officer menus are fully separate; neither role sees the other's modules.
+ */
+export function getNavLinksForRole(role: string): NavLinkItem[] {
+  return role === "admin" ? DEFAULT_ADMIN_NAV_LINKS : IRP_NAV_LINKS;
+}
+
+export function getRoleLabel(role: string): string {
+  return role === "admin" ? "Administrator" : "Insurance & Registration";
+}
 
 /**
  * Determines whether a given navigation item is currently active,
