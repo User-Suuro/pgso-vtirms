@@ -174,6 +174,7 @@ export function OfficeDetailsModal({
                     alt={office.officeName}
                     width={40}
                     height={40}
+                    unoptimized
                     className="size-full object-contain"
                   />
                 </div>

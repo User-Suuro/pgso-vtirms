@@ -10,6 +10,7 @@ import {
   ExternalLink,
   Receipt,
   Eye,
+  Car,
 } from "lucide-react";
 import {
   DataGrid,
@@ -317,8 +318,62 @@ export function IncidentRecordsTable({
         `${r.incidentNumber} ${r.plateNo} ${r.vehicleName} ${r.incidentType} ${r.location} ${r.driverName} ${r.description}`
       }
       rowActions={rowActions}
-      rowActionTitle="Incident Record Actions"
-      rowActionSubtitle="Choose an action for this incident claim."
+      rowActionTitle={(r) => `Incident #${r.incidentNumber} Actions`}
+      rowActionSubtitle={(r) => `${r.plateNo} — ${r.vehicleName}`}
+      renderActionItemSummary={(r) => (
+        <div className="p-3 rounded-xl border border-primary/20 bg-primary/5 space-y-2 text-xs">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="font-mono font-bold text-xs px-2 py-0.5 rounded bg-background border border-primary/30 text-primary">
+                {r.incidentNumber}
+              </span>
+              <span className="font-mono font-bold text-xs text-foreground truncate">
+                {r.plateNo}
+              </span>
+            </div>
+            <Badge
+              variant="outline"
+              className={`text-[10px] font-semibold py-0.5 px-2 capitalize ${
+                r.status === "for_gsis_approval"
+                  ? "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30"
+                  : r.status === "under_repair"
+                  ? "bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/30"
+                  : "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30"
+              }`}
+            >
+              {r.status === "for_gsis_approval"
+                ? "For GSIS Approval"
+                : r.status === "under_repair"
+                ? "Under Repair"
+                : r.status === "repaired"
+                ? "Repaired"
+                : "Closed"}
+            </Badge>
+          </div>
+
+          <div className="text-foreground/90 font-medium truncate flex items-center gap-1.5">
+            <Car className="size-3.5 text-muted-foreground shrink-0" />
+            <span className="truncate">{r.vehicleName}</span>
+            {r.assignedOffice && (
+              <span className="text-muted-foreground text-[11px] truncate">
+                • {r.assignedOffice}
+              </span>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-muted-foreground">
+            <span className="text-foreground font-medium">{r.incidentType}</span>
+            <span>•</span>
+            <span>Date: {r.incidentDate}</span>
+            {r.driverName && (
+              <>
+                <span>•</span>
+                <span>Driver: {r.driverName}</span>
+              </>
+            )}
+          </div>
+        </div>
+      )}
       pageSize={10}
       pageSizeOptions={[10, 20, 50]}
     />

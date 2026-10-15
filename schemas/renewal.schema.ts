@@ -14,6 +14,7 @@ export const renewalSchema = z
     // LTO Registration Fields
     ltoRegistrationOrNo: z.string().optional(),
     ltoCrNo: z.string().max(100).optional(),
+    ltoEmissionOrNo: z.string().max(100).optional(),
     ltoAmount: z.string().optional(),
     ltoDateRegistered: z.string().optional(),
     ltoExpiryDate: z.string().optional(),

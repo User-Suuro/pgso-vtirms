@@ -5,6 +5,8 @@ import { redirect } from "next/navigation";
 import bcrypt from "bcryptjs";
 import { db } from "@/db";
 import { checkDatabaseConnection } from "@/lib/db-health";
+import { eq } from "drizzle-orm";
+import * as schema from "@/db/schema";
 import { loginSchema, type LoginFormData } from "@/schemas/login.schema";
 import { createSession, deleteSession, getSession, type AuthSessionUser } from "@/lib/auth";
 
@@ -81,6 +83,12 @@ export async function loginAction(data: LoginFormData): Promise<LoginResult> {
       capitolOffice: user.capitolOffice,
     };
 
+    // Update lastActiveAt timestamp in database
+    await db
+      .update(schema.users)
+      .set({ lastActiveAt: new Date() })
+      .where(eq(schema.users.id, user.id));
+
     await createSession(sessionUser);
 
     return {
@@ -96,7 +104,6 @@ export async function loginAction(data: LoginFormData): Promise<LoginResult> {
   }
 }
 
-import * as schema from "@/db/schema";
 import { setupAdminSchema, type SetupAdminFormData } from "@/schemas/setup-admin.schema";
 
 export async function hasSuperAdminAction(): Promise<boolean> {

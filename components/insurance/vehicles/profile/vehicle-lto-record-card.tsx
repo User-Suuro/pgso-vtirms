@@ -95,6 +95,13 @@ export function VehicleLtoRecordCard({ vehicle, onViewScan }: VehicleLtoRecordCa
           </div>
 
           <div className="flex items-center justify-between py-2">
+            <span className="text-muted-foreground font-medium">Emission OR #:</span>
+            <span className="font-mono font-bold text-foreground">
+              {reg?.emissionOrNo || "None recorded"}
+            </span>
+          </div>
+
+          <div className="flex items-center justify-between py-2">
             <span className="text-muted-foreground font-medium">Registration Expiry:</span>
             <span
               className={`font-bold ${

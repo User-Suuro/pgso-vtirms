@@ -11,6 +11,7 @@ import {
   type SystemSettings,
   DEFAULT_RENEWAL_WINDOW_MONTHS,
   DEFAULT_EXPIRING_THRESHOLD_DAYS,
+  DEFAULT_USER_INACTIVITY_THRESHOLD_DAYS,
 } from "@/types/settings.types";
 
 export interface SettingsActionResult {
@@ -28,6 +29,7 @@ export async function getSystemSettingsAction(): Promise<SystemSettings> {
 
     const renewalMonthsStr = map.get("renewal_window_months");
     const expiringDaysStr = map.get("expiring_threshold_days");
+    const inactivityDaysStr = map.get("user_inactivity_threshold_days");
 
     const renewalWindowMonths = renewalMonthsStr
       ? parseInt(renewalMonthsStr, 10) || DEFAULT_RENEWAL_WINDOW_MONTHS
@@ -37,6 +39,10 @@ export async function getSystemSettingsAction(): Promise<SystemSettings> {
       ? parseInt(expiringDaysStr, 10) || DEFAULT_EXPIRING_THRESHOLD_DAYS
       : DEFAULT_EXPIRING_THRESHOLD_DAYS;
 
+    const userInactivityThresholdDays = inactivityDaysStr
+      ? parseInt(inactivityDaysStr, 10) || DEFAULT_USER_INACTIVITY_THRESHOLD_DAYS
+      : DEFAULT_USER_INACTIVITY_THRESHOLD_DAYS;
+
     const lastUpdatedRow = rows.reduce(
       (latest, curr) => (!latest || curr.updatedAt > latest.updatedAt ? curr : latest),
       rows[0]
@@ -45,6 +51,7 @@ export async function getSystemSettingsAction(): Promise<SystemSettings> {
     return {
       renewalWindowMonths,
       expiringThresholdDays,
+      userInactivityThresholdDays,
       updatedAt: lastUpdatedRow?.updatedAt ? new Date(lastUpdatedRow.updatedAt).toISOString() : undefined,
     };
   } catch (error) {
@@ -52,6 +59,7 @@ export async function getSystemSettingsAction(): Promise<SystemSettings> {
     return {
       renewalWindowMonths: DEFAULT_RENEWAL_WINDOW_MONTHS,
       expiringThresholdDays: DEFAULT_EXPIRING_THRESHOLD_DAYS,
+      userInactivityThresholdDays: DEFAULT_USER_INACTIVITY_THRESHOLD_DAYS,
     };
   }
 }
@@ -77,7 +85,11 @@ export async function updateSystemSettingsAction(
     };
   }
 
-  const { renewalWindowMonths, expiringThresholdDays } = parsed.data;
+  const {
+    renewalWindowMonths,
+    expiringThresholdDays,
+    userInactivityThresholdDays = DEFAULT_USER_INACTIVITY_THRESHOLD_DAYS,
+  } = parsed.data;
 
   try {
     // Upsert renewal_window_months
@@ -124,7 +136,30 @@ export async function updateSystemSettingsAction(
       });
     }
 
+    // Upsert user_inactivity_threshold_days
+    const existingInactivity = await db.query.systemSettings.findFirst({
+      where: (settings, { eq }) => eq(settings.settingKey, "user_inactivity_threshold_days"),
+    });
+
+    if (existingInactivity) {
+      await db
+        .update(schema.systemSettings)
+        .set({
+          value: String(userInactivityThresholdDays),
+          description: "Days without login before user account is automatically marked inactive",
+          updatedAt: new Date(),
+        })
+        .where(eq(schema.systemSettings.settingKey, "user_inactivity_threshold_days"));
+    } else {
+      await db.insert(schema.systemSettings).values({
+        settingKey: "user_inactivity_threshold_days",
+        value: String(userInactivityThresholdDays),
+        description: "Days without login before user account is automatically marked inactive",
+      });
+    }
+
     revalidatePath("/settings");
+    revalidatePath("/users");
     revalidatePath("/vehicles");
     revalidatePath("/dashboard");
     revalidatePath("/insurance-dashboard");
@@ -134,6 +169,7 @@ export async function updateSystemSettingsAction(
       settings: {
         renewalWindowMonths,
         expiringThresholdDays,
+        userInactivityThresholdDays,
         updatedAt: new Date().toISOString(),
         updatedBy: session.fullName,
       },
@@ -147,9 +183,68 @@ export async function updateSystemSettingsAction(
   }
 }
 
+export async function updateUserInactivityThresholdAction(
+  days: number
+): Promise<{ success: boolean; error?: string; days?: number }> {
+  await connection();
+
+  const session = await getSession();
+  if (!session || session.role !== "admin") {
+    return {
+      success: false,
+      error: "Unauthorized: Administrator privileges are required to modify system settings.",
+    };
+  }
+
+  if (isNaN(days) || days < 1 || days > 365) {
+    return {
+      success: false,
+      error: "Inactivity threshold must be a number between 1 and 365 days.",
+    };
+  }
+
+  try {
+    const existing = await db.query.systemSettings.findFirst({
+      where: (settings, { eq }) => eq(settings.settingKey, "user_inactivity_threshold_days"),
+    });
+
+    if (existing) {
+      await db
+        .update(schema.systemSettings)
+        .set({
+          value: String(days),
+          description: "Days without login before user account is automatically marked inactive",
+          updatedAt: new Date(),
+        })
+        .where(eq(schema.systemSettings.settingKey, "user_inactivity_threshold_days"));
+    } else {
+      await db.insert(schema.systemSettings).values({
+        settingKey: "user_inactivity_threshold_days",
+        value: String(days),
+        description: "Days without login before user account is automatically marked inactive",
+      });
+    }
+
+    revalidatePath("/users");
+    revalidatePath("/settings");
+
+    return {
+      success: true,
+      days,
+    };
+  } catch (error) {
+    console.error("Failed to update user inactivity threshold:", error);
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Database error while saving threshold",
+    };
+  }
+}
+
 export async function resetSystemSettingsAction(): Promise<SettingsActionResult> {
   return updateSystemSettingsAction({
     renewalWindowMonths: DEFAULT_RENEWAL_WINDOW_MONTHS,
     expiringThresholdDays: DEFAULT_EXPIRING_THRESHOLD_DAYS,
+    userInactivityThresholdDays: DEFAULT_USER_INACTIVITY_THRESHOLD_DAYS,
   });
 }

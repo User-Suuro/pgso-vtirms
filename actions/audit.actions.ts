@@ -81,7 +81,7 @@ export async function getAuditReportsAction(): Promise<AuditEventItem[]> {
         action: "LTO_COMPLIANCE_RECORDED",
         performedBy: "Insurance & Registration Personnel",
         targetEntity: `Vehicle #${r.vehicleId} LTO Registration`,
-        details: `OR# ${r.registrationOrNo || "Pending"}, CR# ${r.crNo || "Pending"}, DV# ${r.disbursementVoucherNo || "Pending"}, Expiry: ${r.expiryDate ? String(r.expiryDate).split("T")[0] : "N/A"}`,
+        details: `OR# ${r.registrationOrNo || "Pending"}, CR# ${r.crNo || "Pending"}, Emission# ${r.emissionOrNo || "Pending"}, DV# ${r.disbursementVoucherNo || "Pending"}, Expiry: ${r.expiryDate ? String(r.expiryDate).split("T")[0] : "N/A"}`,
         severity: r.documentStatus === "complete" ? "success" : "warning",
       });
     }

@@ -212,6 +212,8 @@ export function IncidentDetailsPageView({ record }: IncidentDetailsPageViewProps
                       src={record.damageImageUrl}
                       alt="Primary Damage Angle"
                       fill
+                      unoptimized
+                      sizes="(max-width: 640px) 100vw, 50vw"
                       className="object-contain"
                     />
                     <a
@@ -241,6 +243,8 @@ export function IncidentDetailsPageView({ record }: IncidentDetailsPageViewProps
                       src={record.damageImage2Url}
                       alt="Secondary Damage Angle"
                       fill
+                      unoptimized
+                      sizes="(max-width: 640px) 100vw, 50vw"
                       className="object-contain"
                     />
                     <a

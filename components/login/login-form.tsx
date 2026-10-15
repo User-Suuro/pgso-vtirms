@@ -80,11 +80,10 @@ export function LoginForm() {
     });
 
     if (result.user?.role === "admin" || result.user?.role === "irp") {
-      router.push("/dashboard");
+      window.location.href = "/dashboard";
     } else {
-      router.push("/unauthorized");
+      window.location.href = "/unauthorized";
     }
-    router.refresh();
   }
 
   return (
@@ -120,7 +119,22 @@ export function LoginForm() {
         )}
 
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4" noValidate>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              form.handleSubmit(
+                (data) => {
+                  console.log("[LoginForm] Validated, invoking handleSubmit:", data);
+                  return handleSubmit(data);
+                },
+                (errors) => {
+                  console.warn("[LoginForm] Form validation failed:", errors);
+                }
+              )(e);
+            }}
+            className="space-y-4"
+            noValidate
+          >
             <FormField
               control={form.control}
               name="username"

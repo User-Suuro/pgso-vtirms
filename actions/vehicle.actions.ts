@@ -9,6 +9,7 @@ import { checkDatabaseConnection } from "@/lib/db-health";
 import { renewalSchema, type RenewalFormData } from "@/schemas/renewal.schema";
 import { vehicleSchema, type VehicleFormData, VEHICLE_BRANDS } from "@/schemas/vehicle.schema";
 import { saveFile } from "@/lib/file-storage";
+import { getEncryptedFileUrl, sanitizeFileUrl } from "@/lib/file-security";
 import type {
   VehicleWithDetails,
   VehicleStatus,
@@ -122,15 +123,15 @@ export async function getVehiclesAction(): Promise<VehicleWithDetails[]> {
         status: v.status as VehicleStatus,
         odometerKm: v.odometerKm,
         fuelBalanceLiters: v.fuelBalanceLiters,
-        imageUrl: v.imageUrl || (v.imageId ? `/api/files/${v.imageId}` : null),
+        imageUrl: sanitizeFileUrl(v.imageUrl, v.imageId),
         imageId: v.imageId,
-        frontImageUrl: v.frontImageUrl || (v.frontImageId ? `/api/files/${v.frontImageId}` : (v.imageUrl || (v.imageId ? `/api/files/${v.imageId}` : null))),
+        frontImageUrl: sanitizeFileUrl(v.frontImageUrl, v.frontImageId) || sanitizeFileUrl(v.imageUrl, v.imageId),
         frontImageId: v.frontImageId || v.imageId,
-        angleImageUrl: v.angleImageUrl || (v.angleImageId ? `/api/files/${v.angleImageId}` : null),
+        angleImageUrl: sanitizeFileUrl(v.angleImageUrl, v.angleImageId),
         angleImageId: v.angleImageId,
-        sideImageUrl: v.sideImageUrl || (v.sideImageId ? `/api/files/${v.sideImageId}` : null),
+        sideImageUrl: sanitizeFileUrl(v.sideImageUrl, v.sideImageId),
         sideImageId: v.sideImageId,
-        rearImageUrl: v.rearImageUrl || (v.rearImageId ? `/api/files/${v.rearImageId}` : null),
+        rearImageUrl: sanitizeFileUrl(v.rearImageUrl, v.rearImageId),
         rearImageId: v.rearImageId,
         dateAcquired: toIsoDateString(v.dateAcquired),
         createdAt: v.createdAt.toISOString(),
@@ -148,14 +149,17 @@ export async function getVehiclesAction(): Promise<VehicleWithDetails[]> {
               dateRegistered: toIsoDateString(latestReg.dateRegistered),
               expiryDate: regExpiryStr,
               receiptFileId: latestReg.receiptFileId,
-              receiptFileUrl: latestReg.receiptFileId ? `/api/files/${latestReg.receiptFileId}` : null,
+              receiptFileUrl: getEncryptedFileUrl(latestReg.receiptFileId),
               receiptFileName: latestReg.receiptFileId ? fileMap.get(latestReg.receiptFileId)?.originalFilename : null,
               crFileId: latestReg.crFileId,
-              crFileUrl: latestReg.crFileId ? `/api/files/${latestReg.crFileId}` : null,
+              crFileUrl: getEncryptedFileUrl(latestReg.crFileId),
               crFileName: latestReg.crFileId ? fileMap.get(latestReg.crFileId)?.originalFilename : null,
               voucherFileId: latestReg.voucherFileId,
-              voucherFileUrl: latestReg.voucherFileId ? `/api/files/${latestReg.voucherFileId}` : null,
+              voucherFileUrl: getEncryptedFileUrl(latestReg.voucherFileId),
               voucherFileName: latestReg.voucherFileId ? fileMap.get(latestReg.voucherFileId)?.originalFilename : null,
+              emissionFileId: latestReg.emissionFileId,
+              emissionFileUrl: getEncryptedFileUrl(latestReg.emissionFileId),
+              emissionFileName: latestReg.emissionFileId ? fileMap.get(latestReg.emissionFileId)?.originalFilename : null,
               documentStatus: (latestReg.documentStatus || "complete") as DocumentStatus,
               status: latestReg.status as RegistrationStatus,
               remarks: latestReg.remarks,
@@ -174,13 +178,13 @@ export async function getVehiclesAction(): Promise<VehicleWithDetails[]> {
               dateInsured: toIsoDateString(latestIns.dateInsured),
               expiryDate: insExpiryStr,
               policyFileId: latestIns.policyFileId,
-              policyFileUrl: latestIns.policyFileId ? `/api/files/${latestIns.policyFileId}` : null,
+              policyFileUrl: getEncryptedFileUrl(latestIns.policyFileId),
               policyFileName: latestIns.policyFileId ? fileMap.get(latestIns.policyFileId)?.originalFilename : null,
               receiptFileId: latestIns.receiptFileId,
-              receiptFileUrl: latestIns.receiptFileId ? `/api/files/${latestIns.receiptFileId}` : null,
+              receiptFileUrl: getEncryptedFileUrl(latestIns.receiptFileId),
               receiptFileName: latestIns.receiptFileId ? fileMap.get(latestIns.receiptFileId)?.originalFilename : null,
               voucherFileId: latestIns.voucherFileId,
-              voucherFileUrl: latestIns.voucherFileId ? `/api/files/${latestIns.voucherFileId}` : null,
+              voucherFileUrl: getEncryptedFileUrl(latestIns.voucherFileId),
               voucherFileName: latestIns.voucherFileId ? fileMap.get(latestIns.voucherFileId)?.originalFilename : null,
               documentStatus: (latestIns.documentStatus || "complete") as DocumentStatus,
               status: latestIns.status as InsuranceStatus,
@@ -317,15 +321,15 @@ export async function getVehicleByChassisOrIdAction(
       status: v.status as VehicleStatus,
       odometerKm: v.odometerKm,
       fuelBalanceLiters: v.fuelBalanceLiters,
-      imageUrl: v.imageUrl || (v.imageId ? `/api/files/${v.imageId}` : null),
+      imageUrl: sanitizeFileUrl(v.imageUrl, v.imageId),
       imageId: v.imageId,
-      frontImageUrl: v.frontImageUrl || (v.frontImageId ? `/api/files/${v.frontImageId}` : (v.imageUrl || (v.imageId ? `/api/files/${v.imageId}` : null))),
+      frontImageUrl: sanitizeFileUrl(v.frontImageUrl, v.frontImageId) || sanitizeFileUrl(v.imageUrl, v.imageId),
       frontImageId: v.frontImageId || v.imageId,
-      angleImageUrl: v.angleImageUrl || (v.angleImageId ? `/api/files/${v.angleImageId}` : null),
+      angleImageUrl: sanitizeFileUrl(v.angleImageUrl, v.angleImageId),
       angleImageId: v.angleImageId,
-      sideImageUrl: v.sideImageUrl || (v.sideImageId ? `/api/files/${v.sideImageId}` : null),
+      sideImageUrl: sanitizeFileUrl(v.sideImageUrl, v.sideImageId),
       sideImageId: v.sideImageId,
-      rearImageUrl: v.rearImageUrl || (v.rearImageId ? `/api/files/${v.rearImageId}` : null),
+      rearImageUrl: sanitizeFileUrl(v.rearImageUrl, v.rearImageId),
       rearImageId: v.rearImageId,
       dateAcquired: toIsoDateString(v.dateAcquired),
       createdAt: v.createdAt.toISOString(),
@@ -343,14 +347,17 @@ export async function getVehicleByChassisOrIdAction(
             dateRegistered: toIsoDateString(latestReg.dateRegistered),
             expiryDate: regExpiryStr,
             receiptFileId: latestReg.receiptFileId,
-            receiptFileUrl: latestReg.receiptFileId ? `/api/files/${latestReg.receiptFileId}` : null,
+            receiptFileUrl: getEncryptedFileUrl(latestReg.receiptFileId),
             receiptFileName: latestReg.receiptFileId ? fileMap.get(latestReg.receiptFileId)?.originalFilename : null,
             crFileId: latestReg.crFileId,
-            crFileUrl: latestReg.crFileId ? `/api/files/${latestReg.crFileId}` : null,
+            crFileUrl: getEncryptedFileUrl(latestReg.crFileId),
             crFileName: latestReg.crFileId ? fileMap.get(latestReg.crFileId)?.originalFilename : null,
             voucherFileId: latestReg.voucherFileId,
-            voucherFileUrl: latestReg.voucherFileId ? `/api/files/${latestReg.voucherFileId}` : null,
+            voucherFileUrl: getEncryptedFileUrl(latestReg.voucherFileId),
             voucherFileName: latestReg.voucherFileId ? fileMap.get(latestReg.voucherFileId)?.originalFilename : null,
+            emissionFileId: latestReg.emissionFileId,
+            emissionFileUrl: getEncryptedFileUrl(latestReg.emissionFileId),
+            emissionFileName: latestReg.emissionFileId ? fileMap.get(latestReg.emissionFileId)?.originalFilename : null,
             documentStatus: (latestReg.documentStatus || "complete") as DocumentStatus,
             status: latestReg.status as RegistrationStatus,
             remarks: latestReg.remarks,
@@ -369,13 +376,13 @@ export async function getVehicleByChassisOrIdAction(
             dateInsured: toIsoDateString(latestIns.dateInsured),
             expiryDate: insExpiryStr,
             policyFileId: latestIns.policyFileId,
-            policyFileUrl: latestIns.policyFileId ? `/api/files/${latestIns.policyFileId}` : null,
+            policyFileUrl: getEncryptedFileUrl(latestIns.policyFileId),
             policyFileName: latestIns.policyFileId ? fileMap.get(latestIns.policyFileId)?.originalFilename : null,
             receiptFileId: latestIns.receiptFileId,
-            receiptFileUrl: latestIns.receiptFileId ? `/api/files/${latestIns.receiptFileId}` : null,
+            receiptFileUrl: getEncryptedFileUrl(latestIns.receiptFileId),
             receiptFileName: latestIns.receiptFileId ? fileMap.get(latestIns.receiptFileId)?.originalFilename : null,
             voucherFileId: latestIns.voucherFileId,
-            voucherFileUrl: latestIns.voucherFileId ? `/api/files/${latestIns.voucherFileId}` : null,
+            voucherFileUrl: getEncryptedFileUrl(latestIns.voucherFileId),
             voucherFileName: latestIns.voucherFileId ? fileMap.get(latestIns.voucherFileId)?.originalFilename : null,
             documentStatus: (latestIns.documentStatus || "complete") as DocumentStatus,
             status: latestIns.status as InsuranceStatus,
@@ -429,6 +436,7 @@ export async function logRenewalAction(
       renewalType,
       ltoRegistrationOrNo,
       ltoCrNo,
+      ltoEmissionOrNo,
       ltoAmount,
       ltoDateRegistered,
       ltoExpiryDate,
@@ -459,6 +467,7 @@ export async function logRenewalAction(
         vehicleId,
         registrationOrNo: ltoRegistrationOrNo!,
         crNo: ltoCrNo || null,
+        emissionOrNo: ltoEmissionOrNo || null,
         checkNo: ltoCheckNo || null,
         ltoAmount: ltoAmount!,
         dateRegistered: ltoDateRegistered as unknown as Date,
@@ -598,6 +607,7 @@ export async function saveRenewalProgressAction(
     if (renewalType === "lto" || renewalType === "both") {
       const ltoRegistrationOrNo = String(formData.get("ltoRegistrationOrNo") || "").trim() || null;
       const ltoCrNo = String(formData.get("ltoCrNo") || "").trim() || null;
+      const ltoEmissionOrNo = String(formData.get("ltoEmissionOrNo") || "").trim() || null;
       const ltoDisbursementVoucherNo = String(formData.get("ltoDisbursementVoucherNo") || "").trim() || null;
       const ltoCheckNo = String(formData.get("ltoCheckNo") || "").trim() || null;
       const ltoAmount = String(formData.get("ltoAmount") || "").trim() || null;
@@ -608,18 +618,23 @@ export async function saveRenewalProgressAction(
       const existingReceiptFileId = Number(formData.get("ltoReceiptExistingFileId") || 0) || null;
       const existingCrFileId = Number(formData.get("ltoCrExistingFileId") || 0) || null;
       const existingVoucherFileId = Number(formData.get("ltoVoucherExistingFileId") || 0) || null;
+      const existingEmissionFileId = Number(formData.get("ltoEmissionExistingFileId") || 0) || null;
 
       const newReceiptFileId = await processUploadedDocument(formData.get("ltoReceiptFile"));
       const newCrFileId = await processUploadedDocument(formData.get("ltoCrFile"));
       const newVoucherFileId = await processUploadedDocument(formData.get("ltoVoucherFile"));
+      const newEmissionFileId = await processUploadedDocument(formData.get("ltoEmissionFile"));
 
       const receiptFileId = newReceiptFileId || existingReceiptFileId;
       const crFileId = newCrFileId || existingCrFileId;
       const voucherFileId = newVoucherFileId || existingVoucherFileId;
+      const emissionFileId = newEmissionFileId || existingEmissionFileId;
 
-      // Verification of completeness (CR and DV are mandatory per user requirement):
+      // Verification of completeness (CR, Emission, and DV are mandatory per user requirement):
       if (!ltoDisbursementVoucherNo) ltoPendingItems.push("Disbursement Voucher (DV) No.");
       if (!voucherFileId) ltoPendingItems.push("Disbursement Voucher PDF");
+      if (!ltoEmissionOrNo) ltoPendingItems.push("Emission Official Receipt (OR) No.");
+      if (!emissionFileId) ltoPendingItems.push("Certificate of Emission Compliance (CEC / OR) PDF");
       if (!ltoRegistrationOrNo) ltoPendingItems.push("Official Receipt (OR) No.");
       if (!receiptFileId) ltoPendingItems.push("Official Receipt PDF");
       if (!ltoCrNo) ltoPendingItems.push("Certificate of Registration (CR) No.");
@@ -647,6 +662,7 @@ export async function saveRenewalProgressAction(
           vehicleId,
           registrationOrNo: ltoRegistrationOrNo,
           crNo: ltoCrNo,
+          emissionOrNo: ltoEmissionOrNo,
           disbursementVoucherNo: ltoDisbursementVoucherNo,
           checkNo: ltoCheckNo,
           ltoAmount,
@@ -655,6 +671,7 @@ export async function saveRenewalProgressAction(
           receiptFileId,
           crFileId,
           voucherFileId,
+          emissionFileId,
           documentStatus,
           status: "valid",
           remarks: generatedRemarks,
@@ -665,6 +682,7 @@ export async function saveRenewalProgressAction(
           .set({
             registrationOrNo: ltoRegistrationOrNo,
             crNo: ltoCrNo,
+            emissionOrNo: ltoEmissionOrNo,
             disbursementVoucherNo: ltoDisbursementVoucherNo,
             checkNo: ltoCheckNo,
             ltoAmount,
@@ -673,6 +691,7 @@ export async function saveRenewalProgressAction(
             receiptFileId,
             crFileId,
             voucherFileId,
+            emissionFileId,
             documentStatus,
             status: "valid",
             remarks: generatedRemarks,
@@ -975,7 +994,7 @@ export async function createVehicleAction(
           mimeType: fileItem.type,
           type: "images",
         });
-        return { id: storedFile.id, url: `/api/files/${storedFile.id}` };
+        return { id: storedFile.id, url: getEncryptedFileUrl(storedFile.id) || "" };
       } catch (fileErr) {
         const errMsg =
           fileErr instanceof Error

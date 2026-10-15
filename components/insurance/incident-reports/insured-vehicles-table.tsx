@@ -53,6 +53,7 @@ export function InsuredVehiclesTable({
                   src={v.imageUrl}
                   alt={v.plateNo}
                   fill
+                  unoptimized
                   className="object-cover"
                   sizes="40px"
                 />
@@ -299,8 +300,58 @@ export function InsuredVehiclesTable({
         `${v.plateNo} ${v.brand} ${v.model} ${v.assignedOffice} ${v.policyNo || ""} ${v.activeIncidentNumber || ""}`
       }
       rowActions={rowActions}
-      rowActionTitle="Insured Vehicle Actions"
-      rowActionSubtitle="Choose an action to perform on this insured fleet unit."
+      rowActionTitle={(v) => `Vehicle ${v.plateNo} Actions`}
+      rowActionSubtitle={(v) => `${v.brand} ${v.model} (${v.assignedOffice})`}
+      renderActionItemSummary={(v) => (
+        <div className="p-3 rounded-xl border border-primary/20 bg-primary/5 space-y-2 text-xs">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="font-mono font-bold text-xs px-2 py-0.5 rounded bg-background border border-primary/30 text-primary">
+                {v.plateNo}
+              </span>
+              <span className="font-bold text-xs text-foreground truncate">
+                {v.brand} {v.model}
+              </span>
+              {v.yearModel && (
+                <span className="text-muted-foreground text-[11px]">({v.yearModel})</span>
+              )}
+            </div>
+            {v.hasActiveIncident ? (
+              <Badge
+                variant="outline"
+                className="text-[10px] font-semibold py-0.5 px-2 bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30"
+              >
+                {v.activeIncidentStatus === "under_repair"
+                  ? "Under Repair"
+                  : "Incident Pending"}
+              </Badge>
+            ) : (
+              <Badge
+                variant="outline"
+                className="text-[10px] font-semibold py-0.5 px-2 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30"
+              >
+                Active Insured
+              </Badge>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-muted-foreground">
+            <span className="text-foreground font-medium">{v.assignedOffice}</span>
+            {v.policyNo && (
+              <>
+                <span>•</span>
+                <span className="font-mono">Policy: {v.policyNo}</span>
+              </>
+            )}
+            {v.chassisNo && (
+              <>
+                <span>•</span>
+                <span className="font-mono opacity-80">Chassis: {v.chassisNo}</span>
+              </>
+            )}
+          </div>
+        </div>
+      )}
       pageSize={10}
       pageSizeOptions={[10, 20, 50]}
     />

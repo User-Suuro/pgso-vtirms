@@ -155,6 +155,7 @@ export function VehiclePhotographicRecord({ vehicle }: VehiclePhotographicRecord
                       src={photo.src!}
                       alt={`${vehicle.plateNo} - ${photo.label}`}
                       fill
+                      unoptimized
                       className="object-cover group-hover:scale-105 transition-transform duration-300"
                       sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
                       onError={() => handleImageError(photo.id)}
@@ -209,6 +210,8 @@ export function VehiclePhotographicRecord({ vehicle }: VehiclePhotographicRecord
                   src={selectedPhoto.src}
                   alt={selectedPhoto.label}
                   fill
+                  unoptimized
+                  sizes="(max-width: 768px) 100vw, 768px"
                   className="object-contain"
                   priority
                   onError={() => handleImageError(selectedPhoto.id)}

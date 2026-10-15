@@ -34,6 +34,8 @@ import {
 } from "@/schemas/incident-report.schema";
 import { fileIncidentReportAction } from "@/actions/incident.actions";
 import { DriverMultiCombobox } from "./driver-multi-combobox";
+import { VehicleCombobox } from "./vehicle-combobox";
+import { TravelOrderSection } from "./travel-order-section";
 import type { InsuredVehicleWithIncident } from "@/types/incident.types";
 
 interface FileIncidentFormProps {
@@ -81,6 +83,9 @@ export function FileIncidentForm({
       severity: "moderate",
       description: "",
       estimatedCost: "",
+      travelOrderMode: "no_travel_order",
+      travelOrderNo: "",
+      noTravelOrderReason: "Parked in Provincial Compound / Garage",
     },
   });
 
@@ -127,6 +132,9 @@ export function FileIncidentForm({
       formData.append("severity", values.severity);
       formData.append("description", values.description);
       if (values.estimatedCost) formData.append("estimatedCost", values.estimatedCost);
+      formData.append("travelOrderMode", values.travelOrderMode || "no_travel_order");
+      if (values.travelOrderNo) formData.append("travelOrderNo", values.travelOrderNo);
+      if (values.noTravelOrderReason) formData.append("noTravelOrderReason", values.noTravelOrderReason);
 
       formData.append("reportFile", reportFile);
       formData.append("damageImage", damageImage);
@@ -153,6 +161,18 @@ export function FileIncidentForm({
     control: form.control,
     name: "vehicleId",
   });
+  const travelOrderMode = useWatch({
+    control: form.control,
+    name: "travelOrderMode",
+  });
+  const travelOrderNo = useWatch({
+    control: form.control,
+    name: "travelOrderNo",
+  });
+  const noTravelOrderReason = useWatch({
+    control: form.control,
+    name: "noTravelOrderReason",
+  });
   const selectedVehicle = vehicles.find((v) => v.id === selectedVehicleId);
 
   return (
@@ -174,26 +194,18 @@ export function FileIncidentForm({
             <FormField
               control={form.control}
               name="vehicleId"
-              render={({ field }) => (
+              render={({ field, fieldState }) => (
                 <FormItem>
                   <FormLabel className="text-xs font-semibold">
                     Insured Fleet Vehicle <span className="text-destructive">*</span>
                   </FormLabel>
                   <FormControl>
-                    <select
-                      className="w-full h-10 px-3 rounded-lg border border-input bg-background text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
-                      value={field.value || ""}
-                      onChange={(e) => field.onChange(Number(e.target.value))}
-                    >
-                      <option value="" disabled>
-                        Select an insured vehicle...
-                      </option>
-                      {vehicles.map((v) => (
-                        <option key={v.id} value={v.id}>
-                          {v.plateNo} — {v.brand} {v.model} ({v.assignedOffice}) [Policy: {v.policyNo || "Active"}]
-                        </option>
-                      ))}
-                    </select>
+                    <VehicleCombobox
+                      vehicles={vehicles}
+                      value={field.value}
+                      onChange={(id) => field.onChange(id)}
+                      error={!!fieldState.error}
+                    />
                   </FormControl>
                   <FormMessage className="text-xs text-destructive" />
                 </FormItem>
@@ -241,11 +253,21 @@ export function FileIncidentForm({
           )}
         </div>
 
-        {/* Section 2: Incident Occurrence & Drivers Involved */}
+        {/* Section 2: Travel Order & Dispatch Authorization */}
+        <TravelOrderSection
+          mode={travelOrderMode || "no_travel_order"}
+          onModeChange={(mode) => form.setValue("travelOrderMode", mode, { shouldValidate: true })}
+          travelOrderNo={travelOrderNo || ""}
+          onTravelOrderNoChange={(val) => form.setValue("travelOrderNo", val)}
+          noTravelOrderReason={noTravelOrderReason || ""}
+          onNoTravelOrderReasonChange={(val) => form.setValue("noTravelOrderReason", val)}
+        />
+
+        {/* Section 3: Incident Occurrence & Drivers Involved */}
         <div className="p-4 sm:p-6 rounded-xl border border-border bg-card shadow-2xs space-y-4">
           <div className="border-b border-border pb-3">
             <h2 className="text-base font-bold text-foreground">
-              2. Occurrence Details & Drivers Involved
+              3. Occurrence Details & Drivers Involved
             </h2>
             <p className="text-xs text-muted-foreground mt-0.5">
               Specify time, location, incident classification, and all drivers involved.
@@ -436,11 +458,11 @@ export function FileIncidentForm({
           />
         </div>
 
-        {/* Section 3: Evidence & Backing Documents */}
+        {/* Section 4: Evidence & Backing Documents */}
         <div className="p-4 sm:p-6 rounded-xl border border-border bg-card shadow-2xs space-y-4">
           <div className="border-b border-border pb-3">
             <h2 className="text-base font-bold text-foreground">
-              3. Evidence & Backing Documents
+              4. Evidence & Backing Documents
             </h2>
             <p className="text-xs text-muted-foreground mt-0.5">
               Submit police blotter / driver affidavit and clear photographic evidence of physical damage.
@@ -521,6 +543,8 @@ export function FileIncidentForm({
                     src={damageImagePreview}
                     alt="Primary Damage Preview"
                     fill
+                    unoptimized
+                    sizes="(max-width: 640px) 100vw, 50vw"
                     className="object-contain"
                   />
                   <Button
@@ -568,6 +592,8 @@ export function FileIncidentForm({
                     src={damageImage2Preview}
                     alt="Secondary Damage Preview"
                     fill
+                    unoptimized
+                    sizes="(max-width: 640px) 100vw, 50vw"
                     className="object-contain"
                   />
                   <Button

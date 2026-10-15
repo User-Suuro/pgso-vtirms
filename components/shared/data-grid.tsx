@@ -67,6 +67,7 @@ export interface DataGridProps<TData> {
   emptyMessage?: string;
   emptySubMessage?: string;
   toolbarActions?: React.ReactNode;
+  toolbarClassName?: string;
   className?: string;
   tableClassName?: string;
   isLoading?: boolean;
@@ -77,6 +78,7 @@ export interface DataGridProps<TData> {
     | ((item: TData) => DataGridRowAction<TData>[]);
   rowActionTitle?: string | ((item: TData) => string);
   rowActionSubtitle?: string | ((item: TData) => string);
+  renderActionItemSummary?: (item: TData) => React.ReactNode;
   renderExpandedRow?: (item: TData, isExpanded: boolean) => React.ReactNode;
   expandedRowKey?: React.Key | null;
   onToggleExpandRow?: (key: React.Key) => void;
@@ -97,6 +99,40 @@ function getRowKeyFallback<T>(item: T, index: number): React.Key {
   return index;
 }
 
+function getItemDisplayLabel(item: unknown): string {
+  if (!item || typeof item !== "object") return "Current Item";
+  const rec = item as Record<string, unknown>;
+
+  if (rec.incidentNumber && rec.plateNo) {
+    return `${rec.incidentNumber} — ${rec.plateNo}${rec.vehicleName ? ` (${rec.vehicleName})` : ""}`;
+  }
+  if (rec.plateNo) {
+    return `${rec.plateNo}${rec.brand || rec.model ? ` — ${rec.brand || ""} ${rec.model || ""}`.trim() : ""}`;
+  }
+  if (rec.tripTicketNumber) {
+    return `Trip Ticket #${rec.tripTicketNumber}`;
+  }
+  if (rec.fullName) {
+    return `${rec.fullName}${rec.employeeId ? ` (${rec.employeeId})` : ""}`;
+  }
+  if (rec.officeName) {
+    return `${rec.officeName}${rec.shortCode ? ` (${rec.shortCode})` : ""}`;
+  }
+  if (rec.action && rec.id) {
+    return `${rec.action} (ID: ${rec.id})`;
+  }
+  if (rec.name) {
+    return String(rec.name);
+  }
+  if (rec.title) {
+    return String(rec.title);
+  }
+  if (rec.id) {
+    return `Item #${rec.id}`;
+  }
+  return "Selected Record";
+}
+
 export function DataGrid<TData>({
   data,
   columns,
@@ -107,6 +143,7 @@ export function DataGrid<TData>({
   emptyMessage = "No records found",
   emptySubMessage = "Try adjusting your search query or add a new entry.",
   toolbarActions,
+  toolbarClassName = "",
   className = "",
   tableClassName = "",
   isLoading = false,
@@ -115,6 +152,7 @@ export function DataGrid<TData>({
   rowActions,
   rowActionTitle,
   rowActionSubtitle,
+  renderActionItemSummary,
   renderExpandedRow,
   expandedRowKey,
   onToggleExpandRow,
@@ -277,7 +315,11 @@ export function DataGrid<TData>({
     <div className={`space-y-3 ${className}`}>
       {/* Grid Toolbar (Optional) */}
       {!hideToolbar && (searchKey || toolbarActions) && (
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+        <div
+          className={`flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 ${
+            borderless ? "px-4 sm:px-5 pt-3.5 pb-1" : ""
+          } ${toolbarClassName || ""}`}
+        >
           {searchKey ? (
             <div className="relative flex-1 max-w-sm">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
@@ -487,7 +529,7 @@ export function DataGrid<TData>({
                           return (
                             <TableCell
                               key={col.id}
-                              className={`px-4 py-3 text-xs sm:text-sm text-foreground align-middle ${alignClass} ${
+                              className={`px-4 py-3.5 sm:py-4 text-xs sm:text-sm text-foreground align-middle ${alignClass} ${
                                 col.className || ""
                               }`}
                             >
@@ -618,6 +660,30 @@ export function DataGrid<TData>({
                 </div>
               </div>
             </DialogHeader>
+
+            {/* Selected Item Indicator Banner */}
+            <div className="px-4 py-3 border-b border-border bg-muted/20 shrink-0">
+              {renderActionItemSummary ? (
+                renderActionItemSummary(actionModalItem)
+              ) : (
+                <div className="p-2.5 rounded-lg border border-primary/20 bg-primary/5 flex items-center justify-between gap-3 text-xs">
+                  <div className="min-w-0 flex-1">
+                    <span className="text-[10px] uppercase font-bold tracking-wider text-muted-foreground block mb-0.5">
+                      Selected Record
+                    </span>
+                    <p className="font-semibold text-foreground truncate">
+                      {getItemDisplayLabel(actionModalItem)}
+                    </p>
+                  </div>
+                  <Badge
+                    variant="outline"
+                    className="text-[10px] shrink-0 font-medium py-0.5 px-2 bg-background border-primary/30 text-primary"
+                  >
+                    Active Selection
+                  </Badge>
+                </div>
+              )}
+            </div>
 
             <div className="p-4 space-y-2 overflow-y-auto flex-1 min-w-0">
               {computedActions.length === 0 ? (

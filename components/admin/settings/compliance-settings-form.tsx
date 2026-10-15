@@ -11,6 +11,7 @@ import {
   AlertTriangle,
   Info,
   Calendar,
+  Clock,
 } from "lucide-react";
 import {
   Card,
@@ -44,6 +45,7 @@ import {
   type SystemSettings,
   DEFAULT_RENEWAL_WINDOW_MONTHS,
   DEFAULT_EXPIRING_THRESHOLD_DAYS,
+  DEFAULT_USER_INACTIVITY_THRESHOLD_DAYS,
 } from "@/types/settings.types";
 
 interface ComplianceSettingsFormProps {
@@ -71,6 +73,13 @@ const THRESHOLD_DAY_PRESETS = [
   { days: 60, label: "60 Days" },
 ];
 
+const INACTIVITY_DAY_PRESETS = [
+  { days: 7, label: "7 Days (1 Week - Default)", isDefault: true },
+  { days: 14, label: "14 Days (2 Weeks)" },
+  { days: 30, label: "30 Days (1 Month)" },
+  { days: 60, label: "60 Days (2 Months)" },
+];
+
 export function ComplianceSettingsForm({
   initialSettings,
   onSettingsUpdated,
@@ -85,6 +94,8 @@ export function ComplianceSettingsForm({
         initialSettings.renewalWindowMonths ?? DEFAULT_RENEWAL_WINDOW_MONTHS,
       expiringThresholdDays:
         initialSettings.expiringThresholdDays ?? DEFAULT_EXPIRING_THRESHOLD_DAYS,
+      userInactivityThresholdDays:
+        initialSettings.userInactivityThresholdDays ?? DEFAULT_USER_INACTIVITY_THRESHOLD_DAYS,
     },
     mode: "onTouched",
   });
@@ -95,6 +106,9 @@ export function ComplianceSettingsForm({
   const watchedDays =
     useWatch({ control: form.control, name: "expiringThresholdDays" }) ??
     DEFAULT_EXPIRING_THRESHOLD_DAYS;
+  const watchedInactivityDays =
+    useWatch({ control: form.control, name: "userInactivityThresholdDays" }) ??
+    DEFAULT_USER_INACTIVITY_THRESHOLD_DAYS;
   const calculatedRenewalDays = Number(watchedMonths) * 30;
 
   async function onSubmit(data: SystemSettingsFormData) {
@@ -144,9 +158,12 @@ export function ComplianceSettingsForm({
       form.setValue("expiringThresholdDays", DEFAULT_EXPIRING_THRESHOLD_DAYS, {
         shouldValidate: true,
       });
+      form.setValue("userInactivityThresholdDays", DEFAULT_USER_INACTIVITY_THRESHOLD_DAYS, {
+        shouldValidate: true,
+      });
 
-      toast.success("Reset to 3 Months Default", {
-        description: "Renewal window set back to 3 months (90 days) and threshold to 30 days.",
+      toast.success("Reset to Defaults", {
+        description: "Settings restored: 3 months renewal window, 30 days expiry threshold, 7 days (1 week) user inactivity.",
       });
 
       if (result.settings && onSettingsUpdated) {
@@ -164,7 +181,8 @@ export function ComplianceSettingsForm({
 
   const isFormModified =
     watchedMonths !== initialSettings.renewalWindowMonths ||
-    watchedDays !== initialSettings.expiringThresholdDays;
+    watchedDays !== initialSettings.expiringThresholdDays ||
+    watchedInactivityDays !== initialSettings.userInactivityThresholdDays;
 
   return (
     <Card className="border-border bg-card shadow-xs rounded-2xl overflow-hidden p-0">
@@ -373,6 +391,95 @@ export function ComplianceSettingsForm({
                               className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all cursor-pointer flex items-center gap-1.5 ${
                                 isSelected
                                   ? "bg-amber-600 text-white border-amber-600 shadow-xs ring-1 ring-amber-600/40 font-bold"
+                                  : "bg-card text-foreground border-border hover:bg-muted"
+                              }`}
+                            >
+                              <span>{preset.label}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+
+            {/* Setting 3: User Inactivity Threshold */}
+            <div className="p-4 sm:p-5 rounded-xl border border-border bg-card space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <div className="size-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center border border-primary/20 shrink-0">
+                    <Clock className="size-4" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm sm:text-base font-bold text-foreground">
+                      Personnel Account Inactivity Policy
+                    </h3>
+                    <p className="text-xs text-muted-foreground">
+                      Duration without recorded login before a user account is automatically marked Inactive in the directory
+                    </p>
+                  </div>
+                </div>
+
+                <Badge
+                  variant="outline"
+                  className={
+                    Number(watchedInactivityDays) === DEFAULT_USER_INACTIVITY_THRESHOLD_DAYS
+                      ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/30 text-xs font-semibold self-start sm:self-auto"
+                      : "bg-primary/10 text-primary border-primary/30 text-xs font-semibold self-start sm:self-auto"
+                  }
+                >
+                  {Number(watchedInactivityDays) === 7
+                    ? "1 Week Default Active"
+                    : `${watchedInactivityDays} Days Policy`}
+                </Badge>
+              </div>
+
+              <FormField
+                control={form.control}
+                name="userInactivityThresholdDays"
+                render={({ field }) => (
+                  <FormItem className="space-y-3">
+                    <div className="flex items-center gap-3">
+                      <FormControl>
+                        <Input
+                          type="number"
+                          min={1}
+                          max={365}
+                          {...field}
+                          onChange={(e) => field.onChange(Number(e.target.value))}
+                          className="w-32 h-10 font-bold text-sm bg-background"
+                        />
+                      </FormControl>
+                      <span className="text-xs font-semibold text-muted-foreground self-center">
+                        Days without login
+                      </span>
+                    </div>
+
+                    {/* Presets */}
+                    <div className="space-y-1.5 pt-1">
+                      <span className="text-[11px] font-semibold text-muted-foreground block">
+                        Quick Preset Thresholds:
+                      </span>
+                      <div className="flex flex-wrap gap-2">
+                        {INACTIVITY_DAY_PRESETS.map((preset) => {
+                          const isSelected = Number(watchedInactivityDays) === preset.days;
+                          return (
+                            <button
+                              key={preset.days}
+                              type="button"
+                              onClick={() => {
+                                form.setValue("userInactivityThresholdDays", preset.days, {
+                                  shouldValidate: true,
+                                  shouldTouch: true,
+                                });
+                              }}
+                              className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all cursor-pointer flex items-center gap-1.5 ${
+                                isSelected
+                                  ? "bg-primary text-primary-foreground border-primary shadow-xs ring-1 ring-primary/40 font-bold"
                                   : "bg-card text-foreground border-border hover:bg-muted"
                               }`}
                             >

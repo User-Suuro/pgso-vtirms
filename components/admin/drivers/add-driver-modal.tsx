@@ -48,9 +48,12 @@ export function AddDriverModal({
       contactNumber: "",
       capitolOffice: "Provincial General Services Office (PGSO)",
       position: "Heavy Equipment / Chauffeur Driver",
+      employmentType: "Regular / Plantilla",
+      medicalStatus: "Annual Physical Passed",
       licenseNo: "",
-      licenseType: "Professional (RC 1, 2, 3)",
+      licenseType: "Codes 1, 2, 3",
       licenseExpiry: "",
+      dutyStatus: "standby",
     },
     mode: "onTouched",
   });

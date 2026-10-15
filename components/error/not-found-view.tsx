@@ -1,9 +1,12 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { FileQuestion } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
+import { FileQuestion, ArrowLeft, Home, Users } from "lucide-react";
+import { cn } from "cn";
 
 export function NotFoundView() {
   return (
@@ -49,6 +52,30 @@ export function NotFoundView() {
             <p className="text-xs sm:text-sm text-muted-foreground max-w-sm mx-auto leading-relaxed">
               The provincial dispatch view, route, or resource you are attempting to access does not exist or has been relocated.
             </p>
+          </div>
+
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-2.5 w-full pt-2">
+            <Link
+              href="/dashboard"
+              className={cn(
+                buttonVariants({ variant: "default", size: "default" }),
+                "w-full sm:w-auto h-10 px-5 gap-2 bg-primary text-primary-foreground hover:bg-primary/90 font-bold text-xs sm:text-sm shadow-sm cursor-pointer"
+              )}
+            >
+              <Home className="size-4" />
+              <span>Return to Dashboard</span>
+            </Link>
+
+            <Link
+              href="/users"
+              className={cn(
+                buttonVariants({ variant: "outline", size: "default" }),
+                "w-full sm:w-auto h-10 px-5 gap-2 font-semibold text-xs sm:text-sm border-border cursor-pointer"
+              )}
+            >
+              <Users className="size-4" />
+              <span>Personnel Directory</span>
+            </Link>
           </div>
         </CardContent>
       </Card>

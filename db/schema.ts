@@ -38,7 +38,20 @@ export const users = mysqlTable("users", {
   licenseNo: varchar("license_no", { length: 50 }),
   licenseType: varchar("license_type", { length: 50 }),
   licenseExpiry: date("license_expiry"),
+  licenseFrontImageId: int("license_front_image_id").references(() => files.id, { onDelete: "set null" }),
+  licenseBackImageId: int("license_back_image_id").references(() => files.id, { onDelete: "set null" }),
+  dutyStatus: mysqlEnum("duty_status", ["on_duty", "standby", "on_leave"])
+    .notNull()
+    .default("standby"),
+  leavePurpose: text("leave_purpose"),
+  leaveStartDate: date("leave_start_date"),
+  leaveReturnDate: date("leave_return_date"),
+  employmentType: varchar("employment_type", { length: 100 }).default("Regular / Plantilla"),
+  yearsOfService: varchar("years_of_service", { length: 50 }),
+  assignedVehicleId: int("assigned_vehicle_id").references(() => vehicles.id, { onDelete: "set null" }),
+  medicalStatus: varchar("medical_status", { length: 100 }).default("Annual Physical Passed"),
   isActive: boolean("is_active").notNull().default(true),
+  lastActiveAt: timestamp("last_active_at"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
 });
@@ -115,6 +128,7 @@ export const registrations = mysqlTable("registrations", {
   receiptFileId: int("receipt_file_id").references(() => files.id, { onDelete: "set null" }),
   crFileId: int("cr_file_id").references(() => files.id, { onDelete: "set null" }),
   voucherFileId: int("voucher_file_id").references(() => files.id, { onDelete: "set null" }),
+  emissionFileId: int("emission_file_id").references(() => files.id, { onDelete: "set null" }),
   documentStatus: mysqlEnum("document_status", ["pending_documents", "complete"])
     .notNull()
     .default("complete"),
@@ -237,6 +251,20 @@ export const usersRelations = relations(users, ({ one }) => ({
     fields: [users.officeId],
     references: [offices.id],
   }),
+  licenseFrontImage: one(files, {
+    fields: [users.licenseFrontImageId],
+    references: [files.id],
+    relationName: "driverLicenseFront",
+  }),
+  licenseBackImage: one(files, {
+    fields: [users.licenseBackImageId],
+    references: [files.id],
+    relationName: "driverLicenseBack",
+  }),
+  assignedVehicle: one(vehicles, {
+    fields: [users.assignedVehicleId],
+    references: [vehicles.id],
+  }),
 }));
 
 export const filesRelations = relations(files, ({ many }) => ({
@@ -245,6 +273,7 @@ export const filesRelations = relations(files, ({ many }) => ({
   registrationsAsReceipt: many(registrations, { relationName: "regReceipt" }),
   registrationsAsCr: many(registrations, { relationName: "regCr" }),
   registrationsAsVoucher: many(registrations, { relationName: "regVoucher" }),
+  registrationsAsEmission: many(registrations, { relationName: "regEmission" }),
   insurancesAsPolicy: many(insurances, { relationName: "insPolicy" }),
   insurancesAsReceipt: many(insurances, { relationName: "insReceipt" }),
   insurancesAsVoucher: many(insurances, { relationName: "insVoucher" }),
@@ -324,6 +353,11 @@ export const registrationsRelations = relations(registrations, ({ one }) => ({
     fields: [registrations.voucherFileId],
     references: [files.id],
     relationName: "regVoucher",
+  }),
+  emissionFile: one(files, {
+    fields: [registrations.emissionFileId],
+    references: [files.id],
+    relationName: "regEmission",
   }),
 }));
 

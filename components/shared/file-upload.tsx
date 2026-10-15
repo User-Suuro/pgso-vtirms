@@ -238,6 +238,7 @@ export function FileUpload({
                   alt="File preview"
                   width={compact ? 48 : 64}
                   height={compact ? 48 : 64}
+                  unoptimized
                   className="size-full object-contain"
                   onError={() => setImageLoadError(true)}
                 />

@@ -17,6 +17,7 @@ import {
   Eye,
   AlertTriangle,
   History,
+  Gauge,
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -138,6 +139,9 @@ export function VehicleRenewalView({
   const [ltoCrNo, setLtoCrNo] = useState(
     isLtoRenewable ? "" : reg?.crNo || ""
   );
+  const [ltoEmissionOrNo, setLtoEmissionOrNo] = useState(
+    isLtoRenewable ? "" : reg?.emissionOrNo || ""
+  );
   const [ltoExpiryDate, setLtoExpiryDate] = useState(
     isLtoRenewable
       ? nextYear
@@ -152,6 +156,7 @@ export function VehicleRenewalView({
   const [ltoVoucherFile, setLtoVoucherFile] = useState<File | null>(null);
   const [ltoReceiptFile, setLtoReceiptFile] = useState<File | null>(null);
   const [ltoCrFile, setLtoCrFile] = useState<File | null>(null);
+  const [ltoEmissionFile, setLtoEmissionFile] = useState<File | null>(null);
 
   // GSIS Form State - if renewable, clear previous expired information for a fresh renewal
   const [gsisDisbursementVoucherNo, setGsisDisbursementVoucherNo] = useState(
@@ -199,6 +204,10 @@ export function VehicleRenewalView({
     ltoDisbursementVoucherNo.trim() &&
       (ltoVoucherFile || (!isLtoRenewable && reg?.voucherFileId))
   );
+  const hasLtoEmission = Boolean(
+    ltoEmissionOrNo.trim() &&
+      (ltoEmissionFile || (!isLtoRenewable && reg?.emissionFileId))
+  );
   const hasLtoOr = Boolean(
     ltoRegistrationOrNo.trim() &&
       (ltoReceiptFile || (!isLtoRenewable && reg?.receiptFileId))
@@ -209,8 +218,8 @@ export function VehicleRenewalView({
       ltoExpiryDate.trim()
   );
 
-  const ltoCompletedStages = [hasLtoDv, hasLtoOr, hasLtoCr].filter(Boolean).length;
-  const isLtoFullyComplete = ltoCompletedStages === 3;
+  const ltoCompletedStages = [hasLtoDv, hasLtoEmission, hasLtoOr, hasLtoCr].filter(Boolean).length;
+  const isLtoFullyComplete = ltoCompletedStages === 4;
 
   // Live Progressive Status for GSIS - only count files belonging to THIS renewal session
   const hasGsisDv = Boolean(
@@ -249,6 +258,7 @@ export function VehicleRenewalView({
         formData.set("ltoDateRegistered", ltoDateRegistered);
         formData.set("ltoRegistrationOrNo", ltoRegistrationOrNo.trim());
         formData.set("ltoCrNo", ltoCrNo.trim());
+        formData.set("ltoEmissionOrNo", ltoEmissionOrNo.trim());
         formData.set("ltoExpiryDate", ltoExpiryDate);
         formData.set("ltoRemarks", ltoRemarks.trim());
 
@@ -261,10 +271,14 @@ export function VehicleRenewalView({
         if (reg?.crFileId && !isLtoRenewable) {
           formData.set("ltoCrExistingFileId", String(reg.crFileId));
         }
+        if (reg?.emissionFileId && !isLtoRenewable) {
+          formData.set("ltoEmissionExistingFileId", String(reg.emissionFileId));
+        }
 
         if (ltoVoucherFile) formData.set("ltoVoucherFile", ltoVoucherFile);
         if (ltoReceiptFile) formData.set("ltoReceiptFile", ltoReceiptFile);
         if (ltoCrFile) formData.set("ltoCrFile", ltoCrFile);
+        if (ltoEmissionFile) formData.set("ltoEmissionFile", ltoEmissionFile);
       } else {
         formData.set("gsisDisbursementVoucherNo", gsisDisbursementVoucherNo.trim());
         formData.set("gsisCheckNo", gsisCheckNo.trim());
@@ -559,7 +573,7 @@ export function VehicleRenewalView({
                 LTO Registration Document Pipeline
               </h3>
               <p className="text-[11px] text-muted-foreground mt-0.5">
-                CR, Official Receipt, and Disbursement Voucher are mandatory. Update each step as new renewal documents arrive.
+                CR, Official Receipt, Emission OR, and Disbursement Voucher are mandatory. Update each step as new renewal documents arrive.
               </p>
             </div>
 
@@ -590,8 +604,8 @@ export function VehicleRenewalView({
                 )}
               >
                 {isLtoFullyComplete
-                  ? "✅ All 3 Renewal Documents Ready"
-                  : `New Uploads: ${ltoCompletedStages} of 3 Attached`}
+                  ? "✅ All 4 Renewal Documents Ready"
+                  : `New Uploads: ${ltoCompletedStages} of 4 Attached`}
               </Badge>
             </div>
           </div>
@@ -674,6 +688,12 @@ export function VehicleRenewalView({
                   </span>
                 </div>
                 <div className="p-2.5 rounded-lg bg-card border border-border/60">
+                  <span className="text-[11px] text-muted-foreground block">Previous Emission OR:</span>
+                  <span className="font-mono font-bold text-foreground">
+                    {reg.emissionOrNo || "None"}
+                  </span>
+                </div>
+                <div className="p-2.5 rounded-lg bg-card border border-border/60">
                   <span className="text-[11px] text-muted-foreground block">Previous DV No:</span>
                   <span className="font-mono font-bold text-foreground">
                     {reg.disbursementVoucherNo || "None"}
@@ -703,12 +723,6 @@ export function VehicleRenewalView({
                     {reg.dateRegistered ? new Date(reg.dateRegistered).toLocaleDateString() : "None"}
                   </span>
                 </div>
-                <div className="p-2.5 rounded-lg bg-card border border-border/60">
-                  <span className="text-[11px] text-muted-foreground block">Recorded Status:</span>
-                  <span className="font-bold uppercase text-[11px] text-foreground">
-                    {reg.status}
-                  </span>
-                </div>
               </div>
 
               {/* Scanned files from previous record */}
@@ -716,7 +730,7 @@ export function VehicleRenewalView({
                 <span className="text-xs font-semibold text-foreground block">
                   Attached Scanned Documents from Previous Cycle:
                 </span>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
                   {reg.voucherFileUrl ? (
                     <a
                       href={reg.voucherFileUrl}
@@ -757,6 +771,26 @@ export function VehicleRenewalView({
                     </div>
                   )}
 
+                  {reg.emissionFileUrl ? (
+                    <a
+                      href={reg.emissionFileUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="p-2.5 rounded-lg border border-border bg-card hover:bg-muted text-xs font-medium flex items-center justify-between gap-2 transition-colors group text-foreground"
+                    >
+                      <div className="flex items-center gap-2 truncate">
+                        <FileText className="size-4 text-primary shrink-0" />
+                        <span className="truncate">{reg.emissionFileName || "Emission Certificate.pdf"}</span>
+                      </div>
+                      <ExternalLink className="size-3.5 text-muted-foreground group-hover:text-foreground shrink-0" />
+                    </a>
+                  ) : (
+                    <div className="p-2.5 rounded-lg border border-dashed border-border bg-card/50 text-xs text-muted-foreground flex items-center gap-2">
+                      <FileText className="size-4 shrink-0" />
+                      <span>No Emission attached</span>
+                    </div>
+                  )}
+
                   {reg.crFileUrl ? (
                     <a
                       href={reg.crFileUrl}
@@ -778,8 +812,22 @@ export function VehicleRenewalView({
                   )}
                 </div>
 
-                {reg.crNo && (
-                  <div className="pt-1 flex items-center justify-end">
+                <div className="pt-1 flex flex-wrap items-center justify-end gap-2">
+                  {reg.emissionOrNo && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        setLtoEmissionOrNo(reg.emissionOrNo || "");
+                        toast.info("Copied Emission OR Number to renewal form");
+                      }}
+                      className="h-7 text-[11px] font-semibold text-primary hover:text-primary/90 cursor-pointer"
+                    >
+                      Copy Previous Emission OR No. ({reg.emissionOrNo})
+                    </Button>
+                  )}
+                  {reg.crNo && (
                     <Button
                       type="button"
                       variant="ghost"
@@ -790,16 +838,16 @@ export function VehicleRenewalView({
                       }}
                       className="h-7 text-[11px] font-semibold text-primary hover:text-primary/90 cursor-pointer"
                     >
-                      Copy Previous CR No. ({reg.crNo}) to Form
+                      Copy Previous CR No. ({reg.crNo})
                     </Button>
-                  </div>
-                )}
+                  )}
+                </div>
               </div>
             </Card>
           )}
 
           {/* Progressive Stage Stepper Tabs */}
-          <div className="grid grid-cols-3 gap-2 sm:gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
             <button
               type="button"
               onClick={() => setActiveStage(1)}
@@ -834,15 +882,15 @@ export function VehicleRenewalView({
               )}
             >
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold">2. Official Receipt</span>
-                {hasLtoOr ? (
+                <span className="text-xs font-bold">2. Emission Testing</span>
+                {hasLtoEmission ? (
                   <CheckCircle2 className="size-4 text-emerald-600 shrink-0" />
                 ) : (
                   <Clock className="size-4 text-amber-600 shrink-0" />
                 )}
               </div>
               <span className="text-[11px] opacity-80 truncate">
-                {hasLtoOr ? "OR Receipt Attached" : "Awaiting New LTO OR"}
+                {hasLtoEmission ? "Emission Attached" : "Awaiting Emission OR"}
               </span>
             </button>
 
@@ -857,7 +905,30 @@ export function VehicleRenewalView({
               )}
             >
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold">3. Certificate of Reg.</span>
+                <span className="text-xs font-bold">3. Official Receipt</span>
+                {hasLtoOr ? (
+                  <CheckCircle2 className="size-4 text-emerald-600 shrink-0" />
+                ) : (
+                  <Clock className="size-4 text-amber-600 shrink-0" />
+                )}
+              </div>
+              <span className="text-[11px] opacity-80 truncate">
+                {hasLtoOr ? "OR Receipt Attached" : "Awaiting New LTO OR"}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveStage(4)}
+              className={cn(
+                "p-3 rounded-xl border text-left flex flex-col gap-1 transition-all cursor-pointer",
+                activeStage === 4
+                  ? "border-primary bg-primary/10 text-primary font-bold shadow-xs"
+                  : "border-border bg-muted/20 text-muted-foreground hover:bg-muted/40"
+              )}
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold">4. Certificate of Reg.</span>
                 {hasLtoCr ? (
                   <CheckCircle2 className="size-4 text-emerald-600 shrink-0" />
                 ) : (
@@ -965,19 +1036,96 @@ export function VehicleRenewalView({
                   onClick={() => setActiveStage(2)}
                   className="gap-1.5 text-xs font-semibold"
                 >
-                  <span>Continue to Stage 2 (Official Receipt)</span>
+                  <span>Continue to Stage 2 (Emission Testing)</span>
                   <ChevronRight className="size-3.5" />
                 </Button>
               </div>
             </div>
           )}
 
-          {/* STAGE 2: Official Receipt (OR) */}
+          {/* STAGE 2: Emission Testing (CEC / OR) */}
           {activeStage === 2 && (
             <div className="p-4 rounded-xl border border-border bg-muted/20 space-y-4">
               <div className="flex items-center justify-between">
                 <h4 className="font-bold text-xs sm:text-sm text-foreground flex items-center gap-1.5">
-                  Stage 2: Official Receipt (OR) Details & Upload
+                  <Gauge className="size-4 text-primary" />
+                  Stage 2: Emission Testing (CEC / OR) Details & Upload
+                </h4>
+                <Badge variant="outline" className="text-[10px] font-semibold text-destructive border-destructive/30">
+                  Mandatory for LTO Renewal
+                </Badge>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-foreground">
+                    Emission Official Receipt (OR) No. <span className="text-destructive">*</span>
+                  </label>
+                  <Input
+                    value={ltoEmissionOrNo}
+                    onChange={(e) => setLtoEmissionOrNo(e.target.value)}
+                    placeholder="e.g. PETC-2026-88192"
+                    className="h-10 text-xs sm:text-sm font-mono"
+                  />
+                </div>
+              </div>
+
+              <div className="pt-2">
+                <FileUpload
+                  label="Upload Certificate of Emission Compliance (CEC / OR) (PDF Document)"
+                  helperText="Official Private Emission Testing Center (PETC) test result and receipt in PDF format (Max 25MB)"
+                  fileType="document"
+                  accept=".pdf,application/pdf"
+                  value={ltoEmissionFile}
+                  onChange={setLtoEmissionFile}
+                  existingUrl={isLtoRenewable ? undefined : reg?.emissionFileUrl}
+                />
+                {!isLtoRenewable && reg?.emissionFileUrl && (
+                  <div className="pt-1.5 flex items-center gap-1.5 text-[11px] text-primary">
+                    <ExternalLink className="size-3" />
+                    <a
+                      href={reg.emissionFileUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="hover:underline font-medium"
+                    >
+                      View Currently Attached Emission Certificate: {reg.emissionFileName || "emission.pdf"}
+                    </a>
+                  </div>
+                )}
+              </div>
+
+              <div className="flex items-center justify-between pt-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setActiveStage(1)}
+                  className="gap-1.5 text-xs font-semibold"
+                >
+                  <ChevronLeft className="size-3.5" />
+                  <span>Back to Stage 1 (Disbursement)</span>
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setActiveStage(3)}
+                  className="gap-1.5 text-xs font-semibold"
+                >
+                  <span>Continue to Stage 3 (Official Receipt)</span>
+                  <ChevronRight className="size-3.5" />
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {/* STAGE 3: Official Receipt (OR) */}
+          {activeStage === 3 && (
+            <div className="p-4 rounded-xl border border-border bg-muted/20 space-y-4">
+              <div className="flex items-center justify-between">
+                <h4 className="font-bold text-xs sm:text-sm text-foreground flex items-center gap-1.5">
+                  Stage 3: Official Receipt (OR) Details & Upload
                 </h4>
                 <Badge variant="outline" className="text-[10px] font-semibold">
                   Required Proof of Payment
@@ -1040,32 +1188,32 @@ export function VehicleRenewalView({
                   type="button"
                   variant="outline"
                   size="sm"
-                  onClick={() => setActiveStage(1)}
+                  onClick={() => setActiveStage(2)}
                   className="gap-1.5 text-xs font-semibold"
                 >
                   <ChevronLeft className="size-3.5" />
-                  <span>Back to Stage 1</span>
+                  <span>Back to Stage 2 (Emission Testing)</span>
                 </Button>
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
-                  onClick={() => setActiveStage(3)}
+                  onClick={() => setActiveStage(4)}
                   className="gap-1.5 text-xs font-semibold"
                 >
-                  <span>Continue to Stage 3 (Certificate of Reg.)</span>
+                  <span>Continue to Stage 4 (Certificate of Reg.)</span>
                   <ChevronRight className="size-3.5" />
                 </Button>
               </div>
             </div>
           )}
 
-          {/* STAGE 3: Certificate of Registration (CR) */}
-          {activeStage === 3 && (
+          {/* STAGE 4: Certificate of Registration (CR) */}
+          {activeStage === 4 && (
             <div className="p-4 rounded-xl border border-border bg-muted/20 space-y-4">
               <div className="flex items-center justify-between">
                 <h4 className="font-bold text-xs sm:text-sm text-foreground flex items-center gap-1.5">
-                  Stage 3: Certificate of Registration (CR) Details & Upload
+                  Stage 4: Certificate of Registration (CR) Details & Upload
                 </h4>
                 <Badge
                   variant="outline"
@@ -1131,11 +1279,11 @@ export function VehicleRenewalView({
                   type="button"
                   variant="outline"
                   size="sm"
-                  onClick={() => setActiveStage(2)}
+                  onClick={() => setActiveStage(3)}
                   className="gap-1.5 text-xs font-semibold"
                 >
                   <ChevronLeft className="size-3.5" />
-                  <span>Back to Stage 2 (Official Receipt)</span>
+                  <span>Back to Stage 3 (Official Receipt)</span>
                 </Button>
               </div>
             </div>
@@ -1160,6 +1308,8 @@ export function VehicleRenewalView({
                   "LTO Registration Missing",
                   "CR on file, awaiting OR",
                   "Disbursement Voucher released",
+                  "Awaiting Emission Test Result",
+                  "Passed Emission, awaiting LTO OR",
                   "Awaiting Land Transportation Office release",
                   "Registered & Cleared for Travel",
                 ].map((chip) => (

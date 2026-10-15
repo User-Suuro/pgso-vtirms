@@ -185,6 +185,7 @@ export function ComplianceActionTable({
                   src={v.imageUrl}
                   alt={v.plateNo}
                   fill
+                  unoptimized
                   sizes="44px"
                   className="object-cover"
                 />

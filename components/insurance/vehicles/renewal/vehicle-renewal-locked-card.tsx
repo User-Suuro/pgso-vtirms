@@ -100,6 +100,12 @@ export function VehicleRenewalLockedCard({
                 </span>
               </div>
               <div className="flex justify-between py-1 border-b border-border/60">
+                <span>Emission OR:</span>
+                <span className="font-mono font-bold text-foreground">
+                  {reg?.emissionOrNo || "Recorded on File"}
+                </span>
+              </div>
+              <div className="flex justify-between py-1 border-b border-border/60">
                 <span>Expiry Date:</span>
                 <span className="font-semibold text-foreground">
                   {ltoExpiryFormatted}

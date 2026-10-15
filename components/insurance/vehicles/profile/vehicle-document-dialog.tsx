@@ -14,6 +14,7 @@ import {
   Eye,
   AlertCircle,
   CheckCircle2,
+  Gauge,
 } from "lucide-react";
 import {
   Dialog,
@@ -111,6 +112,17 @@ export function VehicleDocumentDialog({
       fileName: reg?.receiptFileName || (reg?.receiptFileUrl ? "LTO-OR.pdf" : "Not attached"),
       url: reg?.receiptFileUrl,
       icon: CreditCard,
+    },
+    {
+      id: "emission",
+      title: "Certificate of Emission Compliance (CEC / OR)",
+      numberPrefix: "Emission OR No",
+      number: reg?.emissionOrNo || "None recorded",
+      secondaryPrefix: null,
+      secondaryNumber: null,
+      fileName: reg?.emissionFileName || (reg?.emissionFileUrl ? "Emission-OR.pdf" : "Not attached"),
+      url: reg?.emissionFileUrl,
+      icon: Gauge,
     },
     {
       id: "dv",

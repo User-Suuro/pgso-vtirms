@@ -192,6 +192,7 @@ export function OfficeCombobox({
                     alt={selectedOffice.officeName}
                     width={24}
                     height={24}
+                    unoptimized
                     className="size-full object-contain"
                   />
                 </div>
@@ -304,6 +305,7 @@ export function OfficeCombobox({
                             alt={opt.officeName}
                             width={32}
                             height={32}
+                            unoptimized
                             className="size-full object-contain"
                           />
                         </div>

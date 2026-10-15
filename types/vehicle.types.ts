@@ -41,6 +41,9 @@ export interface VehicleRegistrationInfo {
   voucherFileId: number | null;
   voucherFileUrl?: string | null;
   voucherFileName?: string | null;
+  emissionFileId: number | null;
+  emissionFileUrl?: string | null;
+  emissionFileName?: string | null;
   documentStatus: DocumentStatus;
   status: RegistrationStatus;
   remarks: string | null;

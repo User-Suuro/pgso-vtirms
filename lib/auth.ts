@@ -71,5 +71,12 @@ export async function getSession(): Promise<AuthSessionUser | null> {
 
 export async function deleteSession(): Promise<void> {
   const cookieStore = await cookies();
+  cookieStore.set(SESSION_COOKIE_NAME, "", {
+    path: "/",
+    httpOnly: true,
+    sameSite: "lax",
+    expires: new Date(0),
+    maxAge: 0,
+  });
   cookieStore.delete(SESSION_COOKIE_NAME);
 }

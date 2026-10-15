@@ -16,6 +16,9 @@ export const fileIncidentSchema = z.object({
     message: "Describe the incident circumstances and damage in detail (minimum 10 characters)",
   }),
   estimatedCost: z.string().optional(),
+  travelOrderMode: z.enum(["with_travel_order", "no_travel_order"]),
+  travelOrderNo: z.string().optional(),
+  noTravelOrderReason: z.string().optional(),
 });
 
 export type FileIncidentInput = z.infer<typeof fileIncidentSchema>;

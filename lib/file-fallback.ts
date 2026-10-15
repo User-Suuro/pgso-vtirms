@@ -7,6 +7,7 @@ export interface FallbackOptions {
   record?: FileRecord | null;
   error?: string;
   isMissingOnDisk?: boolean;
+  token?: string;
 }
 
 /**
@@ -440,7 +441,7 @@ export function generateFallbackHtml(options: FallbackOptions): string {
         <button type="button" class="btn btn-secondary" id="copyBtn" onclick="copyRecordId()">
           Copy Record ID
         </button>
-        <a href="/api/files/${fileId}?format=pdf" class="btn btn-secondary" target="_blank">
+        <a href="/api/files/${options.token || fileId}?format=pdf" class="btn btn-secondary" target="_blank">
           View PDF Notice
         </a>
         <button type="button" class="btn btn-primary" onclick="handleClose()">

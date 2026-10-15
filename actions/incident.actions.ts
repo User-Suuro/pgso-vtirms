@@ -6,6 +6,7 @@ import { eq, desc, and, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { saveFile } from "@/lib/file-storage";
+import { getEncryptedFileUrl } from "@/lib/file-security";
 import { checkDatabaseConnection } from "@/lib/db-health";
 import { getSession } from "@/lib/auth";
 import {
@@ -168,7 +169,7 @@ export async function getInsuredVehiclesWithIncidentsAction(): Promise<
         assignedOffice: v.assignedOffice,
         officeName: office?.officeName,
         status: v.status,
-        imageUrl: v.imageUrl || (v.imageId ? `/api/files/${v.imageId}` : null),
+        imageUrl: v.imageUrl || getEncryptedFileUrl(v.imageId),
         insuranceId: ins?.id || null,
         policyNo: ins?.policyNo || null,
         cocNo: ins?.cocNo || null,
@@ -262,20 +263,20 @@ export async function getIncidentRecordsAction(
       status: r.status as IncidentStatus,
 
       reportFileId: r.reportFileId,
-      reportFileUrl: r.reportFileId ? `/api/files/${r.reportFileId}` : null,
+      reportFileUrl: getEncryptedFileUrl(r.reportFileId),
       reportFileName: reportFile?.originalFilename || null,
 
       damageImageId: r.damageImageId,
-      damageImageUrl: r.damageImageId ? `/api/files/${r.damageImageId}` : null,
+      damageImageUrl: getEncryptedFileUrl(r.damageImageId),
       damageImage2Id: r.damageImage2Id,
-      damageImage2Url: r.damageImage2Id ? `/api/files/${r.damageImage2Id}` : null,
+      damageImage2Url: getEncryptedFileUrl(r.damageImage2Id),
 
       // Stage 2
       gsisApprovalDate: toIsoDate(r.gsisApprovalDate),
       gsisFundAmount: r.gsisFundAmount,
       gsisCheckOrNo: r.gsisCheckOrNo,
       gsisReceiptFileId: r.gsisReceiptFileId,
-      gsisReceiptFileUrl: r.gsisReceiptFileId ? `/api/files/${r.gsisReceiptFileId}` : null,
+      gsisReceiptFileUrl: getEncryptedFileUrl(r.gsisReceiptFileId),
       gsisReceiptFileName: gsisReceipt?.originalFilename || null,
       gsisRemarks: r.gsisRemarks,
 
@@ -285,11 +286,11 @@ export async function getIncidentRecordsAction(
       repairCost: r.repairCost,
       repairInvoiceNo: r.repairInvoiceNo,
       repairReceiptFileId: r.repairReceiptFileId,
-      repairReceiptFileUrl: r.repairReceiptFileId ? `/api/files/${r.repairReceiptFileId}` : null,
+      repairReceiptFileUrl: getEncryptedFileUrl(r.repairReceiptFileId),
       repairReceiptFileName: repairReceipt?.originalFilename || null,
 
       completionDocFileId: r.completionDocFileId,
-      completionDocFileUrl: r.completionDocFileId ? `/api/files/${r.completionDocFileId}` : null,
+      completionDocFileUrl: getEncryptedFileUrl(r.completionDocFileId),
       completionDocFileName: compDoc?.originalFilename || null,
 
       resolutionRemarks: r.resolutionRemarks,
@@ -380,20 +381,20 @@ export async function getIncidentRecordByIdAction(
     status: r.status as IncidentStatus,
 
     reportFileId: r.reportFileId,
-    reportFileUrl: r.reportFileId ? `/api/files/${r.reportFileId}` : null,
+    reportFileUrl: getEncryptedFileUrl(r.reportFileId),
     reportFileName: reportFile?.originalFilename || null,
 
     damageImageId: r.damageImageId,
-    damageImageUrl: r.damageImageId ? `/api/files/${r.damageImageId}` : null,
+    damageImageUrl: getEncryptedFileUrl(r.damageImageId),
     damageImage2Id: r.damageImage2Id,
-    damageImage2Url: r.damageImage2Id ? `/api/files/${r.damageImage2Id}` : null,
+    damageImage2Url: getEncryptedFileUrl(r.damageImage2Id),
 
     // Stage 2
     gsisApprovalDate: toIsoDate(r.gsisApprovalDate),
     gsisFundAmount: r.gsisFundAmount,
     gsisCheckOrNo: r.gsisCheckOrNo,
     gsisReceiptFileId: r.gsisReceiptFileId,
-    gsisReceiptFileUrl: r.gsisReceiptFileId ? `/api/files/${r.gsisReceiptFileId}` : null,
+    gsisReceiptFileUrl: getEncryptedFileUrl(r.gsisReceiptFileId),
     gsisReceiptFileName: gsisReceipt?.originalFilename || null,
     gsisRemarks: r.gsisRemarks,
 
@@ -403,11 +404,11 @@ export async function getIncidentRecordByIdAction(
     repairCost: r.repairCost,
     repairInvoiceNo: r.repairInvoiceNo,
     repairReceiptFileId: r.repairReceiptFileId,
-    repairReceiptFileUrl: r.repairReceiptFileId ? `/api/files/${r.repairReceiptFileId}` : null,
+    repairReceiptFileUrl: getEncryptedFileUrl(r.repairReceiptFileId),
     repairReceiptFileName: repairReceipt?.originalFilename || null,
 
     completionDocFileId: r.completionDocFileId,
-    completionDocFileUrl: r.completionDocFileId ? `/api/files/${r.completionDocFileId}` : null,
+    completionDocFileUrl: getEncryptedFileUrl(r.completionDocFileId),
     completionDocFileName: compDoc?.originalFilename || null,
 
     resolutionRemarks: r.resolutionRemarks,
@@ -491,8 +492,11 @@ export async function fileIncidentReportAction(
       }
     }
 
+    const vehicleIdRaw = formData.get("vehicleId");
+    const vehicleId = vehicleIdRaw ? Number(vehicleIdRaw) : undefined;
+
     const rawData = {
-      vehicleId: formData.get("vehicleId"),
+      vehicleId,
       incidentDate: formData.get("incidentDate"),
       incidentTime: formData.get("incidentTime") || undefined,
       location: formData.get("location"),
@@ -501,6 +505,9 @@ export async function fileIncidentReportAction(
       severity: formData.get("severity"),
       description: formData.get("description"),
       estimatedCost: formData.get("estimatedCost") || undefined,
+      travelOrderMode: formData.get("travelOrderMode") || "no_travel_order",
+      travelOrderNo: (formData.get("travelOrderNo") as string) || undefined,
+      noTravelOrderReason: (formData.get("noTravelOrderReason") as string) || undefined,
     };
 
     const parsed = fileIncidentSchema.safeParse(rawData);
@@ -615,7 +622,7 @@ export async function approveGsisFundAction(
 }> {
   try {
     const rawData = {
-      incidentId: formData.get("incidentId"),
+      incidentId: Number(formData.get("incidentId")),
       gsisApprovalDate: formData.get("gsisApprovalDate"),
       gsisFundAmount: formData.get("gsisFundAmount"),
       gsisCheckOrNo: formData.get("gsisCheckOrNo"),
@@ -707,7 +714,7 @@ export async function completeVehicleRepairAction(
 }> {
   try {
     const rawData = {
-      incidentId: formData.get("incidentId"),
+      incidentId: Number(formData.get("incidentId")),
       repairedDate: formData.get("repairedDate"),
       repairShop: formData.get("repairShop"),
       repairCost: formData.get("repairCost"),

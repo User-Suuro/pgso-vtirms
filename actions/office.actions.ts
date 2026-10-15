@@ -142,6 +142,7 @@ export async function getOfficeDetailsAction(
 }
 
 import { saveFile } from "@/lib/file-storage";
+import { getEncryptedFileUrl } from "@/lib/file-security";
 
 export async function createOfficeAction(
   input: OfficeFormData | FormData
@@ -217,7 +218,7 @@ export async function createOfficeAction(
           type: "images",
         });
         logoId = storedFile.id;
-        logoUrl = `/api/files/${storedFile.id}`;
+        logoUrl = getEncryptedFileUrl(storedFile.id, { scope: "public" });
       } catch (fileErr) {
         const errMsg =
           fileErr instanceof Error

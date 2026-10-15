@@ -101,6 +101,8 @@ export function VehicleProfileModal({
                 src={vehicle.imageUrl}
                 alt={`${vehicle.brand} ${vehicle.model}`}
                 fill
+                unoptimized
+                sizes="(max-width: 768px) 100vw, 672px"
                 className="object-cover"
                 onError={() => {
                   if (vehicle.imageUrl) {
@@ -262,6 +264,13 @@ export function VehicleProfileModal({
                   </div>
 
                   <div>
+                    <span className="text-muted-foreground">Emission OR #:</span>
+                    <p className="font-semibold text-foreground font-mono">
+                      {vehicle.latestRegistration.emissionOrNo || "Pending Emission OR"}
+                    </p>
+                  </div>
+
+                  <div>
                     <span className="text-muted-foreground">Registration Expiry:</span>
                     <p className="font-semibold text-foreground">
                       {vehicle.latestRegistration.expiryDate || "Perpetual / Exempt"}
@@ -321,7 +330,7 @@ export function VehicleProfileModal({
                   <span className="font-bold text-[11px] uppercase tracking-wider text-muted-foreground block">
                     Mandatory Uploaded PDF Documents:
                   </span>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
                     {/* DV Document */}
                     <div className="p-3 rounded-lg border border-border bg-muted/20 flex flex-col justify-between gap-2">
                       <div>
@@ -370,6 +379,35 @@ export function VehicleProfileModal({
                           className="inline-flex items-center justify-center gap-1.5 min-h-10 sm:min-h-8 sm:h-8 px-3 rounded-md bg-primary/10 hover:bg-primary/20 text-primary text-xs font-semibold transition-colors cursor-pointer"
                         >
                           <span>View Receipt PDF</span>
+                          <ExternalLink className="size-3" />
+                        </a>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-amber-600 dark:text-amber-400 py-1">
+                          <Clock className="size-3" />
+                          Not Uploaded (Pending)
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Emission Document */}
+                    <div className="p-3 rounded-lg border border-border bg-muted/20 flex flex-col justify-between gap-2">
+                      <div>
+                        <p className="text-[11px] font-semibold text-foreground flex items-center gap-1.5">
+                          <FileText className="size-3.5 text-primary" />
+                          Emission Cert. & OR
+                        </p>
+                        <p className="text-[10px] text-muted-foreground truncate">
+                          {vehicle.latestRegistration.emissionFileName || "Certificate of Emission PDF"}
+                        </p>
+                      </div>
+                      {vehicle.latestRegistration.emissionFileUrl ? (
+                        <a
+                          href={vehicle.latestRegistration.emissionFileUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center justify-center gap-1.5 min-h-10 sm:min-h-8 sm:h-8 px-3 rounded-md bg-primary/10 hover:bg-primary/20 text-primary text-xs font-semibold transition-colors cursor-pointer"
+                        >
+                          <span>View Emission PDF</span>
                           <ExternalLink className="size-3" />
                         </a>
                       ) : (

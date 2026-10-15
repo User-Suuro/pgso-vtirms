@@ -2,15 +2,10 @@
 
 import Link from "next/link";
 import { UserCheck, Plus } from "lucide-react";
-import { Button } from "@/components/ui/button";
 
-interface DriverHeaderProps {
-  onAddDriver: () => void;
-}
-
-export function DriverHeader({ onAddDriver }: DriverHeaderProps) {
+export function DriverHeader() {
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       {/* Breadcrumb */}
       <nav
         aria-label="Breadcrumb"
@@ -39,14 +34,15 @@ export function DriverHeader({ onAddDriver }: DriverHeaderProps) {
           </div>
         </div>
 
-        <Button
-          type="button"
-          onClick={onAddDriver}
-          className="h-10 px-5 text-xs font-bold gap-2 bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm cursor-pointer shrink-0"
-        >
-          <Plus className="size-4" />
-          <span>Register Certified Driver</span>
-        </Button>
+        <div className="flex items-center gap-2.5">
+          <Link
+            href="/drivers/new"
+            className="h-10 px-5 text-xs font-bold gap-2 bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm inline-flex items-center rounded-md cursor-pointer shrink-0"
+          >
+            <Plus className="size-4" />
+            <span>Register Certified Driver</span>
+          </Link>
+        </div>
       </div>
     </div>
   );

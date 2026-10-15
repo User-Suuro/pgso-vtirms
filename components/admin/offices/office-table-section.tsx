@@ -54,6 +54,7 @@ export function OfficeTableSection({
                   alt={item.officeName}
                   width={32}
                   height={32}
+                  unoptimized
                   className="size-full object-contain"
                 />
               </div>

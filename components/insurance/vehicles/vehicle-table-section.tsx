@@ -200,6 +200,8 @@ export function VehicleTableSection({
                   src={v.imageUrl}
                   alt={v.plateNo}
                   fill
+                  unoptimized
+                  sizes="40px"
                   className="object-cover"
                 />
               ) : v.vehicleType.toLowerCase().includes("pickup") ||
