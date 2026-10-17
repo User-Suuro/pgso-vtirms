@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
 import logo from "/assets/logo/favicon/favicon.ico"
 import { Toaster } from "@/components/ui/sonner";
+import { ProgressiveLoadingBar } from "@/components/layout/progressive-loading-bar";
 // Global styles
 import "@/styles/globals.css";
 
@@ -39,6 +40,7 @@ export default function RootLayout({
       className={`${plusJakartaSans.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col font-sans bg-background text-foreground">
+        <ProgressiveLoadingBar />
         {children}
         <Toaster position="bottom-right" richColors={false} closeButton={false} />
       </body>

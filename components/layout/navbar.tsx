@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { MobileNav } from "@/components/layout/mobile-nav";
 import { isLinkActive, type NavLinkItem } from "@/types/dashboard.types";
+import { startRouteProgress } from "@/components/layout/progressive-loading-bar";
 
 export type { NavLinkItem };
 
@@ -43,7 +44,10 @@ export function Navbar({
             <Link
               key={link.href + link.label}
               href={link.href}
-              onClick={() => onLinkClick?.(link)}
+              onClick={() => {
+                if (!isActive) startRouteProgress();
+                onLinkClick?.(link);
+              }}
               className={`py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 rounded-sm ${
                 isActive
                   ? "text-primary font-bold"

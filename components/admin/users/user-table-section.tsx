@@ -2,6 +2,7 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { Buildings, Copy, Users, ArrowSquareOut, ShieldWarning, Clock, UserCheck, UserMinus, GearSix } from "@phosphor-icons/react/dist/ssr";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -20,6 +21,7 @@ import {
 import { toggleUserStatusAction } from "@/actions/user.actions";
 import { InactivityPolicyModal } from "./inactivity-policy-modal";
 import { formatDate } from "@/lib/format-date";
+import { startRouteProgress } from "@/components/layout/progressive-loading-bar";
 import type { users } from "@/db/schema";
 
 type UserRecord = typeof users.$inferSelect;
@@ -111,17 +113,14 @@ export function UserTableSection({
         className: "w-[22%]",
         cell: (u) => (
           <div className="space-y-0.5 py-1 min-w-0">
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                router.push(`/users/${encodeURIComponent(u.employeeId)}`);
-              }}
+            <Link
+              href={`/users/${encodeURIComponent(u.employeeId)}`}
+              onClick={(e) => e.stopPropagation()}
               className="font-semibold text-xs sm:text-sm text-foreground hover:text-primary transition-colors text-left block truncate cursor-pointer"
               title={`View ${u.fullName}'s profile`}
             >
               {u.fullName}
-            </button>
+            </Link>
             <p className="text-[11px] text-muted-foreground font-mono truncate">
               {u.employeeId}
             </p>
@@ -231,7 +230,7 @@ export function UserTableSection({
         },
       },
     ],
-    [router, inactivityThreshold]
+    [inactivityThreshold]
   );
 
   const rowActions: DataGridRowAction<UserRecord>[] = useMemo(
@@ -241,7 +240,10 @@ export function UserTableSection({
         label: "View Full Profile & Logged Actions",
         description: "Open dedicated personnel page with credentials, department assignment, and audit history.",
         icon: ArrowSquareOut,
-        onClick: (u) => router.push(`/users/${encodeURIComponent(u.employeeId)}`),
+        onClick: (u) => {
+          startRouteProgress();
+          router.push(`/users/${encodeURIComponent(u.employeeId)}`);
+        },
       },
       {
         id: "deactivate-user",
@@ -286,7 +288,7 @@ export function UserTableSection({
         },
       },
     ],
-    [router]
+    [handleToggleStatus, router]
   );
 
   return (

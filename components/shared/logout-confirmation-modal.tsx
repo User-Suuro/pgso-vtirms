@@ -1,7 +1,6 @@
 "use client";
 
 import { useTransition } from "react";
-import { useRouter } from "next/navigation";
 import {
   AlertDialog,
   AlertDialogContent,
@@ -24,7 +23,6 @@ export function LogoutConfirmationModal({
   open,
   onOpenChange,
 }: LogoutConfirmationModalProps) {
-  const router = useRouter();
   const [isPending, startTransition] = useTransition();
 
   function handleConfirmLogout() {
@@ -33,11 +31,21 @@ export function LogoutConfirmationModal({
         const result = await logoutAction();
         if (result.success) {
           onOpenChange(false);
-          toast.info("Signed out", {
-            description: "You have securely signed out of PGSO-VTIRMS.",
-          });
-          router.replace("/");
-          router.refresh();
+          if (typeof window !== "undefined") {
+            try {
+              sessionStorage.setItem(
+                "vtirms_flash_toast",
+                JSON.stringify({
+                  type: "info",
+                  message: "Signed out",
+                  description: "You have securely signed out of PGSO-VTIRMS.",
+                  id: "signed-out-toast",
+                  timestamp: Date.now(),
+                })
+              );
+            } catch {}
+          }
+          window.location.href = "/";
         } else {
           toast.error("Sign out failed", {
             description: "Unable to complete sign out. Please try again.",

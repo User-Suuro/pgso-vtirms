@@ -25,6 +25,10 @@ import {
   useRememberedCredentials,
   saveRememberedCredentials,
 } from "@/lib/user-preferences";
+import {
+  startRouteProgress,
+  completeRouteProgress,
+} from "@/components/layout/progressive-loading-bar";
 
 export function LoginForm() {
   const router = useRouter();
@@ -44,6 +48,32 @@ export function LoginForm() {
       password: "",
     },
   });
+
+  // Ensure isRedirecting and password are reset on mount and on bfcache navigation
+  useEffect(() => {
+    setIsRedirecting(false);
+    completeRouteProgress();
+    form.setValue("password", "");
+
+    const handlePageShow = () => {
+      setIsRedirecting(false);
+      completeRouteProgress();
+      form.setValue("password", "");
+    };
+
+    window.addEventListener("pageshow", handlePageShow);
+    return () => window.removeEventListener("pageshow", handlePageShow);
+  }, [form]);
+
+  // Safety timeout: Re-enable the login button if redirect takes longer than 8 seconds
+  useEffect(() => {
+    if (!isRedirecting) return;
+    const timer = setTimeout(() => {
+      setIsRedirecting(false);
+      completeRouteProgress();
+    }, 8000);
+    return () => clearTimeout(timer);
+  }, [isRedirecting]);
 
   // Restore remembered username in form fields safely
   useEffect(() => {
@@ -66,6 +96,7 @@ export function LoginForm() {
 
       if (!result.success) {
         toast.dismiss(toastId);
+        completeRouteProgress();
         if (result.fieldError) {
           form.setError(result.fieldError.field, {
             type: "server",
@@ -84,6 +115,7 @@ export function LoginForm() {
       saveRememberedCredentials(data.username, rememberMe);
 
       setIsRedirecting(true);
+      startRouteProgress();
       toast.dismiss(toastId);
 
       const destination =
@@ -118,6 +150,7 @@ export function LoginForm() {
       router.refresh();
     } catch (err) {
       setIsRedirecting(false);
+      completeRouteProgress();
       toast.dismiss(toastId);
       toast.error("Sign In Error", {
         description:

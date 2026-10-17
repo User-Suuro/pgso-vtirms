@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { ArrowLeft, Copy, Envelope, Clock, UserCheck, UserMinus, CircleNotch, ShieldWarning } from "@phosphor-icons/react/dist/ssr";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -102,16 +103,13 @@ export function UserDetailsHeader({ user }: UserDetailsHeaderProps) {
     <div className="space-y-3">
       {/* Navigation and Top Actions */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          onClick={() => router.push("/users")}
-          className="gap-2 h-8 px-2 text-xs font-semibold text-muted-foreground hover:text-foreground self-start cursor-pointer -ml-2"
+        <Link
+          href="/users"
+          className="inline-flex items-center gap-2 h-8 px-2 text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted rounded-lg transition-colors self-start cursor-pointer -ml-2"
         >
           <ArrowLeft className="size-3.5" />
           <span>Back to Personnel Directory</span>
-        </Button>
+        </Link>
 
         <div className="flex items-center gap-2 self-end sm:self-auto">
           <Button

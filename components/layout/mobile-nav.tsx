@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/sheet";
 import { Badge } from "@/components/ui/badge";
 import { isLinkActive, type NavLinkItem } from "@/types/dashboard.types";
+import { startRouteProgress } from "@/components/layout/progressive-loading-bar";
 
 interface MobileNavProps {
   links: NavLinkItem[];
@@ -62,7 +63,10 @@ export function MobileNav({
               <Link
                 key={link.href + link.label}
                 href={link.href}
-                onClick={() => onLinkClick?.(link)}
+                onClick={() => {
+                  if (!isActive) startRouteProgress();
+                  onLinkClick?.(link);
+                }}
                 className={`h-10 px-3 rounded-lg whitespace-nowrap text-xs font-bold flex items-center gap-2 transition-colors shrink-0 ${
                   isActive
                     ? "bg-primary text-primary-foreground shadow-2xs"
@@ -118,6 +122,7 @@ export function MobileNav({
                   key={link.href + link.label}
                   href={link.href}
                   onClick={() => {
+                    if (!isActive) startRouteProgress();
                     onLinkClick?.(link);
                     setOpen(false);
                   }}
