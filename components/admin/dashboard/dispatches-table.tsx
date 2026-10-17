@@ -41,56 +41,55 @@ export function DispatchesTable({
         header: "Trip Ticket",
         accessorKey: "tripTicketNumber",
         sortable: true,
-        className: "font-mono font-semibold tabular-nums text-foreground",
+        className: "w-[28%] sm:w-[20%] font-mono font-semibold tabular-nums text-foreground text-xs",
       },
       {
         id: "requestingOffice",
-        header: "Requesting Office",
+        header: "Office & Route",
         accessorKey: "requestingOffice",
         sortable: true,
-        className: "font-semibold text-foreground",
+        className: "w-[42%] sm:w-[32%]",
+        cell: (record) => (
+          <div className="space-y-0.5 min-w-0">
+            <span className="font-semibold text-foreground text-xs block truncate" title={record.requestingOffice}>
+              {record.requestingOffice}
+            </span>
+            <span className="text-[11px] text-muted-foreground block truncate" title={record.destination}>
+              {record.destination}
+            </span>
+          </div>
+        ),
       },
       {
         id: "assignedUnit",
-        header: "Assigned Unit & Plate",
-        accessorKey: "assignedUnit",
+        header: "Vehicle & Driver",
         sortable: true,
-        className: "text-muted-foreground",
-      },
-      {
-        id: "driverAndShift",
-        header: "Driver & Shift",
-        accessorKey: "driverAndShift",
-      },
-      {
-        id: "destination",
-        header: "Destination",
-        accessorKey: "destination",
-      },
-      {
-        id: "createdAt",
-        header: "Date Created",
-        accessorKey: "createdAt",
-        sortable: true,
+        headerClassName: "hidden md:table-cell",
+        className: "hidden md:table-cell w-[28%]",
         cell: (record) => (
-          <span className="text-xs text-muted-foreground whitespace-nowrap">
-            {formatDate(record.createdAt)}
-          </span>
+          <div className="space-y-0.5 min-w-0">
+            <span className="font-mono font-bold text-xs text-foreground block truncate">
+              {record.assignedUnit}
+            </span>
+            <span className="text-[11px] text-muted-foreground block truncate">
+              {record.driverAndShift}
+            </span>
+          </div>
         ),
       },
       {
         id: "status",
         header: "Status",
         align: "right",
-        headerClassName: "text-right",
-        className: "text-right",
+        headerClassName: "text-right w-[30%] sm:w-[20%]",
+        className: "text-right w-[30%] sm:w-[20%]",
         cell: (record) => (
           <Badge
             variant={record.isWarning ? "destructive" : "secondary"}
             className={
               record.isWarning
-                ? "bg-amber-500/10 text-amber-600 border-amber-500/20 font-semibold text-xs"
-                : "font-semibold text-xs"
+                ? "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20 font-semibold text-[10px] sm:text-xs"
+                : "font-semibold text-[10px] sm:text-xs"
             }
           >
             {record.status}

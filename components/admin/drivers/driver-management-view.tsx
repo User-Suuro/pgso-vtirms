@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useState, useEffect } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Users, Calendar } from "@phosphor-icons/react/dist/ssr";
 import { DriverHeader } from "./driver-header";
 import { DriverKpis } from "./driver-kpis";
@@ -20,20 +20,34 @@ interface DriverManagementViewProps {
     monthOverview: MonthOverviewDay[];
   };
   isLoading?: boolean;
+  isReadOnly?: boolean;
 }
 
 export function DriverManagementView({
   initialDrivers,
   scheduleData,
   isLoading = false,
+  isReadOnly = false,
 }: DriverManagementViewProps) {
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState<"directory" | "schedule">("directory");
+  const searchParams = useSearchParams();
+  const tabParam = searchParams.get("tab");
+  const [activeTab, setActiveTab] = useState<"directory" | "schedule">(
+    tabParam === "schedule" ? "schedule" : "directory"
+  );
+
+  useEffect(() => {
+    if (tabParam === "schedule") {
+      setActiveTab("schedule");
+    } else if (tabParam === "directory") {
+      setActiveTab("directory");
+    }
+  }, [tabParam]);
 
   return (
     <div className="space-y-6">
       {/* 1. Header Banner */}
-      <DriverHeader />
+      <DriverHeader isReadOnly={isReadOnly} />
 
       {/* 2. Sub-tab View Switcher (Moved below header for un-cramped spacing) */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border pb-3">

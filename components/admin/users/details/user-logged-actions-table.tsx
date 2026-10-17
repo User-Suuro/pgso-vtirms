@@ -36,10 +36,10 @@ export function UserLoggedActionsTable({
     () => [
       {
         id: "timestamp",
-        header: "Date Created",
+        header: "Timestamp",
         accessorKey: "timestamp",
         sortable: true,
-        className: "w-[24%]",
+        className: "w-[30%] sm:w-[22%]",
         cell: (row) => {
           const formatted = formatDateTime(row.timestamp);
 
@@ -55,7 +55,8 @@ export function UserLoggedActionsTable({
       {
         id: "module",
         header: "Module",
-        className: "w-[16%]",
+        headerClassName: "hidden sm:table-cell w-[16%]",
+        className: "hidden sm:table-cell w-[16%]",
         cell: (row) => {
           const Icon =
             MODULE_ICONS[row.module as keyof typeof MODULE_ICONS] || ClipboardText;

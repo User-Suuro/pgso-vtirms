@@ -39,9 +39,10 @@ export function InsuredVehiclesTable({
         id: "vehicle",
         header: "Vehicle Unit",
         sortValue: (v) => v.plateNo,
+        className: "w-[34%] sm:w-[28%]",
         cell: (v) => (
-          <div className="flex items-center gap-3">
-            <div className="relative size-10 rounded-lg overflow-hidden bg-muted/40 border border-border shrink-0 flex items-center justify-center">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="relative size-9 rounded-lg overflow-hidden bg-muted/40 border border-border shrink-0 flex items-center justify-center">
               {v.imageUrl ? (
                 <Image
                   src={v.imageUrl}
@@ -49,51 +50,41 @@ export function InsuredVehiclesTable({
                   fill
                   unoptimized
                   className="object-cover"
-                  sizes="40px"
+                  sizes="36px"
                 />
               ) : (
-                <Car className="size-5 text-muted-foreground/60" />
+                <Car className="size-4 text-muted-foreground/60" />
               )}
             </div>
-            <div>
-              <span className="font-mono font-bold text-sm text-foreground block">
+            <div className="min-w-0 space-y-0.5">
+              <span className="font-mono font-bold text-xs sm:text-sm text-foreground block truncate">
                 {v.plateNo}
               </span>
-              <span className="text-xs text-muted-foreground block truncate max-w-[180px]">
-                {v.brand} {v.model} ({v.yearModel})
+              <span className="text-[11px] text-muted-foreground block truncate">
+                {v.brand} {v.model}
+              </span>
+              <span className="text-[10px] text-muted-foreground/80 block truncate">
+                {v.officeName || v.assignedOffice}
               </span>
             </div>
-          </div>
-        ),
-      },
-      {
-        id: "assignedOffice",
-        header: "Assigned Office",
-        sortValue: (v) => v.assignedOffice,
-        cell: (v) => (
-          <div className="max-w-[220px]">
-            <span className="text-xs font-medium text-foreground block truncate">
-              {v.officeName || v.assignedOffice}
-            </span>
-            <span className="text-[11px] text-muted-foreground block truncate">
-              {v.vehicleType}
-            </span>
           </div>
         ),
       },
       {
         id: "insurance",
-        header: "GSIS Insurance Cover",
+        header: "GSIS Cover",
         sortValue: (v) => v.insuranceExpiryDate || "",
+        headerClassName: "hidden md:table-cell",
+        className: "hidden md:table-cell w-[24%]",
         cell: (v) => (
-          <div className="space-y-0.5">
+          <div className="space-y-0.5 min-w-0">
             <div className="flex items-center gap-1.5">
               <ShieldCheck className="size-3.5 text-primary shrink-0" />
-              <span className="text-xs font-semibold text-foreground font-mono">
+              <span className="text-xs font-semibold text-foreground font-mono truncate">
                 {v.policyNo || "In Effect"}
               </span>
             </div>
-            <div className="text-[11px] text-muted-foreground flex items-center gap-1.5">
+            <div className="text-[11px] text-muted-foreground flex items-center gap-1.5 flex-wrap">
               <span>Expires: {v.insuranceExpiryDate || "Covered"}</span>
               {v.insuranceDaysRemaining !== null && (
                 <span
@@ -103,7 +94,7 @@ export function InsuredVehiclesTable({
                       : "text-muted-foreground"
                   }
                 >
-                  ({v.insuranceDaysRemaining}d left)
+                  ({v.insuranceDaysRemaining}d)
                 </span>
               )}
             </div>
@@ -112,54 +103,22 @@ export function InsuredVehiclesTable({
       },
       {
         id: "status",
-        header: "Progressive Stage & Status",
+        header: "Stage & Claim Status",
         sortValue: (v) => v.status,
-        cell: (v) => {
-          if (v.activeIncidentStatus === "for_gsis_approval") {
-            return (
-              <Badge
-                variant="outline"
-                className="text-xs font-semibold border-blue-500/30 bg-blue-500/10 text-blue-600 dark:text-blue-400 gap-1"
-              >
-                <FileText className="size-3" />
-                <span>In GSIS Auditing</span>
-              </Badge>
-            );
-          }
-          if (v.status === "under_repair" || v.activeIncidentStatus === "under_repair") {
-            return (
-              <Badge
-                variant="outline"
-                className="text-xs font-semibold border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400 gap-1"
-              >
-                <Wrench className="size-3" />
-                <span>Under Repair</span>
-              </Badge>
-            );
-          }
-          return (
-            <Badge
-              variant="outline"
-              className="text-xs font-semibold border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 gap-1"
-            >
-              <CheckCircle className="size-3" />
-              <span>Compliant Active</span>
-            </Badge>
-          );
-        },
-      },
-      {
-        id: "incidentBasis",
-        header: "Incident Documentation Basis",
+        className: "w-[42%] sm:w-[32%]",
         cell: (v) => {
           if (v.activeIncidentStatus === "for_gsis_approval") {
             return (
               <div className="space-y-0.5">
-                <span className="text-xs font-bold text-blue-600 dark:text-blue-400 font-mono block">
-                  {v.activeIncidentNumber || "Active Claim"}
-                </span>
-                <span className="text-[11px] text-muted-foreground block truncate max-w-[190px]">
-                  GSIS Auditing • Awaiting fund approval
+                <Badge
+                  variant="outline"
+                  className="text-xs font-semibold border-blue-500/30 bg-blue-500/10 text-blue-600 dark:text-blue-400 gap-1"
+                >
+                  <FileText className="size-3" />
+                  <span>In GSIS Auditing</span>
+                </Badge>
+                <span className="text-[10px] text-blue-600 dark:text-blue-400 font-mono block truncate">
+                  {v.activeIncidentNumber || "Claim in review"}
                 </span>
               </div>
             );
@@ -167,53 +126,55 @@ export function InsuredVehiclesTable({
           if (v.status === "under_repair" || v.activeIncidentStatus === "under_repair") {
             return (
               <div className="space-y-0.5">
-                <span className="text-xs font-bold text-amber-600 dark:text-amber-400 font-mono block">
-                  {v.activeIncidentNumber || "Under Repair"}
-                </span>
-                <span className="text-[11px] text-muted-foreground block truncate max-w-[190px]">
-                  {v.activeIncidentType || "Damage in repair"} • GSIS fund released
+                <Badge
+                  variant="outline"
+                  className="text-xs font-semibold border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400 gap-1"
+                >
+                  <Wrench className="size-3" />
+                  <span>Under Repair</span>
+                </Badge>
+                <span className="text-[10px] text-amber-700 dark:text-amber-400 font-medium block truncate">
+                  {v.activeIncidentNumber || "Shop repair in progress"}
                 </span>
               </div>
             );
           }
           return (
-            <span className="text-xs text-muted-foreground flex items-center gap-1">
-              <CheckCircle className="size-3 text-muted-foreground/60" />
-              No active damage on file
-            </span>
+            <div className="space-y-0.5">
+              <Badge
+                variant="outline"
+                className="text-xs font-semibold border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 gap-1"
+              >
+                <CheckCircle className="size-3" />
+                <span>Compliant Active</span>
+              </Badge>
+              <span className="text-[10px] text-muted-foreground block truncate">
+                No active damage on file
+              </span>
+            </div>
           );
         },
-      },
-      {
-        id: "createdAt",
-        header: "Date Created",
-        accessorKey: "createdAt",
-        sortValue: (v) => (v.createdAt ? new Date(v.createdAt).getTime() : 0),
-        sortable: true,
-        cell: (v) => (
-          <span className="text-xs text-muted-foreground whitespace-nowrap">
-            {formatDate(v.createdAt)}
-          </span>
-        ),
       },
       {
         id: "actions",
         header: "Action",
         align: "right",
+        headerClassName: "text-right w-[24%] sm:w-[16%]",
+        className: "text-right w-[24%] sm:w-[16%]",
         cell: (v) => {
           if (v.activeIncidentStatus === "for_gsis_approval") {
             return (
               <Button
                 size="sm"
                 variant="outline"
-                className="h-8 text-xs font-medium border-blue-500/30 text-blue-600 dark:text-blue-400 hover:bg-blue-500/10 gap-1.5"
+                className="h-7 text-xs font-medium border-blue-500/30 text-blue-600 dark:text-blue-400 hover:bg-blue-500/10 gap-1 cursor-pointer"
                 onClick={(e) => {
                   e.stopPropagation();
                   onApproveGsisFund(v);
                 }}
               >
-                <Receipt className="size-3.5" />
-                <span>Record GSIS Fund</span>
+                <Receipt className="size-3" />
+                <span>Fund OR</span>
               </Button>
             );
           }
@@ -222,14 +183,14 @@ export function InsuredVehiclesTable({
               <Button
                 size="sm"
                 variant="outline"
-                className="h-8 text-xs font-medium border-amber-500/30 text-amber-600 dark:text-amber-400 hover:bg-amber-500/10 gap-1.5"
+                className="h-7 text-xs font-medium border-amber-500/30 text-amber-600 dark:text-amber-400 hover:bg-amber-500/10 gap-1 cursor-pointer"
                 onClick={(e) => {
                   e.stopPropagation();
                   onCompleteRepair(v);
                 }}
               >
-                <Wrench className="size-3.5" />
-                <span>Submit Shop OR</span>
+                <Wrench className="size-3" />
+                <span>Shop OR</span>
               </Button>
             );
           }
@@ -237,14 +198,14 @@ export function InsuredVehiclesTable({
             <Button
               size="sm"
               variant="outline"
-              className="h-8 text-xs font-medium border-border hover:bg-muted/50 gap-1.5"
+              className="h-7 text-xs font-medium border-border hover:bg-muted/50 gap-1 cursor-pointer"
               onClick={(e) => {
                 e.stopPropagation();
                 onFileIncident(v);
               }}
             >
-              <Warning className="size-3.5 text-amber-500" />
-              <span>File Incident</span>
+              <Warning className="size-3 text-amber-500" />
+              <span>Incident</span>
             </Button>
           );
         },

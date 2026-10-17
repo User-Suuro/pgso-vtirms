@@ -3,7 +3,11 @@
 import Link from "next/link";
 import { UserCheck, Plus } from "@phosphor-icons/react/dist/ssr";
 
-export function DriverHeader() {
+interface DriverHeaderProps {
+  isReadOnly?: boolean;
+}
+
+export function DriverHeader({ isReadOnly = false }: DriverHeaderProps) {
   return (
     <div className="space-y-4">
       {/* Breadcrumb */}
@@ -34,15 +38,17 @@ export function DriverHeader() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2.5">
-          <Link
-            href="/drivers/new"
-            className="h-10 px-5 text-xs font-bold gap-2 bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm inline-flex items-center rounded-md cursor-pointer shrink-0"
-          >
-            <Plus className="size-4" />
-            <span>Register Certified Driver</span>
-          </Link>
-        </div>
+        {!isReadOnly && (
+          <div className="flex items-center gap-2.5">
+            <Link
+              href="/drivers/new"
+              className="h-10 px-5 text-xs font-bold gap-2 bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm inline-flex items-center rounded-md cursor-pointer shrink-0"
+            >
+              <Plus className="size-4" />
+              <span>Register Certified Driver</span>
+            </Link>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -18,6 +18,7 @@ interface VehicleTableSectionProps {
   onViewProfile: (vehicle: VehicleWithDetails) => void;
   onRenewVehicle: (vehicle: VehicleWithDetails) => void;
   isLoading?: boolean;
+  isReadOnly?: boolean;
 }
 
 function getOfficeShortcut(officeName: string | null | undefined): string {
@@ -216,6 +217,7 @@ export function VehicleTableSection({
   onViewProfile,
   onRenewVehicle,
   isLoading = false,
+  isReadOnly = false,
 }: VehicleTableSectionProps) {
   const columns: DataGridColumn<VehicleWithDetails>[] = useMemo(
     () => [
@@ -224,7 +226,7 @@ export function VehicleTableSection({
         header: "Vehicle & Plate #",
         accessorKey: "plateNo",
         sortable: true,
-        className: "w-[21%]",
+        className: "w-[36%] sm:w-[22%]",
         cell: (v) => (
           <div className="flex items-center gap-2.5">
             <div className="relative size-10 rounded-lg bg-muted/80 border border-border flex items-center justify-center shrink-0 text-muted-foreground shadow-2xs overflow-hidden">
@@ -268,7 +270,7 @@ export function VehicleTableSection({
         header: "Office & Allocation",
         sortValue: (v) => v.assignedOffice || v.ownershipType,
         sortable: true,
-        className: "w-[14%]",
+        className: "w-[30%] sm:w-[16%]",
         cell: (v) => (
           <div className="space-y-1">
             <p
@@ -282,9 +284,18 @@ export function VehicleTableSection({
         ),
       },
       {
+        id: "status",
+        header: "Status",
+        sortValue: (v) => v.status,
+        sortable: true,
+        className: "w-[24%] sm:w-[13%]",
+        cell: (v) => getVehicleComplianceBadge(v),
+      },
+      {
         id: "lto",
         header: "LTO Registration",
-        className: "w-[17%]",
+        headerClassName: "hidden md:table-cell",
+        className: "hidden md:table-cell w-[20%]",
         cell: (v) => {
           const isExempt = v.status === "exempt_active" || v.ownershipType === "donated";
 
@@ -359,7 +370,8 @@ export function VehicleTableSection({
       {
         id: "insurance",
         header: "GSIS Policy",
-        className: "w-[17%]",
+        headerClassName: "hidden md:table-cell",
+        className: "hidden md:table-cell w-[20%]",
         cell: (v) => {
           const isExempt = v.status === "exempt_active" || v.ownershipType === "donated";
 
@@ -434,35 +446,14 @@ export function VehicleTableSection({
         },
       },
       {
-        id: "status",
-        header: "Status",
-        className: "w-[11%]",
-        cell: (v) => getVehicleComplianceBadge(v),
-      },
-      {
-        id: "createdAt",
-        header: "Date Created",
-        accessorKey: "createdAt",
-        sortable: true,
-        className: "w-[11%]",
-        cell: (v) => (
-          <span className="text-xs text-muted-foreground whitespace-nowrap">
-            {formatDate(v.createdAt)}
-          </span>
-        ),
-      },
-      {
         id: "actions",
         header: "Actions",
         align: "right",
-        headerClassName: "text-right w-[9%]",
-        className: "text-right w-[9%]",
+        headerClassName: "text-right w-[10%] sm:w-[9%]",
+        className: "text-right w-[10%] sm:w-[9%]",
         cell: (v) => {
-          const isExpiringLto = v.status === "expiring_soon";
-          const isExempt = v.status === "exempt_active" || v.ownershipType === "donated";
-
           return (
-            <div className="flex items-center justify-end gap-1.5">
+            <div className="flex items-center justify-end">
               <Button
                 variant="outline"
                 size="sm"
@@ -474,31 +465,16 @@ export function VehicleTableSection({
               >
                 Profile
               </Button>
-              <Button
-                variant={isExpiringLto ? "default" : "outline"}
-                size="sm"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onRenewVehicle(v);
-                }}
-                className={`h-7 px-2 text-[11px] font-semibold cursor-pointer ${
-                  isExpiringLto
-                    ? "bg-primary text-primary-foreground hover:bg-primary/90"
-                    : "border-border bg-card hover:bg-muted text-foreground"
-                }`}
-              >
-                {isExempt ? "Update" : "Renew"}
-              </Button>
             </div>
           );
         },
       },
     ],
-    [onViewProfile, onRenewVehicle]
+    [onViewProfile, onRenewVehicle, isReadOnly]
   );
 
-  const rowActions: DataGridRowAction<VehicleWithDetails>[] = useMemo(
-    () => [
+  const rowActions: DataGridRowAction<VehicleWithDetails>[] = useMemo(() => {
+    const actions: DataGridRowAction<VehicleWithDetails>[] = [
       {
         id: "view-profile",
         label: "View Vehicle Profile",
@@ -506,16 +482,20 @@ export function VehicleTableSection({
         icon: Eye,
         onClick: (v) => onViewProfile(v),
       },
-      {
+    ];
+
+    if (!isReadOnly) {
+      actions.push({
         id: "renew-vehicle",
         label: "Update Information / Document Renewal",
         description: "Process LTO registration or GSIS insurance document renewal.",
         icon: SealCheck,
         onClick: (v) => onRenewVehicle(v),
-      },
-    ],
-    [onViewProfile, onRenewVehicle]
-  );
+      });
+    }
+
+    return actions;
+  }, [onViewProfile, onRenewVehicle, isReadOnly]);
 
   return (
     <DataGrid<VehicleWithDetails>

@@ -15,16 +15,20 @@ import type { VehicleWithDetails } from "@/types/vehicle.types";
 
 interface VehicleProfilePageViewProps {
   vehicle: VehicleWithDetails;
+  isReadOnly?: boolean;
 }
 
-export function VehicleProfilePageView({ vehicle }: VehicleProfilePageViewProps) {
+export function VehicleProfilePageView({
+  vehicle,
+  isReadOnly = false,
+}: VehicleProfilePageViewProps) {
   const [activeDocumentDialog, setActiveDocumentDialog] = useState<DocumentDialogType>(null);
   const [isSpecsDialogOpen, setIsSpecsDialogOpen] = useState(false);
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto pb-12">
       {/* 1. Header with Back Button, Badges, Title, and Log New Renewal */}
-      <VehicleProfileHeader vehicle={vehicle} />
+      <VehicleProfileHeader vehicle={vehicle} isReadOnly={isReadOnly} />
 
       {/* 2. Vehicle Photographic Record (4 Exterior Angles) */}
       <VehiclePhotographicRecord vehicle={vehicle} />

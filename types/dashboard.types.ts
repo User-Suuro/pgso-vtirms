@@ -58,20 +58,37 @@ export const IRP_NAV_LINKS: NavLinkItem[] = [
 ];
 
 /**
+ * Navigation links for Trip Ticket Officer (TTP) module.
+ * Fully equips the officer with Trip Tickets, Dispatch, Fleet Vehicles (view-only),
+ * Driver Management, and Driver Schedule.
+ */
+export const TTP_NAV_LINKS: NavLinkItem[] = [
+  { label: "Trip Tickets", href: "/trip-tickets" },
+  { label: "Dispatch", href: "/dispatch" },
+  { label: "Fleet Vehicles", href: "/vehicles" },
+  { label: "Driver Management", href: "/drivers" },
+  { label: "Driver Schedule", href: "/drivers?tab=schedule" },
+];
+
+/**
  * Returns the navigation links for a signed-in role.
- * Admin and Insurance Officer menus are fully separate; neither role sees the other's modules.
+ * Admin, Insurance Officer, and Trip Ticket Officer menus are separated.
  */
 export function getNavLinksForRole(role: string): NavLinkItem[] {
-  return role === "admin" ? DEFAULT_ADMIN_NAV_LINKS : IRP_NAV_LINKS;
+  if (role === "admin") return DEFAULT_ADMIN_NAV_LINKS;
+  if (role === "ttp") return TTP_NAV_LINKS;
+  return IRP_NAV_LINKS;
 }
 
 export function getRoleLabel(role: string): string {
-  return role === "admin" ? "Administrator" : "Insurance & Registration";
+  if (role === "admin") return "Administrator";
+  if (role === "ttp") return "Trip Ticket Officer";
+  return "Insurance & Registration";
 }
 
 /**
  * Determines whether a given navigation item is currently active,
- * including nested paths (e.g. /vehicles/new activates /vehicles).
+ * including nested paths (e.g. /vehicles/new activates /vehicles) and query parameters.
  */
 export function isLinkActive(link: NavLinkItem, currentHref?: string): boolean {
   if (link.active !== undefined) {
@@ -79,11 +96,24 @@ export function isLinkActive(link: NavLinkItem, currentHref?: string): boolean {
   }
   if (!currentHref) return false;
   if (currentHref === link.href) return true;
+
+  // Exact match for links with query parameters (e.g. /drivers?tab=schedule)
+  if (link.href.includes("?")) {
+    return currentHref === link.href;
+  }
+
+  // If currentHref has query parameters, extract base path for comparison
+  const currentBase = currentHref.split("?")[0];
+  if (currentBase === link.href) {
+    // Only active if link is not a more specific query
+    return !currentHref.includes("tab=schedule");
+  }
+
   if (
     link.href !== "/" &&
     link.href !== "/dashboard" &&
     link.href !== "/insurance-dashboard" &&
-    currentHref.startsWith(link.href + "/")
+    currentBase.startsWith(link.href + "/")
   ) {
     return true;
   }

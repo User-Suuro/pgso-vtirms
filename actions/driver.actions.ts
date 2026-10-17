@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import bcrypt from "bcryptjs";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
-import { eq, or } from "drizzle-orm";
+import { eq, or, desc } from "drizzle-orm";
 import {
   driverSchema,
   updateDutyStatusSchema,
@@ -19,6 +19,7 @@ import type {
   DriverScheduleTimelineItem,
   MonthOverviewDay,
   HourlyAssignment,
+  DayMissionDetail,
 } from "@/types/driver.types";
 import { saveFile } from "@/lib/file-storage";
 import { getEncryptedFileUrl } from "@/lib/file-security";
@@ -212,6 +213,21 @@ export async function getDriverByEmployeeIdAction(
       ? `On Leave: ${user.leavePurpose || "Official Leave"} (Return: ${formattedLeaveReturn || "TBD"})`
       : "PGSO Central Pool Ready Reserve & Standby";
 
+    // Query real driver trips and missions from the database
+    const userTripRows = await db
+      .select({
+        tt: schema.tripTickets,
+        req: schema.tripRequests,
+        veh: schema.vehicles,
+        liq: schema.tripLiquidations,
+      })
+      .from(schema.tripTickets)
+      .leftJoin(schema.tripRequests, eq(schema.tripTickets.tripRequestId, schema.tripRequests.id))
+      .leftJoin(schema.vehicles, eq(schema.tripTickets.vehicleId, schema.vehicles.id))
+      .leftJoin(schema.tripLiquidations, eq(schema.tripLiquidations.tripTicketId, schema.tripTickets.id))
+      .where(or(eq(schema.tripTickets.driverId, user.id), eq(schema.tripTickets.relayDriverId, user.id)))
+      .orderBy(desc(schema.tripTickets.createdAt));
+
     // Real driver schedule records
     const schedule: DispatchScheduleItem[] = [];
 
@@ -234,105 +250,140 @@ export async function getDriverByEmployeeIdAction(
         status: "on_leave",
         notes: `Driver authorized on official leave. Expected return: ${formattedLeaveReturn}.`,
       });
-    } else if (dutyStatus === "on_duty") {
-      const isRoberto = user.fullName.toLowerCase().includes("mendoza") || user.employeeId === "DRV-2024-001";
-      const isNavarro = user.fullName.toLowerCase().includes("navarro") || user.employeeId === "PGSO-DRV-009";
-
-      if (isRoberto) {
-        schedule.push({
-          id: `trip-mendoza-1`,
-          driverId: user.id,
-          driverName: user.fullName,
-          vehiclePlate: "SFK-9012",
-          vehicleModel: "Mitsubishi Strada GLS 4x4",
-          tripRef: "TT-2026-03-0115",
-          destination: "Labo Bridge Works & Engineering Survey",
-          date: "2026-10-16",
-          dayLabel: "FRI • OCT 16",
-          dayShort: "FRI",
-          startTime: "08:00",
-          endTime: "15:00",
-          status: "in_transit",
-          distanceKm: 42,
-          isToday: true,
-          notes: "Official civil engineering mission authorized by PEO.",
-        });
-      } else if (isNavarro) {
-        schedule.push({
-          id: `trip-navarro-1`,
-          driverId: user.id,
-          driverName: user.fullName,
-          vehiclePlate: "SAB-3412",
-          vehicleModel: "Toyota Hilux 2.4G 4x4",
-          tripRef: "TT-2026-03-0112",
-          destination: "Vinzons Port Inspection & Marine Terminal",
-          date: "2026-10-16",
-          dayLabel: "FRI • OCT 16",
-          dayShort: "FRI",
-          startTime: "09:00",
-          endTime: "16:00",
-          status: "in_transit",
-          distanceKm: 35,
-          isToday: true,
-          notes: "PGO executive inspection mission authorized.",
-        });
-      } else {
-        schedule.push({
-          id: `trip-active-${user.id}`,
-          driverId: user.id,
-          driverName: user.fullName,
-          vehiclePlate: "SJA-1092",
-          vehicleModel: "Toyota Innova 2.8E",
-          tripRef: "TT-2026-03-0120",
-          destination: "Paracale RHU Medical Mission",
-          date: "2026-10-16",
-          dayLabel: "FRI • OCT 16",
-          dayShort: "FRI",
-          startTime: "08:00",
-          endTime: "17:00",
-          status: "in_transit",
-          distanceKm: 58,
-          isToday: true,
-          notes: "Provincial Health Office community outreach deployment.",
-        });
-      }
     }
 
-    // Construct Driver-specific timeline item
-    const isMendoza = user.fullName.toLowerCase().includes("mendoza") || user.employeeId === "DRV-2024-001";
-    const isNav = user.fullName.toLowerCase().includes("navarro") || user.employeeId === "PGSO-DRV-009";
+    userTripRows.forEach((row) => {
+      const depDate = row.tt.departureDateTime || row.req?.departureDate || row.tt.createdAt;
+      const depDateObj = depDate ? new Date(depDate) : new Date();
+      const dateStr = depDateObj.toISOString().split("T")[0];
+      const dayShort = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"][depDateObj.getDay()];
+      const monthShort = [
+        "JAN",
+        "FEB",
+        "MAR",
+        "APR",
+        "MAY",
+        "JUN",
+        "JUL",
+        "AUG",
+        "SEP",
+        "OCT",
+        "NOV",
+        "DEC",
+      ][depDateObj.getMonth()];
+      const dayLabel = `${dayShort} • ${monthShort} ${depDateObj.getDate()}`;
 
-    const hourlyAssignments: HourlyAssignment[] = [];
-    if (dutyStatus === "on_duty") {
-      if (isMendoza) {
-        hourlyAssignments.push({
-          tripRef: "TT-2026-03-0115",
-          title: "Labo Bridge Works • Strada SFK-9012",
-          startHour: 8,
-          endHour: 15,
-          durationHours: 7,
-          color: "green",
-        });
-      } else if (isNav) {
-        hourlyAssignments.push({
-          tripRef: "TT-2026-03-0112",
-          title: "Vinzons Port Inspection • Hilux SAB-3412",
-          startHour: 9,
-          endHour: 16,
-          durationHours: 7,
-          color: "blue",
-        });
-      } else {
-        hourlyAssignments.push({
-          tripRef: "TT-2026-03-0120",
-          title: "Paracale RHU Medical Mission • Innova SJA-1092",
-          startHour: 8,
-          endHour: 17,
-          durationHours: 9,
-          color: "amber",
-        });
+      const startTime = row.tt.departureDateTime
+        ? new Date(row.tt.departureDateTime).toLocaleTimeString([], {
+            hour: "2-digit",
+            minute: "2-digit",
+          })
+        : row.req?.departureTime || "08:00";
+      const endTime = row.tt.returnDateTime
+        ? new Date(row.tt.returnDateTime).toLocaleTimeString([], {
+            hour: "2-digit",
+            minute: "2-digit",
+          })
+        : row.req?.returnTime || "17:00";
+
+      let status: "completed" | "in_transit" | "scheduled" | "standby" | "on_leave" = "scheduled";
+      if (row.tt.status === "in_transit") {
+        status = "in_transit";
+      } else if (
+        row.tt.status === "completed_awaiting_liquidation" ||
+        row.tt.status === "liquidated_closed"
+      ) {
+        status = "completed";
       }
-    }
+
+      schedule.push({
+        id: `trip-${row.tt.id}`,
+        driverId: user.id,
+        driverName: user.fullName,
+        vehiclePlate: row.veh?.plateNo || row.req?.borrowedPlateNo || "Central Pool",
+        vehicleModel: row.veh
+          ? `${row.veh.brand} ${row.veh.model}`
+          : row.req?.borrowedModel || "Official Vehicle",
+        tripRef: row.tt.tripTicketNumber,
+        destination: row.tt.destination,
+        date: dateStr,
+        dayLabel,
+        dayShort,
+        startTime,
+        endTime,
+        status,
+        distanceKm: row.liq?.totalDistanceKm,
+        isToday:
+          depDateObj.getFullYear() === 2026 &&
+          depDateObj.getMonth() === 9 &&
+          depDateObj.getDate() === 17,
+        notes: row.tt.purpose || row.req?.purpose || undefined,
+      });
+    });
+
+    // Real Driver-specific hourly assignments
+    const activeTrips = userTripRows.filter(
+      (r) => r.tt.status === "in_transit" || r.tt.status === "scheduled"
+    );
+
+    const hourlyAssignments: HourlyAssignment[] = activeTrips.map((r, idx) => {
+      const depTime = r.tt.departureDateTime ? new Date(r.tt.departureDateTime) : null;
+      const retTime = r.tt.returnDateTime ? new Date(r.tt.returnDateTime) : null;
+      const startHour = depTime ? depTime.getHours() : 8;
+      const endHour = retTime ? retTime.getHours() : 17;
+      const color = r.tt.status === "in_transit" ? "green" : idx % 2 === 0 ? "blue" : "amber";
+      return {
+        tripRef: r.tt.tripTicketNumber,
+        title: `${r.tt.destination} • ${r.veh ? r.veh.model : "Vehicle"} ${r.veh?.plateNo || ""}`,
+        startHour: Math.max(0, Math.min(23, startHour)),
+        endHour: Math.max(startHour + 1, Math.min(24, endHour)),
+        durationHours: Math.max(1, endHour - startHour),
+        color,
+      };
+    });
+
+    // Real Driver-specific weekly assignments
+    const getDayAssignment = (dayOfWeekIdx: number) => {
+      if (isDriverOnLeave) {
+        return {
+          tripRef: "ON-LEAVE",
+          destination: statusText,
+          status: "on_leave" as const,
+          isStandby: false,
+          isOnLeave: true,
+        };
+      }
+      const matchingTrip = userTripRows.find((r) => {
+        const depDate = r.tt.departureDateTime || r.req?.departureDate || r.tt.createdAt;
+        if (!depDate) return false;
+        return new Date(depDate).getDay() === dayOfWeekIdx;
+      });
+
+      if (matchingTrip) {
+        const status =
+          matchingTrip.tt.status === "in_transit"
+            ? ("in_transit" as const)
+            : matchingTrip.tt.status === "completed_awaiting_liquidation" ||
+              matchingTrip.tt.status === "liquidated_closed"
+            ? ("completed" as const)
+            : ("scheduled" as const);
+        return {
+          tripRef: matchingTrip.tt.tripTicketNumber,
+          destination: matchingTrip.tt.destination,
+          status,
+          isStandby: false,
+          isOnLeave: false,
+        };
+      }
+
+      return {
+        tripRef: "STANDBY",
+        destination: statusText,
+        status: "standby" as const,
+        isStandby: true,
+        isOnLeave: false,
+      };
+    };
 
     const timelineItem: DriverScheduleTimelineItem = {
       driverId: user.id,
@@ -345,67 +396,65 @@ export async function getDriverByEmployeeIdAction(
       leaveReturnDate: formattedLeaveReturn,
       hourlyAssignments,
       weeklyAssignments: {
-        mon: {
-          tripRef: isDriverOnLeave ? "ON-LEAVE" : isMendoza ? "TT-2026-03-0101" : "STANDBY",
-          destination: isDriverOnLeave ? statusText : isMendoza ? "Mercedes Fish Port Inspection" : statusText,
-          status: isDriverOnLeave ? "on_leave" : isMendoza ? "completed" : "standby",
-          isStandby: !isDriverOnLeave && !isMendoza,
-          isOnLeave: isDriverOnLeave,
-        },
-        tue: {
-          tripRef: isDriverOnLeave ? "ON-LEAVE" : isNav ? "TT-2026-03-0106" : "STANDBY",
-          destination: isDriverOnLeave ? statusText : isNav ? "Talisay Municipal Coordination" : statusText,
-          status: isDriverOnLeave ? "on_leave" : isNav ? "completed" : "standby",
-          isStandby: !isDriverOnLeave && !isNav,
-          isOnLeave: isDriverOnLeave,
-        },
-        wed: {
-          tripRef: isDriverOnLeave ? "ON-LEAVE" : "STANDBY",
-          destination: statusText,
-          status: isDriverOnLeave ? "on_leave" : "standby",
-          isStandby: !isDriverOnLeave,
-          isOnLeave: isDriverOnLeave,
-        },
-        thu: {
-          tripRef: isDriverOnLeave ? "ON-LEAVE" : isMendoza ? "TT-2026-03-0115" : isNav ? "TT-2026-03-0112" : "STANDBY",
-          destination: isDriverOnLeave
-            ? statusText
-            : isMendoza
-            ? "Labo Bridge Works (In Transit)"
-            : isNav
-            ? "Vinzons Port Inspection (Active)"
-            : statusText,
-          status: isDriverOnLeave ? "on_leave" : dutyStatus === "on_duty" ? "in_transit" : "standby",
-          isStandby: !isDriverOnLeave && dutyStatus !== "on_duty",
-          isOnLeave: isDriverOnLeave,
-        },
-        fri: {
-          tripRef: isDriverOnLeave ? "ON-LEAVE" : dutyStatus === "on_duty" ? "STANDBY" : "STANDBY",
-          destination: isDriverOnLeave ? statusText : "Motorpool Ready Reserve",
-          status: isDriverOnLeave ? "on_leave" : "standby",
-          isStandby: !isDriverOnLeave,
-          isOnLeave: isDriverOnLeave,
-          isToday: true,
-        },
+        mon: getDayAssignment(1),
+        tue: getDayAssignment(2),
+        wed: getDayAssignment(3),
+        thu: getDayAssignment(4),
+        fri: { ...getDayAssignment(5), isToday: true },
       },
     };
 
-    // Driver-specific month overview
+    // Driver-specific month overview from real database records
     const monthOverview: MonthOverviewDay[] = Array.from({ length: 31 }, (_, i) => {
       const dayNumber = i + 1;
-      const isToday = dayNumber === 16;
-      const dayOfWeek = (dayNumber - 1) % 7;
-      const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
-      const hasTrips = !isWeekend && dutyStatus === "on_duty";
+      const isToday = dayNumber === 17;
+      const dayTrips = userTripRows.filter((r) => {
+        const depDate = r.tt.departureDateTime || r.req?.departureDate || r.tt.createdAt;
+        if (!depDate) return false;
+        const d = new Date(depDate);
+        return d.getFullYear() === 2026 && d.getMonth() === 9 && d.getDate() === dayNumber;
+      });
 
       return {
         dayNumber,
-        tripCount: hasTrips ? (dayNumber % 3) + 1 : 0,
-        activeDriversCount: dutyStatus === "on_duty" && !isWeekend ? 1 : 0,
-        standbyDriversCount: dutyStatus === "standby" && !isWeekend ? 1 : 0,
+        tripCount: dayTrips.length,
+        activeDriversCount: dayTrips.length > 0 ? 1 : 0,
+        standbyDriversCount: dayTrips.length === 0 && !isDriverOnLeave ? 1 : 0,
         onLeaveDriversCount: isDriverOnLeave ? 1 : 0,
         isActiveToday: isToday,
-        hasScheduled: hasTrips,
+        hasScheduled: dayTrips.length > 0,
+        missions: dayTrips.map((r) => {
+          const startStr = r.tt.departureDateTime
+            ? new Date(r.tt.departureDateTime).toLocaleTimeString([], {
+                hour: "2-digit",
+                minute: "2-digit",
+              })
+            : "08:00 AM";
+          const endStr = r.tt.returnDateTime
+            ? new Date(r.tt.returnDateTime).toLocaleTimeString([], {
+                hour: "2-digit",
+                minute: "2-digit",
+              })
+            : "05:00 PM";
+          const status =
+            r.tt.status === "in_transit"
+              ? ("in_transit" as const)
+              : r.tt.status === "completed_awaiting_liquidation" ||
+                r.tt.status === "liquidated_closed"
+              ? ("completed" as const)
+              : ("scheduled" as const);
+          return {
+            tripRef: r.tt.tripTicketNumber,
+            office: r.req?.requestingOffice || "Provincial Pool",
+            destination: r.tt.destination,
+            driverName: user.fullName,
+            vehicle: r.veh
+              ? `${r.veh.brand} ${r.veh.model} (${r.veh.plateNo})`
+              : "Official Vehicle",
+            timeSlot: `${startStr} – ${endStr}`,
+            status,
+          };
+        }),
       };
     });
 
@@ -649,51 +698,92 @@ export async function getDispatchScheduleAction(): Promise<{
 
   const drivers = await getDriversAction();
 
-  // Create timeline rows mapping real registered drivers with active provincial mission assignments
+  // Query all trip tickets and dispatches from the database
+  const allTtRows = await db
+    .select({
+      tt: schema.tripTickets,
+      req: schema.tripRequests,
+      veh: schema.vehicles,
+      drv: schema.users,
+    })
+    .from(schema.tripTickets)
+    .leftJoin(schema.tripRequests, eq(schema.tripTickets.tripRequestId, schema.tripRequests.id))
+    .leftJoin(schema.vehicles, eq(schema.tripTickets.vehicleId, schema.vehicles.id))
+    .leftJoin(schema.users, eq(schema.tripTickets.driverId, schema.users.id))
+    .orderBy(desc(schema.tripTickets.createdAt));
+
+  // Create timeline rows mapping real registered drivers with actual database assignments
   const timelineItems: DriverScheduleTimelineItem[] = drivers.map((driver) => {
     const isOnLeave = driver.dutyStatus === "on_leave";
     const statusText = isOnLeave
       ? `On Leave: ${driver.leavePurpose || "Official Leave"} (Return: ${driver.leaveReturnDate || "TBD"})`
       : "Standby Pool • Available for Trip Ticket Dispatch";
 
-    const isMendoza =
-      driver.fullName.toLowerCase().includes("mendoza") || driver.employeeId === "DRV-2024-001";
-    const isNavarro =
-      driver.fullName.toLowerCase().includes("navarro") || driver.employeeId === "PGSO-DRV-009";
-    const isSantos =
-      driver.fullName.toLowerCase().includes("santos") || driver.employeeId === "DRV-2024-002";
+    const driverTrips = allTtRows.filter(
+      (r) => r.tt.driverId === driver.id || r.tt.relayDriverId === driver.id
+    );
 
-    const hourlyAssignments: HourlyAssignment[] = [];
-    if (driver.dutyStatus === "on_duty") {
-      if (isMendoza) {
-        hourlyAssignments.push({
-          tripRef: "TT-2026-03-0115",
-          title: "Labo Bridge Works • Strada SFK-9012",
-          startHour: 8,
-          endHour: 15,
-          durationHours: 7,
-          color: "green",
-        });
-      } else if (isNavarro) {
-        hourlyAssignments.push({
-          tripRef: "TT-2026-03-0112",
-          title: "Vinzons Port Inspection • Hilux SAB-3412",
-          startHour: 9,
-          endHour: 16,
-          durationHours: 7,
-          color: "blue",
-        });
-      } else if (isSantos) {
-        hourlyAssignments.push({
-          tripRef: "TT-2026-03-0120",
-          title: "Paracale RHU Medical Mission • Innova SJA-1092",
-          startHour: 8,
-          endHour: 17,
-          durationHours: 9,
-          color: "amber",
-        });
+    const activeTrips = driverTrips.filter(
+      (r) => r.tt.status === "in_transit" || r.tt.status === "scheduled"
+    );
+
+    const hourlyAssignments: HourlyAssignment[] = activeTrips.map((r, idx) => {
+      const depTime = r.tt.departureDateTime ? new Date(r.tt.departureDateTime) : null;
+      const retTime = r.tt.returnDateTime ? new Date(r.tt.returnDateTime) : null;
+      const startHour = depTime ? depTime.getHours() : 8;
+      const endHour = retTime ? retTime.getHours() : 17;
+      const color = r.tt.status === "in_transit" ? "green" : idx % 2 === 0 ? "blue" : "amber";
+      return {
+        tripRef: r.tt.tripTicketNumber,
+        title: `${r.tt.destination} • ${r.veh ? r.veh.model : "Vehicle"} ${r.veh?.plateNo || ""}`,
+        startHour: Math.max(0, Math.min(23, startHour)),
+        endHour: Math.max(startHour + 1, Math.min(24, endHour)),
+        durationHours: Math.max(1, endHour - startHour),
+        color,
+      };
+    });
+
+    const getDayAssignment = (dayOfWeekIdx: number) => {
+      if (isOnLeave) {
+        return {
+          tripRef: "ON-LEAVE",
+          destination: statusText,
+          status: "on_leave",
+          isStandby: false,
+          isOnLeave: true,
+        };
       }
-    }
+      const matchingTrip = driverTrips.find((r) => {
+        const depDate = r.tt.departureDateTime || r.req?.departureDate || r.tt.createdAt;
+        if (!depDate) return false;
+        return new Date(depDate).getDay() === dayOfWeekIdx;
+      });
+
+      if (matchingTrip) {
+        const status =
+          matchingTrip.tt.status === "in_transit"
+            ? "in_transit"
+            : matchingTrip.tt.status === "completed_awaiting_liquidation" ||
+              matchingTrip.tt.status === "liquidated_closed"
+            ? "completed"
+            : "scheduled";
+        return {
+          tripRef: matchingTrip.tt.tripTicketNumber,
+          destination: matchingTrip.tt.destination,
+          status,
+          isStandby: false,
+          isOnLeave: false,
+        };
+      }
+
+      return {
+        tripRef: "STANDBY",
+        destination: statusText,
+        status: "standby",
+        isStandby: true,
+        isOnLeave: false,
+      };
+    };
 
     return {
       driverId: driver.id,
@@ -706,80 +796,11 @@ export async function getDispatchScheduleAction(): Promise<{
       leaveReturnDate: driver.leaveReturnDate,
       hourlyAssignments,
       weeklyAssignments: {
-        mon: {
-          tripRef: isOnLeave ? "ON-LEAVE" : isMendoza ? "TT-2026-03-0101" : isNavarro ? "TT-2026-03-0102" : "STANDBY",
-          destination: isOnLeave
-            ? statusText
-            : isMendoza
-            ? "Mercedes Fish Port Inspection"
-            : isNavarro
-            ? "Daet Capitol VIP Escort"
-            : statusText,
-          status: isOnLeave ? "on_leave" : isMendoza || isNavarro ? "completed" : "standby",
-          isStandby: !isOnLeave && !isMendoza && !isNavarro,
-          isOnLeave,
-        },
-        tue: {
-          tripRef: isOnLeave ? "ON-LEAVE" : isMendoza ? "TT-2026-03-0105" : isNavarro ? "TT-2026-03-0106" : "STANDBY",
-          destination: isOnLeave
-            ? statusText
-            : isMendoza
-            ? "San Vicente Farm Road Survey"
-            : isNavarro
-            ? "Talisay Municipal Coordination"
-            : statusText,
-          status: isOnLeave ? "on_leave" : isMendoza || isNavarro ? "completed" : "standby",
-          isStandby: !isOnLeave && !isMendoza && !isNavarro,
-          isOnLeave,
-        },
-        wed: {
-          tripRef: isOnLeave ? "ON-LEAVE" : isMendoza ? "TT-2026-03-0110" : isNavarro ? "TT-2026-03-0111" : "STANDBY",
-          destination: isOnLeave
-            ? statusText
-            : isMendoza
-            ? "PEO Heavy Motorpool Transport"
-            : isNavarro
-            ? "PGO Executive Courier Run"
-            : statusText,
-          status: isOnLeave ? "on_leave" : isMendoza || isNavarro ? "completed" : "standby",
-          isStandby: !isOnLeave && !isMendoza && !isNavarro,
-          isOnLeave,
-        },
-        thu: {
-          tripRef: isOnLeave
-            ? "ON-LEAVE"
-            : isMendoza
-            ? "TT-2026-03-0115"
-            : isNavarro
-            ? "TT-2026-03-0112"
-            : isSantos
-            ? "TT-2026-03-0120"
-            : "STANDBY",
-          destination: isOnLeave
-            ? statusText
-            : isMendoza
-            ? "Labo Bridge Works (In Transit)"
-            : isNavarro
-            ? "Vinzons Port Inspection (Active)"
-            : isSantos
-            ? "Paracale RHU Medical Mission"
-            : statusText,
-          status: isOnLeave
-            ? "on_leave"
-            : isMendoza || isNavarro || isSantos
-            ? "in_transit"
-            : "standby",
-          isStandby: !isOnLeave && !isMendoza && !isNavarro && !isSantos,
-          isOnLeave,
-        },
-        fri: {
-          tripRef: isOnLeave ? "ON-LEAVE" : "STANDBY",
-          destination: isOnLeave ? statusText : "Motorpool Ready Reserve",
-          status: isOnLeave ? "on_leave" : "standby",
-          isStandby: !isOnLeave,
-          isOnLeave,
-          isToday: true,
-        },
+        mon: getDayAssignment(1),
+        tue: getDayAssignment(2),
+        wed: getDayAssignment(3),
+        thu: getDayAssignment(4),
+        fri: { ...getDayAssignment(5), isToday: true },
       },
     };
   });
@@ -788,22 +809,70 @@ export async function getDispatchScheduleAction(): Promise<{
   const onLeaveCount = drivers.filter((d) => d.dutyStatus === "on_leave").length;
   const activeDutyCount = drivers.filter((d) => d.dutyStatus === "on_duty").length;
 
-  // Month overview: calendar days with provincial activity
+  const standbyRoster = drivers
+    .filter((d) => d.dutyStatus === "standby")
+    .map((d) => ({
+      name: d.fullName,
+      id: d.employeeId,
+      license: d.licenseType || d.licenseNo || "Commercial Driver",
+    }));
+
+  // Month overview: real calendar days with actual provincial dispatches from database
   const monthOverview: MonthOverviewDay[] = Array.from({ length: 31 }, (_, i) => {
     const dayNumber = i + 1;
-    const isToday = dayNumber === 16;
-    const dayOfWeek = (dayNumber - 1) % 7;
-    const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
-    const hasScheduled = !isWeekend;
+    const isToday = dayNumber === 17;
+
+    const dayTrips = allTtRows.filter((r) => {
+      const depDate = r.tt.departureDateTime || r.req?.departureDate || r.tt.createdAt;
+      if (!depDate) return false;
+      const d = new Date(depDate);
+      return d.getFullYear() === 2026 && d.getMonth() === 9 && d.getDate() === dayNumber;
+    });
+
+    const missions: DayMissionDetail[] = dayTrips.map((r) => {
+      const startStr = r.tt.departureDateTime
+        ? new Date(r.tt.departureDateTime).toLocaleTimeString([], {
+            hour: "2-digit",
+            minute: "2-digit",
+          })
+        : "08:00 AM";
+      const endStr = r.tt.returnDateTime
+        ? new Date(r.tt.returnDateTime).toLocaleTimeString([], {
+            hour: "2-digit",
+            minute: "2-digit",
+          })
+        : "05:00 PM";
+      const status: "in_transit" | "completed" | "scheduled" =
+        r.tt.status === "in_transit"
+          ? "in_transit"
+          : r.tt.status === "completed_awaiting_liquidation" ||
+            r.tt.status === "liquidated_closed"
+          ? "completed"
+          : "scheduled";
+
+      return {
+        tripRef: r.tt.tripTicketNumber,
+        office: r.req?.requestingOffice || "Provincial Central Pool",
+        destination: r.tt.destination,
+        driverName: r.drv?.fullName || r.req?.borrowedDriverName || "Designated Chauffeur",
+        vehicle: r.veh
+          ? `${r.veh.brand} ${r.veh.model} (${r.veh.plateNo})`
+          : r.req?.borrowedPlateNo || "Official Vehicle",
+        timeSlot: `${startStr} – ${endStr}`,
+        status,
+      };
+    });
 
     return {
       dayNumber,
-      tripCount: isWeekend ? 0 : (dayNumber % 4) + 2,
+      tripCount: missions.length,
       activeDriversCount: activeDutyCount,
       standbyDriversCount: standbyCount,
       onLeaveDriversCount: onLeaveCount,
       isActiveToday: isToday,
-      hasScheduled,
+      hasScheduled: missions.length > 0,
+      missions,
+      standbyDrivers: standbyRoster,
     };
   });
 

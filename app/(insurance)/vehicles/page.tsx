@@ -25,11 +25,16 @@ export default async function VehiclesPage() {
   if (!session) {
     redirect("/");
   }
-  if (session.role !== "irp") {
+  if (session.role !== "irp" && session.role !== "ttp" && session.role !== "admin") {
     redirect("/unauthorized");
   }
 
   const vehicles = await getVehiclesAction();
 
-  return <VehicleManagementView initialVehicles={vehicles} />;
+  return (
+    <VehicleManagementView
+      initialVehicles={vehicles}
+      isReadOnly={session.role === "ttp"}
+    />
+  );
 }

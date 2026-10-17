@@ -40,5 +40,9 @@ export default async function DashboardPage() {
     return <InsuranceDashboardView vehicles={vehicles} />;
   }
 
+  if (session.role === "ttp") {
+    redirect("/trip-tickets");
+  }
+
   redirect("/unauthorized");
 }

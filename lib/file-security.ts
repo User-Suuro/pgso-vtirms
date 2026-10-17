@@ -168,6 +168,7 @@ export interface FileAccessCheckResult {
     | "insurance_doc"
     | "incident_doc"
     | "requester_doc"
+    | "trip_ticket_doc"
     | "unassociated";
 }
 
@@ -306,6 +307,49 @@ export async function canAccessFile(
       status: 403,
       reason: "Access denied: Driver license credentials are restricted to fleet dispatch administrators.",
       contextType: "driver_license",
+    };
+  }
+
+  // 5b. Check if file is a Trip Ticket Document (Travel Order, RIS, Trip Ticket, Disbursement Voucher, Utilization Report)
+  const tripDoc = await db.query.tripTickets.findFirst({
+    where: (tt, { or, eq }) =>
+      or(
+        eq(tt.tripTicketFileId, fileId),
+        eq(tt.risFileId, fileId),
+        eq(tt.disbursementVoucherFileId, fileId),
+        eq(tt.utilizationReportFileId, fileId)
+      ),
+  });
+  const tripReqDoc = !tripDoc
+    ? await db.query.tripRequests.findFirst({
+        where: (tr, { or, eq }) =>
+          or(
+            eq(tr.travelOrderFileId, fileId),
+            eq(tr.borrowedAgreementFileId, fileId),
+            eq(tr.borrowedOrcrFileId, fileId),
+            eq(tr.disbursementVoucherFileId, fileId)
+          ),
+      })
+    : null;
+
+  if (tripDoc || tripReqDoc) {
+    if (
+      sessionUser.role === "ttp" ||
+      sessionUser.role === "ro" ||
+      sessionUser.role === "driver"
+    ) {
+      return {
+        allowed: true,
+        status: 200,
+        reason: "Authorized provincial officer/chauffeur permitted to view official trip ticket documentation.",
+        contextType: "trip_ticket_doc",
+      };
+    }
+    return {
+      allowed: false,
+      status: 403,
+      reason: "Access denied: Trip ticket records are restricted to Trip Ticket Officers and authorized personnel.",
+      contextType: "trip_ticket_doc",
     };
   }
 

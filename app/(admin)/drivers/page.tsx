@@ -29,7 +29,7 @@ export default async function DriversPage() {
   if (!session) {
     redirect("/");
   }
-  if (session.role !== "admin") {
+  if (session.role !== "admin" && session.role !== "ttp") {
     redirect("/unauthorized");
   }
 
@@ -43,6 +43,7 @@ export default async function DriversPage() {
       <DriverManagementView
         initialDrivers={drivers}
         scheduleData={scheduleData}
+        isReadOnly={session.role === "ttp"}
       />
     </main>
   );

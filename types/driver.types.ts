@@ -100,6 +100,22 @@ export interface DriverScheduleTimelineItem {
   };
 }
 
+export interface DayMissionDetail {
+  tripRef: string;
+  office: string;
+  destination: string;
+  driverName: string;
+  vehicle: string;
+  timeSlot: string;
+  status: "in_transit" | "completed" | "scheduled";
+}
+
+export interface StandbyDriverSummary {
+  name: string;
+  id: string;
+  license: string;
+}
+
 export interface MonthOverviewDay {
   dayNumber: number;
   tripCount: number;
@@ -108,4 +124,6 @@ export interface MonthOverviewDay {
   onLeaveDriversCount?: number;
   isActiveToday?: boolean;
   hasScheduled?: boolean;
+  missions?: DayMissionDetail[];
+  standbyDrivers?: StandbyDriverSummary[];
 }

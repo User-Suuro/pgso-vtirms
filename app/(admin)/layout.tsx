@@ -22,7 +22,7 @@ export default async function AdminLayout({
   if (session.role === "irp") {
     redirect("/dashboard");
   }
-  if (session.role !== "admin") {
+  if (session.role !== "admin" && session.role !== "ttp") {
     redirect("/unauthorized");
   }
 

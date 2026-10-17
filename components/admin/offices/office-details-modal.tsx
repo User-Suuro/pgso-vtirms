@@ -53,10 +53,15 @@ export function OfficeDetailsModal({
         header: "Employee",
         sortable: true,
         accessorKey: "fullName",
+        className: "w-[44%] sm:w-[40%]",
         cell: (emp) => (
-          <div className="space-y-0.5">
-            <p className="text-xs font-bold text-foreground">{emp.fullName}</p>
-            <p className="text-[11px] text-muted-foreground font-mono">{emp.employeeId}</p>
+          <div className="space-y-0.5 min-w-0">
+            <p className="text-xs font-bold text-foreground truncate">{emp.fullName}</p>
+            <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground font-mono truncate">
+              <span>{emp.employeeId}</span>
+              <span>•</span>
+              <span className="truncate">{emp.email}</span>
+            </div>
           </div>
         ),
       },
@@ -65,6 +70,7 @@ export function OfficeDetailsModal({
         header: "Role",
         sortable: true,
         accessorKey: "role",
+        className: "w-[30%] sm:w-[25%]",
         cell: (emp) => {
           const roleMeta =
             ROLE_LABELS[emp.role] || {
@@ -83,43 +89,18 @@ export function OfficeDetailsModal({
         header: "Position",
         sortable: true,
         accessorKey: "position",
+        headerClassName: "hidden sm:table-cell",
+        className: "hidden sm:table-cell w-[20%]",
         cell: (emp) => (
-          <span className="text-xs text-muted-foreground">{emp.position || "—"}</span>
-        ),
-      },
-      {
-        id: "contact",
-        header: "Contact",
-        cell: (emp) => (
-          <div className="space-y-0.5 text-xs text-muted-foreground">
-            <p className="flex items-center gap-1">
-              <Envelope className="size-3 shrink-0" />
-              <span className="truncate max-w-[150px]">{emp.email}</span>
-            </p>
-            {emp.contactNumber && (
-              <p className="flex items-center gap-1 text-[11px]">
-                <Phone className="size-3 shrink-0" />
-                <span>{emp.contactNumber}</span>
-              </p>
-            )}
-          </div>
-        ),
-      },
-      {
-        id: "createdAt",
-        header: "Date Created",
-        accessorKey: "createdAt",
-        sortable: true,
-        cell: (emp) => (
-          <span className="text-xs text-muted-foreground whitespace-nowrap">
-            {formatDate(emp.createdAt)}
-          </span>
+          <span className="text-xs text-muted-foreground truncate block">{emp.position || "—"}</span>
         ),
       },
       {
         id: "status",
         header: "Status",
-        align: "center",
+        align: "right",
+        headerClassName: "text-right w-[26%] sm:w-[15%]",
+        className: "text-right w-[26%] sm:w-[15%]",
         cell: (emp) => (
           <span
             className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold ${

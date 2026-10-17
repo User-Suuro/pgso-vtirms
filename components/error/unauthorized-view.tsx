@@ -22,13 +22,17 @@ export function UnauthorizedView({
     ? "/"
     : isDashboardRole
       ? "/dashboard"
-      : "/";
+      : userRole === "ttp"
+        ? "/trip-tickets"
+        : "/";
 
   const buttonLabel = !isAuthenticated
     ? "Go back to login"
     : isDashboardRole
       ? "Return to Dashboard"
-      : "Go back to login";
+      : userRole === "ttp"
+        ? "Return to Trip Tickets"
+        : "Go back to login";
 
   return (
     <div className="w-full max-w-lg mx-auto space-y-6 text-center">

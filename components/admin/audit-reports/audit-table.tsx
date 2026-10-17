@@ -16,18 +16,19 @@ export function AuditTable({ events, isLoading = false }: AuditTableProps) {
   const columns: DataGridColumn<AuditEventItem>[] = [
     {
       id: "timestamp",
-      header: "Date Created & Event ID",
+      header: "Timestamp",
       accessorKey: "timestamp",
       sortable: true,
+      className: "w-[30%] sm:w-[20%]",
       cell: (row: AuditEventItem) => {
         const formatted = formatDateTime(row.timestamp);
 
         return (
-          <div className="space-y-0.5">
-            <p className="text-xs font-bold text-foreground font-mono">
+          <div className="space-y-0.5 min-w-0">
+            <p className="text-xs font-bold text-foreground font-mono truncate">
               {formatted}
             </p>
-            <p className="text-[10px] text-muted-foreground font-mono">
+            <p className="text-[10px] text-muted-foreground font-mono truncate">
               {row.id}
             </p>
           </div>
@@ -35,8 +36,11 @@ export function AuditTable({ events, isLoading = false }: AuditTableProps) {
       },
     },
     {
-      id: "module",
-      header: "Module / Category",
+      id: "action",
+      header: "Action & Module",
+      accessorKey: "action",
+      sortable: true,
+      className: "w-[40%] sm:w-[26%]",
       cell: (row: AuditEventItem) => {
         const iconMap = {
           users: User,
@@ -48,51 +52,43 @@ export function AuditTable({ events, isLoading = false }: AuditTableProps) {
         const Icon = iconMap[row.module] || ClipboardText;
 
         return (
-          <Badge variant="outline" className="capitalize text-[11px] gap-1.5 font-semibold">
-            <Icon className="size-3" />
-            <span>{row.module}</span>
-          </Badge>
+          <div className="space-y-1 min-w-0">
+            <p className="text-xs font-mono font-bold text-foreground truncate">
+              {row.action}
+            </p>
+            <div className="flex items-center gap-1">
+              <Badge variant="outline" className="capitalize text-[10px] gap-1 font-semibold px-1.5 py-0 bg-muted/30">
+                <Icon className="size-2.5" />
+                <span>{row.module}</span>
+              </Badge>
+            </div>
+          </div>
         );
       },
     },
     {
-      id: "action",
-      header: "Action Recorded",
-      accessorKey: "action",
-      sortable: true,
-      cell: (row: AuditEventItem) => (
-        <p className="text-xs font-mono font-bold text-foreground truncate max-w-[220px]">
-          {row.action}
-        </p>
-      ),
-    },
-    {
       id: "actor",
-      header: "Performed By",
+      header: "Performed By & Target",
+      headerClassName: "hidden md:table-cell",
+      className: "hidden md:table-cell w-[24%]",
       cell: (row: AuditEventItem) => (
-        <div className="min-w-0">
+        <div className="min-w-0 space-y-0.5">
           <p className="text-xs font-semibold text-foreground truncate">
             {row.performedBy}
           </p>
-        </div>
-      ),
-    },
-    {
-      id: "targetEntity",
-      header: "Target Entity",
-      cell: (row: AuditEventItem) => (
-        <div className="min-w-0">
-          <p className="text-xs font-medium text-foreground truncate max-w-[180px]">
-            {row.targetEntity}
+          <p className="text-[11px] text-muted-foreground truncate">
+            Target: {row.targetEntity}
           </p>
         </div>
       ),
     },
     {
       id: "details",
-      header: "Details / Payload Summary",
+      header: "Details",
+      headerClassName: "hidden lg:table-cell",
+      className: "hidden lg:table-cell w-[20%]",
       cell: (row: AuditEventItem) => (
-        <p className="text-[11px] text-muted-foreground line-clamp-1 max-w-[280px]">
+        <p className="text-[11px] text-muted-foreground truncate">
           {row.details}
         </p>
       ),
@@ -100,10 +96,13 @@ export function AuditTable({ events, isLoading = false }: AuditTableProps) {
     {
       id: "severity",
       header: "Severity",
+      align: "right",
+      headerClassName: "text-right w-[30%] sm:w-[10%]",
+      className: "text-right w-[30%] sm:w-[10%]",
       cell: (row: AuditEventItem) => {
         if (row.severity === "critical") {
           return (
-            <Badge variant="destructive" className="text-[10px] gap-1">
+            <Badge variant="destructive" className="text-[10px] gap-1 px-1.5 py-0">
               <Warning className="size-3" />
               <span>Critical</span>
             </Badge>
@@ -111,7 +110,7 @@ export function AuditTable({ events, isLoading = false }: AuditTableProps) {
         }
         if (row.severity === "warning") {
           return (
-            <Badge variant="outline" className="text-[10px] bg-amber-50 text-amber-700 border-amber-300 gap-1 font-semibold">
+            <Badge variant="outline" className="text-[10px] bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/30 gap-1 font-semibold px-1.5 py-0">
               <Clock className="size-3" />
               <span>Notice</span>
             </Badge>
@@ -119,14 +118,14 @@ export function AuditTable({ events, isLoading = false }: AuditTableProps) {
         }
         if (row.severity === "success") {
           return (
-            <Badge variant="outline" className="text-[10px] bg-emerald-50 text-emerald-700 border-emerald-300 gap-1 font-semibold">
+            <Badge variant="outline" className="text-[10px] bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/30 gap-1 font-semibold px-1.5 py-0">
               <ShieldCheck className="size-3" />
               <span>Verified</span>
             </Badge>
           );
         }
         return (
-          <Badge variant="secondary" className="text-[10px] gap-1">
+          <Badge variant="secondary" className="text-[10px] gap-1 px-1.5 py-0">
             <Info className="size-3" />
             <span>Info</span>
           </Badge>

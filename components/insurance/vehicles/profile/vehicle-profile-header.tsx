@@ -7,6 +7,7 @@ import type { VehicleWithDetails } from "@/types/vehicle.types";
 
 interface VehicleProfileHeaderProps {
   vehicle: VehicleWithDetails;
+  isReadOnly?: boolean;
 }
 
 function getOfficeShortcut(office: string): string {
@@ -25,7 +26,10 @@ function getOfficeShortcut(office: string): string {
   return office;
 }
 
-export function VehicleProfileHeader({ vehicle }: VehicleProfileHeaderProps) {
+export function VehicleProfileHeader({
+  vehicle,
+  isReadOnly = false,
+}: VehicleProfileHeaderProps) {
   const reg = vehicle.latestRegistration;
   const ins = vehicle.latestInsurance;
 
@@ -122,13 +126,15 @@ export function VehicleProfileHeader({ vehicle }: VehicleProfileHeaderProps) {
           </span>
         </div>
 
-        {/* Right: Log New Renewal Button */}
-        <Link href={`/vehicles/${encodeURIComponent(vehicle.chassisNo)}/renewal`}>
-          <Button className="h-8 px-4 text-xs font-semibold gap-2 bg-primary hover:bg-primary/90 text-primary-foreground cursor-pointer shadow-xs rounded-lg self-start sm:self-auto">
-            <FilePlus className="size-4" />
-            <span>Log New Renewal</span>
-          </Button>
-        </Link>
+        {/* Right: Log New Renewal Button (Hidden in Read-Only Mode) */}
+        {!isReadOnly && (
+          <Link href={`/vehicles/${encodeURIComponent(vehicle.chassisNo)}/renewal`}>
+            <Button className="h-8 px-4 text-xs font-semibold gap-2 bg-primary hover:bg-primary/90 text-primary-foreground cursor-pointer shadow-xs rounded-lg self-start sm:self-auto">
+              <FilePlus className="size-4" />
+              <span>Log New Renewal</span>
+            </Button>
+          </Link>
+        )}
       </div>
 
       {/* Vehicle Heading & Assignment Subtext */}

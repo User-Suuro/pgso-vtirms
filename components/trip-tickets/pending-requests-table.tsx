@@ -1,0 +1,339 @@
+"use client";
+
+import { useMemo } from "react";
+import { useRouter } from "next/navigation";
+import {
+  GasPump,
+  WarningCircle,
+  CheckCircle,
+  ShieldCheck,
+  Eye,
+  PaperPlaneRight,
+  Globe,
+} from "@phosphor-icons/react/dist/ssr";
+import {
+  DataGrid,
+  type DataGridColumn,
+  type DataGridRowAction,
+} from "@/components/shared/data-grid";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import type { TripRequestWithDetails } from "@/types/trip-ticket.types";
+import { formatDate } from "@/lib/format-date";
+import { getOfficeShortcut } from "@/lib/format-office";
+
+interface PendingRequestsTableProps {
+  requests: TripRequestWithDetails[];
+  onDispatch?: (request: TripRequestWithDetails) => void;
+  onReturnDeficiency: (request: TripRequestWithDetails) => void;
+  onViewDetails: (request: TripRequestWithDetails) => void;
+  isLoading?: boolean;
+}
+
+export function PendingRequestsTable({
+  requests,
+  onDispatch,
+  onReturnDeficiency,
+  onViewDetails,
+  isLoading = false,
+}: PendingRequestsTableProps) {
+  const router = useRouter();
+  const columns: DataGridColumn<TripRequestWithDetails>[] = useMemo(
+    () => [
+      {
+        id: "requestRef",
+        header: "Request #",
+        sortValue: (r) => r.requestNumber,
+        sortable: true,
+        className: "w-[26%] sm:w-[16%] md:w-[14%]",
+        cell: (r) => (
+          <span className="font-mono font-bold text-xs text-foreground block truncate">
+            {r.requestNumber}
+          </span>
+        ),
+      },
+      {
+        id: "category",
+        header: "Category",
+        sortValue: (r) => r.requestType,
+        sortable: true,
+        className: "w-[24%] sm:w-[14%] md:w-[12%]",
+        cell: (r) => {
+          const typeBadgeMap: Record<string, { label: string; className: string }> = {
+            pgso_pool: {
+              label: "Pool",
+              className: "border-primary/30 bg-primary/10 text-primary",
+            },
+            borrowed_unit: {
+              label: "Borrowed",
+              className: "border-slate-500/30 bg-slate-500/10 text-slate-700 dark:text-slate-300",
+            },
+            own_vehicle: {
+              label: "Own",
+              className: "border-indigo-500/30 bg-indigo-500/10 text-indigo-700 dark:text-indigo-400",
+            },
+            convoy: {
+              label: "Convoy",
+              className: "border-purple-500/30 bg-purple-500/10 text-purple-700 dark:text-purple-400",
+            },
+            emergency: {
+              label: "Emergency",
+              className: "border-destructive/30 bg-destructive/10 text-destructive font-semibold",
+            },
+          };
+
+          const typeBadge = typeBadgeMap[r.requestType] || typeBadgeMap.pgso_pool;
+
+          return (
+            <div className="flex items-center gap-1 flex-wrap">
+              <Badge
+                variant="outline"
+                className={`text-[10px] font-medium px-1.5 py-0 ${typeBadge.className}`}
+              >
+                {typeBadge.label}
+              </Badge>
+              {r.isWalkIn && (
+                <Badge
+                  variant="secondary"
+                  className="text-[9px] font-semibold px-1 py-0 uppercase bg-muted text-muted-foreground"
+                >
+                  Walk-In
+                </Badge>
+              )}
+            </div>
+          );
+        },
+      },
+      {
+        id: "officeAndDestination",
+        header: "Office & Destination",
+        sortValue: (r) => r.requestingOffice,
+        className: "w-[50%] sm:w-[32%] md:w-[28%]",
+        cell: (r) => (
+          <div className="space-y-0.5 min-w-0">
+            <span
+              className="font-bold text-xs text-foreground block truncate"
+              title={r.requestingOffice}
+            >
+              {getOfficeShortcut(r.requestingOffice)}
+            </span>
+            <span
+              className="text-xs text-muted-foreground block truncate"
+              title={`${r.destination} • ${formatDate(r.departureDate)}`}
+            >
+              {r.destination} • {formatDate(r.departureDate)}
+            </span>
+          </div>
+        ),
+      },
+      {
+        id: "assignedVehicleAndDriver",
+        header: "Assigned Unit & Fuel",
+        className: "hidden md:table-cell w-[22%]",
+        headerClassName: "hidden md:table-cell",
+        cell: (r) => {
+          const plate = r.requestType === "borrowed_unit" ? r.borrowedPlateNo : r.assignedPlateNo;
+          const driver = r.requestType === "borrowed_unit" ? r.borrowedDriverName : r.assignedDriverName;
+          const fuel = r.estimatedFuelLiters ? `${r.estimatedFuelLiters} L ${r.fuelType || "Diesel"}` : null;
+
+          if (!plate && !driver) {
+            return (
+              <div className="space-y-0.5">
+                <Badge
+                  variant="outline"
+                  className="text-[10px] font-medium border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400 px-1.5 py-0"
+                >
+                  Unassigned Unit
+                </Badge>
+                {fuel && <p className="text-[10px] text-muted-foreground font-mono">{fuel}</p>}
+              </div>
+            );
+          }
+
+          return (
+            <div className="text-xs space-y-0.5 min-w-0">
+              <span className="font-mono font-bold text-xs text-foreground block truncate">
+                {plate || "No Plate"}
+              </span>
+              <p className="text-[11px] text-muted-foreground truncate">
+                {driver || "Standby Driver"} {fuel ? `• ${fuel}` : ""}
+              </p>
+            </div>
+          );
+        },
+      },
+      {
+        id: "complianceCheck",
+        header: "Status",
+        className: "w-[25%] sm:w-[20%] md:w-[13%]",
+        cell: (r) => {
+          if (r.status === "deficiency_flagged") {
+            return (
+              <Badge
+                variant="outline"
+                className="text-[10px] font-semibold border-destructive/30 bg-destructive/10 text-destructive gap-1 px-1.5 py-0"
+              >
+                <WarningCircle className="size-3" />
+                <span>Deficient</span>
+              </Badge>
+            );
+          }
+
+          if (r.isEmergency) {
+            return (
+              <Badge
+                variant="outline"
+                className="text-[10px] font-semibold border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400 gap-1 px-1.5 py-0"
+              >
+                <WarningCircle className="size-3" />
+                <span>Emergency</span>
+              </Badge>
+            );
+          }
+
+          if (r.requestType === "borrowed_unit") {
+            return (
+              <Badge
+                variant="outline"
+                className="text-[10px] font-semibold border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 gap-1 px-1.5 py-0"
+              >
+                <ShieldCheck className="size-3" />
+                <span>Approved</span>
+              </Badge>
+            );
+          }
+
+          return (
+            <Badge
+              variant="outline"
+              className="text-[10px] font-semibold border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 gap-1 px-1.5 py-0"
+            >
+              <CheckCircle className="size-3" />
+              <span>Verified</span>
+            </Badge>
+          );
+        },
+      },
+      {
+        id: "actions",
+        header: "Action",
+        align: "right",
+        className: "hidden sm:table-cell sm:w-[20%] md:w-[12%]",
+        headerClassName: "hidden sm:table-cell",
+        cell: (r) => {
+          if (r.status === "deficiency_flagged") {
+            return (
+              <Button
+                size="sm"
+                variant="destructive"
+                className="h-7 px-2.5 text-xs font-semibold cursor-pointer"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onReturnDeficiency(r);
+                }}
+              >
+                <span>Review</span>
+              </Button>
+            );
+          }
+
+          if (r.isEmergency) {
+            return (
+              <Button
+                size="sm"
+                className="h-7 px-2.5 text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white cursor-pointer"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  router.push(`/trip-tickets/dispatch/${encodeURIComponent(r.requestNumber)}`);
+                }}
+              >
+                <span>Authorize</span>
+              </Button>
+            );
+          }
+
+          return (
+            <Button
+              size="sm"
+              className="h-7 px-2.5 text-xs font-semibold bg-primary hover:bg-primary/90 text-primary-foreground gap-1 cursor-pointer"
+              onClick={(e) => {
+                e.stopPropagation();
+                router.push(`/trip-tickets/dispatch/${encodeURIComponent(r.requestNumber)}`);
+              }}
+            >
+              <PaperPlaneRight className="size-3.5" />
+              <span>Dispatch</span>
+            </Button>
+          );
+        },
+      },
+    ],
+    [router]
+  );
+
+  const rowActions: DataGridRowAction<TripRequestWithDetails>[] = useMemo(
+    () => [
+      {
+        id: "dispatch-request",
+        label: "Dispatch & Number Trip Ticket",
+        description: "Review travel order, assign pool vehicle and driver, allocate RIS fuel on dedicated page",
+        icon: PaperPlaneRight,
+        onClick: (r) => router.push(`/trip-tickets/dispatch/${encodeURIComponent(r.requestNumber)}`),
+      },
+      {
+        id: "view-details",
+        label: "View Request Details",
+        description: "Inspect mission narrative, travel order scan, and passenger roster",
+        icon: Eye,
+        onClick: (r) => onViewDetails(r),
+      },
+      {
+        id: "return-deficiency",
+        label: "Return with Deficiency Notice",
+        description: "Flag unreadable scans, missing signatures, or schedule conflicts back to requesting office",
+        icon: WarningCircle,
+        variant: "destructive",
+        onClick: (r) => onReturnDeficiency(r),
+      },
+    ],
+    [onDispatch, onViewDetails, onReturnDeficiency]
+  );
+
+  return (
+    <div className="space-y-4">
+      {/* Information Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-xl border border-border bg-muted/20">
+        <div className="flex items-center gap-2.5">
+          <span className="p-1.5 rounded-lg bg-primary/10 text-primary border border-primary/20 shrink-0">
+            <Globe className="size-4" />
+          </span>
+          <div>
+            <p className="text-xs font-bold text-foreground">
+              In-System Requests Pending Officer Approval
+            </p>
+            <p className="text-[11px] text-muted-foreground">
+              Online travel requests generated by departmental offices (requesters) requiring Trip Ticket Officer review and approval prior to vehicle release.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <DataGrid
+        data={requests}
+        columns={columns}
+        isLoading={isLoading}
+        getRowKey={(r) => r.id}
+        searchPlaceholder="Search online requests by ref, office, destination, driver, or plate..."
+        searchKey={(r) =>
+          `${r.requestNumber} ${r.requestingOffice} ${r.purpose} ${r.destination} ${r.assignedPlateNo || ""} ${r.assignedDriverName || ""} ${r.borrowedPlateNo || ""}`
+        }
+        rowActions={rowActions}
+        rowActionTitle={(r) => `Request #${r.requestNumber} Actions`}
+        rowActionSubtitle={(r) => `${r.requestingOffice} — ${r.destination}`}
+        emptyMessage="No online travel requests pending approval from departmental requesters."
+        pageSize={8}
+        pageSizeOptions={[8, 16, 24]}
+      />
+    </div>
+  );
+}

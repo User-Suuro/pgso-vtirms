@@ -110,7 +110,7 @@ export function UserTableSection({
         header: "Personnel",
         sortable: true,
         accessorKey: "fullName",
-        className: "w-[22%]",
+        className: "w-[42%] sm:w-[35%]",
         cell: (u) => (
           <div className="space-y-0.5 py-1 min-w-0">
             <Link
@@ -121,9 +121,11 @@ export function UserTableSection({
             >
               {u.fullName}
             </Link>
-            <p className="text-[11px] text-muted-foreground font-mono truncate">
-              {u.employeeId}
-            </p>
+            <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground font-mono truncate">
+              <span>{u.employeeId}</span>
+              <span>•</span>
+              <span className="truncate">{u.email}</span>
+            </div>
           </div>
         ),
       },
@@ -132,7 +134,7 @@ export function UserTableSection({
         header: "Role",
         sortable: true,
         accessorKey: "role",
-        className: "w-[15%]",
+        className: "w-[30%] sm:w-[22%]",
         cell: (u) => {
           const meta = ROLE_METAS[u.role] || {
             label: u.role.toUpperCase(),
@@ -142,7 +144,7 @@ export function UserTableSection({
             <div className="py-1">
               <Badge
                 variant={meta.variant}
-                className={`text-[11px] font-semibold px-2 py-0.5 rounded-md truncate max-w-full ${
+                className={`text-[10px] sm:text-[11px] font-semibold px-2 py-0.5 rounded-md truncate max-w-full ${
                   meta.badgeStyle || ""
                 }`}
               >
@@ -157,7 +159,8 @@ export function UserTableSection({
         header: "Department",
         sortable: true,
         accessorKey: "capitolOffice",
-        className: "w-[15%]",
+        headerClassName: "hidden md:table-cell",
+        className: "hidden md:table-cell w-[22%]",
         cell: (u) => {
           const shortCode = getOfficeShortName(u.capitolOffice);
           return (
@@ -172,33 +175,11 @@ export function UserTableSection({
         },
       },
       {
-        id: "contact",
-        header: "Official Email",
-        className: "w-[18%]",
-        cell: (u) => (
-          <div className="py-1 text-xs text-muted-foreground font-mono truncate" title={u.email}>
-            {u.email}
-          </div>
-        ),
-      },
-      {
-        id: "createdAt",
-        header: "Date Created",
-        accessorKey: "createdAt",
-        sortable: true,
-        className: "w-[14%]",
-        cell: (u) => (
-          <span className="text-xs text-muted-foreground whitespace-nowrap">
-            {formatDate(u.createdAt)}
-          </span>
-        ),
-      },
-      {
         id: "lastLogin",
         header: "Last Login",
         align: "right",
-        headerClassName: "text-right w-[16%]",
-        className: "text-right w-[16%]",
+        headerClassName: "text-right w-[28%] sm:w-[21%]",
+        className: "text-right w-[28%] sm:w-[21%]",
         cell: (u) => {
           const activity = getUserActivityStatus(u, inactivityThreshold);
           const specificTime = formatSpecificLoginTime(u.lastActiveAt);

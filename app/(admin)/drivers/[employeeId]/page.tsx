@@ -42,7 +42,7 @@ export default async function DriverDetailsPage({
   if (!session) {
     redirect("/");
   }
-  if (session.role !== "admin") {
+  if (session.role !== "admin" && session.role !== "ttp") {
     redirect("/unauthorized");
   }
 

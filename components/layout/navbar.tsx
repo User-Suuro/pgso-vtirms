@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { MobileNav } from "@/components/layout/mobile-nav";
 import { isLinkActive, type NavLinkItem } from "@/types/dashboard.types";
@@ -23,7 +23,9 @@ export function Navbar({
   className = "",
 }: NavbarProps) {
   const pathname = usePathname();
-  const currentActiveHref = activeHref || pathname;
+  const searchParams = useSearchParams();
+  const query = searchParams?.toString();
+  const currentActiveHref = activeHref || (query ? `${pathname}?${query}` : pathname);
 
   return (
     <>

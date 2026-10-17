@@ -18,6 +18,8 @@ export default async function Home() {
   if (session) {
     if (session.role === "admin" || session.role === "irp") {
       redirect("/dashboard");
+    } else if (session.role === "ttp") {
+      redirect("/trip-tickets");
     } else {
       redirect("/unauthorized");
     }

@@ -2,7 +2,9 @@
 
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
+import { eq, desc, inArray } from "drizzle-orm";
 import { db } from "@/db";
+import * as schema from "@/db/schema";
 import { checkDatabaseConnection } from "@/lib/db-health";
 import type { DispatchRecord } from "@/types/dashboard.types";
 
@@ -13,46 +15,6 @@ export interface DashboardStats {
   totalUsers: number;
   recentDispatches: DispatchRecord[];
 }
-
-const PROVINCIAL_FLEET_DISPATCHES: DispatchRecord[] = [
-  {
-    tripTicketNumber: "TT-2026-03-0112",
-    requestingOffice: "Provincial Governor's Office (PGO)",
-    assignedUnit: "SAB-3412 (Toyota Hilux)",
-    driverAndShift: "Danilo C. Navarro (Morning)",
-    destination: "Vinzons Port Inspection",
-    status: "Active Mission",
-    createdAt: new Date().toISOString(),
-  },
-  {
-    tripTicketNumber: "TT-2026-03-0115",
-    requestingOffice: "Provincial Engineering Office (PEO)",
-    assignedUnit: "SFK-9012 (Mitsubishi Strada)",
-    driverAndShift: "Roberto Mendoza (Whole Day)",
-    destination: "Labo Bridge Works",
-    status: "Active Mission",
-    createdAt: new Date(Date.now() - 3600000 * 2).toISOString(),
-  },
-  {
-    tripTicketNumber: "TT-2026-03-0118",
-    requestingOffice: "Provincial Disaster Risk Reduction & Management Office (PDRRMO)",
-    assignedUnit: "SGE-5510 (Isuzu Coaster Bus)",
-    driverAndShift: "Mario Alano (Central Pool)",
-    destination: "Capalonga Relief Drill",
-    status: "Borrowed Unit",
-    isWarning: true,
-    createdAt: new Date(Date.now() - 3600000 * 5).toISOString(),
-  },
-  {
-    tripTicketNumber: "TT-2026-03-0120",
-    requestingOffice: "Provincial Health Office (PHO)",
-    assignedUnit: "SJA-1092 (Toyota Innova)",
-    driverAndShift: "Eduardo Santos (Self-Drive)",
-    destination: "Paracale RHU Medical Mission",
-    status: "On Road • Type A",
-    createdAt: new Date(Date.now() - 3600000 * 8).toISOString(),
-  },
-];
 
 export async function getDashboardStatsAction(): Promise<DashboardStats> {
   await connection();
@@ -84,12 +46,40 @@ export async function getDashboardStatsAction(): Promise<DashboardStats> {
 
     const pendingAlerts = Math.max(alertVehicles.length, alertRegistrations.length);
 
+    // Query real active dispatches from the database
+    const activeTtRows = await db
+      .select({
+        tt: schema.tripTickets,
+        req: schema.tripRequests,
+        veh: schema.vehicles,
+        drv: schema.users,
+      })
+      .from(schema.tripTickets)
+      .innerJoin(schema.tripRequests, eq(schema.tripTickets.tripRequestId, schema.tripRequests.id))
+      .leftJoin(schema.vehicles, eq(schema.tripTickets.vehicleId, schema.vehicles.id))
+      .leftJoin(schema.users, eq(schema.tripTickets.driverId, schema.users.id))
+      .where(inArray(schema.tripTickets.status, ["in_transit", "scheduled"]))
+      .orderBy(desc(schema.tripTickets.createdAt))
+      .limit(10);
+
+    const recentDispatches: DispatchRecord[] = activeTtRows.map(({ tt, req, veh, drv }) => ({
+      tripTicketNumber: tt.tripTicketNumber,
+      requestingOffice: req.requestingOffice,
+      assignedUnit: veh
+        ? `${veh.plateNo} (${veh.brand} ${veh.model})`
+        : req.borrowedPlateNo || "External Asset",
+      driverAndShift: drv ? drv.fullName : req.borrowedDriverName || "Designated Chauffeur",
+      destination: tt.destination,
+      status: tt.status === "in_transit" ? "In-Transit on Mission" : "Scheduled / Dispatched",
+      createdAt: tt.createdAt ? new Date(tt.createdAt).toISOString() : new Date().toISOString(),
+    }));
+
     return {
-      activeDispatches: PROVINCIAL_FLEET_DISPATCHES.length,
+      activeDispatches: recentDispatches.length,
       totalOffices: allOffices.length,
       pendingAlerts,
       totalUsers: allUsers.length,
-      recentDispatches: PROVINCIAL_FLEET_DISPATCHES,
+      recentDispatches,
     };
   } catch (error) {
     console.error("Failed to load dashboard stats:", error);

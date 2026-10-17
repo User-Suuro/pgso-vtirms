@@ -10,11 +10,13 @@ import type { VehicleWithDetails } from "@/types/vehicle.types";
 interface VehicleManagementViewProps {
   initialVehicles: VehicleWithDetails[];
   isLoading?: boolean;
+  isReadOnly?: boolean;
 }
 
 export function VehicleManagementView({
   initialVehicles,
   isLoading = false,
+  isReadOnly = false,
 }: VehicleManagementViewProps) {
   const router = useRouter();
 
@@ -69,7 +71,7 @@ export function VehicleManagementView({
   return (
     <div className="space-y-4 sm:space-y-6">
       {/* Page Header */}
-      <VehicleHeader />
+      <VehicleHeader isReadOnly={isReadOnly} />
 
       {/* Filter and Search Bar */}
       <VehicleFilters
@@ -86,6 +88,7 @@ export function VehicleManagementView({
       <VehicleTableSection
         vehicles={filteredVehicles}
         isLoading={isLoading}
+        isReadOnly={isReadOnly}
         onViewProfile={(v) => router.push(`/vehicles/${encodeURIComponent(v.chassisNo)}`)}
         onRenewVehicle={(v) => router.push(`/vehicles/${encodeURIComponent(v.chassisNo)}/renewal`)}
       />

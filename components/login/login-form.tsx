@@ -119,7 +119,9 @@ export function LoginForm() {
       toast.dismiss(toastId);
 
       const destination =
-        result.user?.role === "admin" || result.user?.role === "irp"
+        result.user?.role === "ttp"
+          ? "/trip-tickets"
+          : result.user?.role === "admin" || result.user?.role === "irp"
           ? "/dashboard"
           : "/unauthorized";
 

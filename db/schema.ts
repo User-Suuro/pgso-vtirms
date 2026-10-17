@@ -383,6 +383,228 @@ export const insurancesRelations = relations(insurances, ({ one }) => ({
   }),
 }));
 
+export const tripRequests = mysqlTable("trip_requests", {
+  id: int("id").autoincrement().primaryKey(),
+  requestNumber: varchar("request_number", { length: 50 }).notNull().unique(),
+  requestType: mysqlEnum("request_type", [
+    "pgso_pool",
+    "own_vehicle",
+    "borrowed_unit",
+    "convoy",
+    "emergency",
+  ])
+    .notNull()
+    .default("pgso_pool"),
+  officeId: int("office_id").references(() => offices.id, { onDelete: "set null" }),
+  requestingOffice: varchar("requesting_office", { length: 255 }).notNull(),
+  requesterName: varchar("requester_name", { length: 255 }).notNull(),
+  purpose: text("purpose").notNull(),
+  destination: varchar("destination", { length: 255 }).notNull(),
+  departureDate: date("departure_date").notNull(),
+  departureTime: varchar("departure_time", { length: 20 }),
+  returnDate: date("return_date").notNull(),
+  returnTime: varchar("return_time", { length: 20 }),
+  passengerCount: int("passenger_count").notNull().default(1),
+  passengerNames: text("passenger_names"),
+  requestedVehicleId: int("requested_vehicle_id").references(() => vehicles.id, { onDelete: "set null" }),
+  requestedDriverId: int("requested_driver_id").references(() => users.id, { onDelete: "set null" }),
+  borrowedLendingOffice: varchar("borrowed_lending_office", { length: 255 }),
+  borrowedPlateNo: varchar("borrowed_plate_no", { length: 50 }),
+  borrowedModel: varchar("borrowed_model", { length: 100 }),
+  borrowedDriverName: varchar("borrowed_driver_name", { length: 255 }),
+  travelOrderNo: varchar("travel_order_no", { length: 100 }),
+  travelOrderFileId: int("travel_order_file_id").references(() => files.id, { onDelete: "set null" }),
+  borrowedAgreementFileId: int("borrowed_agreement_file_id").references(() => files.id, { onDelete: "set null" }),
+  borrowedOrcrFileId: int("borrowed_orcr_file_id").references(() => files.id, { onDelete: "set null" }),
+  estimatedFuelLiters: varchar("estimated_fuel_liters", { length: 20 }).default("0.0"),
+  fuelType: varchar("fuel_type", { length: 50 }).default("Diesel"),
+  isWalkIn: boolean("is_walk_in").notNull().default(false),
+  isEmergency: boolean("is_emergency").notNull().default(false),
+  status: mysqlEnum("status", [
+    "pending_dispatch",
+    "approved",
+    "dispatched",
+    "completed",
+    "liquidated",
+    "cancelled",
+    "deficiency_flagged",
+  ])
+    .notNull()
+    .default("pending_dispatch"),
+  deficiencyReason: varchar("deficiency_reason", { length: 255 }),
+  deficiencyRemarks: text("deficiency_remarks"),
+  disbursementVoucherNo: varchar("disbursement_voucher_no", { length: 100 }),
+  disbursementVoucherFileId: int("disbursement_voucher_file_id").references(() => files.id, { onDelete: "set null" }),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+});
+
+export const tripTickets = mysqlTable("trip_tickets", {
+  id: int("id").autoincrement().primaryKey(),
+  tripTicketNumber: varchar("trip_ticket_number", { length: 50 }).notNull().unique(),
+  tripRequestId: int("trip_request_id")
+    .notNull()
+    .references(() => tripRequests.id, { onDelete: "cascade" }),
+  vehicleId: int("vehicle_id").references(() => vehicles.id, { onDelete: "set null" }),
+  driverId: int("driver_id").references(() => users.id, { onDelete: "set null" }),
+  relayDriverId: int("relay_driver_id").references(() => users.id, { onDelete: "set null" }),
+  travelOrderNo: varchar("travel_order_no", { length: 100 }),
+  destination: varchar("destination", { length: 255 }).notNull(),
+  purpose: text("purpose").notNull(),
+  departureDateTime: timestamp("departure_date_time"),
+  returnDateTime: timestamp("return_date_time"),
+  passengerCount: int("passenger_count").notNull().default(1),
+  passengerNames: text("passenger_names"),
+  status: mysqlEnum("status", [
+    "scheduled",
+    "in_transit",
+    "completed_awaiting_liquidation",
+    "liquidated_closed",
+    "cancelled_pre_issuance",
+    "voided_post_issuance",
+  ])
+    .notNull()
+    .default("scheduled"),
+  cancellationReason: text("cancellation_reason"),
+  cancelledAt: timestamp("cancelled_at"),
+  tripTicketFileId: int("trip_ticket_file_id").references(() => files.id, { onDelete: "set null" }),
+  risFileId: int("ris_file_id").references(() => files.id, { onDelete: "set null" }),
+  disbursementVoucherNo: varchar("disbursement_voucher_no", { length: 100 }),
+  disbursementVoucherFileId: int("disbursement_voucher_file_id").references(() => files.id, { onDelete: "set null" }),
+  utilizationReportNo: varchar("utilization_report_no", { length: 100 }),
+  utilizationReportFileId: int("utilization_report_file_id").references(() => files.id, { onDelete: "set null" }),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+});
+
+export const risIssuances = mysqlTable("ris_issuances", {
+  id: int("id").autoincrement().primaryKey(),
+  risNumber: varchar("ris_number", { length: 50 }).notNull().unique(),
+  tripTicketId: int("trip_ticket_id")
+    .notNull()
+    .references(() => tripTickets.id, { onDelete: "cascade" }),
+  fuelType: varchar("fuel_type", { length: 50 }).notNull().default("Diesel"),
+  allocatedLiters: varchar("allocated_liters", { length: 20 }).notNull(),
+  depotSource: varchar("depot_source", { length: 100 }).notNull().default("Motorpool Fuel Depot"),
+  tankDeductionLiters: varchar("tank_deduction_liters", { length: 20 }).default("0.0"),
+  netIssuedLiters: varchar("net_issued_liters", { length: 20 }).notNull(),
+  issuedAt: timestamp("issued_at").defaultNow().notNull(),
+  remarks: text("remarks"),
+});
+
+export const tripLiquidations = mysqlTable("trip_liquidations", {
+  id: int("id").autoincrement().primaryKey(),
+  tripTicketId: int("trip_ticket_id")
+    .notNull()
+    .unique()
+    .references(() => tripTickets.id, { onDelete: "cascade" }),
+  startingOdometer: int("starting_odometer").notNull(),
+  endingOdometer: int("ending_odometer").notNull(),
+  totalDistanceKm: int("total_distance_km").notNull(),
+  odometerPhotoId: int("odometer_photo_id").references(() => files.id, { onDelete: "set null" }),
+  actualFuelConsumedLiters: varchar("actual_fuel_consumed_liters", { length: 20 }).notNull(),
+  fuelCost: varchar("fuel_cost", { length: 50 }),
+  excessFuelCreditedLiters: varchar("excess_fuel_credited_liters", { length: 20 }).default("0.0"),
+  actualReturnDate: date("actual_return_date"),
+  remarks: text("remarks"),
+  liquidatedBy: varchar("liquidated_by", { length: 150 }),
+  liquidatedAt: timestamp("liquidated_at").defaultNow().notNull(),
+});
+
+export const itineraryStops = mysqlTable("itinerary_stops", {
+  id: int("id").autoincrement().primaryKey(),
+  tripTicketId: int("trip_ticket_id")
+    .notNull()
+    .references(() => tripTickets.id, { onDelete: "cascade" }),
+  orderIndex: int("order_index").notNull().default(1),
+  fromPlace: varchar("from_place", { length: 255 }).notNull(),
+  toPlace: varchar("to_place", { length: 255 }).notNull(),
+  departureTime: varchar("departure_time", { length: 20 }),
+  arrivalTime: varchar("arrival_time", { length: 20 }),
+  kmsTravelled: int("kms_travelled").notNull().default(0),
+  purpose: text("purpose"),
+});
+
+export const tripRequestsRelations = relations(tripRequests, ({ one, many }) => ({
+  office: one(offices, {
+    fields: [tripRequests.officeId],
+    references: [offices.id],
+  }),
+  requestedVehicle: one(vehicles, {
+    fields: [tripRequests.requestedVehicleId],
+    references: [vehicles.id],
+  }),
+  requestedDriver: one(users, {
+    fields: [tripRequests.requestedDriverId],
+    references: [users.id],
+  }),
+  travelOrderFile: one(files, {
+    fields: [tripRequests.travelOrderFileId],
+    references: [files.id],
+    relationName: "trTravelOrderDoc",
+  }),
+  borrowedAgreementFile: one(files, {
+    fields: [tripRequests.borrowedAgreementFileId],
+    references: [files.id],
+    relationName: "trBorrowedAgreementDoc",
+  }),
+  borrowedOrcrFile: one(files, {
+    fields: [tripRequests.borrowedOrcrFileId],
+    references: [files.id],
+    relationName: "trBorrowedOrcrDoc",
+  }),
+  tripTickets: many(tripTickets),
+}));
+
+export const tripTicketsRelations = relations(tripTickets, ({ one, many }) => ({
+  tripRequest: one(tripRequests, {
+    fields: [tripTickets.tripRequestId],
+    references: [tripRequests.id],
+  }),
+  vehicle: one(vehicles, {
+    fields: [tripTickets.vehicleId],
+    references: [vehicles.id],
+  }),
+  driver: one(users, {
+    fields: [tripTickets.driverId],
+    references: [users.id],
+    relationName: "assignedDriver",
+  }),
+  relayDriver: one(users, {
+    fields: [tripTickets.relayDriverId],
+    references: [users.id],
+    relationName: "relayDriver",
+  }),
+  risIssuance: one(risIssuances),
+  liquidation: one(tripLiquidations),
+  itineraryStops: many(itineraryStops),
+}));
+
+export const risIssuancesRelations = relations(risIssuances, ({ one }) => ({
+  tripTicket: one(tripTickets, {
+    fields: [risIssuances.tripTicketId],
+    references: [tripTickets.id],
+  }),
+}));
+
+export const tripLiquidationsRelations = relations(tripLiquidations, ({ one }) => ({
+  tripTicket: one(tripTickets, {
+    fields: [tripLiquidations.tripTicketId],
+    references: [tripTickets.id],
+  }),
+  odometerPhoto: one(files, {
+    fields: [tripLiquidations.odometerPhotoId],
+    references: [files.id],
+  }),
+}));
+
+export const itineraryStopsRelations = relations(itineraryStops, ({ one }) => ({
+  tripTicket: one(tripTickets, {
+    fields: [itineraryStops.tripTicketId],
+    references: [tripTickets.id],
+  }),
+}));
+
 export type Office = typeof offices.$inferSelect;
 export type InsertOffice = typeof offices.$inferInsert;
 
@@ -406,3 +628,18 @@ export type InsertSystemSetting = typeof systemSettings.$inferInsert;
 
 export type IncidentReport = typeof incidentReports.$inferSelect;
 export type InsertIncidentReport = typeof incidentReports.$inferInsert;
+
+export type TripRequest = typeof tripRequests.$inferSelect;
+export type InsertTripRequest = typeof tripRequests.$inferInsert;
+
+export type TripTicket = typeof tripTickets.$inferSelect;
+export type InsertTripTicket = typeof tripTickets.$inferInsert;
+
+export type RisIssuance = typeof risIssuances.$inferSelect;
+export type InsertRisIssuance = typeof risIssuances.$inferInsert;
+
+export type TripLiquidation = typeof tripLiquidations.$inferSelect;
+export type InsertTripLiquidation = typeof tripLiquidations.$inferInsert;
+
+export type ItineraryStop = typeof itineraryStops.$inferSelect;
+export type InsertItineraryStop = typeof itineraryStops.$inferInsert;

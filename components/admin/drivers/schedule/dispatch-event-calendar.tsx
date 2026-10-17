@@ -182,7 +182,7 @@ export function DispatchEventCalendar({
           <h2 className="text-xl sm:text-2xl font-bold text-foreground tracking-tight">
             {viewMode === "hours" && "Daily Hourly Dispatch Timeline"}
             {viewMode === "week" && "Weekly Fleet Dispatch Matrix"}
-            {viewMode === "month" && "Monthly Fleet Dispatch Overview (March 2026)"}
+            {viewMode === "month" && "Monthly Fleet Dispatch Overview (October 2026)"}
           </h2>
           <p className="text-xs text-muted-foreground mt-0.5">
             {viewMode === "hours" &&
@@ -287,7 +287,12 @@ export function DispatchEventCalendar({
           onClearSearch={handleClearSearch}
         />
       )}
-      {viewMode === "month" && <DispatchMonthlyOverview days={monthOverview} />}
+      {viewMode === "month" && (
+        <DispatchMonthlyOverview
+          days={monthOverview}
+          onSwitchToDayView={() => setViewMode("hours")}
+        />
+      )}
     </div>
   );
 }

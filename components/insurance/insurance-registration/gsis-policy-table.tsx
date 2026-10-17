@@ -121,7 +121,7 @@ export function GsisPolicyTable({
         header: "Vehicle",
         sortable: true,
         accessorKey: "plateNo",
-        className: "w-[26%]",
+        className: "w-[36%] sm:w-[30%]",
         cell: (v) => (
           <div className="flex flex-col min-w-0 group">
             <div className="flex items-center gap-1.5">
@@ -143,7 +143,7 @@ export function GsisPolicyTable({
           v.latestInsurance?.policyNo ||
           (v.ownershipType === "donated" ? "GSIS-DON-0012" : "Unassigned"),
         sortable: true,
-        className: "w-[22%]",
+        className: "w-[36%] sm:w-[26%]",
         cell: (v) => {
           const policyNo =
             v.latestInsurance?.policyNo ||
@@ -160,7 +160,8 @@ export function GsisPolicyTable({
         header: "Coverage Expiry",
         sortValue: (v) => v.latestInsurance?.expiryDate || "",
         sortable: true,
-        className: "w-[20%]",
+        headerClassName: "hidden sm:table-cell",
+        className: "hidden sm:table-cell w-[26%]",
         cell: (v) => (
           <span className="text-xs sm:text-sm font-medium text-foreground">
             {formatExpiryDate(v)}
@@ -168,23 +169,11 @@ export function GsisPolicyTable({
         ),
       },
       {
-        id: "createdAt",
-        header: "Date Created",
-        accessorKey: "createdAt",
-        sortable: true,
-        className: "w-[18%]",
-        cell: (v) => (
-          <span className="text-xs text-muted-foreground whitespace-nowrap">
-            {formatDate(v.createdAt)}
-          </span>
-        ),
-      },
-      {
         id: "status",
         header: "Status",
         align: "right",
-        headerClassName: "text-right w-[14%]",
-        className: "text-right w-[14%]",
+        headerClassName: "text-right w-[28%] sm:w-[18%]",
+        className: "text-right w-[28%] sm:w-[18%]",
         cell: (v) => getPolicyStatusBadge(v),
       },
     ],

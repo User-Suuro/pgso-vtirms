@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { cn } from "@/lib/utils";
 import {
   Table,
   TableBody,
@@ -360,7 +361,7 @@ export function DataGrid<TData>({
         }`}
       >
         <div className="relative w-full overflow-x-auto">
-          <Table className={tableClassName}>
+          <Table className={cn("w-full table-fixed", tableClassName)}>
             <TableHeader className="bg-muted/40 border-b border-border">
               <TableRow className="hover:bg-transparent">
                 {columns.map((col) => {
@@ -447,7 +448,7 @@ export function DataGrid<TData>({
                             : col.align === "right"
                             ? "text-right"
                             : "text-left"
-                        }`}
+                        } ${col.className || ""}`}
                       >
                         <Skeleton
                           className={`h-4 ${

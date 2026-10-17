@@ -195,52 +195,43 @@ export function ComplianceActionTable({
         accessorKey: "plateNo",
         sortValue: (v) => v.plateNo,
         sortable: true,
-        className: "w-[25%]",
+        className: "w-[38%] sm:w-[32%]",
         cell: (v) => (
-          <div className="flex items-center gap-3">
-            <div className="size-11 rounded-lg bg-muted border border-border overflow-hidden shrink-0 relative flex items-center justify-center">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="size-10 rounded-lg bg-muted border border-border overflow-hidden shrink-0 relative flex items-center justify-center">
               {v.imageUrl ? (
                 <Image
                   src={v.imageUrl}
                   alt={v.plateNo}
                   fill
                   unoptimized
-                  sizes="44px"
+                  sizes="40px"
                   className="object-cover"
                 />
               ) : (
                 <Car className="size-5 text-muted-foreground" />
               )}
             </div>
-            <div className="flex flex-col">
+            <div className="flex flex-col min-w-0">
               <button
                 type="button"
                 onClick={(e) => {
                   e.stopPropagation();
                   onViewProfile(v);
                 }}
-                className="font-bold text-sm text-primary hover:underline text-left cursor-pointer inline-flex items-center gap-1"
+                className="font-bold text-xs sm:text-sm text-primary hover:underline text-left cursor-pointer inline-flex items-center gap-1 font-mono truncate"
               >
                 <span>{v.plateNo}</span>
                 <ArrowUpRight className="size-3 opacity-0 group-hover:opacity-100 transition-opacity" />
               </button>
-              <span className="text-xs text-muted-foreground">
+              <span className="text-[11px] text-muted-foreground truncate">
                 {v.brand} {v.model}
+              </span>
+              <span className="text-[10px] text-muted-foreground/80 truncate">
+                {getCategoryLabel(v)}
               </span>
             </div>
           </div>
-        ),
-      },
-      {
-        id: "category",
-        header: "Category",
-        sortValue: (v) => getCategoryLabel(v),
-        sortable: true,
-        className: "w-[16%]",
-        cell: (v) => (
-          <span className="text-xs text-muted-foreground whitespace-nowrap">
-            {getCategoryLabel(v)}
-          </span>
         ),
       },
       {
@@ -256,16 +247,16 @@ export function ComplianceActionTable({
                 className="size-full object-contain"
               />
             </div>
-            <span>Registration (LTO)</span>
+            <span>LTO Status</span>
           </div>
         ),
         sortValue: (v) => getRegistrationStatusMeta(v).sortLabel,
         sortable: true,
-        className: "w-[18%]",
+        className: "w-[32%] sm:w-[24%]",
         cell: (v) => {
           const meta = getRegistrationStatusMeta(v);
           return (
-            <span className={`text-xs whitespace-nowrap ${meta.color}`}>
+            <span className={`text-xs whitespace-nowrap font-medium ${meta.color}`}>
               {meta.label}
             </span>
           );
@@ -289,34 +280,23 @@ export function ComplianceActionTable({
         ),
         sortValue: (v) => getGsisStatusMeta(v).sortLabel,
         sortable: true,
-        className: "w-[15%]",
+        headerClassName: "hidden sm:table-cell",
+        className: "hidden sm:table-cell w-[24%]",
         cell: (v) => {
           const meta = getGsisStatusMeta(v);
           return (
-            <span className={`text-xs whitespace-nowrap ${meta.color}`}>
+            <span className={`text-xs whitespace-nowrap font-medium ${meta.color}`}>
               {meta.label}
             </span>
           );
         },
       },
       {
-        id: "createdAt",
-        header: "Date Created",
-        accessorKey: "createdAt",
-        sortable: true,
-        className: "w-[14%]",
-        cell: (v) => (
-          <span className="text-xs text-muted-foreground whitespace-nowrap">
-            {formatDate(v.createdAt)}
-          </span>
-        ),
-      },
-      {
         id: "action",
         header: "Action",
         align: "right",
-        headerClassName: "text-right w-[12%]",
-        className: "text-right w-[12%]",
+        headerClassName: "text-right w-[30%] sm:w-[20%]",
+        className: "text-right w-[30%] sm:w-[20%]",
         cell: (v) => {
           const reg = v.latestRegistration;
           const isRegExpired =
@@ -334,7 +314,7 @@ export function ComplianceActionTable({
                   e.stopPropagation();
                   onRenew(v, "lto");
                 }}
-                className="h-8 px-3.5 text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white shadow-xs cursor-pointer"
+                className="h-7 px-2.5 text-xs font-bold bg-destructive hover:bg-destructive/90 text-destructive-foreground shadow-xs cursor-pointer"
               >
                 Renew LTO
               </Button>
@@ -350,7 +330,7 @@ export function ComplianceActionTable({
                   e.stopPropagation();
                   onRenew(v, "lto");
                 }}
-                className="h-8 px-3.5 text-xs font-semibold border-border hover:bg-muted text-foreground cursor-pointer"
+                className="h-7 px-2.5 text-xs font-semibold border-amber-500/40 text-amber-600 dark:text-amber-400 hover:bg-amber-500/10 cursor-pointer"
               >
                 Renew
               </Button>
@@ -365,7 +345,7 @@ export function ComplianceActionTable({
                 e.stopPropagation();
                 onViewProfile(v);
               }}
-              className="h-8 px-3.5 text-xs font-semibold border-border hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer"
+              className="h-7 px-2.5 text-xs font-medium border-border hover:bg-muted text-foreground cursor-pointer"
             >
               Profile
             </Button>

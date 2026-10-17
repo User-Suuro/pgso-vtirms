@@ -31,23 +31,23 @@ export function DriverScheduleGrid({
   const columns: DataGridColumn<DispatchScheduleItem>[] = [
     {
       id: "dayLabel",
-      header: "DATE & SHIFT DAY",
+      header: "Date & Shift Day",
       sortable: true,
-      className: "whitespace-nowrap w-44",
+      className: "w-[34%] sm:w-[24%]",
       cell: (row) => (
-        <div className="space-y-0.5">
-          <div className="flex items-center gap-2">
+        <div className="space-y-0.5 min-w-0">
+          <div className="flex items-center gap-1.5 flex-wrap">
             <span className="font-bold text-foreground text-xs sm:text-sm">
               {row.dayLabel}
             </span>
             {row.isToday && (
-              <Badge className="bg-primary text-primary-foreground text-[10px] px-2 py-0 font-bold">
+              <Badge className="bg-primary text-primary-foreground text-[10px] px-1.5 py-0 font-bold">
                 Today
               </Badge>
             )}
           </div>
-          <p className="text-[11px] font-mono text-muted-foreground flex items-center gap-1">
-            <Clock className="size-3 text-primary/70" />
+          <p className="text-[11px] font-mono text-muted-foreground flex items-center gap-1 truncate">
+            <Clock className="size-3 text-primary/70 shrink-0" />
             <span>
               {row.startTime} – {row.endTime}
             </span>
@@ -57,41 +57,47 @@ export function DriverScheduleGrid({
     },
     {
       id: "destination",
-      header: "DUTY / MISSION ASSIGNMENT",
+      header: "Assignment & Notes",
       sortable: true,
-      className: "whitespace-normal min-w-[220px]",
+      className: "w-[42%] sm:w-[38%]",
       cell: (row) => (
-        <div className="min-w-0">
-          <p className="font-semibold text-foreground text-xs sm:text-sm">
+        <div className="space-y-0.5 min-w-0">
+          <p className="font-semibold text-foreground text-xs sm:text-sm truncate">
             {row.destination}
           </p>
-          <p className="text-[11px] font-mono text-muted-foreground mt-0.5">
+          <p className="text-[11px] font-mono text-muted-foreground truncate">
             Ref: <span className="text-foreground font-semibold">{row.tripRef}</span> • Unit: {row.vehicleModel}
           </p>
+          {row.notes && (
+            <p className="text-[10px] text-muted-foreground/80 truncate">
+              {row.notes}
+            </p>
+          )}
         </div>
       ),
     },
     {
       id: "status",
-      header: "DUTY STATUS",
+      header: "Duty Status",
       sortable: true,
-      className: "whitespace-nowrap w-36",
+      headerClassName: "hidden sm:table-cell",
+      className: "hidden sm:table-cell w-[22%]",
       cell: (row) => {
         if (row.status === "on_leave") {
           return (
             <Badge
               variant="outline"
-              className="text-[11px] font-semibold text-amber-700 dark:text-amber-300 border-amber-500/30 bg-amber-500/10 gap-1 px-2.5 py-0.5"
+              className="text-[10px] sm:text-[11px] font-semibold text-amber-700 dark:text-amber-300 border-amber-500/30 bg-amber-500/10 gap-1 px-2 py-0.5"
             >
               <Warning className="size-3 text-amber-600" />
-              <span>On Official Leave</span>
+              <span>On Leave</span>
             </Badge>
           );
         }
 
         if (row.status === "in_transit" || row.status === "scheduled") {
           return (
-            <Badge className="bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold gap-1 px-2.5 py-0.5">
+            <Badge className="bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] sm:text-[11px] font-semibold gap-1 px-2 py-0.5">
               <span className="size-1.5 rounded-full bg-white animate-pulse" />
               <span>On Duty</span>
             </Badge>
@@ -100,7 +106,7 @@ export function DriverScheduleGrid({
 
         if (row.status === "completed") {
           return (
-            <Badge variant="secondary" className="text-[11px] font-medium px-2.5 py-0.5 text-muted-foreground">
+            <Badge variant="secondary" className="text-[10px] sm:text-[11px] font-medium px-2 py-0.5 text-muted-foreground">
               <CheckCircle className="size-3 mr-1 text-muted-foreground" />
               Completed
             </Badge>
@@ -109,8 +115,8 @@ export function DriverScheduleGrid({
 
         if (row.status === "off_duty") {
           return (
-            <Badge variant="outline" className="text-[11px] text-muted-foreground px-2.5 py-0.5">
-              Rest Day / Off-Duty
+            <Badge variant="outline" className="text-[10px] sm:text-[11px] text-muted-foreground px-2 py-0.5">
+              Rest Day
             </Badge>
           );
         }
@@ -118,54 +124,36 @@ export function DriverScheduleGrid({
         return (
           <Badge
             variant="outline"
-            className="text-[11px] font-medium text-blue-700 dark:text-blue-300 border-blue-500/20 bg-blue-500/5 px-2.5 py-0.5"
+            className="text-[10px] sm:text-[11px] font-medium text-blue-700 dark:text-blue-300 border-blue-500/20 bg-blue-500/5 px-2 py-0.5"
           >
             <Clock className="size-3 mr-1 text-blue-600" />
-            Standby Ready
+            Standby
           </Badge>
         );
       },
     },
     {
-      id: "notes",
-      header: "OPERATIONAL NOTES",
-      className: "whitespace-normal min-w-[200px]",
-      cell: (row) => (
-        <span className="text-xs text-muted-foreground line-clamp-2">
-          {row.notes || "Stationed at Provincial Motorpool Daet."}
-        </span>
-      ),
-    },
-    {
-      id: "createdAt",
-      header: "DATE CREATED",
-      sortable: true,
-      className: "whitespace-nowrap w-36",
-      cell: (row) => (
-        <span className="text-xs text-muted-foreground whitespace-nowrap">
-          {formatDate(row.createdAt || row.date)}
-        </span>
-      ),
-    },
-    {
       id: "actions",
-      header: "DETAILS",
+      header: "Details",
       align: "right",
-      className: "whitespace-nowrap w-28",
+      headerClassName: "text-right w-[24%] sm:w-[16%]",
+      className: "text-right w-[24%] sm:w-[16%]",
       cell: (row) => (
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={(e) => {
-            e.stopPropagation();
-            setSelectedShift(row);
-          }}
-          className="h-8 px-3 text-xs font-semibold gap-1.5 cursor-pointer hover:bg-primary/10 hover:text-primary"
-        >
-          <Eye className="size-3.5" />
-          <span>Details</span>
-        </Button>
+        <div className="flex items-center justify-end">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={(e) => {
+              e.stopPropagation();
+              setSelectedShift(row);
+            }}
+            className="h-7 px-2.5 text-xs font-semibold gap-1 cursor-pointer hover:bg-primary/10 hover:text-primary"
+          >
+            <Eye className="size-3.5" />
+            <span>Details</span>
+          </Button>
+        </div>
       ),
     },
   ];

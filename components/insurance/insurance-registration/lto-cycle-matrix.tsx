@@ -153,8 +153,8 @@ export function LtoCycleMatrix({
       {
         id: "label",
         header: "Plate Ending",
-        headerClassName: "w-[24%]",
-        className: "w-[24%]",
+        headerClassName: "w-[36%] sm:w-[26%]",
+        className: "w-[36%] sm:w-[26%]",
         cell: (cycle) => {
           const isExpanded = expandedRow === cycle.key;
           return (
@@ -178,8 +178,8 @@ export function LtoCycleMatrix({
       {
         id: "month",
         header: "Renewal Month",
-        headerClassName: "w-[32%]",
-        className: "w-[32%]",
+        headerClassName: "w-[38%] sm:w-[32%]",
+        className: "w-[38%] sm:w-[32%]",
         cell: (cycle) => (
           <span
             className={`text-xs sm:text-sm ${
@@ -195,8 +195,8 @@ export function LtoCycleMatrix({
       {
         id: "fleetUnits",
         header: "Fleet Units",
-        headerClassName: "w-[20%]",
-        className: "w-[20%]",
+        headerClassName: "hidden sm:table-cell w-[20%]",
+        className: "hidden sm:table-cell w-[20%]",
         cell: (cycle) => {
           const matchedVehicles = vehicles.filter((v) => {
             const ending = getPlateEndingDigit(v.plateNo);
@@ -215,8 +215,8 @@ export function LtoCycleMatrix({
         id: "status",
         header: "Status",
         align: "right",
-        headerClassName: "w-[24%] text-right pr-4",
-        className: "w-[24%] text-right pr-4",
+        headerClassName: "w-[26%] sm:w-[22%] text-right pr-4",
+        className: "w-[26%] sm:w-[22%] text-right pr-4",
         cell: (cycle) => (
           <Badge
             variant="outline"

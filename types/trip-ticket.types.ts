@@ -1,0 +1,379 @@
+export type TripRequestType =
+  | "pgso_pool"
+  | "own_vehicle"
+  | "borrowed_unit"
+  | "convoy"
+  | "emergency";
+
+export type TripRequestStatus =
+  | "pending_dispatch"
+  | "approved"
+  | "dispatched"
+  | "completed"
+  | "liquidated"
+  | "cancelled"
+  | "deficiency_flagged";
+
+export type TripTicketStatus =
+  | "scheduled"
+  | "in_transit"
+  | "completed_awaiting_liquidation"
+  | "liquidated_closed"
+  | "cancelled_pre_issuance"
+  | "voided_post_issuance";
+
+export interface TripRequestWithDetails {
+  id: number;
+  requestNumber: string;
+  requestType: TripRequestType;
+  officeId: number | null;
+  requestingOffice: string;
+  requesterName: string;
+  purpose: string;
+  destination: string;
+  departureDate: string;
+  departureTime: string | null;
+  returnDate: string;
+  returnTime: string | null;
+  passengerCount: number;
+  passengerNames: string | null;
+  
+  requestedVehicleId: number | null;
+  requestedDriverId: number | null;
+  assignedPlateNo?: string | null;
+  assignedVehicleModel?: string | null;
+  assignedDriverName?: string | null;
+  
+  borrowedLendingOffice: string | null;
+  borrowedPlateNo: string | null;
+  borrowedModel: string | null;
+  borrowedDriverName: string | null;
+  
+  travelOrderNo: string | null;
+  travelOrderFileUrl?: string | null;
+  borrowedAgreementFileUrl?: string | null;
+  borrowedOrcrFileUrl?: string | null;
+  
+  estimatedFuelLiters: string | null;
+  fuelType: string | null;
+  isWalkIn: boolean;
+  isEmergency: boolean;
+  status: TripRequestStatus;
+  deficiencyReason: string | null;
+  deficiencyRemarks: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ActiveDispatchRecord {
+  id: number;
+  tripTicketNumber: string;
+  tripRequestId: number;
+  requestNumber: string;
+  requestingOffice: string;
+  purpose: string;
+  destination: string;
+  
+  vehicleId: number | null;
+  plateNo: string;
+  vehicleModel: string;
+  vehicleType?: string;
+  fuelType?: string;
+  
+  driverId: number | null;
+  driverName: string;
+  relayDriverId?: number | null;
+  relayDriverName?: string | null;
+  
+  travelOrderNo: string | null;
+  departureDateTime: string | null;
+  returnDateTime: string | null;
+  passengerCount: number;
+  passengerNames: string | null;
+  
+  risNumber?: string | null;
+  fuelReleasedLiters?: string | null;
+  
+  status: TripTicketStatus;
+  createdAt: string;
+}
+
+export interface LiquidationDueRecord {
+  id: number;
+  tripTicketNumber: string;
+  tripRequestId: number;
+  requestNumber: string;
+  requestingOffice: string;
+  destination: string;
+  purpose: string;
+  
+  plateNo: string;
+  vehicleModel: string;
+  driverName: string;
+  travelDates: string;
+  
+  risNumber: string | null;
+  allocatedFuelLiters: string;
+  fuelType: string;
+  tankDeductionLiters: string;
+  
+  status: TripTicketStatus;
+  departureDateTime: string | null;
+  returnDateTime: string | null;
+}
+
+export interface MasterArchiveRecord {
+  id: number;
+  tripTicketNumber: string;
+  travelOrderNo: string | null;
+  requestNumber: string;
+  requestingOffice: string;
+  requestType: TripRequestType;
+  purpose: string;
+  destination: string;
+  
+  plateNo: string;
+  vehicleModel: string;
+  driverName: string;
+  relayDriverName?: string | null;
+  
+  travelDates: string;
+  fuelReleased: string;
+  fuelCost?: string | null;
+  actualDistanceKm?: number | null;
+  excessFuelCredit?: string | null;
+  
+  finalStatus: string;
+  status: TripTicketStatus;
+  cancellationReason?: string | null;
+  liquidatedAt?: string | null;
+  liquidatedBy?: string | null;
+  createdAt: string;
+}
+
+export interface ItineraryStopRecord {
+  id?: number;
+  tripTicketId?: number;
+  orderIndex: number;
+  fromPlace: string;
+  toPlace: string;
+  departureTime?: string;
+  arrivalTime?: string;
+  kmsTravelled: number;
+  purpose?: string;
+}
+
+export interface AvailableVehicleOption {
+  id: number;
+  plateNo: string;
+  brand: string;
+  model: string;
+  yearModel: string;
+  vehicleType: string;
+  fuelType: string;
+  status: string;
+  assignedOffice: string;
+  odometerKm: number;
+  fuelBalanceLiters: string;
+}
+
+export interface AvailableDriverOption {
+  id: number;
+  fullName: string;
+  employeeId: string;
+  dutyStatus: string;
+  licenseNo: string | null;
+  licenseExpiry: string | null;
+  employmentType: string | null;
+}
+
+export interface TripTicketsPageData {
+  pendingRequests: TripRequestWithDetails[];
+  walkInRequests: TripRequestWithDetails[];
+  activeDispatches: ActiveDispatchRecord[];
+  liquidationDues: LiquidationDueRecord[];
+  masterArchives: MasterArchiveRecord[];
+  availableVehicles: AvailableVehicleOption[];
+  availableDrivers: AvailableDriverOption[];
+  offices: { id: number; name: string; shortCode: string | null }[];
+  stats: {
+    pendingCount: number;
+    walkInCount: number;
+    activeCount: number;
+    liquidationCount: number;
+    archiveCount: number;
+  };
+}
+
+export interface TripTicketDetailRecord {
+  id: number;
+  businessIdentifier: string; // e.g. "TT-2026-03-0129" or "REQ-2026-0150"
+  isTripTicket: boolean;
+  tripTicketNumber?: string | null;
+  tripRequestId?: number | null;
+  requestNumber: string;
+  requestType: TripRequestType;
+  requestingOffice: string;
+  requesterName: string;
+  purpose: string;
+  destination: string;
+  departureDate: string;
+  departureTime?: string | null;
+  returnDate: string;
+  returnTime?: string | null;
+  passengerCount: number;
+  passengerNames?: string | null;
+  
+  // Walk-In & Emergency
+  isWalkIn: boolean;
+  isEmergency: boolean;
+  travelOrderNo?: string | null;
+  
+  // Statuses
+  requestStatus: TripRequestStatus;
+  ticketStatus?: TripTicketStatus | null;
+  deficiencyReason?: string | null;
+  deficiencyRemarks?: string | null;
+  cancellationReason?: string | null;
+  
+  // Vehicle Details
+  vehicle?: {
+    id: number;
+    plateNo: string;
+    brand: string;
+    model: string;
+    vehicleType: string;
+    fuelType: string;
+    odometerKm: number;
+    fuelBalanceLiters: string;
+    assignedOffice: string;
+    status: string;
+  } | null;
+  borrowedDetails?: {
+    lendingOffice?: string | null;
+    plateNo?: string | null;
+    model?: string | null;
+    driverName?: string | null;
+  } | null;
+  
+  // Driver Details
+  driver?: {
+    id: number;
+    fullName: string;
+    employeeId: string;
+    contactNumber?: string | null;
+    licenseNo?: string | null;
+    licenseType?: string | null;
+    dutyStatus?: string | null;
+  } | null;
+  relayDriver?: {
+    id: number;
+    fullName: string;
+    employeeId: string;
+  } | null;
+  
+  // RIS Issuance Details
+  ris?: {
+    id: number;
+    risNumber: string;
+    fuelType: string;
+    allocatedLiters: string;
+    depotSource: string;
+    tankDeductionLiters: string;
+    netIssuedLiters: string;
+    issuedAt: string;
+    remarks?: string | null;
+  } | null;
+  
+  // Liquidation Details
+  liquidation?: {
+    id: number;
+    startingOdometer: number;
+    endingOdometer: number;
+    totalDistanceKm: number;
+    actualFuelConsumedLiters: string;
+    fuelCost?: string | null;
+    excessFuelCreditedLiters?: string | null;
+    actualReturnDate?: string | null;
+    liquidatedBy?: string | null;
+    liquidatedAt: string;
+    remarks?: string | null;
+  } | null;
+  
+  // Itinerary Stops
+  itineraryStops: ItineraryStopRecord[];
+
+  // Progressive Document Pipeline (Any Order)
+  documents: TripTicketDocuments;
+
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface TripTicketDocuments {
+  travelOrderNo?: string | null;
+  travelOrderFileId?: number | null;
+  travelOrderFileName?: string | null;
+  travelOrderFileUrl?: string | null;
+
+  risNumber?: string | null;
+  risFileId?: number | null;
+  risFileName?: string | null;
+  risFileUrl?: string | null;
+
+  tripTicketNumber?: string | null;
+  tripTicketFileId?: number | null;
+  tripTicketFileName?: string | null;
+  tripTicketFileUrl?: string | null;
+
+  disbursementVoucherNo?: string | null;
+  disbursementVoucherFileId?: number | null;
+  disbursementVoucherFileName?: string | null;
+  disbursementVoucherFileUrl?: string | null;
+
+  utilizationReportNo?: string | null;
+  utilizationReportFileId?: number | null;
+  utilizationReportFileName?: string | null;
+  utilizationReportFileUrl?: string | null;
+
+  borrowedAgreementFileId?: number | null;
+  borrowedAgreementFileName?: string | null;
+  borrowedAgreementFileUrl?: string | null;
+  borrowedOrcrFileId?: number | null;
+  borrowedOrcrFileName?: string | null;
+  borrowedOrcrFileUrl?: string | null;
+}
+
+export interface CreateTripTicketOptions {
+  offices: { id: number; name: string; shortCode: string | null }[];
+  vehicles: AvailableVehicleOption[];
+  drivers: AvailableDriverOption[];
+}
+
+export interface NecessaryDocumentsModalData {
+  tripTicketId?: number;
+  tripTicketNumber?: string | null;
+  tripRequestId?: number | null;
+  requestNumber?: string | null;
+  requestingOffice?: string | null;
+  travelOrderNo?: string | null;
+  travelOrderFileUrl?: string | null;
+  travelOrderFileName?: string | null;
+  risNumber?: string | null;
+  risFileUrl?: string | null;
+  risFileName?: string | null;
+  allocatedLiters?: string | null;
+  fuelType?: string | null;
+  depotSource?: string | null;
+  tankDeductionLiters?: string | null;
+  netIssuedLiters?: string | null;
+  remarks?: string | null;
+  vehiclePlate?: string | null;
+  vehicleModel?: string | null;
+  vehicleType?: string | null;
+  driverName?: string | null;
+  driverLicense?: string | null;
+  relayDriverName?: string | null;
+  ticketStatus?: TripTicketStatus | null;
+  requestStatus?: TripRequestStatus | null;
+}

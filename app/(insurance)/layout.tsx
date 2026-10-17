@@ -19,10 +19,7 @@ export default async function InsuranceLayout({
   if (!session) {
     redirect("/");
   }
-  if (session.role === "admin") {
-    redirect("/dashboard");
-  }
-  if (session.role !== "irp") {
+  if (session.role !== "irp" && session.role !== "ttp" && session.role !== "admin") {
     redirect("/unauthorized");
   }
 

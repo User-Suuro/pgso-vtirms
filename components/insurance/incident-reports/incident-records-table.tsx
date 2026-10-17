@@ -34,28 +34,37 @@ export function IncidentRecordsTable({
     () => [
       {
         id: "incidentNumber",
-        header: "Incident No.",
+        header: "Incident #",
         sortValue: (r) => r.incidentNumber,
+        sortable: true,
+        className: "w-[28%] sm:w-[15%]",
         cell: (r) => (
-          <div className="space-y-1">
-            <span className="font-mono font-bold text-sm text-foreground block">
-              {r.incidentNumber}
-            </span>
-            <div className="flex items-center gap-1.5">
-              <Badge
-                variant="outline"
-                className={`text-[10px] font-semibold uppercase px-1.5 py-0.5 ${
-                  r.severity === "severe"
-                    ? "border-rose-500/30 bg-rose-500/10 text-rose-600 dark:text-rose-400"
-                    : r.severity === "moderate"
-                    ? "border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400"
-                    : "border-blue-500/30 bg-blue-500/10 text-blue-600 dark:text-blue-400"
-                }`}
-              >
-                {r.severity}
-              </Badge>
-              <span className="text-xs text-muted-foreground">{r.incidentType}</span>
-            </div>
+          <span className="font-mono font-bold text-xs text-foreground block truncate">
+            {r.incidentNumber}
+          </span>
+        ),
+      },
+      {
+        id: "severity",
+        header: "Damage Severity",
+        sortValue: (r) => r.severity,
+        sortable: true,
+        className: "w-[26%] sm:w-[17%]",
+        cell: (r) => (
+          <div className="space-y-0.5 min-w-0">
+            <Badge
+              variant="outline"
+              className={`text-[10px] font-bold uppercase tracking-wider px-1.5 py-0 ${
+                r.severity === "severe"
+                  ? "border-destructive/30 bg-destructive/10 text-destructive"
+                  : r.severity === "moderate"
+                  ? "border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400"
+                  : "border-blue-500/30 bg-blue-500/10 text-blue-600 dark:text-blue-400"
+              }`}
+            >
+              {r.severity}
+            </Badge>
+            <span className="text-[11px] text-muted-foreground block truncate">{r.incidentType}</span>
           </div>
         ),
       },
@@ -63,15 +72,16 @@ export function IncidentRecordsTable({
         id: "vehicle",
         header: "Vehicle Unit",
         sortValue: (r) => r.plateNo,
+        className: "w-[30%] sm:w-[20%]",
         cell: (r) => (
-          <div>
-            <span className="font-mono font-bold text-xs text-foreground block">
+          <div className="space-y-0.5 min-w-0">
+            <span className="font-mono font-bold text-xs text-foreground block truncate">
               {r.plateNo}
             </span>
-            <span className="text-[11px] text-muted-foreground block truncate max-w-[170px]">
+            <span className="text-[11px] text-muted-foreground block truncate">
               {r.vehicleName}
             </span>
-            <span className="text-[10px] text-muted-foreground/80 block truncate max-w-[170px]">
+            <span className="text-[10px] text-muted-foreground/80 block truncate">
               {r.assignedOffice}
             </span>
           </div>
@@ -79,89 +89,30 @@ export function IncidentRecordsTable({
       },
       {
         id: "dateLocation",
-        header: "Date, Drivers & Session",
+        header: "Date & Location",
         sortValue: (r) => r.incidentDate,
+        headerClassName: "hidden md:table-cell",
+        className: "hidden md:table-cell w-[20%]",
         cell: (r) => (
-          <div>
-            <span className="text-xs font-semibold text-foreground block">
+          <div className="space-y-0.5 min-w-0">
+            <span className="text-xs font-semibold text-foreground block truncate">
               {r.incidentDate} {r.incidentTime ? `• ${r.incidentTime}` : ""}
             </span>
-            <span className="text-[11px] text-muted-foreground block truncate max-w-[200px]">
+            <span className="text-[11px] text-muted-foreground block truncate" title={r.location}>
               {r.location}
             </span>
-            <span className="text-[10px] text-muted-foreground/80 block">
-              Drivers: <span className="font-medium text-foreground">{r.driverName}</span>
+            <span className="text-[10px] text-muted-foreground block truncate">
+              Driver: {r.driverName}
             </span>
-            <span className="text-[9px] text-muted-foreground/60 block">
-              Reported by: {r.reportedBy}
-            </span>
-          </div>
-        ),
-      },
-      {
-        id: "backingFiles",
-        header: "Official Documents & ORs",
-        cell: (r) => (
-          <div className="flex flex-wrap gap-1.5 max-w-[220px]">
-            {r.reportFileUrl && (
-              <a
-                href={r.reportFileUrl}
-                target="_blank"
-                rel="noreferrer"
-                onClick={(e) => e.stopPropagation()}
-                className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-md bg-muted/50 border border-border text-foreground hover:bg-muted transition-colors"
-                title="View Police Blotter / Affidavit"
-              >
-                <FileText className="size-3 text-primary" />
-                <span>Blotter/Report</span>
-              </a>
-            )}
-            {r.damageImageUrl && (
-              <a
-                href={r.damageImageUrl}
-                target="_blank"
-                rel="noreferrer"
-                onClick={(e) => e.stopPropagation()}
-                className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-md bg-muted/50 border border-border text-foreground hover:bg-muted transition-colors"
-                title="View Damage Photograph"
-              >
-                <ImageIcon className="size-3 text-amber-500" />
-                <span>Damage Photo</span>
-              </a>
-            )}
-            {r.gsisReceiptFileUrl && (
-              <a
-                href={r.gsisReceiptFileUrl}
-                target="_blank"
-                rel="noreferrer"
-                onClick={(e) => e.stopPropagation()}
-                className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-md bg-blue-500/10 border border-blue-500/30 text-blue-600 dark:text-blue-400 hover:bg-blue-500/20 transition-colors"
-                title={`GSIS OR / Disbursement: ${r.gsisFundAmount || "Verified"}`}
-              >
-                <Receipt className="size-3" />
-                <span>GSIS OR</span>
-              </a>
-            )}
-            {r.repairReceiptFileUrl && (
-              <a
-                href={r.repairReceiptFileUrl}
-                target="_blank"
-                rel="noreferrer"
-                onClick={(e) => e.stopPropagation()}
-                className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-md bg-emerald-500/10 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/20 transition-colors"
-                title={`Shop OR: ${r.repairCost || "Verified"}`}
-              >
-                <Receipt className="size-3" />
-                <span>Shop OR</span>
-              </a>
-            )}
           </div>
         ),
       },
       {
         id: "status",
-        header: "Progressive Stage & Status",
+        header: "Stage & Status",
         sortValue: (r) => r.status,
+        headerClassName: "hidden sm:table-cell",
+        className: "hidden sm:table-cell w-[18%]",
         cell: (r) => {
           if (r.status === "for_gsis_approval") {
             return (
@@ -173,8 +124,8 @@ export function IncidentRecordsTable({
                   <FileText className="size-3" />
                   <span>In GSIS Auditing</span>
                 </Badge>
-                <span className="text-[10px] text-muted-foreground block">
-                  Stage 1: Awaiting insurance fund
+                <span className="text-[10px] text-muted-foreground block truncate">
+                  Awaiting insurance fund
                 </span>
               </div>
             );
@@ -189,8 +140,8 @@ export function IncidentRecordsTable({
                   <Wrench className="size-3" />
                   <span>Under Repair</span>
                 </Badge>
-                <span className="text-[10px] text-amber-700 dark:text-amber-400 font-medium block">
-                  Stage 2: Fund {r.gsisFundAmount || "Approved"}
+                <span className="text-[10px] text-amber-700 dark:text-amber-400 font-medium block truncate">
+                  Fund {r.gsisFundAmount || "Approved"}
                 </span>
               </div>
             );
@@ -202,11 +153,11 @@ export function IncidentRecordsTable({
                 className="text-xs font-semibold border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 gap-1"
               >
                 <CheckCircle className="size-3" />
-                <span>Repaired & Restored</span>
+                <span>Restored</span>
               </Badge>
               {r.repairedDate && (
-                <span className="text-[10px] text-muted-foreground block">
-                  Stage 3: Restored {r.repairedDate}
+                <span className="text-[10px] text-muted-foreground block truncate">
+                  {r.repairedDate}
                 </span>
               )}
             </div>
@@ -214,55 +165,17 @@ export function IncidentRecordsTable({
         },
       },
       {
-        id: "createdAt",
-        header: "Date Created",
-        accessorKey: "createdAt",
-        sortValue: (r) => (r.createdAt ? new Date(r.createdAt).getTime() : 0),
-        sortable: true,
-        cell: (r) => (
-          <span className="text-xs text-muted-foreground whitespace-nowrap">
-            {formatDate(r.createdAt)}
-          </span>
-        ),
-      },
-      {
         id: "actions",
         header: "Action",
         align: "right",
+        headerClassName: "text-right w-[16%] sm:w-[10%]",
+        className: "text-right w-[16%] sm:w-[10%]",
         cell: (r) => (
-          <div className="flex items-center justify-end gap-1.5">
-            {r.status === "for_gsis_approval" && (
-              <Button
-                size="sm"
-                variant="outline"
-                className="h-8 text-xs font-medium border-blue-500/30 text-blue-600 dark:text-blue-400 hover:bg-blue-500/10 gap-1"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onApproveGsisFund(r);
-                }}
-              >
-                <Receipt className="size-3" />
-                <span>Record GSIS Fund</span>
-              </Button>
-            )}
-            {r.status === "under_repair" && (
-              <Button
-                size="sm"
-                variant="outline"
-                className="h-8 text-xs font-medium border-amber-500/30 text-amber-600 dark:text-amber-400 hover:bg-amber-500/10 gap-1"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onCompleteRepair(r);
-                }}
-              >
-                <Wrench className="size-3" />
-                <span>Submit Shop OR</span>
-              </Button>
-            )}
+          <div className="flex items-center justify-end">
             <Button
               size="sm"
-              variant="ghost"
-              className="h-8 text-xs font-medium hover:bg-muted/50 gap-1"
+              variant="outline"
+              className="h-7 px-2.5 text-xs font-medium hover:bg-muted/50 gap-1 cursor-pointer"
               onClick={(e) => {
                 e.stopPropagation();
                 onViewDetails(r);

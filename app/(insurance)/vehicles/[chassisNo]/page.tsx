@@ -45,7 +45,7 @@ export default async function VehicleProfilePage({
   if (!session) {
     redirect("/");
   }
-  if (session.role !== "irp") {
+  if (session.role !== "irp" && session.role !== "ttp" && session.role !== "admin") {
     redirect("/unauthorized");
   }
 
@@ -60,5 +60,5 @@ export default async function VehicleProfilePage({
     notFound();
   }
 
-  return <VehicleProfilePageView vehicle={vehicle} />;
+  return <VehicleProfilePageView vehicle={vehicle} isReadOnly={session.role === "ttp"} />;
 }

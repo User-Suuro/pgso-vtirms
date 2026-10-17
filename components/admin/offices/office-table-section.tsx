@@ -29,27 +29,13 @@ export function OfficeTableSection({
   const columns: DataGridColumn<OfficeWithEmployees>[] = useMemo(
     () => [
       {
-        id: "shortCode",
-        header: "Code",
-        accessorKey: "shortCode",
-        sortable: true,
-        className: "w-24",
-        cell: (item) => (
-          <Badge
-            variant="secondary"
-            className="font-mono text-xs font-bold uppercase px-2 py-0.5"
-          >
-            {item.shortCode || "N/A"}
-          </Badge>
-        ),
-      },
-      {
         id: "officeName",
-        header: "Requester Office Name",
+        header: "Requester Office",
         accessorKey: "officeName",
         sortable: true,
+        className: "w-[46%] sm:w-[38%]",
         cell: (item) => (
-          <div className="flex items-center gap-3 max-w-sm sm:max-w-md">
+          <div className="flex items-center gap-2.5 min-w-0">
             {item.logoUrl ? (
               <div className="size-8 rounded-lg overflow-hidden border border-border bg-white flex items-center justify-center shrink-0 p-0.5 shadow-2xs">
                 <Image
@@ -77,9 +63,17 @@ export function OfficeTableSection({
               </div>
             )}
             <div className="space-y-0.5 min-w-0">
-              <p className="font-bold text-foreground text-xs sm:text-sm truncate">
-                {item.officeName}
-              </p>
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <Badge
+                  variant="secondary"
+                  className="font-mono text-[10px] font-bold uppercase px-1.5 py-0"
+                >
+                  {item.shortCode || "N/A"}
+                </Badge>
+                <p className="font-bold text-foreground text-xs sm:text-sm truncate">
+                  {item.officeName}
+                </p>
+              </div>
               {item.description && (
                 <p className="text-[11px] text-muted-foreground truncate">
                   {item.description}
@@ -94,30 +88,30 @@ export function OfficeTableSection({
         header: "Department Head",
         accessorKey: "contactPerson",
         sortable: true,
+        headerClassName: "hidden md:table-cell",
+        className: "hidden md:table-cell w-[28%]",
         cell: (item) => (
-          <div className="flex items-center gap-1.5 text-xs text-foreground font-medium">
-            <UserCheck className="size-3.5 text-muted-foreground shrink-0" />
-            <span>{item.contactPerson || "Not assigned"}</span>
-          </div>
-        ),
-      },
-      {
-        id: "contactNumber",
-        header: "Contact Hotline",
-        accessorKey: "contactNumber",
-        cell: (item) => (
-          <div className="flex items-center gap-1.5 text-xs text-muted-foreground font-mono">
-            <Phone className="size-3.5 text-muted-foreground shrink-0" />
-            <span>{item.contactNumber || "—"}</span>
+          <div className="space-y-0.5 min-w-0">
+            <div className="flex items-center gap-1.5 text-xs text-foreground font-medium truncate">
+              <UserCheck className="size-3.5 text-muted-foreground shrink-0" />
+              <span className="truncate">{item.contactPerson || "Not assigned"}</span>
+            </div>
+            {item.contactNumber && (
+              <p className="text-[11px] text-muted-foreground font-mono truncate">
+                {item.contactNumber}
+              </p>
+            )}
           </div>
         ),
       },
       {
         id: "employeeCount",
-        header: "Employees",
+        header: "Staff",
         accessorKey: "employeeCount",
         sortable: true,
         align: "center",
+        headerClassName: "hidden sm:table-cell",
+        className: "hidden sm:table-cell w-[16%]",
         cell: (item) => (
           <button
             type="button"
@@ -133,23 +127,13 @@ export function OfficeTableSection({
         ),
       },
       {
-        id: "createdAt",
-        header: "Date Created",
-        accessorKey: "createdAt",
-        sortValue: (item) => (item.createdAt ? new Date(item.createdAt).getTime() : 0),
-        sortable: true,
-        cell: (item) => (
-          <span className="text-xs text-muted-foreground whitespace-nowrap">
-            {formatDate(item.createdAt)}
-          </span>
-        ),
-      },
-      {
         id: "actions",
-        header: "Actions",
+        header: "Action",
         align: "right",
+        headerClassName: "text-right w-[26%] sm:w-[18%]",
+        className: "text-right w-[26%] sm:w-[18%]",
         cell: (item) => (
-          <div className="flex items-center justify-end gap-1.5">
+          <div className="flex items-center justify-end">
             <Button
               variant="outline"
               size="sm"
@@ -157,22 +141,10 @@ export function OfficeTableSection({
                 e.stopPropagation();
                 onViewDetails(item);
               }}
-              className="h-8 px-2.5 text-xs font-semibold gap-1.5"
+              className="h-7 px-2.5 text-xs font-semibold gap-1.5 cursor-pointer"
             >
               <Eye className="size-3.5 text-primary" />
               <span>Details</span>
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={(e) => {
-                e.stopPropagation();
-                onDeleteOffice(item);
-              }}
-              aria-label={`Delete ${item.officeName}`}
-              className="h-8 px-2 text-xs text-destructive hover:text-destructive hover:bg-destructive/10"
-            >
-              <Trash className="size-3.5" />
             </Button>
           </div>
         ),
