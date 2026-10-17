@@ -23,13 +23,19 @@ import {
   User,
 } from "lucide-react";
 import type { DispatchScheduleItem, DriverItem } from "@/types/driver.types";
+import { formatDate } from "@/lib/format-date";
 
 interface DriverScheduleGridProps {
   schedule: DispatchScheduleItem[];
   driver: DriverItem;
+  isLoading?: boolean;
 }
 
-export function DriverScheduleGrid({ schedule, driver }: DriverScheduleGridProps) {
+export function DriverScheduleGrid({
+  schedule,
+  driver,
+  isLoading = false,
+}: DriverScheduleGridProps) {
   const [selectedShift, setSelectedShift] = useState<DispatchScheduleItem | null>(null);
 
   const columns: DataGridColumn<DispatchScheduleItem>[] = [
@@ -37,6 +43,7 @@ export function DriverScheduleGrid({ schedule, driver }: DriverScheduleGridProps
       id: "dayLabel",
       header: "DATE & SHIFT DAY",
       sortable: true,
+      className: "whitespace-nowrap w-44",
       cell: (row) => (
         <div className="space-y-0.5">
           <div className="flex items-center gap-2">
@@ -62,12 +69,13 @@ export function DriverScheduleGrid({ schedule, driver }: DriverScheduleGridProps
       id: "destination",
       header: "DUTY / MISSION ASSIGNMENT",
       sortable: true,
+      className: "whitespace-normal min-w-[220px]",
       cell: (row) => (
-        <div className="min-w-0 max-w-sm">
-          <p className="font-semibold text-foreground text-xs sm:text-sm truncate">
+        <div className="min-w-0">
+          <p className="font-semibold text-foreground text-xs sm:text-sm">
             {row.destination}
           </p>
-          <p className="text-[11px] font-mono text-muted-foreground truncate">
+          <p className="text-[11px] font-mono text-muted-foreground mt-0.5">
             Ref: <span className="text-foreground font-semibold">{row.tripRef}</span> • Unit: {row.vehicleModel}
           </p>
         </div>
@@ -77,6 +85,7 @@ export function DriverScheduleGrid({ schedule, driver }: DriverScheduleGridProps
       id: "status",
       header: "DUTY STATUS",
       sortable: true,
+      className: "whitespace-nowrap w-36",
       cell: (row) => {
         if (row.status === "on_leave") {
           return (
@@ -130,9 +139,21 @@ export function DriverScheduleGrid({ schedule, driver }: DriverScheduleGridProps
     {
       id: "notes",
       header: "OPERATIONAL NOTES",
+      className: "whitespace-normal min-w-[200px]",
       cell: (row) => (
-        <span className="text-xs text-muted-foreground line-clamp-1 max-w-xs">
+        <span className="text-xs text-muted-foreground line-clamp-2">
           {row.notes || "Stationed at Provincial Motorpool Daet."}
+        </span>
+      ),
+    },
+    {
+      id: "createdAt",
+      header: "DATE CREATED",
+      sortable: true,
+      className: "whitespace-nowrap w-36",
+      cell: (row) => (
+        <span className="text-xs text-muted-foreground whitespace-nowrap">
+          {formatDate(row.createdAt || row.date)}
         </span>
       ),
     },
@@ -140,6 +161,7 @@ export function DriverScheduleGrid({ schedule, driver }: DriverScheduleGridProps
       id: "actions",
       header: "DETAILS",
       align: "right",
+      className: "whitespace-nowrap w-28",
       cell: (row) => (
         <Button
           type="button"
@@ -173,6 +195,7 @@ export function DriverScheduleGrid({ schedule, driver }: DriverScheduleGridProps
       <DataGrid<DispatchScheduleItem>
         data={schedule}
         columns={columns}
+        isLoading={isLoading}
         searchKey={(row) =>
           `${row.dayLabel} ${row.destination} ${row.tripRef} ${row.status} ${row.notes || ""}`
         }
@@ -183,8 +206,8 @@ export function DriverScheduleGrid({ schedule, driver }: DriverScheduleGridProps
         rowActions={rowActions}
         rowActionTitle={(row) => `${row.dayLabel} — ${row.destination}`}
         rowActionSubtitle={() => "Official PGSO driver dispatch schedule record"}
-        emptyMessage="No schedule records found"
-        emptySubMessage="Try adjusting your search query or check upcoming dispatch schedules."
+        emptyMessage="No dispatch assignments recorded"
+        emptySubMessage="Driver is currently in the PGSO central standby pool. Trip Ticket Officers will assign trip tickets as official travel requests are approved."
       />
 
       {/* Shift Details Inspection Modal (Read-Only) */}

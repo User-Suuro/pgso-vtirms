@@ -5,15 +5,38 @@ import {
   CardContent,
   CardDescription,
 } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Navigation } from "lucide-react";
 import type { KpiItem } from "@/types/dashboard.types";
 
 interface KpiCardProps {
   item: KpiItem;
   className?: string;
+  isLoading?: boolean;
 }
 
-export function KpiCard({ item, className = "" }: KpiCardProps) {
+export function KpiCardSkeleton({ className = "" }: { className?: string }) {
+  return (
+    <Card
+      className={`border-border bg-card shadow-2xs flex flex-col justify-between p-4 sm:p-6 ${className}`}
+    >
+      <CardHeader className="p-0 flex flex-row items-center justify-between pb-2">
+        <Skeleton className="h-3.5 w-28" />
+        <Skeleton className="size-4 rounded-full" />
+      </CardHeader>
+      <CardContent className="p-0 space-y-2 pt-1.5">
+        <Skeleton className="h-8 w-16" />
+        <Skeleton className="h-3 w-36" />
+      </CardContent>
+    </Card>
+  );
+}
+
+export function KpiCard({ item, className = "", isLoading = false }: KpiCardProps) {
+  if (isLoading) {
+    return <KpiCardSkeleton className={className} />;
+  }
+
   const Icon = item.icon || Navigation;
 
   return (

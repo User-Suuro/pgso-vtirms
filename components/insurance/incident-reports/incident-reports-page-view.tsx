@@ -27,12 +27,14 @@ interface IncidentReportsPageViewProps {
   stats: IncidentKpiStats;
   drivers: Array<{ id: number; fullName: string; licenseNo: string | null }>;
   currentUserName: string;
+  isLoading?: boolean;
 }
 
 export function IncidentReportsPageView({
   vehicles,
   records,
   stats,
+  isLoading = false,
 }: IncidentReportsPageViewProps) {
   const router = useRouter();
   // DGV of incident reports is primary and lists active under repair & GSIS auditing
@@ -109,7 +111,7 @@ export function IncidentReportsPageView({
       </div>
 
       {/* 2. KPI Summary Cards */}
-      <IncidentKpis stats={stats} />
+      <IncidentKpis stats={stats} isLoading={isLoading} />
 
       {/* 3. Section Tabs: Active Incident Queue vs Insured Fleet Coverage */}
       <div className="space-y-4">
@@ -156,6 +158,7 @@ export function IncidentReportsPageView({
 
             <IncidentRecordsTable
               records={records}
+              isLoading={isLoading}
               onViewDetails={handleViewIncidentDetails}
               onApproveGsisFund={handleOpenGsisFundDialog}
               onCompleteRepair={handleOpenRepairDialog}
@@ -177,6 +180,7 @@ export function IncidentReportsPageView({
 
             <InsuredVehiclesTable
               vehicles={vehicles}
+              isLoading={isLoading}
               onFileIncident={handleFileIncidentForVehicle}
               onApproveGsisFund={handleOpenGsisFundDialog}
               onCompleteRepair={handleOpenRepairDialog}

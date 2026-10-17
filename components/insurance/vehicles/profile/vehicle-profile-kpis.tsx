@@ -88,10 +88,16 @@ export function VehicleProfileKpis({ vehicle }: VehicleProfileKpisProps) {
           </div>
           <div>
             <p className="text-xs sm:text-sm font-bold text-foreground truncate">
-              {reg ? regExpiryStr : "LTO Missing"}
+              {reg
+                ? reg.documentStatus === "pending_documents"
+                  ? "Pending Documents"
+                  : regExpiryStr
+                : "LTO Missing"}
             </p>
-            <p className="text-[11px] text-muted-foreground truncate">
-              {reg?.registrationOrNo ? `OR: ${reg.registrationOrNo}` : "Awaiting registration"}
+            <p className="text-[11px] text-muted-foreground truncate" title={reg?.documentStatus === "pending_documents" ? (reg.remarks || "Awaiting required LTO documents") : undefined}>
+              {reg?.documentStatus === "pending_documents"
+                ? (reg.remarks || "Awaiting required LTO documents")
+                : (reg?.registrationOrNo ? `OR: ${reg.registrationOrNo}` : "Awaiting registration")}
             </p>
           </div>
         </CardContent>
@@ -116,10 +122,16 @@ export function VehicleProfileKpis({ vehicle }: VehicleProfileKpisProps) {
           </div>
           <div>
             <p className="text-xs sm:text-sm font-bold text-foreground truncate">
-              {ins ? insExpiryStr : "GSIS Missing"}
+              {ins
+                ? ins.documentStatus === "pending_documents"
+                  ? "Pending Documents"
+                  : insExpiryStr
+                : "GSIS Missing"}
             </p>
-            <p className="text-[11px] text-muted-foreground truncate">
-              {ins?.policyNo ? `Policy: ${ins.policyNo}` : "Awaiting policy"}
+            <p className="text-[11px] text-muted-foreground truncate" title={ins?.documentStatus === "pending_documents" ? (ins.remarks || "Awaiting required GSIS documents") : undefined}>
+              {ins?.documentStatus === "pending_documents"
+                ? (ins.remarks || "Awaiting required GSIS documents")
+                : (ins?.policyNo ? `Policy: ${ins.policyNo}` : "Awaiting policy")}
             </p>
           </div>
         </CardContent>

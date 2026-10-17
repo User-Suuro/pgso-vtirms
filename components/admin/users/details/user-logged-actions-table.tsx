@@ -19,11 +19,13 @@ import {
   type DataGridRowAction,
 } from "@/components/shared/data-grid";
 import { toast } from "@/lib/toast";
+import { formatDateTime } from "@/lib/format-date";
 import type { AuditEventItem } from "@/types/audit.types";
 
 interface UserLoggedActionsTableProps {
   loggedActions: AuditEventItem[];
   userName: string;
+  isLoading?: boolean;
 }
 
 const MODULE_ICONS = {
@@ -37,32 +39,23 @@ const MODULE_ICONS = {
 export function UserLoggedActionsTable({
   loggedActions,
   userName,
+  isLoading = false,
 }: UserLoggedActionsTableProps) {
   const columns: DataGridColumn<AuditEventItem>[] = useMemo(
     () => [
       {
         id: "timestamp",
-        header: "Timestamp",
+        header: "Date Created",
         accessorKey: "timestamp",
         sortable: true,
-        className: "w-[22%]",
+        className: "w-[24%]",
         cell: (row) => {
-          const date = new Date(row.timestamp);
-          const dateStr = date.toLocaleDateString("en-US", {
-            month: "short",
-            day: "numeric",
-            year: "numeric",
-          });
-          const timeStr = date.toLocaleTimeString("en-US", {
-            hour: "numeric",
-            minute: "2-digit",
-            hour12: true,
-          });
+          const formatted = formatDateTime(row.timestamp);
 
           return (
-            <div className="py-1 min-w-0" title={`${dateStr} at ${timeStr}`}>
+            <div className="py-1 min-w-0" title={formatted}>
               <p className="text-xs font-mono text-foreground font-medium truncate">
-                {dateStr}, {timeStr}
+                {formatted}
               </p>
             </div>
           );
@@ -173,6 +166,7 @@ export function UserLoggedActionsTable({
         <DataGrid<AuditEventItem>
           data={loggedActions}
           columns={columns}
+          isLoading={isLoading}
           searchKey={(row) => `${row.action} ${row.module} ${row.details} ${row.id}`}
           searchPlaceholder="Search audit events by action, module, or details..."
           pageSize={5}

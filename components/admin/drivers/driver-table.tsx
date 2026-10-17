@@ -19,17 +19,20 @@ import { toast } from "@/lib/toast";
 import { toggleDriverDutyAction } from "@/actions/driver.actions";
 import { UpdateDutyModal } from "./update-duty-modal";
 import type { DriverItem } from "@/types/driver.types";
+import { formatDate } from "@/lib/format-date";
 
 interface DriverTableProps {
   drivers: DriverItem[];
   onRefresh: () => void;
   onViewDetails?: (driver: DriverItem) => void;
+  isLoading?: boolean;
 }
 
 export function DriverTable({
   drivers,
   onRefresh,
   onViewDetails,
+  isLoading = false,
 }: DriverTableProps) {
   const router = useRouter();
   const [updatingId, setUpdatingId] = useState<number | null>(null);
@@ -214,6 +217,18 @@ export function DriverTable({
         </div>
       ),
     },
+    {
+      id: "createdAt",
+      header: "Date Created",
+      accessorKey: "createdAt",
+      sortValue: (row: DriverItem) => (row.createdAt ? new Date(row.createdAt).getTime() : 0),
+      sortable: true,
+      cell: (row: DriverItem) => (
+        <span className="text-xs text-muted-foreground whitespace-nowrap">
+          {formatDate(row.createdAt)}
+        </span>
+      ),
+    },
   ];
 
   const rowActions: DataGridRowAction<DriverItem>[] = [
@@ -226,7 +241,7 @@ export function DriverTable({
         if (onViewDetails) {
           onViewDetails(driver);
         } else {
-          router.push(`/drivers/${driver.id}`);
+          router.push(`/drivers/${encodeURIComponent(driver.employeeId)}`);
         }
       },
     },
@@ -267,6 +282,7 @@ export function DriverTable({
       <DataGrid
         data={drivers}
         columns={columns}
+        isLoading={isLoading}
         getRowKey={(d) => d.id}
         searchKey={(d) => `${d.fullName} ${d.employeeId} ${d.licenseNo || ""} ${d.dutyStatus}`}
         searchPlaceholder="Search drivers by name, employee ID, license number, or status..."

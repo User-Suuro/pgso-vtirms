@@ -4,7 +4,7 @@ import {
   AlertTriangle,
   Users,
 } from "lucide-react";
-import { KpiCard } from "./kpi-card";
+import { KpiCard, KpiCardSkeleton } from "./kpi-card";
 import type { KpiItem } from "@/types/dashboard.types";
 
 export type { KpiItem };
@@ -12,6 +12,25 @@ export type { KpiItem };
 interface KpiGridProps {
   items?: KpiItem[];
   className?: string;
+  isLoading?: boolean;
+}
+
+export function KpiGridSkeleton({
+  count = 4,
+  className = "",
+}: {
+  count?: number;
+  className?: string;
+}) {
+  return (
+    <div
+      className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 ${className}`}
+    >
+      {Array.from({ length: count }).map((_, i) => (
+        <KpiCardSkeleton key={i} />
+      ))}
+    </div>
+  );
 }
 
 const DEFAULT_KPIS: KpiItem[] = [
@@ -41,7 +60,15 @@ const DEFAULT_KPIS: KpiItem[] = [
   },
 ];
 
-export function KpiGrid({ items = DEFAULT_KPIS, className = "" }: KpiGridProps) {
+export function KpiGrid({
+  items = DEFAULT_KPIS,
+  className = "",
+  isLoading = false,
+}: KpiGridProps) {
+  if (isLoading) {
+    return <KpiGridSkeleton count={items.length || 4} className={className} />;
+  }
+
   return (
     <div
       className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 ${className}`}

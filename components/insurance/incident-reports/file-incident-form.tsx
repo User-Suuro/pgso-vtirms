@@ -4,9 +4,9 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
-import { useForm, useWatch } from "react-hook-form";
+import { useForm, useWatch, type FieldErrors } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import {
   AlertTriangle,
   Upload,
@@ -109,17 +109,39 @@ export function FileIncidentForm({
     }
   }
 
+  function onInvalid(errors: FieldErrors<FileIncidentInput>) {
+    const errorKeys = Object.keys(errors) as (keyof FileIncidentInput)[];
+    if (errorKeys.length > 0) {
+      const firstKey = errorKeys[0];
+      const firstError = errors[firstKey]?.message || "Please complete all required incident details.";
+      toast.warning("Incomplete Incident Report", {
+        description: String(firstError),
+      });
+      form.setFocus(firstKey);
+    }
+  }
+
   async function onSubmit(values: FileIncidentInput) {
     if (!reportFile) {
       setFileError("Incident Report / Police Blotter document is required.");
+      toast.warning("Missing Document", {
+        description: "Official Incident Report or Police Blotter document is required.",
+      });
       return;
     }
     if (!damageImage) {
       setFileError("Primary damage photograph is required.");
+      toast.warning("Missing Photograph", {
+        description: "Primary vehicle damage photograph is required.",
+      });
       return;
     }
     setFileError(null);
     setIsSubmitting(true);
+
+    const toastId = toast.loading("Filing incident report...", {
+      description: "Uploading incident documentation and damage photos...",
+    });
 
     try {
       const formData = new FormData();
@@ -143,15 +165,22 @@ export function FileIncidentForm({
       const res = await fileIncidentReportAction(formData);
 
       if (res.success) {
-        toast.success(
-          `Incident report ${res.incidentNumber} filed successfully. Status marked as For GSIS Approval / Auditing.`
-        );
+        toast.dismiss(toastId);
+        toast.success("Incident Report Filed Successfully", {
+          description: `Incident report ${res.incidentNumber} filed successfully. Status marked as For GSIS Approval / Auditing.`,
+        });
         router.push("/incident-reports");
       } else {
-        toast.error(res.error || "Failed to file incident report.");
+        toast.dismiss(toastId);
+        toast.error("Failed to File Report", {
+          description: res.error || "Please verify all incident report information.",
+        });
       }
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : "An unexpected error occurred.");
+      toast.dismiss(toastId);
+      toast.error("Submission Error", {
+        description: err instanceof Error ? err.message : "An unexpected server or network error occurred.",
+      });
     } finally {
       setIsSubmitting(false);
     }
@@ -173,11 +202,12 @@ export function FileIncidentForm({
     control: form.control,
     name: "noTravelOrderReason",
   });
+
   const selectedVehicle = vehicles.find((v) => v.id === selectedVehicleId);
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+      <form onSubmit={form.handleSubmit(onSubmit, onInvalid)} className="space-y-6">
         {/* Section 1: Vehicle & Session Assignment */}
         <div className="p-4 sm:p-6 rounded-xl border border-border bg-card shadow-2xs space-y-4">
           <div className="border-b border-border pb-3">

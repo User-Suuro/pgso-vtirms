@@ -21,6 +21,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { InsuredVehicleWithIncident } from "@/types/incident.types";
+import { formatDate } from "@/lib/format-date";
 
 interface InsuredVehiclesTableProps {
   vehicles: InsuredVehicleWithIncident[];
@@ -28,6 +29,7 @@ interface InsuredVehiclesTableProps {
   onApproveGsisFund: (vehicle: InsuredVehicleWithIncident) => void;
   onCompleteRepair: (vehicle: InsuredVehicleWithIncident) => void;
   onViewIncidentHistory: (vehicle: InsuredVehicleWithIncident) => void;
+  isLoading?: boolean;
 }
 
 export function InsuredVehiclesTable({
@@ -36,6 +38,7 @@ export function InsuredVehiclesTable({
   onApproveGsisFund,
   onCompleteRepair,
   onViewIncidentHistory,
+  isLoading = false,
 }: InsuredVehiclesTableProps) {
   const router = useRouter();
 
@@ -191,6 +194,18 @@ export function InsuredVehiclesTable({
         },
       },
       {
+        id: "createdAt",
+        header: "Date Created",
+        accessorKey: "createdAt",
+        sortValue: (v) => (v.createdAt ? new Date(v.createdAt).getTime() : 0),
+        sortable: true,
+        cell: (v) => (
+          <span className="text-xs text-muted-foreground whitespace-nowrap">
+            {formatDate(v.createdAt)}
+          </span>
+        ),
+      },
+      {
         id: "actions",
         header: "Action",
         align: "right",
@@ -294,6 +309,7 @@ export function InsuredVehiclesTable({
     <DataGrid
       data={vehicles}
       columns={columns}
+      isLoading={isLoading}
       getRowKey={(v) => v.id}
       searchPlaceholder="Search insured vehicles by plate, model, office, or policy..."
       searchKey={(v) =>

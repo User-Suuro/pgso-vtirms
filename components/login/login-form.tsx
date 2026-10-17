@@ -30,6 +30,7 @@ export function LoginForm() {
   const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
+  const [isRedirecting, setIsRedirecting] = useState(false);
   const remembered = useRememberedCredentials();
   const [userToggledRemember, setUserToggledRemember] = useState<boolean | null>(null);
 
@@ -56,33 +57,74 @@ export function LoginForm() {
   async function handleSubmit(data: LoginFormData) {
     setServerError(null);
 
-    const result = await loginAction(data);
-
-    if (!result.success) {
-      if (result.fieldError) {
-        form.setError(result.fieldError.field, {
-          type: "server",
-          message: result.fieldError.message,
-        });
-      }
-      setServerError(result.error || "Authentication failed. Please verify credentials.");
-      toast.error("Sign in failed", {
-        description: result.error || "Please verify your username and password.",
-      });
-      return;
-    }
-
-    // Persist or clear credentials preference based on checkbox
-    saveRememberedCredentials(data.username, rememberMe);
-
-    toast.success("Welcome back!", {
-      description: `Signed in as ${result.user?.fullName} (${result.user?.role.toUpperCase()})`,
+    const toastId = toast.loading("Signing in...", {
+      description: "Authenticating credentials...",
     });
 
-    if (result.user?.role === "admin" || result.user?.role === "irp") {
-      window.location.href = "/dashboard";
-    } else {
-      window.location.href = "/unauthorized";
+    try {
+      const result = await loginAction(data);
+
+      if (!result.success) {
+        toast.dismiss(toastId);
+        if (result.fieldError) {
+          form.setError(result.fieldError.field, {
+            type: "server",
+            message: result.fieldError.message,
+          });
+          form.setFocus(result.fieldError.field);
+        }
+        setServerError(result.error || "Authentication failed. Please verify credentials.");
+        toast.error("Sign in failed", {
+          description: result.error || "Please verify your username and password.",
+        });
+        return;
+      }
+
+      // Persist or clear credentials preference based on checkbox
+      saveRememberedCredentials(data.username, rememberMe);
+
+      setIsRedirecting(true);
+      toast.dismiss(toastId);
+
+      const destination =
+        result.user?.role === "admin" || result.user?.role === "irp"
+          ? "/dashboard"
+          : "/unauthorized";
+
+      // Store flash toast in sessionStorage with timestamp so if the page unloads or reloads,
+      // the welcome toast will always be displayed on the destination page
+      if (typeof window !== "undefined") {
+        try {
+          sessionStorage.setItem(
+            "vtirms_flash_toast",
+            JSON.stringify({
+              type: "success",
+              message: "Welcome back!",
+              description: `Signed in as ${result.user?.fullName} (${result.user?.role.toUpperCase()})`,
+              id: "welcome-back-toast",
+              timestamp: Date.now(),
+            })
+          );
+        } catch {}
+      }
+
+      toast.success("Welcome back!", {
+        id: "welcome-back-toast",
+        description: `Signed in as ${result.user?.fullName} (${result.user?.role.toUpperCase()})`,
+        duration: 5000,
+      });
+
+      router.push(destination);
+      router.refresh();
+    } catch (err) {
+      setIsRedirecting(false);
+      toast.dismiss(toastId);
+      toast.error("Sign In Error", {
+        description:
+          err instanceof Error
+            ? err.message
+            : "An unexpected network or server error occurred.",
+      });
     }
   }
 
@@ -123,12 +165,17 @@ export function LoginForm() {
             onSubmit={(e) => {
               e.preventDefault();
               form.handleSubmit(
-                (data) => {
-                  console.log("[LoginForm] Validated, invoking handleSubmit:", data);
-                  return handleSubmit(data);
-                },
+                (data) => handleSubmit(data),
                 (errors) => {
-                  console.warn("[LoginForm] Form validation failed:", errors);
+                  const errorKeys = Object.keys(errors) as (keyof LoginFormData)[];
+                  if (errorKeys.length > 0) {
+                    const firstKey = errorKeys[0];
+                    const firstError = errors[firstKey]?.message || "Please check login fields.";
+                    toast.warning("Incomplete Credentials", {
+                      description: String(firstError),
+                    });
+                    form.setFocus(firstKey);
+                  }
                 }
               )(e);
             }}
@@ -210,10 +257,14 @@ export function LoginForm() {
 
             <Button
               type="submit"
-              disabled={isSubmitting}
+              disabled={isSubmitting || isRedirecting}
               className="w-full h-10 bg-primary hover:bg-primary/90 text-primary-foreground font-bold rounded-lg shadow-sm cursor-pointer active:scale-[0.98] transition-all duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
             >
-              {isSubmitting ? "Signing in..." : "Log in"}
+              {isRedirecting
+                ? "Entering System..."
+                : isSubmitting
+                ? "Signing in..."
+                : "Log in"}
             </Button>
           </form>
         </Form>

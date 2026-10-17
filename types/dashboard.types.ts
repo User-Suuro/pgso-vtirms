@@ -29,6 +29,7 @@ export interface DispatchRecord {
   destination: string;
   status: string;
   isWarning?: boolean;
+  createdAt?: string;
 }
 
 /**

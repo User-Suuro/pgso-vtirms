@@ -32,22 +32,12 @@ export default async function DashboardPage() {
   // Role-based Dashboard routing: Administrator vs Insurance Officer
   if (session.role === "admin") {
     const stats = await getDashboardStatsAction();
-
-    return (
-      <AppShell session={session}>
-        <AdminDashboardView stats={stats} />
-      </AppShell>
-    );
+    return <AdminDashboardView stats={stats} />;
   }
 
   if (session.role === "irp") {
     const vehicles = await getVehiclesAction();
-
-    return (
-      <AppShell session={session}>
-        <InsuranceDashboardView vehicles={vehicles} />
-      </AppShell>
-    );
+    return <InsuranceDashboardView vehicles={vehicles} />;
   }
 
   redirect("/unauthorized");

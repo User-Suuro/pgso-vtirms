@@ -402,14 +402,22 @@ export function VehicleDocumentDialog({
                         variant="outline"
                         className={cn(
                           "text-xs px-2 py-0.5 font-semibold",
-                          isLtoExpired
+                          reg?.documentStatus === "pending_documents"
+                            ? "bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20"
+                            : isLtoExpired
                             ? "bg-destructive/10 text-destructive border-destructive/20"
                             : isLtoDueSoon
                             ? "bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20"
                             : "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20"
                         )}
                       >
-                        {isLtoExpired ? "Expired" : isLtoDueSoon ? "Expiring Soon" : "Valid"}
+                        {reg?.documentStatus === "pending_documents"
+                          ? "Pending Docs"
+                          : isLtoExpired
+                          ? "Expired"
+                          : isLtoDueSoon
+                          ? "Expiring Soon"
+                          : "Valid"}
                       </Badge>
                     </div>
                   </div>
@@ -482,14 +490,22 @@ export function VehicleDocumentDialog({
                         variant="outline"
                         className={cn(
                           "text-xs px-2 py-0.5 font-semibold",
-                          isInsExpired
+                          ins?.documentStatus === "pending_documents"
+                            ? "bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20"
+                            : isInsExpired
                             ? "bg-destructive/10 text-destructive border-destructive/20"
                             : isInsDueSoon
                             ? "bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20"
                             : "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20"
                         )}
                       >
-                        {isInsExpired ? "Expired" : isInsDueSoon ? "Expiring Soon" : "Active"}
+                        {ins?.documentStatus === "pending_documents"
+                          ? "Pending Docs"
+                          : isInsExpired
+                          ? "Expired"
+                          : isInsDueSoon
+                          ? "Expiring Soon"
+                          : "Active"}
                       </Badge>
                     </div>
                   </div>

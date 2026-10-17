@@ -20,6 +20,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   ChevronLeft,
   ChevronRight,
@@ -442,17 +443,43 @@ export function DataGrid<TData>({
 
             <TableBody>
               {isLoading ? (
-                <TableRow>
-                  <TableCell
-                    colSpan={columns.length}
-                    className="h-32 text-center text-sm text-muted-foreground"
+                Array.from({ length: Math.min(pageSize, 8) }).map((_, rIndex) => (
+                  <TableRow
+                    key={`skeleton-row-${rIndex}`}
+                    className="hover:bg-transparent border-border"
                   >
-                    <div className="flex flex-col items-center justify-center gap-2">
-                      <div className="size-6 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-                      <span>Loading data...</span>
-                    </div>
-                  </TableCell>
-                </TableRow>
+                    {columns.map((col, cIndex) => (
+                      <TableCell
+                        key={`skeleton-col-${cIndex}`}
+                        className={`py-3.5 px-4 ${
+                          col.align === "center"
+                            ? "text-center"
+                            : col.align === "right"
+                            ? "text-right"
+                            : "text-left"
+                        }`}
+                      >
+                        <Skeleton
+                          className={`h-4 ${
+                            cIndex === 0
+                              ? "w-24"
+                              : cIndex === 1
+                              ? "w-40"
+                              : cIndex === columns.length - 1
+                              ? "w-16"
+                              : "w-28"
+                          } ${
+                            col.align === "center"
+                              ? "mx-auto"
+                              : col.align === "right"
+                              ? "ml-auto"
+                              : ""
+                          }`}
+                        />
+                      </TableCell>
+                    ))}
+                  </TableRow>
+                ))
               ) : paginatedData.length === 0 ? (
                 <TableRow>
                   <TableCell
@@ -771,6 +798,58 @@ export function DataGrid<TData>({
           </DialogContent>
         </Dialog>
       )}
+    </div>
+  );
+}
+
+export function DataGridSkeleton({
+  columns = 5,
+  rows = 5,
+  hasSearch = true,
+  className = "",
+}: {
+  columns?: number;
+  rows?: number;
+  hasSearch?: boolean;
+  className?: string;
+}) {
+  return (
+    <div className={`space-y-4 ${className}`}>
+      {hasSearch && (
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+          <Skeleton className="h-9 w-full sm:w-72 rounded-lg" />
+          <div className="flex items-center gap-2.5">
+            <Skeleton className="h-8 w-20 rounded-lg" />
+            <Skeleton className="h-8 w-24 rounded-lg" />
+          </div>
+        </div>
+      )}
+      <div className="rounded-xl border border-border bg-card shadow-2xs overflow-hidden">
+        <div className="p-4 border-b border-border bg-muted/30 flex gap-4">
+          {Array.from({ length: columns }).map((_, i) => (
+            <Skeleton key={i} className="h-4 flex-1" />
+          ))}
+        </div>
+        <div className="divide-y divide-border/60">
+          {Array.from({ length: rows }).map((_, r) => (
+            <div key={r} className="p-4 flex gap-4 items-center">
+              {Array.from({ length: columns }).map((_, c) => (
+                <Skeleton
+                  key={c}
+                  className={`h-4 ${c === 0 ? "w-24" : c === 1 ? "flex-1" : "w-24"}`}
+                />
+              ))}
+            </div>
+          ))}
+        </div>
+        <div className="p-3 border-t border-border bg-muted/20 flex justify-between items-center">
+          <Skeleton className="h-4 w-32" />
+          <div className="flex gap-2">
+            <Skeleton className="h-7 w-16 rounded-md" />
+            <Skeleton className="h-7 w-16 rounded-md" />
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

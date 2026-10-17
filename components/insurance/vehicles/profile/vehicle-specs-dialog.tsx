@@ -101,7 +101,10 @@ export function VehicleSpecsDialog({
 
   const officeShortcut = getOfficeShortcut(vehicle.assignedOffice || "PGSO");
 
-  const isCompliant = vehicle.status === "compliant_active";
+  const isDocsPending =
+    vehicle.latestRegistration?.documentStatus === "pending_documents" ||
+    vehicle.latestInsurance?.documentStatus === "pending_documents";
+  const isCompliant = vehicle.status === "compliant_active" && !isDocsPending;
   const isUnderRepair = vehicle.status === "under_repair";
 
   return (
@@ -333,7 +336,7 @@ export function VehicleSpecsDialog({
                         "size-2 rounded-full",
                         isCompliant
                           ? "bg-emerald-500"
-                          : isUnderRepair
+                          : isUnderRepair || isDocsPending || vehicle.status === "expiring_soon"
                           ? "bg-amber-500"
                           : "bg-muted-foreground"
                       )}
@@ -345,6 +348,10 @@ export function VehicleSpecsDialog({
                           ? "text-emerald-600 dark:text-emerald-400"
                           : isUnderRepair
                           ? "text-amber-600 dark:text-amber-400"
+                          : isDocsPending
+                          ? "text-amber-600 dark:text-amber-400"
+                          : vehicle.status === "expiring_soon"
+                          ? "text-amber-600 dark:text-amber-400"
                           : "text-foreground"
                       )}
                     >
@@ -352,6 +359,10 @@ export function VehicleSpecsDialog({
                         ? "Compliant & Active in Service"
                         : isUnderRepair
                         ? "Under Repair & Maintenance"
+                        : isDocsPending
+                        ? "Pending Documents & Verification"
+                        : vehicle.status === "expiring_soon"
+                        ? "Renewal / Compliance Required"
                         : "Active Fleet"}
                     </span>
                   </div>

@@ -185,6 +185,7 @@ export async function getInsuredVehiclesWithIncidentsAction(): Promise<
         activeIncidentSeverity: (activeInc?.severity as IncidentSeverity) || null,
         activeIncidentStatus: (activeInc?.status as IncidentStatus) || null,
         hasActiveIncident: Boolean(activeInc),
+        createdAt: toIsoDate(v.createdAt) || undefined,
       });
     }
   }
@@ -787,9 +788,23 @@ export async function completeVehicleRepairAction(
         );
 
       if (otherActiveIncidents.length === 0) {
+        const latestReg = await db.query.registrations.findFirst({
+          where: (regs, { eq }) => eq(regs.vehicleId, vehicle.id),
+          orderBy: (regs, { desc }) => [desc(regs.id)],
+        });
+        const latestIns = await db.query.insurances.findFirst({
+          where: (ins, { eq }) => eq(ins.vehicleId, vehicle.id),
+          orderBy: (ins, { desc }) => [desc(ins.id)],
+        });
+        const isExempt = vehicle.status === "exempt_active" || vehicle.ownershipType === "donated";
+        const regComplete = isExempt || (latestReg?.documentStatus === "complete" && latestReg?.status === "valid");
+        const insComplete = latestIns?.documentStatus === "complete" && latestIns?.status === "valid";
+
+        const newStatus = isExempt ? "exempt_active" : (regComplete && insComplete ? "compliant_active" : "expiring_soon");
+
         await db
           .update(schema.vehicles)
-          .set({ status: "compliant_active" })
+          .set({ status: newStatus })
           .where(eq(schema.vehicles.id, vehicle.id));
       }
 

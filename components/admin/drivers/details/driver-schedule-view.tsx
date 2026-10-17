@@ -14,8 +14,8 @@ import type {
 interface DriverScheduleViewProps {
   driver: DriverItem;
   schedule: DispatchScheduleItem[];
-  timelineItem: DriverScheduleTimelineItem;
-  monthOverview: MonthOverviewDay[];
+  timelineItem?: DriverScheduleTimelineItem;
+  monthOverview?: MonthOverviewDay[];
 }
 
 export function DriverScheduleView({
@@ -28,52 +28,63 @@ export function DriverScheduleView({
 
   return (
     <div className="space-y-4">
-      {/* Schedule Header & Primary View Switcher */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 sm:p-6 rounded-2xl bg-card border border-border shadow-xs">
-        <div>
-          <div className="flex items-center gap-2">
+      {/* 1. Schedule Header Card */}
+      <div className="p-5 sm:p-6 rounded-2xl bg-card border border-border shadow-xs">
+        <div className="flex items-center gap-2.5">
+          <div className="size-9 rounded-xl bg-primary/10 text-primary border border-primary/20 flex items-center justify-center font-bold shrink-0">
             <Calendar className="size-5 text-primary" />
+          </div>
+          <div>
             <h2 className="text-lg sm:text-xl font-bold text-foreground tracking-tight">
               Driver Dispatch Schedule & Availability
             </h2>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Official PGSO motorpool dispatch schedule, operational availability, and calendar logs for {driver.fullName}.
+            </p>
           </div>
-          <p className="text-xs text-muted-foreground mt-1">
-            {activeTab === "dgv"
-              ? `Operational shift log, standby records, and duty history for ${driver.fullName}.`
-              : `Interactive event calendar timeline and monthly availability matrix for ${driver.fullName}.`}
-          </p>
         </div>
+      </div>
 
-        {/* View Switcher: DGV vs Event Calendar */}
-        <div className="inline-flex items-center rounded-xl border border-border bg-muted/40 p-1 shrink-0 self-start sm:self-auto shadow-2xs">
+      {/* 2. Dedicated View Switcher Row (Placed below header card for un-cramped spacing) */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border pb-3">
+        <div className="inline-flex items-center rounded-xl border border-border bg-muted/40 p-1 shadow-2xs">
           <button
             type="button"
             aria-label="View Schedule Table"
             onClick={() => setActiveTab("dgv")}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+            className={`px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${
               activeTab === "dgv"
                 ? "bg-card text-foreground shadow-xs border border-border"
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            <List className="size-3.5 text-primary" />
+            <List className="size-4 text-primary" />
             <span>Schedule Log (Table)</span>
+            <span className="ml-1 text-[10px] font-mono py-0.5 px-2 rounded-full bg-muted text-muted-foreground">
+              {schedule.length}
+            </span>
           </button>
 
           <button
             type="button"
             aria-label="View Event Calendar"
             onClick={() => setActiveTab("calendar")}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+            className={`px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${
               activeTab === "calendar"
                 ? "bg-card text-foreground shadow-xs border border-border"
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            <CalendarDays className="size-3.5 text-primary" />
+            <CalendarDays className="size-4 text-primary" />
             <span>Event Calendar</span>
           </button>
         </div>
+
+        <p className="text-xs text-muted-foreground">
+          {activeTab === "dgv"
+            ? "Interactive schedule log with multi-field search, paging, and shift inspection."
+            : "Interactive availability timeline, weekly duty matrix, and monthly calendar."}
+        </p>
       </div>
 
       {/* Render Active View */}
@@ -82,8 +93,7 @@ export function DriverScheduleView({
       ) : (
         <DriverSpecificEventCalendar
           driver={driver}
-          timelineItem={timelineItem}
-          monthOverview={monthOverview}
+          schedule={schedule}
         />
       )}
     </div>

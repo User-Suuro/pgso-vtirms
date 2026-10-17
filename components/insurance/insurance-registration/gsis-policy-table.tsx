@@ -11,11 +11,13 @@ import {
   type DataGridRowAction,
 } from "@/components/shared/data-grid";
 import type { VehicleWithDetails } from "@/types/vehicle.types";
+import { formatDate } from "@/lib/format-date";
 
 interface GsisPolicyTableProps {
   vehicles: VehicleWithDetails[];
   onViewProfile: (vehicle: VehicleWithDetails) => void;
   onRenewVehicle: (vehicle: VehicleWithDetails) => void;
+  isLoading?: boolean;
 }
 
 function getPolicyStatusBadge(v: VehicleWithDetails) {
@@ -110,6 +112,7 @@ export function GsisPolicyTable({
   vehicles,
   onViewProfile,
   onRenewVehicle,
+  isLoading = false,
 }: GsisPolicyTableProps) {
   const columns: DataGridColumn<VehicleWithDetails>[] = useMemo(
     () => [
@@ -118,7 +121,7 @@ export function GsisPolicyTable({
         header: "Vehicle",
         sortable: true,
         accessorKey: "plateNo",
-        className: "w-[32%]",
+        className: "w-[26%]",
         cell: (v) => (
           <div className="flex flex-col min-w-0 group">
             <div className="flex items-center gap-1.5">
@@ -140,7 +143,7 @@ export function GsisPolicyTable({
           v.latestInsurance?.policyNo ||
           (v.ownershipType === "donated" ? "GSIS-DON-0012" : "Unassigned"),
         sortable: true,
-        className: "w-[26%]",
+        className: "w-[22%]",
         cell: (v) => {
           const policyNo =
             v.latestInsurance?.policyNo ||
@@ -157,7 +160,7 @@ export function GsisPolicyTable({
         header: "Coverage Expiry",
         sortValue: (v) => v.latestInsurance?.expiryDate || "",
         sortable: true,
-        className: "w-[24%]",
+        className: "w-[20%]",
         cell: (v) => (
           <span className="text-xs sm:text-sm font-medium text-foreground">
             {formatExpiryDate(v)}
@@ -165,11 +168,23 @@ export function GsisPolicyTable({
         ),
       },
       {
+        id: "createdAt",
+        header: "Date Created",
+        accessorKey: "createdAt",
+        sortable: true,
+        className: "w-[18%]",
+        cell: (v) => (
+          <span className="text-xs text-muted-foreground whitespace-nowrap">
+            {formatDate(v.createdAt)}
+          </span>
+        ),
+      },
+      {
         id: "status",
         header: "Status",
         align: "right",
-        headerClassName: "text-right w-[18%]",
-        className: "text-right w-[18%]",
+        headerClassName: "text-right w-[14%]",
+        className: "text-right w-[14%]",
         cell: (v) => getPolicyStatusBadge(v),
       },
     ],
@@ -229,6 +244,7 @@ export function GsisPolicyTable({
       <DataGrid<VehicleWithDetails>
         data={vehicles}
         columns={columns}
+        isLoading={isLoading}
         pageSize={5}
         preferenceKey="gsis-policies"
         borderless

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useForm, useWatch } from "react-hook-form";
+import { useForm, useWatch, type FieldErrors } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   CalendarClock,
@@ -111,18 +111,36 @@ export function ComplianceSettingsForm({
     DEFAULT_USER_INACTIVITY_THRESHOLD_DAYS;
   const calculatedRenewalDays = Number(watchedMonths) * 30;
 
+  function onInvalid(errors: FieldErrors<SystemSettingsFormData>) {
+    const errorKeys = Object.keys(errors) as (keyof SystemSettingsFormData)[];
+    if (errorKeys.length > 0) {
+      const firstKey = errorKeys[0];
+      const firstError = errors[firstKey]?.message || "Please check the settings fields.";
+      toast.warning("Incomplete Settings", {
+        description: String(firstError),
+      });
+      form.setFocus(firstKey);
+    }
+  }
+
   async function onSubmit(data: SystemSettingsFormData) {
     setIsSubmitting(true);
+    const toastId = toast.loading("Saving settings...", {
+      description: "Applying compliance window policies...",
+    });
+
     try {
       const result = await updateSystemSettingsAction(data);
 
       if (!result.success) {
+        toast.dismiss(toastId);
         toast.error("Settings Update Failed", {
           description: result.error || "Unable to save system settings.",
         });
         return;
       }
 
+      toast.dismiss(toastId);
       toast.success("Settings Saved Successfully", {
         description: `Renewal eligibility window set to ${data.renewalWindowMonths} month(s) (${data.renewalWindowMonths * 30} days).`,
       });
@@ -131,6 +149,7 @@ export function ComplianceSettingsForm({
         onSettingsUpdated(result.settings);
       }
     } catch (error: unknown) {
+      toast.dismiss(toastId);
       toast.error("Unexpected Error", {
         description:
           error instanceof Error ? error.message : "An unexpected error occurred while saving.",
@@ -142,10 +161,15 @@ export function ComplianceSettingsForm({
 
   async function handleResetToDefaults() {
     setIsResetting(true);
+    const toastId = toast.loading("Resetting settings...", {
+      description: "Restoring default provincial compliance values...",
+    });
+
     try {
       const result = await resetSystemSettingsAction();
 
       if (!result.success) {
+        toast.dismiss(toastId);
         toast.error("Reset Failed", {
           description: result.error || "Unable to reset settings to default values.",
         });
@@ -162,6 +186,7 @@ export function ComplianceSettingsForm({
         shouldValidate: true,
       });
 
+      toast.dismiss(toastId);
       toast.success("Reset to Defaults", {
         description: "Settings restored: 3 months renewal window, 30 days expiry threshold, 7 days (1 week) user inactivity.",
       });
@@ -170,6 +195,7 @@ export function ComplianceSettingsForm({
         onSettingsUpdated(result.settings);
       }
     } catch (error: unknown) {
+      toast.dismiss(toastId);
       toast.error("Reset Error", {
         description:
           error instanceof Error ? error.message : "An unexpected error occurred during reset.",
@@ -219,7 +245,7 @@ export function ComplianceSettingsForm({
 
       <CardContent className="p-4 sm:p-6 space-y-6">
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+          <form onSubmit={form.handleSubmit(onSubmit, onInvalid)} className="space-y-6">
             {/* Setting 1: Renewal Advance Window (Months) */}
             <div className="space-y-4 p-4 sm:p-5 rounded-xl border border-border bg-muted/10">
               <FormField

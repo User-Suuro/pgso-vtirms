@@ -1,12 +1,17 @@
 import { UserCheck, ShieldCheck, AlertCircle, Clock, AlertTriangle } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
+import { KpiGridSkeleton } from "@/components/shared/kpi-grid";
 import type { DriverItem } from "@/types/driver.types";
 
 interface DriverKpisProps {
   drivers: DriverItem[];
+  isLoading?: boolean;
 }
 
-export function DriverKpis({ drivers }: DriverKpisProps) {
+export function DriverKpis({ drivers, isLoading = false }: DriverKpisProps) {
+  if (isLoading) {
+    return <KpiGridSkeleton count={5} />;
+  }
   const totalDrivers = drivers.length;
   const activeOnDuty = drivers.filter((d) => d.dutyStatus === "on_duty").length;
   const onLeave = drivers.filter((d) => d.dutyStatus === "on_leave").length;

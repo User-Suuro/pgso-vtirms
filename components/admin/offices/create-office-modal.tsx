@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, type FieldErrors } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Building2, Plus } from "lucide-react";
 import { FileUpload } from "@/components/shared/file-upload";
@@ -54,40 +54,69 @@ export function CreateOfficeModal({
 
   const { isSubmitting } = form.formState;
 
-  async function handleSubmit(data: OfficeFormData) {
-    const formData = new FormData();
-    formData.append("officeName", data.officeName);
-    formData.append("shortCode", data.shortCode);
-    formData.append("contactPerson", data.contactPerson);
-    formData.append("contactNumber", data.contactNumber);
-    if (data.description) formData.append("description", data.description);
-    if (logoFile) {
-      formData.append("logo", logoFile);
-    }
-
-    const result = await createOfficeAction(formData);
-
-    if (!result.success) {
-      if (result.fieldError) {
-        form.setError(result.fieldError.field, {
-          type: "server",
-          message: result.fieldError.message,
-        });
-      }
-      toast.error("Failed to register requester office", {
-        description: result.error || "Please verify the requester office information.",
+  function onInvalid(errors: FieldErrors<OfficeFormData>) {
+    const errorKeys = Object.keys(errors) as (keyof OfficeFormData)[];
+    if (errorKeys.length > 0) {
+      const firstKey = errorKeys[0];
+      const firstError = errors[firstKey]?.message || "Please fill in all required office details.";
+      toast.warning("Incomplete Office Details", {
+        description: String(firstError),
       });
-      return;
+      form.setFocus(firstKey);
     }
+  }
 
-    toast.success("Requester Office Registered", {
-      description: `${data.officeName} is now registered in the provincial requester directory.`,
+  async function handleSubmit(data: OfficeFormData) {
+    const toastId = toast.loading("Registering requester office...", {
+      description: `Adding ${data.officeName} to provincial requester directory...`,
     });
 
-    setLogoFile(null);
-    form.reset();
-    onOpenChange(false);
-    onSuccess?.();
+    try {
+      const formData = new FormData();
+      formData.append("officeName", data.officeName);
+      formData.append("shortCode", data.shortCode);
+      formData.append("contactPerson", data.contactPerson);
+      formData.append("contactNumber", data.contactNumber);
+      if (data.description) formData.append("description", data.description);
+      if (logoFile) {
+        formData.append("logo", logoFile);
+      }
+
+      const result = await createOfficeAction(formData);
+
+      if (!result.success) {
+        toast.dismiss(toastId);
+        if (result.fieldError) {
+          form.setError(result.fieldError.field, {
+            type: "server",
+            message: result.fieldError.message,
+          });
+          form.setFocus(result.fieldError.field);
+        }
+        toast.error("Registration Failed", {
+          description: result.error || "Please verify the requester office information.",
+        });
+        return;
+      }
+
+      toast.dismiss(toastId);
+      toast.success("Requester Office Registered", {
+        description: `${data.officeName} is now registered in the provincial requester directory.`,
+      });
+
+      setLogoFile(null);
+      form.reset();
+      onOpenChange(false);
+      onSuccess?.();
+    } catch (err) {
+      toast.dismiss(toastId);
+      toast.error("Registration Error", {
+        description:
+          err instanceof Error
+            ? err.message
+            : "An unexpected error occurred while creating the office.",
+      });
+    }
   }
 
   return (
@@ -105,7 +134,7 @@ export function CreateOfficeModal({
 
         <Form {...form}>
           <form
-            onSubmit={form.handleSubmit(handleSubmit)}
+            onSubmit={form.handleSubmit(handleSubmit, onInvalid)}
             className="space-y-4 pt-2"
             noValidate
           >

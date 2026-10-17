@@ -29,6 +29,7 @@ import {
 } from "@/lib/format-last-active";
 import { toggleUserStatusAction } from "@/actions/user.actions";
 import { InactivityPolicyModal } from "./inactivity-policy-modal";
+import { formatDate } from "@/lib/format-date";
 import type { users } from "@/db/schema";
 
 type UserRecord = typeof users.$inferSelect;
@@ -36,6 +37,7 @@ type UserRecord = typeof users.$inferSelect;
 interface UserTableSectionProps {
   users: UserRecord[];
   initialInactivityThreshold?: number;
+  isLoading?: boolean;
 }
 
 const ROLE_METAS: Record<
@@ -72,6 +74,7 @@ const ROLE_METAS: Record<
 export function UserTableSection({
   users,
   initialInactivityThreshold = 7,
+  isLoading = false,
 }: UserTableSectionProps) {
   const router = useRouter();
   const [, startTransition] = useTransition();
@@ -115,7 +118,7 @@ export function UserTableSection({
         header: "Personnel",
         sortable: true,
         accessorKey: "fullName",
-        className: "w-[28%]",
+        className: "w-[22%]",
         cell: (u) => (
           <div className="space-y-0.5 py-1 min-w-0">
             <button
@@ -140,7 +143,7 @@ export function UserTableSection({
         header: "Role",
         sortable: true,
         accessorKey: "role",
-        className: "w-[18%]",
+        className: "w-[15%]",
         cell: (u) => {
           const meta = ROLE_METAS[u.role] || {
             label: u.role.toUpperCase(),
@@ -165,7 +168,7 @@ export function UserTableSection({
         header: "Department",
         sortable: true,
         accessorKey: "capitolOffice",
-        className: "w-[16%]",
+        className: "w-[15%]",
         cell: (u) => {
           const shortCode = getOfficeShortName(u.capitolOffice);
           return (
@@ -182,7 +185,7 @@ export function UserTableSection({
       {
         id: "contact",
         header: "Official Email",
-        className: "w-[20%]",
+        className: "w-[18%]",
         cell: (u) => (
           <div className="py-1 text-xs text-muted-foreground font-mono truncate" title={u.email}>
             {u.email}
@@ -190,11 +193,23 @@ export function UserTableSection({
         ),
       },
       {
+        id: "createdAt",
+        header: "Date Created",
+        accessorKey: "createdAt",
+        sortable: true,
+        className: "w-[14%]",
+        cell: (u) => (
+          <span className="text-xs text-muted-foreground whitespace-nowrap">
+            {formatDate(u.createdAt)}
+          </span>
+        ),
+      },
+      {
         id: "lastLogin",
         header: "Last Login",
         align: "right",
-        headerClassName: "text-right w-[18%]",
-        className: "text-right w-[18%]",
+        headerClassName: "text-right w-[16%]",
+        className: "text-right w-[16%]",
         cell: (u) => {
           const activity = getUserActivityStatus(u, inactivityThreshold);
           const specificTime = formatSpecificLoginTime(u.lastActiveAt);
@@ -328,6 +343,7 @@ export function UserTableSection({
           <DataGrid<UserRecord>
             data={users}
             columns={columns}
+            isLoading={isLoading}
             searchKey={(u) =>
               `${u.fullName} ${u.employeeId} ${u.email} ${u.capitolOffice} ${getOfficeShortName(u.capitolOffice)} ${u.role}`
             }

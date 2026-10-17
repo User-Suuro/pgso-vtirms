@@ -35,8 +35,10 @@ export const instant = false;
 
 export default async function VehicleRenewalPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ chassisNo: string }>;
+  searchParams?: Promise<{ type?: string }>;
 }) {
   await connection();
 
@@ -59,6 +61,14 @@ export default async function VehicleRenewalPage({
     notFound();
   }
 
+  const resolvedSearchParams = searchParams ? await searchParams : {};
+  const requestedType =
+    resolvedSearchParams.type === "gsis"
+      ? "gsis"
+      : resolvedSearchParams.type === "lto"
+      ? "lto"
+      : undefined;
+
   const vehicle = await getVehicleByChassisOrIdAction(decodedChassis);
   if (!vehicle) {
     notFound();
@@ -74,6 +84,8 @@ export default async function VehicleRenewalPage({
       vehicle={vehicle}
       allVehicles={allVehicles}
       renewalWindowMonths={settings.renewalWindowMonths}
+      initialType={requestedType}
     />
   );
 }
+

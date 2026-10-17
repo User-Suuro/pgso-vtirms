@@ -18,6 +18,7 @@ import {
   type DataGridRowAction,
 } from "@/components/shared/data-grid";
 import type { VehicleWithDetails } from "@/types/vehicle.types";
+import { formatDate } from "@/lib/format-date";
 
 interface ComplianceActionTableProps {
   vehicles: VehicleWithDetails[];
@@ -25,6 +26,7 @@ interface ComplianceActionTableProps {
   onViewProfile: (vehicle: VehicleWithDetails) => void;
   onViewAll?: () => void;
   className?: string;
+  isLoading?: boolean;
 }
 
 function getCategoryLabel(v: VehicleWithDetails): string {
@@ -44,6 +46,14 @@ function getRegistrationStatusMeta(v: VehicleWithDetails): {
   color: string;
 } {
   const reg = v.latestRegistration;
+
+  if (reg?.documentStatus === "pending_documents") {
+    return {
+      label: "● Pending Docs",
+      sortLabel: "Pending Docs",
+      color: "text-amber-600 dark:text-amber-400 font-semibold",
+    };
+  }
 
   if (
     reg?.status === "expired" ||
@@ -119,6 +129,14 @@ function getGsisStatusMeta(v: VehicleWithDetails): {
     };
   }
 
+  if (ins?.documentStatus === "pending_documents") {
+    return {
+      label: "● Pending Docs",
+      sortLabel: "Pending Docs",
+      color: "text-amber-600 dark:text-amber-400 font-semibold",
+    };
+  }
+
   if (
     ins?.status === "expired" ||
     (ins?.daysRemaining !== undefined && ins.daysRemaining < 0)
@@ -167,6 +185,7 @@ export function ComplianceActionTable({
   onViewProfile,
   onViewAll,
   className = "",
+  isLoading = false,
 }: ComplianceActionTableProps) {
   const columns: DataGridColumn<VehicleWithDetails>[] = useMemo(
     () => [
@@ -176,7 +195,7 @@ export function ComplianceActionTable({
         accessorKey: "plateNo",
         sortValue: (v) => v.plateNo,
         sortable: true,
-        className: "w-[30%]",
+        className: "w-[25%]",
         cell: (v) => (
           <div className="flex items-center gap-3">
             <div className="size-11 rounded-lg bg-muted border border-border overflow-hidden shrink-0 relative flex items-center justify-center">
@@ -217,7 +236,7 @@ export function ComplianceActionTable({
         header: "Category",
         sortValue: (v) => getCategoryLabel(v),
         sortable: true,
-        className: "w-[20%]",
+        className: "w-[16%]",
         cell: (v) => (
           <span className="text-xs text-muted-foreground whitespace-nowrap">
             {getCategoryLabel(v)}
@@ -242,7 +261,7 @@ export function ComplianceActionTable({
         ),
         sortValue: (v) => getRegistrationStatusMeta(v).sortLabel,
         sortable: true,
-        className: "w-[22%]",
+        className: "w-[18%]",
         cell: (v) => {
           const meta = getRegistrationStatusMeta(v);
           return (
@@ -270,7 +289,7 @@ export function ComplianceActionTable({
         ),
         sortValue: (v) => getGsisStatusMeta(v).sortLabel,
         sortable: true,
-        className: "w-[16%]",
+        className: "w-[15%]",
         cell: (v) => {
           const meta = getGsisStatusMeta(v);
           return (
@@ -279,6 +298,18 @@ export function ComplianceActionTable({
             </span>
           );
         },
+      },
+      {
+        id: "createdAt",
+        header: "Date Created",
+        accessorKey: "createdAt",
+        sortable: true,
+        className: "w-[14%]",
+        cell: (v) => (
+          <span className="text-xs text-muted-foreground whitespace-nowrap">
+            {formatDate(v.createdAt)}
+          </span>
+        ),
       },
       {
         id: "action",
@@ -398,6 +429,7 @@ export function ComplianceActionTable({
           preferenceKey="compliance-actions"
           borderless
           hideToolbar
+          isLoading={isLoading}
           rowActions={rowActions}
           rowActionTitle={(v) => `${v.plateNo} — Compliance Action Options`}
           rowActionSubtitle={(v) =>

@@ -37,18 +37,22 @@ export function VehicleProfileHeader({ vehicle }: VehicleProfileHeaderProps) {
   let ltoBadgeStyle = "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20";
   let ltoDotColor = "bg-emerald-500";
 
-  if (isLtoDueSoon) {
-    ltoBadgeText = "LTO Due Soon";
+  if (!reg) {
+    ltoBadgeText = "LTO Unregistered";
+    ltoBadgeStyle = "bg-muted text-muted-foreground border-border";
+    ltoDotColor = "bg-muted-foreground";
+  } else if (reg.documentStatus === "pending_documents") {
+    ltoBadgeText = "LTO Pending Docs";
     ltoBadgeStyle = "bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20";
     ltoDotColor = "bg-amber-500";
   } else if (isLtoExpired) {
     ltoBadgeText = "LTO Expired";
     ltoBadgeStyle = "bg-destructive/10 text-destructive border-destructive/20";
     ltoDotColor = "bg-destructive";
-  } else if (!reg) {
-    ltoBadgeText = "LTO Unregistered";
-    ltoBadgeStyle = "bg-muted text-muted-foreground border-border";
-    ltoDotColor = "bg-muted-foreground";
+  } else if (isLtoDueSoon) {
+    ltoBadgeText = "LTO Due Soon";
+    ltoBadgeStyle = "bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20";
+    ltoDotColor = "bg-amber-500";
   }
 
   // 2. GSIS Status Pill
@@ -58,15 +62,18 @@ export function VehicleProfileHeader({ vehicle }: VehicleProfileHeaderProps) {
   let gsisBadgeText = "GSIS Insured";
   let gsisBadgeStyle = "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20";
 
-  if (isInsDueSoon) {
-    gsisBadgeText = "GSIS Due Soon";
+  if (!ins) {
+    gsisBadgeText = "GSIS Uninsured";
+    gsisBadgeStyle = "bg-muted text-muted-foreground border-border";
+  } else if (ins.documentStatus === "pending_documents") {
+    gsisBadgeText = "GSIS Pending Docs";
     gsisBadgeStyle = "bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20";
   } else if (isInsExpired) {
     gsisBadgeText = "GSIS Expired";
     gsisBadgeStyle = "bg-destructive/10 text-destructive border-destructive/20";
-  } else if (!ins) {
-    gsisBadgeText = "GSIS Uninsured";
-    gsisBadgeStyle = "bg-muted text-muted-foreground border-border";
+  } else if (isInsDueSoon) {
+    gsisBadgeText = "GSIS Due Soon";
+    gsisBadgeStyle = "bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20";
   }
 
   // 3. Office Allocation Badge

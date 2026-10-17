@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useForm } from "react-hook-form";
+import { useForm, type FieldErrors } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Eye, EyeOff, ShieldCheck, AlertCircle } from "lucide-react";
 
@@ -47,34 +47,78 @@ export function SetupAdminForm() {
 
   const { isSubmitting } = form.formState;
 
+  function onInvalid(errors: FieldErrors<SetupAdminFormData>) {
+    const errorKeys = Object.keys(errors) as (keyof SetupAdminFormData)[];
+    if (errorKeys.length > 0) {
+      const firstKey = errorKeys[0];
+      const firstError = errors[firstKey]?.message || "Please complete all required setup fields.";
+      toast.warning("Incomplete Setup Form", {
+        description: String(firstError),
+      });
+      form.setFocus(firstKey);
+    }
+  }
+
   async function handleSubmit(data: SetupAdminFormData) {
     setServerError(null);
 
-    const result = await setupInitialAdminAction(data);
-
-    if (!result.success) {
-      if (result.fieldError) {
-        form.setError(result.fieldError.field, {
-          type: "server",
-          message: result.fieldError.message,
-        });
-      }
-      setServerError(
-        result.error || "Failed to initialize Super Admin account."
-      );
-      toast.error("Initialization Failed", {
-        description:
-          result.error || "Please verify all required setup fields.",
-      });
-      return;
-    }
-
-    toast.success("System Initialized!", {
-      description: `Super Administrator ${result.user?.fullName} has been configured.`,
+    const toastId = toast.loading("Initializing system...", {
+      description: "Setting up Super Administrator account...",
     });
 
-    router.push("/dashboard");
-    router.refresh();
+    try {
+      const result = await setupInitialAdminAction(data);
+
+      if (!result.success) {
+        toast.dismiss(toastId);
+        if (result.fieldError) {
+          form.setError(result.fieldError.field, {
+            type: "server",
+            message: result.fieldError.message,
+          });
+          form.setFocus(result.fieldError.field);
+        }
+        setServerError(
+          result.error || "Failed to initialize Super Admin account."
+        );
+        toast.error("Initialization Failed", {
+          description:
+            result.error || "Please verify all required setup fields.",
+        });
+        return;
+      }
+
+      toast.dismiss(toastId);
+      if (typeof window !== "undefined") {
+        try {
+          sessionStorage.setItem(
+            "vtirms_flash_toast",
+            JSON.stringify({
+              type: "success",
+              message: "System Initialized!",
+              description: `Super Administrator ${result.user?.fullName} has been configured.`,
+              id: "setup-admin-toast",
+              timestamp: Date.now(),
+            })
+          );
+        } catch {}
+      }
+      toast.success("System Initialized!", {
+        id: "setup-admin-toast",
+        description: `Super Administrator ${result.user?.fullName} has been configured.`,
+      });
+
+      router.push("/dashboard");
+      router.refresh();
+    } catch (err) {
+      toast.dismiss(toastId);
+      toast.error("Initialization Error", {
+        description:
+          err instanceof Error
+            ? err.message
+            : "An unexpected error occurred during system setup.",
+      });
+    }
   }
 
   return (
@@ -115,7 +159,7 @@ export function SetupAdminForm() {
 
         <Form {...form}>
           <form
-            onSubmit={form.handleSubmit(handleSubmit)}
+            onSubmit={form.handleSubmit(handleSubmit, onInvalid)}
             className="space-y-4"
             noValidate
           >

@@ -29,11 +29,13 @@ import {
 } from "@/components/shared/data-grid";
 import { toast } from "@/lib/toast";
 import type { OfficeWithEmployees } from "@/actions/office.actions";
+import { formatDate } from "@/lib/format-date";
 
 interface OfficeDetailsModalProps {
   office: OfficeWithEmployees | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  isLoading?: boolean;
 }
 
 const ROLE_LABELS: Record<string, { label: string; variant: "default" | "secondary" | "outline" }> = {
@@ -50,6 +52,7 @@ export function OfficeDetailsModal({
   office,
   open,
   onOpenChange,
+  isLoading = false,
 }: OfficeDetailsModalProps) {
   const userColumns: DataGridColumn<EmployeeItem>[] = useMemo(
     () => [
@@ -108,6 +111,17 @@ export function OfficeDetailsModal({
               </p>
             )}
           </div>
+        ),
+      },
+      {
+        id: "createdAt",
+        header: "Date Created",
+        accessorKey: "createdAt",
+        sortable: true,
+        cell: (emp) => (
+          <span className="text-xs text-muted-foreground whitespace-nowrap">
+            {formatDate(emp.createdAt)}
+          </span>
         ),
       },
       {
@@ -292,6 +306,7 @@ export function OfficeDetailsModal({
               <DataGrid<EmployeeItem>
                 data={office.users}
                 columns={userColumns}
+                isLoading={isLoading}
                 searchKey={(u) =>
                   `${u.fullName} ${u.employeeId} ${u.email} ${u.position || ""}`
                 }

@@ -17,6 +17,7 @@ import {
   type DataGridRowAction,
 } from "@/components/shared/data-grid";
 import type { DispatchRecord } from "@/types/dashboard.types";
+import { formatDate } from "@/lib/format-date";
 
 export type { DispatchRecord };
 
@@ -24,12 +25,14 @@ interface DispatchesTableProps {
   records?: DispatchRecord[];
   onViewQueue?: () => void;
   className?: string;
+  isLoading?: boolean;
 }
 
 export function DispatchesTable({
   records = [],
   onViewQueue,
   className = "",
+  isLoading = false,
 }: DispatchesTableProps) {
   const columns: DataGridColumn<DispatchRecord>[] = useMemo(
     () => [
@@ -63,6 +66,17 @@ export function DispatchesTable({
         id: "destination",
         header: "Destination",
         accessorKey: "destination",
+      },
+      {
+        id: "createdAt",
+        header: "Date Created",
+        accessorKey: "createdAt",
+        sortable: true,
+        cell: (record) => (
+          <span className="text-xs text-muted-foreground whitespace-nowrap">
+            {formatDate(record.createdAt)}
+          </span>
+        ),
       },
       {
         id: "status",
@@ -130,6 +144,7 @@ export function DispatchesTable({
           preferenceKey="dispatches-table"
           borderless
           hideToolbar
+          isLoading={isLoading}
           rowActions={rowActions}
           rowActionTitle={(record) => `Trip Ticket #${record.tripTicketNumber}`}
           rowActionSubtitle={(record) =>

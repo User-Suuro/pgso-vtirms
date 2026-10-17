@@ -38,23 +38,20 @@ export function DriverDetailsView({
         onOpenDutyModal={() => setIsDutyModalOpen(true)}
       />
 
-      {/* 2. Main Content Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left Column: Driver Identity Specs + LTO Professional License */}
-        <div className="lg:col-span-4 space-y-6">
-          <DriverProfileCard driver={driver} />
-          <DriverLicenseCard driver={driver} />
-        </div>
+      {/* 2. Top Overview: Driver Dossier & License Credentials (Side-by-Side) */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
+        <DriverProfileCard driver={driver} />
+        <DriverLicenseCard driver={driver} />
+      </div>
 
-        {/* Right Column: Driver Schedule DGV & Event Calendar */}
-        <div className="lg:col-span-8">
-          <DriverScheduleView
-            driver={driver}
-            schedule={schedule}
-            timelineItem={timelineItem}
-            monthOverview={monthOverview}
-          />
-        </div>
+      {/* 3. Full-Width Driver Dispatch Schedule & Event Calendar */}
+      <div className="w-full">
+        <DriverScheduleView
+          driver={driver}
+          schedule={schedule}
+          timelineItem={timelineItem}
+          monthOverview={monthOverview}
+        />
       </div>
 
       {/* Quick Duty & Leave Status Update Modal */}

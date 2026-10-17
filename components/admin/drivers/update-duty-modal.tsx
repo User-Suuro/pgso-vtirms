@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, type FieldErrors } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Power, Loader2, Calendar, FileText, CheckCircle2, Clock, AlertTriangle } from "lucide-react";
 import {
@@ -63,11 +63,28 @@ export function UpdateDutyModal({
 
   const selectedStatus = form.watch("dutyStatus");
 
+  function onInvalid(errors: FieldErrors<UpdateDutyStatusData>) {
+    const errorKeys = Object.keys(errors) as (keyof UpdateDutyStatusData)[];
+    if (errorKeys.length > 0) {
+      const firstKey = errorKeys[0];
+      const firstError = errors[firstKey]?.message || "Please check the required status fields.";
+      toast.warning("Incomplete Status Details", {
+        description: String(firstError),
+      });
+      form.setFocus(firstKey);
+    }
+  }
+
   async function onSubmit(data: UpdateDutyStatusData) {
     setIsSubmitting(true);
+    const toastId = toast.loading("Updating driver status...", {
+      description: `Updating duty status for ${driver?.fullName}...`,
+    });
+
     try {
       const res = await updateDriverDutyStatusAction(data);
       if (!res.success) {
+        toast.dismiss(toastId);
         toast.error("Status update failed", {
           description: res.error || "Could not update duty readiness status.",
         });
@@ -80,12 +97,14 @@ export function UpdateDutyModal({
         on_leave: "On Official Leave",
       };
 
+      toast.dismiss(toastId);
       toast.success("Driver Status Updated", {
         description: `${driver?.fullName} is now set to ${statusLabels[data.dutyStatus]}.`,
       });
       onOpenChange(false);
       onSuccess();
     } catch {
+      toast.dismiss(toastId);
       toast.error("Network or server error", {
         description: "Failed to record driver status change.",
       });
@@ -116,7 +135,7 @@ export function UpdateDutyModal({
         </DialogHeader>
 
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="p-5 space-y-4">
+          <form onSubmit={form.handleSubmit(onSubmit, onInvalid)} className="p-5 space-y-4">
             {/* Duty Status Selector Buttons */}
             <FormField
               control={form.control}

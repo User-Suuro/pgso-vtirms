@@ -12,9 +12,13 @@ import type { VehicleWithDetails } from "@/types/vehicle.types";
 
 interface InsuranceDashboardViewProps {
   vehicles: VehicleWithDetails[];
+  isLoading?: boolean;
 }
 
-export function InsuranceDashboardView({ vehicles }: InsuranceDashboardViewProps) {
+export function InsuranceDashboardView({
+  vehicles,
+  isLoading = false,
+}: InsuranceDashboardViewProps) {
   const router = useRouter();
 
   // Derived metrics (matching provincial fleet scale of 120 units or active vehicle count)
@@ -148,11 +152,12 @@ export function InsuranceDashboardView({ vehicles }: InsuranceDashboardViewProps
       <InsuranceDashboardHeader totalUnits={totalUnits} />
 
       {/* 2. 4-card KPI Metric Grid matching Admin KpiGrid */}
-      <KpiGrid items={kpis} />
+      <KpiGrid items={kpis} isLoading={isLoading} />
 
       {/* 3. Primary Compliance Table (Full Width, matching DispatchesTable) */}
       <ComplianceActionTable
         vehicles={complianceVehicles.length > 0 ? complianceVehicles : vehicles.slice(0, 5)}
+        isLoading={isLoading}
         onRenew={handleRenewVehicle}
         onViewProfile={handleViewProfile}
         onViewAll={() => router.push("/vehicles")}

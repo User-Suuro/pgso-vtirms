@@ -11,11 +11,13 @@ import {
   type DataGridRowAction,
 } from "@/components/shared/data-grid";
 import type { VehicleWithDetails } from "@/types/vehicle.types";
+import { formatDate } from "@/lib/format-date";
 
 interface VehicleTableSectionProps {
   vehicles: VehicleWithDetails[];
   onViewProfile: (vehicle: VehicleWithDetails) => void;
   onRenewVehicle: (vehicle: VehicleWithDetails) => void;
+  isLoading?: boolean;
 }
 
 function getOfficeShortcut(officeName: string | null | undefined): string {
@@ -80,6 +82,36 @@ function getVehicleComplianceBadge(v: VehicleWithDetails) {
       <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800">
         <span className="size-1.5 rounded-full bg-rose-500 shrink-0" />
         {!hasReg ? "LTO Missing" : "GSIS Missing"}
+      </span>
+    );
+  }
+
+  const isRegPending = v.latestRegistration && v.latestRegistration.documentStatus === "pending_documents";
+  const isInsPending = v.latestInsurance && v.latestInsurance.documentStatus === "pending_documents";
+
+  if (isRegPending && isInsPending) {
+    return (
+      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800">
+        <span className="size-1.5 rounded-full bg-amber-500 shrink-0" />
+        Docs Pending
+      </span>
+    );
+  }
+
+  if (isRegPending) {
+    return (
+      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800">
+        <span className="size-1.5 rounded-full bg-amber-500 shrink-0" />
+        LTO Pending
+      </span>
+    );
+  }
+
+  if (isInsPending) {
+    return (
+      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800">
+        <span className="size-1.5 rounded-full bg-amber-500 shrink-0" />
+        GSIS Pending
       </span>
     );
   }
@@ -183,6 +215,7 @@ export function VehicleTableSection({
   vehicles,
   onViewProfile,
   onRenewVehicle,
+  isLoading = false,
 }: VehicleTableSectionProps) {
   const columns: DataGridColumn<VehicleWithDetails>[] = useMemo(
     () => [
@@ -191,7 +224,7 @@ export function VehicleTableSection({
         header: "Vehicle & Plate #",
         accessorKey: "plateNo",
         sortable: true,
-        className: "w-[24%]",
+        className: "w-[21%]",
         cell: (v) => (
           <div className="flex items-center gap-2.5">
             <div className="relative size-10 rounded-lg bg-muted/80 border border-border flex items-center justify-center shrink-0 text-muted-foreground shadow-2xs overflow-hidden">
@@ -235,7 +268,7 @@ export function VehicleTableSection({
         header: "Office & Allocation",
         sortValue: (v) => v.assignedOffice || v.ownershipType,
         sortable: true,
-        className: "w-[16%]",
+        className: "w-[14%]",
         cell: (v) => (
           <div className="space-y-1">
             <p
@@ -251,7 +284,7 @@ export function VehicleTableSection({
       {
         id: "lto",
         header: "LTO Registration",
-        className: "w-[20%]",
+        className: "w-[17%]",
         cell: (v) => {
           const isExempt = v.status === "exempt_active" || v.ownershipType === "donated";
 
@@ -269,6 +302,22 @@ export function VehicleTableSection({
               <div className="space-y-0.5">
                 <p className="text-xs font-bold text-destructive">LTO Missing</p>
                 <p className="text-[11px] text-muted-foreground">No OR on file</p>
+              </div>
+            );
+          }
+
+          if (v.latestRegistration.documentStatus === "pending_documents") {
+            return (
+              <div className="space-y-0.5">
+                <p className="text-xs font-bold text-amber-600 dark:text-amber-400">
+                  Pending Documents
+                </p>
+                <p
+                  className="text-[11px] text-muted-foreground truncate"
+                  title={v.latestRegistration.remarks || "Awaiting required LTO documents"}
+                >
+                  {v.latestRegistration.remarks || "Awaiting required LTO documents"}
+                </p>
               </div>
             );
           }
@@ -310,7 +359,7 @@ export function VehicleTableSection({
       {
         id: "insurance",
         header: "GSIS Policy",
-        className: "w-[20%]",
+        className: "w-[17%]",
         cell: (v) => {
           const isExempt = v.status === "exempt_active" || v.ownershipType === "donated";
 
@@ -330,6 +379,22 @@ export function VehicleTableSection({
               <div className="space-y-0.5">
                 <p className="text-xs font-bold text-destructive">Policy Missing</p>
                 <p className="text-[11px] text-muted-foreground">No GSIS coverage</p>
+              </div>
+            );
+          }
+
+          if (v.latestInsurance.documentStatus === "pending_documents") {
+            return (
+              <div className="space-y-0.5">
+                <p className="text-xs font-bold text-amber-600 dark:text-amber-400">
+                  Pending Documents
+                </p>
+                <p
+                  className="text-[11px] text-muted-foreground truncate"
+                  title={v.latestInsurance.remarks || "Awaiting required GSIS documents"}
+                >
+                  {v.latestInsurance.remarks || "Awaiting required GSIS documents"}
+                </p>
               </div>
             );
           }
@@ -371,15 +436,27 @@ export function VehicleTableSection({
       {
         id: "status",
         header: "Status",
-        className: "w-[12%]",
+        className: "w-[11%]",
         cell: (v) => getVehicleComplianceBadge(v),
+      },
+      {
+        id: "createdAt",
+        header: "Date Created",
+        accessorKey: "createdAt",
+        sortable: true,
+        className: "w-[11%]",
+        cell: (v) => (
+          <span className="text-xs text-muted-foreground whitespace-nowrap">
+            {formatDate(v.createdAt)}
+          </span>
+        ),
       },
       {
         id: "actions",
         header: "Actions",
         align: "right",
-        headerClassName: "text-right w-[8%]",
-        className: "text-right w-[8%]",
+        headerClassName: "text-right w-[9%]",
+        className: "text-right w-[9%]",
         cell: (v) => {
           const isExpiringLto = v.status === "expiring_soon";
           const isExempt = v.status === "exempt_active" || v.ownershipType === "donated";
@@ -444,6 +521,7 @@ export function VehicleTableSection({
     <DataGrid<VehicleWithDetails>
       data={vehicles}
       columns={columns}
+      isLoading={isLoading}
       pageSize={10}
       pageSizeOptions={[5, 10, 25, 50]}
       preferenceKey="vehicles-table"

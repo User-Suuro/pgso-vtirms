@@ -20,12 +20,14 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { IncidentRecordWithDetails } from "@/types/incident.types";
+import { formatDate } from "@/lib/format-date";
 
 interface IncidentRecordsTableProps {
   records: IncidentRecordWithDetails[];
   onViewDetails: (record: IncidentRecordWithDetails) => void;
   onApproveGsisFund: (record: IncidentRecordWithDetails) => void;
   onCompleteRepair: (record: IncidentRecordWithDetails) => void;
+  isLoading?: boolean;
 }
 
 export function IncidentRecordsTable({
@@ -33,6 +35,7 @@ export function IncidentRecordsTable({
   onViewDetails,
   onApproveGsisFund,
   onCompleteRepair,
+  isLoading = false,
 }: IncidentRecordsTableProps) {
   const router = useRouter();
 
@@ -220,6 +223,18 @@ export function IncidentRecordsTable({
         },
       },
       {
+        id: "createdAt",
+        header: "Date Created",
+        accessorKey: "createdAt",
+        sortValue: (r) => (r.createdAt ? new Date(r.createdAt).getTime() : 0),
+        sortable: true,
+        cell: (r) => (
+          <span className="text-xs text-muted-foreground whitespace-nowrap">
+            {formatDate(r.createdAt)}
+          </span>
+        ),
+      },
+      {
         id: "actions",
         header: "Action",
         align: "right",
@@ -312,6 +327,7 @@ export function IncidentRecordsTable({
     <DataGrid
       data={records}
       columns={columns}
+      isLoading={isLoading}
       getRowKey={(r) => r.id}
       searchPlaceholder="Search incident records by number, plate, type, location, or driver..."
       searchKey={(r) =>

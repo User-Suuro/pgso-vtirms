@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import { Toaster as Sonner, type ToasterProps } from "sonner"
+import { toast } from "@/lib/toast"
 
 function Toaster({
   position = "bottom-right",
@@ -11,6 +12,45 @@ function Toaster({
   duration = 5000,
   ...props
 }: ToasterProps) {
+  React.useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      const flash = sessionStorage.getItem("vtirms_flash_toast");
+      if (flash) {
+        sessionStorage.removeItem("vtirms_flash_toast");
+        const data = JSON.parse(flash);
+        // Only show if created within the last 15 seconds
+        if (data && (!data.timestamp || Date.now() - data.timestamp < 15000)) {
+          setTimeout(() => {
+            if (data.type === "success") {
+              toast.success(data.message, {
+                id: data.id,
+                description: data.description,
+                duration: data.duration || 5000,
+              });
+            } else if (data.type === "error") {
+              toast.error(data.message, {
+                id: data.id,
+                description: data.description,
+              });
+            } else if (data.type === "warning") {
+              toast.warning(data.message, {
+                id: data.id,
+                description: data.description,
+              });
+            } else {
+              toast.info(data.message, {
+                id: data.id,
+                description: data.description,
+              });
+            }
+          }, 150);
+        }
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
   return (
     <Sonner
       className="toaster group"

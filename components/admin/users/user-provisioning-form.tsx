@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, type FieldErrors } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { UserPlus } from "lucide-react";
 
@@ -74,6 +74,18 @@ export function UserProvisioningForm({
     toast.info("Form reset", {
       description: "User provisioning inputs have been cleared.",
     });
+  }
+
+  function onInvalid(errors: FieldErrors<UserProvisioningFormData>) {
+    const errorKeys = Object.keys(errors) as (keyof UserProvisioningFormData)[];
+    if (errorKeys.length > 0) {
+      const firstKey = errorKeys[0];
+      const firstError = errors[firstKey]?.message || "Please complete all required credentials.";
+      toast.warning("Incomplete User Credentials", {
+        description: String(firstError),
+      });
+      form.setFocus(firstKey);
+    }
   }
 
   function handleFormSubmit(data: UserProvisioningFormData) {
@@ -157,7 +169,7 @@ export function UserProvisioningForm({
         <CardContent className="p-4 sm:p-6 lg:p-8 space-y-8">
           <Form {...form}>
             <form
-              onSubmit={form.handleSubmit(handleFormSubmit)}
+              onSubmit={form.handleSubmit(handleFormSubmit, onInvalid)}
               className="space-y-8"
               noValidate
             >

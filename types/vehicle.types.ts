@@ -108,6 +108,8 @@ export interface VehicleWithDetails {
   updatedAt: string;
   latestRegistration: VehicleRegistrationInfo | null;
   latestInsurance: VehicleInsuranceInfo | null;
+  expiringRegistration?: VehicleRegistrationInfo | null;
+  expiringInsurance?: VehicleInsuranceInfo | null;
 }
 
 export interface VehicleFilterState {

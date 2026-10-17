@@ -9,10 +9,12 @@ import type { VehicleWithDetails } from "@/types/vehicle.types";
 
 interface VehicleManagementViewProps {
   initialVehicles: VehicleWithDetails[];
+  isLoading?: boolean;
 }
 
 export function VehicleManagementView({
   initialVehicles,
+  isLoading = false,
 }: VehicleManagementViewProps) {
   const router = useRouter();
 
@@ -83,6 +85,7 @@ export function VehicleManagementView({
       {/* Vehicle Inventory Table */}
       <VehicleTableSection
         vehicles={filteredVehicles}
+        isLoading={isLoading}
         onViewProfile={(v) => router.push(`/vehicles/${encodeURIComponent(v.chassisNo)}`)}
         onRenewVehicle={(v) => router.push(`/vehicles/${encodeURIComponent(v.chassisNo)}/renewal`)}
       />

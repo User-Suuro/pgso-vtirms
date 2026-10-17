@@ -25,10 +25,12 @@ import {
 
 interface OfficeManagementViewProps {
   initialOffices: OfficeWithEmployees[];
+  isLoading?: boolean;
 }
 
 export function OfficeManagementView({
   initialOffices,
+  isLoading = false,
 }: OfficeManagementViewProps) {
   const router = useRouter();
   const [isCreateOpen, setIsCreateOpen] = useState(false);
@@ -73,6 +75,7 @@ export function OfficeManagementView({
 
       <OfficeTableSection
         offices={initialOffices}
+        isLoading={isLoading}
         onViewDetails={(office) => setDetailsOffice(office)}
         onDeleteOffice={(office) => setOfficeToDelete(office)}
       />

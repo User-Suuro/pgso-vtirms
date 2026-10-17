@@ -18,6 +18,7 @@ export interface OfficeEmployee {
   position: string | null;
   contactNumber: string | null;
   isActive: boolean;
+  createdAt?: Date;
 }
 
 export interface OfficeWithEmployees {
@@ -62,6 +63,7 @@ export async function getOfficesAction(): Promise<OfficeWithEmployees[]> {
         contactNumber: true,
         isActive: true,
         officeId: true,
+        createdAt: true,
       },
     });
 
@@ -78,6 +80,7 @@ export async function getOfficesAction(): Promise<OfficeWithEmployees[]> {
           position: u.position,
           contactNumber: u.contactNumber,
           isActive: u.isActive,
+          createdAt: u.createdAt,
         });
         usersByOfficeId.set(u.officeId, list);
       }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, type FieldErrors } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2, Plus, UserCheck } from "lucide-react";
 import {
@@ -58,17 +58,35 @@ export function AddDriverModal({
     mode: "onTouched",
   });
 
+  function onInvalid(errors: FieldErrors<DriverFormData>) {
+    const errorKeys = Object.keys(errors) as (keyof DriverFormData)[];
+    if (errorKeys.length > 0) {
+      const firstKey = errorKeys[0];
+      const firstError = errors[firstKey]?.message || "Please check required fields.";
+      toast.warning("Incomplete Driver Form", {
+        description: String(firstError),
+      });
+      form.setFocus(firstKey);
+    }
+  }
+
   async function onSubmit(data: DriverFormData) {
     setIsSubmitting(true);
+    const toastId = toast.loading("Registering driver...", {
+      description: `Saving driver profile for ${data.fullName}...`,
+    });
+
     try {
       const res = await createDriverAction(data);
       if (!res.success) {
+        toast.dismiss(toastId);
         toast.error("Registration failed", {
           description: res.error || "Please check the driver fields.",
         });
         return;
       }
 
+      toast.dismiss(toastId);
       toast.success("Driver Registered Successfully", {
         description: `${data.fullName} is now registered and available for fleet dispatches.`,
       });
@@ -76,6 +94,7 @@ export function AddDriverModal({
       onOpenChange(false);
       onSuccess();
     } catch {
+      toast.dismiss(toastId);
       toast.error("Network or server error", {
         description: "Could not register driver. Please try again.",
       });
@@ -104,7 +123,7 @@ export function AddDriverModal({
         </DialogHeader>
 
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 p-5">
+          <form onSubmit={form.handleSubmit(onSubmit, onInvalid)} className="space-y-4 p-5">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <FormField
                 control={form.control}

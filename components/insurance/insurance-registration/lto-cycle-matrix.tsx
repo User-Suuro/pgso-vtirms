@@ -22,11 +22,13 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DataGrid, type DataGridColumn } from "@/components/shared/data-grid";
 import type { VehicleWithDetails } from "@/types/vehicle.types";
+import { formatDate } from "@/lib/format-date";
 
 interface LtoCycleMatrixProps {
   vehicles: VehicleWithDetails[];
   onRenewVehicle: (vehicle: VehicleWithDetails) => void;
   onViewProfile: (vehicle: VehicleWithDetails) => void;
+  isLoading?: boolean;
 }
 
 interface LtoCycleRow {
@@ -142,6 +144,7 @@ export function LtoCycleMatrix({
   vehicles,
   onRenewVehicle,
   onViewProfile,
+  isLoading = false,
 }: LtoCycleMatrixProps) {
   // Default to expanded row "3" as shown in Figma
   const [expandedRow, setExpandedRow] = useState<string | null>("3");
@@ -266,6 +269,7 @@ export function LtoCycleMatrix({
       <DataGrid<LtoCycleRow>
         data={ALL_LTO_CYCLES}
         columns={columns}
+        isLoading={isLoading}
         pageSize={5}
         tableClassName="table-fixed w-full"
         borderless
@@ -316,10 +320,14 @@ export function LtoCycleMatrix({
                               ({v.assignedOffice || "Provincial Fleet"})
                             </span>
                           </p>
-                          <p className="text-[11px] text-amber-600 dark:text-amber-400 font-medium">
-                            {v.latestRegistration?.remarks ||
-                              "Scheduled for annual registration inspection"}
-                          </p>
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-muted-foreground">
+                            <span>Created: {formatDate(v.createdAt)}</span>
+                            <span>•</span>
+                            <span className="text-amber-600 dark:text-amber-400 font-medium">
+                              {v.latestRegistration?.remarks ||
+                                "Scheduled for annual registration inspection"}
+                            </span>
+                          </div>
                         </div>
                       </div>
 

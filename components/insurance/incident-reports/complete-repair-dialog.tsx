@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, type FieldErrors } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import {
   Receipt,
   FileCheck,
@@ -80,13 +80,31 @@ export function CompleteRepairDialog({
     },
   });
 
+  function onInvalid(errors: FieldErrors<CompleteRepairInput>) {
+    const errorKeys = Object.keys(errors) as (keyof CompleteRepairInput)[];
+    if (errorKeys.length > 0) {
+      const firstKey = errorKeys[0];
+      const firstError = errors[firstKey]?.message || "Please complete all required repair fields.";
+      toast.warning("Incomplete Repair Details", {
+        description: String(firstError),
+      });
+      form.setFocus(firstKey);
+    }
+  }
+
   async function onSubmit(values: CompleteRepairInput) {
     if (!receiptFile) {
-      setFileError("Official Receipt or Sales Invoice document is required as backing proof.");
+      const msg = "Official Receipt or Sales Invoice document is required as backing proof.";
+      setFileError(msg);
+      toast.warning("Missing Document", { description: msg });
       return;
     }
     setFileError(null);
     setIsSubmitting(true);
+
+    const toastId = toast.loading("Recording repair completion...", {
+      description: `Restoring ${vehicleLabel} to compliant active status...`,
+    });
 
     try {
       const formData = new FormData();
@@ -105,19 +123,26 @@ export function CompleteRepairDialog({
       const res = await completeVehicleRepairAction(formData);
 
       if (res.success) {
-        toast.success(
-          `Vehicle ${res.plateNo || vehicleLabel} repaired and restored to Compliant Active status.`
-        );
+        toast.dismiss(toastId);
+        toast.success("Repair Completion Recorded", {
+          description: `Vehicle ${res.plateNo || vehicleLabel} repaired and restored to Compliant Active status.`,
+        });
         form.reset();
         setReceiptFile(null);
         setCompletionDocFile(null);
         onClose();
         onSuccess();
       } else {
-        toast.error(res.error || "Failed to complete repair.");
+        toast.dismiss(toastId);
+        toast.error("Failed to Complete Repair", {
+          description: res.error || "Failed to record repair completion.",
+        });
       }
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : "An unexpected error occurred.");
+      toast.dismiss(toastId);
+      toast.error("Submission Error", {
+        description: err instanceof Error ? err.message : "An unexpected server or network error occurred.",
+      });
     } finally {
       setIsSubmitting(false);
     }
@@ -145,7 +170,7 @@ export function CompleteRepairDialog({
         </DialogHeader>
 
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="p-4 sm:p-6 space-y-4">
+          <form onSubmit={form.handleSubmit(onSubmit, onInvalid)} className="p-4 sm:p-6 space-y-4">
             {fileError && (
               <div className="p-3 text-xs rounded-lg border border-destructive/30 bg-destructive/10 text-destructive flex items-center justify-between">
                 <span>{fileError}</span>

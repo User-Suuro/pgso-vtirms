@@ -16,35 +16,28 @@ import {
 import { DataGrid, type DataGridColumn, type DataGridRowAction } from "@/components/shared/data-grid";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "@/lib/toast";
+import { formatDateTime } from "@/lib/format-date";
 import type { AuditEventItem } from "@/types/audit.types";
 
 interface AuditTableProps {
   events: AuditEventItem[];
+  isLoading?: boolean;
 }
 
-export function AuditTable({ events }: AuditTableProps) {
+export function AuditTable({ events, isLoading = false }: AuditTableProps) {
   const columns: DataGridColumn<AuditEventItem>[] = [
     {
       id: "timestamp",
-      header: "Timestamp & Event ID",
+      header: "Date Created & Event ID",
       accessorKey: "timestamp",
       sortable: true,
       cell: (row: AuditEventItem) => {
-        const date = new Date(row.timestamp);
-        const dateStr = date.toLocaleDateString("en-US", {
-          year: "numeric",
-          month: "short",
-          day: "numeric",
-        });
-        const timeStr = date.toLocaleTimeString("en-US", {
-          hour: "2-digit",
-          minute: "2-digit",
-        });
+        const formatted = formatDateTime(row.timestamp);
 
         return (
           <div className="space-y-0.5">
             <p className="text-xs font-bold text-foreground font-mono">
-              {dateStr} {timeStr}
+              {formatted}
             </p>
             <p className="text-[10px] text-muted-foreground font-mono">
               {row.id}
@@ -184,6 +177,7 @@ export function AuditTable({ events }: AuditTableProps) {
     <DataGrid
       data={events}
       columns={columns}
+      isLoading={isLoading}
       getRowKey={(e) => e.id}
       searchKey={(e) => `${e.action} ${e.performedBy} ${e.targetEntity} ${e.details}`}
       searchPlaceholder="Search audit log by action, actor, target entity, details..."

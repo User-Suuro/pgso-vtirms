@@ -58,6 +58,7 @@ export interface DispatchScheduleItem {
   isLiquidated?: boolean;
   notes?: string;
   isToday?: boolean;
+  createdAt?: string;
 }
 
 export type DispatchViewMode = "hours" | "week" | "month";

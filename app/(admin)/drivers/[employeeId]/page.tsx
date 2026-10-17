@@ -3,23 +3,24 @@ import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { getSession } from "@/lib/auth";
 import { checkDatabaseConnection } from "@/lib/db-health";
-import { getDriverByIdAction } from "@/actions/driver.actions";
+import { getDriverByEmployeeIdAction } from "@/actions/driver.actions";
 import { DriverDetailsView } from "@/components/admin/drivers/details/driver-details-view";
 
 export async function generateMetadata({
   params,
 }: {
-  params: Promise<{ id: string }>;
+  params: Promise<{ employeeId: string }>;
 }): Promise<Metadata> {
-  const { id } = await params;
-  const data = await getDriverByIdAction(id);
+  const { employeeId } = await params;
+  const decodedEmployeeId = decodeURIComponent(employeeId);
+  const data = await getDriverByEmployeeIdAction(decodedEmployeeId);
   if (!data?.driver) {
     return { title: "Driver Profile Not Found | PGSO-VTIRMS" };
   }
 
   return {
     title: `${data.driver.fullName} (${data.driver.employeeId}) Profile | PGSO-VTIRMS`,
-    description: `Official PGSO certified chauffeur credentials, LTO professional license records, and weekly timetable for ${data.driver.fullName}.`,
+    description: `Official PGSO certified chauffeur credentials, LTO professional license records, and dispatch schedule for ${data.driver.fullName}.`,
   };
 }
 
@@ -28,7 +29,7 @@ export const instant = false;
 export default async function DriverDetailsPage({
   params,
 }: {
-  params: Promise<{ id: string }>;
+  params: Promise<{ employeeId: string }>;
 }) {
   await connection();
 
@@ -45,10 +46,16 @@ export default async function DriverDetailsPage({
     redirect("/unauthorized");
   }
 
-  const { id } = await params;
-  const data = await getDriverByIdAction(id);
+  const { employeeId } = await params;
+  const decodedEmployeeId = decodeURIComponent(employeeId);
+  const data = await getDriverByEmployeeIdAction(decodedEmployeeId);
   if (!data?.driver) {
     notFound();
+  }
+
+  // Canonical URL enforcement: If accessed by legacy numeric ID, redirect to canonical employee number URL
+  if (decodedEmployeeId !== data.driver.employeeId) {
+    redirect(`/drivers/${encodeURIComponent(data.driver.employeeId)}`);
   }
 
   return (

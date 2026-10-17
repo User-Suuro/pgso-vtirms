@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, type FieldErrors } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import {
   ShieldCheck,
   Receipt,
@@ -77,13 +77,31 @@ export function ApproveGsisFundDialog({
     },
   });
 
+  function onInvalid(errors: FieldErrors<ApproveGsisFundInput>) {
+    const errorKeys = Object.keys(errors) as (keyof ApproveGsisFundInput)[];
+    if (errorKeys.length > 0) {
+      const firstKey = errorKeys[0];
+      const firstError = errors[firstKey]?.message || "Please complete all required GSIS approval details.";
+      toast.warning("Incomplete Approval Details", {
+        description: String(firstError),
+      });
+      form.setFocus(firstKey);
+    }
+  }
+
   async function onSubmit(values: ApproveGsisFundInput) {
     if (!gsisReceiptFile) {
-      setFileError("GSIS Official Receipt (OR) or Disbursement Voucher document is required.");
+      const msg = "GSIS Official Receipt (OR) or Disbursement Voucher document is required.";
+      setFileError(msg);
+      toast.warning("Missing Document", { description: msg });
       return;
     }
     setFileError(null);
     setIsSubmitting(true);
+
+    const toastId = toast.loading("Processing GSIS approval...", {
+      description: `Recording repair fund release for ${vehicleLabel}...`,
+    });
 
     try {
       const formData = new FormData();
@@ -99,18 +117,25 @@ export function ApproveGsisFundDialog({
       const res = await approveGsisFundAction(formData);
 
       if (res.success) {
-        toast.success(
-          `GSIS fund approved for ${res.incidentNumber || vehicleLabel}. Vehicle is now marked Under Repair.`
-        );
+        toast.dismiss(toastId);
+        toast.success("GSIS Fund Release Approved", {
+          description: `GSIS fund approved for ${res.incidentNumber || vehicleLabel}. Vehicle is now marked Under Repair.`,
+        });
         form.reset();
         setGsisReceiptFile(null);
         onClose();
         onSuccess();
       } else {
-        toast.error(res.error || "Failed to record GSIS fund approval.");
+        toast.dismiss(toastId);
+        toast.error("Failed to Approve Fund", {
+          description: res.error || "Failed to record GSIS fund approval.",
+        });
       }
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : "An unexpected error occurred.");
+      toast.dismiss(toastId);
+      toast.error("Submission Error", {
+        description: err instanceof Error ? err.message : "An unexpected server or network error occurred.",
+      });
     } finally {
       setIsSubmitting(false);
     }
@@ -137,7 +162,7 @@ export function ApproveGsisFundDialog({
         </DialogHeader>
 
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="p-4 sm:p-6 space-y-4">
+          <form onSubmit={form.handleSubmit(onSubmit, onInvalid)} className="p-4 sm:p-6 space-y-4">
             {fileError && (
               <div className="p-3 text-xs rounded-lg border border-destructive/30 bg-destructive/10 text-destructive flex items-center justify-between">
                 <span>{fileError}</span>

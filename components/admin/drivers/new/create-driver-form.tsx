@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { useForm } from "react-hook-form";
+import { useForm, type FieldErrors } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   ArrowLeft,
@@ -71,8 +71,24 @@ export function CreateDriverForm({
 
   const selectedDutyStatus = form.watch("dutyStatus");
 
+  function onInvalid(errors: FieldErrors<DriverFormData>) {
+    const errorKeys = Object.keys(errors) as (keyof DriverFormData)[];
+    if (errorKeys.length > 0) {
+      const firstKey = errorKeys[0];
+      const firstError = errors[firstKey]?.message || "Please complete all required driver credentials.";
+      toast.warning("Incomplete Driver Form", {
+        description: String(firstError),
+      });
+      form.setFocus(firstKey);
+    }
+  }
+
   async function onSubmit(data: DriverFormData) {
     setIsSubmitting(true);
+    const toastId = toast.loading("Registering driver...", {
+      description: `Enrolling ${data.fullName} in the provincial driver roster...`,
+    });
+
     try {
       const formData = new FormData();
       formData.append("employeeId", data.employeeId);
@@ -104,23 +120,28 @@ export function CreateDriverForm({
 
       const res = await createDriverAction(formData);
       if (!res.success) {
+        toast.dismiss(toastId);
         toast.error("Registration failed", {
           description: res.error || "Please verify all required driver credentials.",
         });
         return;
       }
 
+      toast.dismiss(toastId);
       toast.success("Driver Registered Successfully", {
         description: `${data.fullName} is now enrolled in the provincial driver roster.`,
       });
 
-      if (res.driverId) {
+      if (res.employeeId) {
+        router.push(`/drivers/${encodeURIComponent(res.employeeId)}`);
+      } else if (res.driverId) {
         router.push(`/drivers/${res.driverId}`);
       } else {
         router.push("/drivers");
       }
       router.refresh();
     } catch {
+      toast.dismiss(toastId);
       toast.error("Network or server error", {
         description: "Could not register driver. Please try again.",
       });
@@ -174,7 +195,7 @@ export function CreateDriverForm({
       </div>
 
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+        <form onSubmit={form.handleSubmit(onSubmit, onInvalid)} className="space-y-6">
           {/* Section 1: Personal & Station Information */}
           <Card className="border-border bg-card shadow-2xs">
             <CardHeader className="p-5 pb-3 border-b border-border bg-muted/10">

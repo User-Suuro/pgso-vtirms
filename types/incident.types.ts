@@ -32,6 +32,7 @@ export interface InsuredVehicleWithIncident {
   activeIncidentSeverity: IncidentSeverity | null;
   activeIncidentStatus: IncidentStatus | null;
   hasActiveIncident: boolean;
+  createdAt?: string;
 }
 
 export interface IncidentRecordWithDetails {

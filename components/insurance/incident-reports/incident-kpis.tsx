@@ -3,13 +3,18 @@
 import Image from "next/image";
 import { ShieldCheck, Wrench, CheckCircle2, FileText } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
+import { KpiGridSkeleton } from "@/components/shared/kpi-grid";
 import type { IncidentKpiStats } from "@/types/incident.types";
 
 interface IncidentKpisProps {
   stats: IncidentKpiStats;
+  isLoading?: boolean;
 }
 
-export function IncidentKpis({ stats }: IncidentKpisProps) {
+export function IncidentKpis({ stats, isLoading = false }: IncidentKpisProps) {
+  if (isLoading) {
+    return <KpiGridSkeleton count={4} />;
+  }
   const cards = [
     {
       label: "Insured Fleet Units",

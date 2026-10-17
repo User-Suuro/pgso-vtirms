@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { OfficeCombobox } from "@/components/shared/office-combobox";
 import { BrandCombobox } from "@/components/shared/brand-combobox";
-import { useForm } from "react-hook-form";
+import { useForm, type FieldErrors } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   Car,
@@ -129,6 +129,18 @@ export function AddVehicleForm({ offices, existingBrands = [] }: AddVehicleFormP
 
   const { isSubmitting } = form.formState;
 
+  function onInvalid(errors: FieldErrors<VehicleFormData>) {
+    const errorKeys = Object.keys(errors) as (keyof VehicleFormData)[];
+    if (errorKeys.length > 0) {
+      const firstKey = errorKeys[0];
+      const firstError = errors[firstKey]?.message || "Please fill in all required fields.";
+      toast.warning("Incomplete Form", {
+        description: String(firstError),
+      });
+      form.setFocus(firstKey);
+    }
+  }
+
   async function onSubmit(data: VehicleFormData) {
     setFrontImageError(undefined);
     setAngleImageError(undefined);
@@ -148,13 +160,13 @@ export function AddVehicleForm({ offices, existingBrands = [] }: AddVehicleFormP
         if (slot.file.size === 0) {
           const errorMsg = `File "${slot.file.name}" is empty (0 bytes). Empty files are rejected.`;
           slot.setError(errorMsg);
-          toast.error("File Rejected", { description: errorMsg });
+          toast.warning("File Rejected", { description: errorMsg });
           hasClientFileError = true;
         } else if (slot.file.size > 10 * 1024 * 1024) {
           const sizeFormatted = (slot.file.size / (1024 * 1024)).toFixed(2);
           const errorMsg = `File "${slot.file.name}" (${sizeFormatted} MB) exceeds the limit of 10 MB.`;
           slot.setError(errorMsg);
-          toast.error("File Limit Exceeded", { description: errorMsg });
+          toast.warning("File Limit Exceeded", { description: errorMsg });
           hasClientFileError = true;
         }
       }
@@ -164,70 +176,87 @@ export function AddVehicleForm({ offices, existingBrands = [] }: AddVehicleFormP
       return;
     }
 
-    const formData = new FormData();
-    formData.append("plateNo", data.plateNo);
-    formData.append("chassisNo", data.chassisNo);
-    formData.append("engineNo", data.engineNo);
-    formData.append("brand", data.brand);
-    formData.append("model", data.model);
-    formData.append("yearModel", data.yearModel);
-    formData.append("vehicleType", data.vehicleType);
-    formData.append("fuelType", data.fuelType);
-    formData.append("color", data.color);
-    formData.append("assignedOffice", data.assignedOffice);
-    if (data.officeId !== null && data.officeId !== undefined) {
-      formData.append("officeId", String(data.officeId));
-    }
-    formData.append("ownershipType", data.ownershipType);
-    formData.append("odometerKm", String(data.odometerKm));
-    formData.append("fuelBalanceLiters", data.fuelBalanceLiters);
-    formData.append("dateAcquired", data.dateAcquired);
-
-    if (frontImage) {
-      formData.append("frontImage", frontImage);
-      formData.append("image", frontImage);
-    }
-    if (angleImage) {
-      formData.append("angleImage", angleImage);
-    }
-    if (sideImage) {
-      formData.append("sideImage", sideImage);
-    }
-    if (rearImage) {
-      formData.append("rearImage", rearImage);
-    }
-
-    const result = await createVehicleAction(formData);
-
-    if (!result.success) {
-      if (result.fieldError) {
-        if (result.fieldError.field === "frontImage" || result.fieldError.field === "image") {
-          setFrontImageError(result.fieldError.message);
-        } else if (result.fieldError.field === "angleImage") {
-          setAngleImageError(result.fieldError.message);
-        } else if (result.fieldError.field === "sideImage") {
-          setSideImageError(result.fieldError.message);
-        } else if (result.fieldError.field === "rearImage") {
-          setRearImageError(result.fieldError.message);
-        } else {
-          form.setError(result.fieldError.field, {
-            type: "server",
-            message: result.fieldError.message,
-          });
-        }
-      }
-      toast.error("Registration Failed", {
-        description: result.error || "Please verify the vehicle information.",
-      });
-      return;
-    }
-
-    toast.success("Vehicle Registered Successfully", {
-      description: `${data.plateNo} (${data.model}) has been added to the fleet inventory.`,
+    const toastId = toast.loading("Registering vehicle...", {
+      description: `Uploading photos and registering ${data.plateNo} (${data.model}) into fleet...`,
     });
 
-    router.push("/vehicles");
-    router.refresh();
+    try {
+      const formData = new FormData();
+      formData.append("plateNo", data.plateNo);
+      formData.append("chassisNo", data.chassisNo);
+      formData.append("engineNo", data.engineNo);
+      formData.append("brand", data.brand);
+      formData.append("model", data.model);
+      formData.append("yearModel", data.yearModel);
+      formData.append("vehicleType", data.vehicleType);
+      formData.append("fuelType", data.fuelType);
+      formData.append("color", data.color);
+      formData.append("assignedOffice", data.assignedOffice);
+      if (data.officeId !== null && data.officeId !== undefined) {
+        formData.append("officeId", String(data.officeId));
+      }
+      formData.append("ownershipType", data.ownershipType);
+      formData.append("odometerKm", String(data.odometerKm));
+      formData.append("fuelBalanceLiters", data.fuelBalanceLiters);
+      formData.append("dateAcquired", data.dateAcquired);
+
+      if (frontImage) {
+        formData.append("frontImage", frontImage);
+        formData.append("image", frontImage);
+      }
+      if (angleImage) {
+        formData.append("angleImage", angleImage);
+      }
+      if (sideImage) {
+        formData.append("sideImage", sideImage);
+      }
+      if (rearImage) {
+        formData.append("rearImage", rearImage);
+      }
+
+      const result = await createVehicleAction(formData);
+
+      if (!result.success) {
+        toast.dismiss(toastId);
+        if (result.fieldError) {
+          if (result.fieldError.field === "frontImage" || result.fieldError.field === "image") {
+            setFrontImageError(result.fieldError.message);
+          } else if (result.fieldError.field === "angleImage") {
+            setAngleImageError(result.fieldError.message);
+          } else if (result.fieldError.field === "sideImage") {
+            setSideImageError(result.fieldError.message);
+          } else if (result.fieldError.field === "rearImage") {
+            setRearImageError(result.fieldError.message);
+          } else {
+            form.setError(result.fieldError.field, {
+              type: "server",
+              message: result.fieldError.message,
+            });
+            form.setFocus(result.fieldError.field);
+          }
+        }
+        toast.error("Registration Failed", {
+          description: result.error || "Please verify the vehicle information.",
+        });
+        return;
+      }
+
+      toast.dismiss(toastId);
+      toast.success("Vehicle Registered Successfully", {
+        description: `${data.plateNo} (${data.model}) has been added to the fleet inventory.`,
+      });
+
+      router.push("/vehicles");
+      router.refresh();
+    } catch (err) {
+      toast.dismiss(toastId);
+      toast.error("Registration Error", {
+        description:
+          err instanceof Error
+            ? err.message
+            : "An unexpected network or server error occurred. Please try again.",
+      });
+    }
   }
 
   function handleOfficeChange(
@@ -257,7 +286,7 @@ export function AddVehicleForm({ offices, existingBrands = [] }: AddVehicleFormP
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6" noValidate>
+      <form onSubmit={form.handleSubmit(onSubmit, onInvalid)} className="space-y-6" noValidate>
         {/* Section 1: Vehicle Identification */}
         <Card className="border-border bg-card shadow-xs rounded-xl overflow-visible relative z-40">
           <CardHeader className="p-4 sm:p-5 bg-muted/20 border-b border-border/80 flex flex-row items-center gap-3">

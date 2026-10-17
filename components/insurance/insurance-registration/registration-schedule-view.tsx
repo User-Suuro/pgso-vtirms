@@ -8,10 +8,12 @@ import type { VehicleWithDetails } from "@/types/vehicle.types";
 
 interface RegistrationScheduleViewProps {
   vehicles: VehicleWithDetails[];
+  isLoading?: boolean;
 }
 
 export function RegistrationScheduleView({
   vehicles,
+  isLoading = false,
 }: RegistrationScheduleViewProps) {
   const router = useRouter();
 
@@ -41,6 +43,7 @@ export function RegistrationScheduleView({
         {/* Left Column: LTO Annual Renewal Cycle Matrix */}
         <LtoCycleMatrix
           vehicles={vehicles}
+          isLoading={isLoading}
           onRenewVehicle={handleRenew}
           onViewProfile={handleViewProfile}
         />
@@ -48,6 +51,7 @@ export function RegistrationScheduleView({
         {/* Right Column: GSIS Vehicle Policy Tracking */}
         <GsisPolicyTable
           vehicles={vehicles}
+          isLoading={isLoading}
           onViewProfile={handleViewProfile}
           onRenewVehicle={handleRenew}
         />

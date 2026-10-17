@@ -1,12 +1,17 @@
 import { ClipboardList, Users, ShieldAlert, KeyRound } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
+import { KpiGridSkeleton } from "@/components/shared/kpi-grid";
 import type { AuditEventItem } from "@/types/audit.types";
 
 interface AuditKpisProps {
   events: AuditEventItem[];
+  isLoading?: boolean;
 }
 
-export function AuditKpis({ events }: AuditKpisProps) {
+export function AuditKpis({ events, isLoading = false }: AuditKpisProps) {
+  if (isLoading) {
+    return <KpiGridSkeleton count={4} />;
+  }
   const totalEvents = events.length;
   const userActions = events.filter((e) => e.module === "users").length;
   const fleetCompliance = events.filter(

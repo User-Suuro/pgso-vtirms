@@ -11,17 +11,20 @@ import {
   type DataGridRowAction,
 } from "@/components/shared/data-grid";
 import type { OfficeWithEmployees } from "@/actions/office.actions";
+import { formatDate } from "@/lib/format-date";
 
 interface OfficeTableSectionProps {
   offices: OfficeWithEmployees[];
   onViewDetails: (office: OfficeWithEmployees) => void;
   onDeleteOffice: (office: OfficeWithEmployees) => void;
+  isLoading?: boolean;
 }
 
 export function OfficeTableSection({
   offices,
   onViewDetails,
   onDeleteOffice,
+  isLoading = false,
 }: OfficeTableSectionProps) {
   const columns: DataGridColumn<OfficeWithEmployees>[] = useMemo(
     () => [
@@ -130,6 +133,18 @@ export function OfficeTableSection({
         ),
       },
       {
+        id: "createdAt",
+        header: "Date Created",
+        accessorKey: "createdAt",
+        sortValue: (item) => (item.createdAt ? new Date(item.createdAt).getTime() : 0),
+        sortable: true,
+        cell: (item) => (
+          <span className="text-xs text-muted-foreground whitespace-nowrap">
+            {formatDate(item.createdAt)}
+          </span>
+        ),
+      },
+      {
         id: "actions",
         header: "Actions",
         align: "right",
@@ -192,6 +207,7 @@ export function OfficeTableSection({
       <DataGrid
         data={offices}
         columns={columns}
+        isLoading={isLoading}
         searchKey={(item) =>
           `${item.officeName} ${item.shortCode || ""} ${item.contactPerson || ""}`
         }

@@ -1,9 +1,13 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
+import { RefreshCw } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { formatDeadlineDuration } from "@/lib/format-date";
+import { cn } from "@/lib/utils";
 import type { VehicleWithDetails } from "@/types/vehicle.types";
 
 interface VehicleGsisPolicyCardProps {
@@ -13,13 +17,12 @@ interface VehicleGsisPolicyCardProps {
 
 export function VehicleGsisPolicyCard({ vehicle, onViewCertificate }: VehicleGsisPolicyCardProps) {
   const ins = vehicle.latestInsurance;
+  const isPending = ins?.documentStatus === "pending_documents";
+  const activeRecord = isPending ? (vehicle.expiringInsurance || ins) : ins;
 
   let formattedExpiry = "None recorded";
-  let isExpired = false;
-  let isDueSoon = false;
-
-  if (ins?.expiryDate) {
-    const parsed = new Date(ins.expiryDate);
+  if (activeRecord?.expiryDate) {
+    const parsed = new Date(activeRecord.expiryDate);
     if (!isNaN(parsed.getTime())) {
       formattedExpiry = parsed.toLocaleDateString("en-US", {
         month: "long",
@@ -27,24 +30,36 @@ export function VehicleGsisPolicyCard({ vehicle, onViewCertificate }: VehicleGsi
         year: "numeric",
       });
     } else {
-      formattedExpiry = ins.expiryDate;
+      formattedExpiry = activeRecord.expiryDate;
     }
   }
 
-  if (ins?.status === "expired" || (ins?.daysRemaining !== undefined && ins.daysRemaining <= 0)) {
-    isExpired = true;
-  } else if (ins?.status === "expiring_soon" || (ins?.daysRemaining !== undefined && ins.daysRemaining <= 30)) {
-    isDueSoon = true;
-  }
+  const deadline = formatDeadlineDuration(activeRecord?.expiryDate, activeRecord?.daysRemaining);
+  const isExpired = deadline.isExpired || activeRecord?.status === "expired";
+  const isDueSoon = deadline.isDueSoon || activeRecord?.status === "expiring_soon";
+  const canRenew = isPending || isExpired || isDueSoon || !activeRecord;
 
-  const policyNumber = ins?.policyNo || "None recorded";
+  const policyNumber = activeRecord?.policyNo || "None recorded";
   const coverageType = "Comprehensive + CTPL";
-  const insuredSum = ins?.gsisAmount ? `PHP ${Number(ins.gsisAmount).toLocaleString()}` : "—";
+
+  // Clean numerical parsing for insured sum to prevent NaN
+  let insuredSum = "—";
+  if (activeRecord?.gsisAmount) {
+    const numericVal = parseFloat(String(activeRecord.gsisAmount).replace(/[^0-9.]/g, ""));
+    if (!isNaN(numericVal)) {
+      insuredSum = `PHP ${numericVal.toLocaleString("en-US", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      })}`;
+    } else {
+      insuredSum = String(activeRecord.gsisAmount);
+    }
+  }
 
   return (
     <Card className="border-border bg-card shadow-xs overflow-hidden flex flex-col h-full">
       {/* Card Header */}
-      <CardHeader className="p-4 sm:p-6 border-b border-border bg-muted/20 flex flex-row items-center justify-between">
+      <CardHeader className="p-4 sm:p-6 border-b border-border bg-muted/20 flex flex-row items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
           <div className="relative size-6 sm:size-7 rounded-md bg-white p-0.5 border border-border shadow-2xs flex items-center justify-center shrink-0 overflow-hidden">
             <Image
@@ -60,20 +75,26 @@ export function VehicleGsisPolicyCard({ vehicle, onViewCertificate }: VehicleGsi
           </CardTitle>
         </div>
 
-        {/* Status Badge */}
-        {isExpired ? (
-          <Badge variant="destructive" className="text-xs font-semibold px-2 py-0.5">
-            Expired
-          </Badge>
-        ) : isDueSoon ? (
-          <Badge className="bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20 text-xs font-semibold px-2 py-0.5">
-            Expiring Soon
-          </Badge>
-        ) : (
-          <Badge className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20 text-xs font-semibold px-2 py-0.5">
-            Active Policy
-          </Badge>
-        )}
+        {/* Status Badge & Urgency Duration */}
+        <div className="flex items-center gap-1.5 flex-wrap justify-end">
+          {isPending ? (
+            <Badge className="bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20 text-xs font-semibold px-2 py-0.5">
+              Pending Documents
+            </Badge>
+          ) : isExpired ? (
+            <Badge variant="destructive" className="text-xs font-semibold px-2 py-0.5">
+              Expired
+            </Badge>
+          ) : isDueSoon ? (
+            <Badge className="bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20 text-xs font-semibold px-2 py-0.5">
+              Expiring Soon
+            </Badge>
+          ) : (
+            <Badge className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20 text-xs font-semibold px-2 py-0.5">
+              Active Policy
+            </Badge>
+          )}
+        </div>
       </CardHeader>
 
       {/* Card Body: Specification Rows */}
@@ -94,15 +115,23 @@ export function VehicleGsisPolicyCard({ vehicle, onViewCertificate }: VehicleGsi
           <div className="flex items-center justify-between py-2">
             <span className="text-muted-foreground font-medium">Policy Expiry:</span>
             <span
-              className={`font-bold ${
+              className={cn(
+                "font-bold font-mono",
                 isExpired
-                  ? "text-destructive font-mono"
+                  ? "text-destructive"
                   : isDueSoon
-                  ? "text-amber-600 dark:text-amber-400 font-mono"
-                  : "text-emerald-600 dark:text-emerald-400 font-mono"
-              }`}
+                  ? "text-amber-600 dark:text-amber-400"
+                  : "text-emerald-600 dark:text-emerald-400"
+              )}
             >
               {formattedExpiry}
+            </span>
+          </div>
+
+          <div className="flex items-center justify-between py-2">
+            <span className="text-muted-foreground font-medium">Deadline Duration:</span>
+            <span className={cn("font-bold font-mono", deadline.colorClass)}>
+              {deadline.durationText}
             </span>
           </div>
 
@@ -112,8 +141,20 @@ export function VehicleGsisPolicyCard({ vehicle, onViewCertificate }: VehicleGsi
           </div>
         </div>
 
-        {/* Bottom Action Button */}
-        <div className="pt-4 mt-2">
+        {/* Action Buttons */}
+        <div className="pt-4 mt-2 flex flex-col gap-2">
+          {canRenew && (
+            <Link
+              href={`/vehicles/${encodeURIComponent(vehicle.chassisNo)}/renewal?type=gsis`}
+              className={cn(
+                buttonVariants({ variant: "default", size: "sm" }),
+                "w-full h-8 text-xs font-semibold gap-1.5 cursor-pointer shadow-xs"
+              )}
+            >
+              <RefreshCw className="size-3.5 shrink-0" />
+              {isPending ? "Continue Renewal" : "Renew Policy"}
+            </Link>
+          )}
           <Button
             type="button"
             variant="outline"
@@ -127,3 +168,4 @@ export function VehicleGsisPolicyCard({ vehicle, onViewCertificate }: VehicleGsi
     </Card>
   );
 }
+

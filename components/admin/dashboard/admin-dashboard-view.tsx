@@ -8,9 +8,10 @@ import type { DashboardStats } from "@/actions/dashboard.actions";
 
 interface AdminDashboardViewProps {
   stats: DashboardStats;
+  isLoading?: boolean;
 }
 
-export function AdminDashboardView({ stats }: AdminDashboardViewProps) {
+export function AdminDashboardView({ stats, isLoading = false }: AdminDashboardViewProps) {
   const kpis: KpiItem[] = [
     {
       label: "Active Dispatches",
@@ -50,8 +51,8 @@ export function AdminDashboardView({ stats }: AdminDashboardViewProps) {
   return (
     <div className="space-y-6">
       <ExecutiveHeader />
-      <KpiGrid items={kpis} />
-      <DispatchesTable records={stats.recentDispatches} />
+      <KpiGrid items={kpis} isLoading={isLoading} />
+      <DispatchesTable records={stats.recentDispatches} isLoading={isLoading} />
     </div>
   );
 }

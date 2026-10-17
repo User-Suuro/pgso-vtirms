@@ -19,11 +19,13 @@ interface DriverManagementViewProps {
     timelineItems: DriverScheduleTimelineItem[];
     monthOverview: MonthOverviewDay[];
   };
+  isLoading?: boolean;
 }
 
 export function DriverManagementView({
   initialDrivers,
   scheduleData,
+  isLoading = false,
 }: DriverManagementViewProps) {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<"directory" | "schedule">("directory");
@@ -78,11 +80,14 @@ export function DriverManagementView({
       {/* 3. Main Content Area */}
       {activeTab === "directory" ? (
         <div className="space-y-6">
-          <DriverKpis drivers={initialDrivers} />
+          <DriverKpis drivers={initialDrivers} isLoading={isLoading} />
           <DriverTable
             drivers={initialDrivers}
+            isLoading={isLoading}
             onRefresh={() => router.refresh()}
-            onViewDetails={(driver) => router.push(`/drivers/${driver.id}`)}
+            onViewDetails={(driver) =>
+              router.push(`/drivers/${encodeURIComponent(driver.employeeId)}`)
+            }
           />
         </div>
       ) : (
