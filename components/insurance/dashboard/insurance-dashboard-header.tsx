@@ -42,7 +42,7 @@ export function InsuranceDashboardHeader({
           className="border-input bg-card text-foreground hover:bg-muted font-semibold h-10 px-4 rounded-lg shadow-2xs flex items-center justify-center gap-2 cursor-pointer w-full sm:w-auto active:scale-[0.98] transition-all duration-150 ease-out focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
         >
           <Car className="size-4 text-muted-foreground" />
-          Fleet Inventory
+          Manage Vehicle
         </Button>
       </div>
     </div>
