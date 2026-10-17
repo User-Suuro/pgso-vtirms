@@ -1,12 +1,5 @@
 import Link from "next/link";
-import {
-  ArrowLeft,
-  FileText,
-  Wrench,
-  CheckCircle2,
-  Receipt,
-  Car,
-} from "lucide-react";
+import { ArrowLeft, FileText, Wrench, CheckCircle, Receipt, Car } from "@phosphor-icons/react/dist/ssr";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { IncidentRecordWithDetails } from "@/types/incident.types";
@@ -63,7 +56,7 @@ export function IncidentDetailsHeader({
               variant="outline"
               className="text-xs font-semibold border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 gap-1"
             >
-              <CheckCircle2 className="size-3" />
+              <CheckCircle className="size-3" />
               <span>Repaired & Certified</span>
             </Badge>
           ) : record.status === "under_repair" ? (

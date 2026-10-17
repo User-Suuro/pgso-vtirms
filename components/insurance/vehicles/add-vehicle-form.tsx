@@ -7,15 +7,7 @@ import { OfficeCombobox } from "@/components/shared/office-combobox";
 import { BrandCombobox } from "@/components/shared/brand-combobox";
 import { useForm, type FieldErrors } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import {
-  Car,
-  FileText,
-  Building2,
-  Gauge,
-  Camera,
-  Loader2,
-  CheckCircle2,
-} from "lucide-react";
+import { Car, FileText, Buildings, Gauge, Camera, CircleNotch, CheckCircle } from "@phosphor-icons/react/dist/ssr";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -558,7 +550,7 @@ export function AddVehicleForm({ offices, existingBrands = [] }: AddVehicleFormP
         <Card className="border-border bg-card shadow-xs rounded-xl overflow-visible relative z-20">
           <CardHeader className="p-4 sm:p-5 bg-muted/20 border-b border-border/80 flex flex-row items-center gap-3">
             <div className="size-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
-              <Building2 className="size-4" />
+              <Buildings className="size-4" />
             </div>
             <div>
               <CardTitle className="text-sm font-bold text-foreground">
@@ -776,12 +768,12 @@ export function AddVehicleForm({ offices, existingBrands = [] }: AddVehicleFormP
           >
             {isSubmitting ? (
               <>
-                <Loader2 className="size-4 animate-spin" />
+                <CircleNotch className="size-4 animate-spin" />
                 <span>Registering Vehicle...</span>
               </>
             ) : (
               <>
-                <CheckCircle2 className="size-4" />
+                <CheckCircle className="size-4" />
                 <span>Register Vehicle</span>
               </>
             )}

@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect, useMemo } from "react";
 import Image from "next/image";
-import { Search, Building2, Check, ChevronsUpDown, X } from "lucide-react";
+import { MagnifyingGlass, Buildings, Check, CaretUpDown, X } from "@phosphor-icons/react/dist/ssr";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
@@ -198,7 +198,7 @@ export function OfficeCombobox({
                 </div>
               ) : (
                 <div className="size-6 rounded-md bg-primary/10 text-primary flex items-center justify-center shrink-0 border border-primary/20">
-                  <Building2 className="size-4" />
+                  <Buildings className="size-4" />
                 </div>
               )}
               <span className="truncate text-foreground font-semibold">
@@ -216,7 +216,7 @@ export function OfficeCombobox({
           ) : (
             <>
               <div className="size-6 rounded-md bg-muted text-muted-foreground flex items-center justify-center shrink-0">
-                <Building2 className="size-4" />
+                <Buildings className="size-4" />
               </div>
               <span className="text-muted-foreground font-normal truncate">
                 {placeholder}
@@ -244,7 +244,7 @@ export function OfficeCombobox({
               <X className="size-4" />
             </span>
           )}
-          <ChevronsUpDown className="size-4 text-muted-foreground shrink-0" />
+          <CaretUpDown className="size-4 text-muted-foreground shrink-0" />
         </div>
       </button>
 
@@ -253,7 +253,7 @@ export function OfficeCombobox({
         <div className="absolute left-0 right-0 top-full mt-2 z-50 rounded-xl border border-border bg-card shadow-xl overflow-hidden animate-in fade-in-50 zoom-in-95 duration-100">
           {/* Search Header */}
           <div className="p-2 border-b border-border bg-muted/20 flex items-center gap-2">
-            <Search className="size-4 text-muted-foreground shrink-0 ml-1" />
+            <MagnifyingGlass className="size-4 text-muted-foreground shrink-0 ml-1" />
             <input
               ref={searchInputRef}
               type="text"
@@ -311,7 +311,7 @@ export function OfficeCombobox({
                         </div>
                       ) : (
                         <div className="size-8 rounded-md bg-primary/10 text-primary flex items-center justify-center shrink-0 border border-primary/20">
-                          <Building2 className="size-4" />
+                          <Buildings className="size-4" />
                         </div>
                       )}
 

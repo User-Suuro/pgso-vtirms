@@ -2,13 +2,7 @@
 
 import { useState, useMemo } from "react";
 import Image from "next/image";
-import {
-  ChevronDown,
-  ChevronRight,
-  Eye,
-  FileCheck,
-  Sliders,
-} from "lucide-react";
+import { CaretDown, CaretRight, Eye, Sliders, SealCheck } from "@phosphor-icons/react/dist/ssr";
 import {
   Dialog,
   DialogContent,
@@ -166,9 +160,9 @@ export function LtoCycleMatrix({
           return (
             <div className="flex items-center gap-2">
               {isExpanded ? (
-                <ChevronDown className="size-4 text-primary shrink-0 transition-transform" />
+                <CaretDown className="size-4 text-primary shrink-0 transition-transform" />
               ) : (
-                <ChevronRight className="size-4 text-muted-foreground shrink-0 transition-transform" />
+                <CaretRight className="size-4 text-muted-foreground shrink-0 transition-transform" />
               )}
               <span
                 className={`font-semibold text-xs sm:text-sm ${
@@ -411,7 +405,7 @@ export function LtoCycleMatrix({
                     </p>
                   </div>
                 </div>
-                <ChevronRight className="size-4 text-muted-foreground group-hover:text-primary shrink-0 transition-transform group-hover:translate-x-0.5" />
+                <CaretRight className="size-4 text-muted-foreground group-hover:text-primary shrink-0 transition-transform group-hover:translate-x-0.5" />
               </button>
 
               <button
@@ -425,7 +419,7 @@ export function LtoCycleMatrix({
               >
                 <div className="flex items-center gap-3 min-w-0 flex-1">
                   <div className="size-9 rounded-lg bg-muted border border-border text-foreground flex items-center justify-center shrink-0 group-hover:bg-primary group-hover:text-primary-foreground group-hover:border-primary transition-colors">
-                    <FileCheck className="size-4" />
+                    <SealCheck className="size-4" />
                   </div>
                   <div className="min-w-0 flex-1 space-y-0.5">
                     <p className="text-xs sm:text-sm font-bold text-foreground group-hover:text-primary truncate leading-tight">
@@ -436,7 +430,7 @@ export function LtoCycleMatrix({
                     </p>
                   </div>
                 </div>
-                <ChevronRight className="size-4 text-muted-foreground group-hover:text-primary shrink-0 transition-transform group-hover:translate-x-0.5" />
+                <CaretRight className="size-4 text-muted-foreground group-hover:text-primary shrink-0 transition-transform group-hover:translate-x-0.5" />
               </button>
             </div>
 

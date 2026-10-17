@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { FileText, ShieldCheck, AlertCircle } from "lucide-react";
+import { FileText, ShieldCheck, WarningCircle } from "@phosphor-icons/react/dist/ssr";
 import {
   getMonthMatrix,
   formatDateKey,
@@ -158,7 +158,7 @@ export function VehicleCalendarMonthView({
                       )}
                       <span className="font-semibold shrink-0">{isLto ? "LTO" : "GSIS"}</span>
                       <span className="truncate">{ev.plateNo}</span>
-                      {isExpired && <AlertCircle className="size-2.5 text-destructive shrink-0 ml-auto" />}
+                      {isExpired && <WarningCircle className="size-2.5 text-destructive shrink-0 ml-auto" />}
                     </button>
                   );
                 })}

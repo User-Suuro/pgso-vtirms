@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useForm, type FieldErrors } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2, Plus, UserCheck } from "lucide-react";
+import { CircleNotch, Plus, UserCheck } from "@phosphor-icons/react/dist/ssr";
 import {
   Dialog,
   DialogContent,
@@ -328,7 +328,7 @@ export function AddDriverModal({
               >
                 {isSubmitting ? (
                   <>
-                    <Loader2 className="size-3.5 animate-spin" />
+                    <CircleNotch className="size-3.5 animate-spin" />
                     <span>Registering...</span>
                   </>
                 ) : (

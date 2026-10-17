@@ -3,16 +3,7 @@
 import { useState } from "react";
 import { useForm, useWatch, type FieldErrors } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import {
-  CalendarClock,
-  CheckCircle2,
-  RotateCcw,
-  Loader2,
-  AlertTriangle,
-  Info,
-  Calendar,
-  Clock,
-} from "lucide-react";
+import { CheckCircle, ArrowCounterClockwise, CircleNotch, Warning, Info, Calendar, Clock, CalendarCheck } from "@phosphor-icons/react/dist/ssr";
 import {
   Card,
   CardHeader,
@@ -216,7 +207,7 @@ export function ComplianceSettingsForm({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
-              <CalendarClock className="size-5 text-primary" />
+              <CalendarCheck className="size-5 text-primary" />
               <CardTitle className="text-base sm:text-lg font-bold text-foreground">
                 Document Renewal &amp; Compliance Configuration
               </CardTitle>
@@ -359,7 +350,7 @@ export function ComplianceSettingsForm({
                   <FormItem className="space-y-3">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                       <FormLabel className="text-sm font-bold text-foreground flex items-center gap-1.5">
-                        <AlertTriangle className="size-4 text-amber-500" />
+                        <Warning className="size-4 text-amber-500" />
                         <span>&ldquo;Expiring Soon&rdquo; Warning Threshold (Days)</span>
                         <span className="text-destructive">*</span>
                       </FormLabel>
@@ -534,12 +525,12 @@ export function ComplianceSettingsForm({
               >
                 {isResetting ? (
                   <>
-                    <Loader2 className="size-4 animate-spin mr-1.5" />
+                    <CircleNotch className="size-4 animate-spin mr-1.5" />
                     <span>Resetting to Defaults...</span>
                   </>
                 ) : (
                   <>
-                    <RotateCcw className="size-3.5 mr-1.5" />
+                    <ArrowCounterClockwise className="size-3.5 mr-1.5" />
                     <span>Reset to 3 Months Default</span>
                   </>
                 )}
@@ -554,12 +545,12 @@ export function ComplianceSettingsForm({
                 >
                   {isSubmitting ? (
                     <>
-                      <Loader2 className="size-4 animate-spin" />
+                      <CircleNotch className="size-4 animate-spin" />
                       <span>Saving Changes...</span>
                     </>
                   ) : (
                     <>
-                      <CheckCircle2 className="size-4" />
+                      <CheckCircle className="size-4" />
                       <span>Save System Settings</span>
                     </>
                   )}

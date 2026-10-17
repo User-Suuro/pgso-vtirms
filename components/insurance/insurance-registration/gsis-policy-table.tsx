@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import Image from "next/image";
-import { ArrowUpRight, Eye, FileCheck } from "lucide-react";
+import { ArrowUpRight, Eye, SealCheck } from "@phosphor-icons/react/dist/ssr";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -204,7 +204,7 @@ export function GsisPolicyTable({
         id: "renew-insurance",
         label: "Update Insurance Policy / Log Renewal",
         description: "Record progressive GSIS policy details, disbursement voucher, or certificate of cover.",
-        icon: FileCheck,
+        icon: SealCheck,
         onClick: (v) => onRenewVehicle(v),
       },
     ],

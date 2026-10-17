@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button";
-import { FileQuestion, ArrowLeft, Home, Users } from "lucide-react";
+import { House, Users, SealQuestion } from "@phosphor-icons/react/dist/ssr";
 import { cn } from "cn";
 
 export function NotFoundView() {
@@ -42,7 +42,7 @@ export function NotFoundView() {
           </Badge>
 
           <div className="size-16 rounded-2xl bg-muted/60 text-muted-foreground flex items-center justify-center border border-border">
-            <FileQuestion className="size-8" />
+            <SealQuestion className="size-8" />
           </div>
 
           <div className="space-y-1">
@@ -62,7 +62,7 @@ export function NotFoundView() {
                 "w-full sm:w-auto h-10 px-5 gap-2 bg-primary text-primary-foreground hover:bg-primary/90 font-bold text-xs sm:text-sm shadow-sm cursor-pointer"
               )}
             >
-              <Home className="size-4" />
+              <House className="size-4" />
               <span>Return to Dashboard</span>
             </Link>
 

@@ -11,7 +11,7 @@ import {
   AlertDialogFooter,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { LogOut, Loader2 } from "lucide-react";
+import { SignOut, CircleNotch } from "@phosphor-icons/react/dist/ssr";
 import { logoutAction } from "@/actions/auth.actions";
 import { toast } from "@/lib/toast";
 
@@ -57,7 +57,7 @@ export function LogoutConfirmationModal({
         <AlertDialogHeader>
           <div className="flex items-center gap-3">
             <div className="size-10 rounded-xl bg-destructive/10 text-destructive flex items-center justify-center shrink-0 border border-destructive/20">
-              <LogOut className="size-5" />
+              <SignOut className="size-5" />
             </div>
             <div>
               <AlertDialogTitle>Confirm Sign Out</AlertDialogTitle>
@@ -90,9 +90,9 @@ export function LogoutConfirmationModal({
             className="h-10 px-4 gap-2 text-xs sm:text-sm font-semibold cursor-pointer"
           >
             {isPending ? (
-              <Loader2 className="size-4 animate-spin" />
+              <CircleNotch className="size-4 animate-spin" />
             ) : (
-              <LogOut className="size-4" />
+              <SignOut className="size-4" />
             )}
             <span>{isPending ? "Signing Out..." : "Sign Out"}</span>
           </Button>

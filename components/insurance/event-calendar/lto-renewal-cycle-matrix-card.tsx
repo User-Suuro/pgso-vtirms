@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from "react";
 import Link from "next/link";
-import { Calendar, ChevronDown, ChevronRight } from "lucide-react";
+import { Calendar, CaretDown, CaretRight } from "@phosphor-icons/react/dist/ssr";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -191,9 +191,9 @@ export function LtoRenewalCycleMatrixCard({
                   {/* Plate Ending */}
                   <div className="col-span-4 sm:col-span-3 flex items-center gap-1.5 font-bold text-foreground">
                     {isExpanded ? (
-                      <ChevronDown className="size-3.5 text-primary shrink-0" />
+                      <CaretDown className="size-3.5 text-primary shrink-0" />
                     ) : (
-                      <ChevronRight className="size-3.5 text-muted-foreground shrink-0" />
+                      <CaretRight className="size-3.5 text-muted-foreground shrink-0" />
                     )}
                     <span>{cycle.label}</span>
                   </div>

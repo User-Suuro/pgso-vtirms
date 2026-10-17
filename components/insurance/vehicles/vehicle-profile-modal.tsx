@@ -2,18 +2,7 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import {
-  Car,
-  FileText,
-  Building2,
-  Gauge,
-  Fuel,
-  Hash,
-  ImageOff,
-  AlertCircle,
-  ExternalLink,
-  Clock,
-} from "lucide-react";
+import { Car, FileText, Buildings, Gauge, GasPump, Hash, ImageBroken, WarningCircle, ArrowSquareOut, Clock } from "@phosphor-icons/react/dist/ssr";
 import {
   Dialog,
   DialogContent,
@@ -120,7 +109,7 @@ export function VehicleProfileModal({
           ) : (
             <div className="w-full h-36 sm:h-44 rounded-xl border-2 border-dashed border-border bg-muted/20 flex flex-col items-center justify-center p-4 text-center gap-2 select-none">
               <div className="size-10 rounded-full bg-muted border border-border flex items-center justify-center text-muted-foreground shadow-2xs">
-                <ImageOff className="size-5" />
+                <ImageBroken className="size-5" />
               </div>
               <div className="space-y-0.5 max-w-xs">
                 <p className="text-xs sm:text-sm font-semibold text-foreground">
@@ -147,7 +136,7 @@ export function VehicleProfileModal({
 
             <div className="p-3 rounded-lg border border-border bg-muted/30 space-y-0.5">
               <p className="text-[11px] text-muted-foreground font-medium flex items-center gap-1">
-                <Fuel className="size-3 text-muted-foreground" />
+                <GasPump className="size-3 text-muted-foreground" />
                 Fuel in Tank
               </p>
               <p className="text-sm font-bold text-emerald-600 dark:text-emerald-400 font-mono">
@@ -167,7 +156,7 @@ export function VehicleProfileModal({
 
             <div className="p-3 rounded-lg border border-border bg-muted/30 space-y-0.5">
               <p className="text-[11px] text-muted-foreground font-medium flex items-center gap-1">
-                <Building2 className="size-3 text-muted-foreground" />
+                <Buildings className="size-3 text-muted-foreground" />
                 Ownership
               </p>
               <p className="text-sm font-bold text-foreground capitalize">
@@ -179,7 +168,7 @@ export function VehicleProfileModal({
           {/* Allocation & Identification */}
           <div className="p-4 rounded-xl border border-border bg-card space-y-3">
             <h4 className="font-bold text-xs uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-              <Building2 className="size-3.5 text-primary" />
+              <Buildings className="size-3.5 text-primary" />
               Allocation & Physical Identification
             </h4>
 
@@ -350,7 +339,7 @@ export function VehicleProfileModal({
                           className="inline-flex items-center justify-center gap-1.5 min-h-10 sm:min-h-8 sm:h-8 px-3 rounded-md bg-primary/10 hover:bg-primary/20 text-primary text-xs font-semibold transition-colors cursor-pointer"
                         >
                           <span>View DV PDF</span>
-                          <ExternalLink className="size-3" />
+                          <ArrowSquareOut className="size-3" />
                         </a>
                       ) : (
                         <span className="inline-flex items-center gap-1 text-[11px] font-medium text-amber-600 dark:text-amber-400 py-1">
@@ -379,7 +368,7 @@ export function VehicleProfileModal({
                           className="inline-flex items-center justify-center gap-1.5 min-h-10 sm:min-h-8 sm:h-8 px-3 rounded-md bg-primary/10 hover:bg-primary/20 text-primary text-xs font-semibold transition-colors cursor-pointer"
                         >
                           <span>View Receipt PDF</span>
-                          <ExternalLink className="size-3" />
+                          <ArrowSquareOut className="size-3" />
                         </a>
                       ) : (
                         <span className="inline-flex items-center gap-1 text-[11px] font-medium text-amber-600 dark:text-amber-400 py-1">
@@ -408,7 +397,7 @@ export function VehicleProfileModal({
                           className="inline-flex items-center justify-center gap-1.5 min-h-10 sm:min-h-8 sm:h-8 px-3 rounded-md bg-primary/10 hover:bg-primary/20 text-primary text-xs font-semibold transition-colors cursor-pointer"
                         >
                           <span>View Emission PDF</span>
-                          <ExternalLink className="size-3" />
+                          <ArrowSquareOut className="size-3" />
                         </a>
                       ) : (
                         <span className="inline-flex items-center gap-1 text-[11px] font-medium text-amber-600 dark:text-amber-400 py-1">
@@ -437,7 +426,7 @@ export function VehicleProfileModal({
                           className="inline-flex items-center justify-center gap-1.5 min-h-10 sm:min-h-8 sm:h-8 px-3 rounded-md bg-primary/10 hover:bg-primary/20 text-primary text-xs font-semibold transition-colors cursor-pointer"
                         >
                           <span>View CR PDF</span>
-                          <ExternalLink className="size-3" />
+                          <ArrowSquareOut className="size-3" />
                         </a>
                       ) : (
                         <span className="inline-flex items-center gap-1 text-[11px] font-medium text-amber-600 dark:text-amber-400 py-1">
@@ -461,7 +450,7 @@ export function VehicleProfileModal({
             ) : (
               <div className="p-3 rounded-lg border border-destructive/20 bg-destructive/5 text-destructive space-y-1">
                 <p className="font-semibold text-xs flex items-center gap-1.5">
-                  <AlertCircle className="size-3.5" />
+                  <WarningCircle className="size-3.5" />
                   LTO Registration Missing
                 </p>
                 <p className="text-[11px] text-muted-foreground">
@@ -615,7 +604,7 @@ export function VehicleProfileModal({
                           className="inline-flex items-center justify-center gap-1.5 min-h-10 sm:min-h-8 sm:h-8 px-3 rounded-md bg-primary/10 hover:bg-primary/20 text-primary text-xs font-semibold transition-colors cursor-pointer"
                         >
                           <span>View DV PDF</span>
-                          <ExternalLink className="size-3" />
+                          <ArrowSquareOut className="size-3" />
                         </a>
                       ) : (
                         <span className="inline-flex items-center gap-1 text-[11px] font-medium text-amber-600 dark:text-amber-400 py-1">
@@ -644,7 +633,7 @@ export function VehicleProfileModal({
                           className="inline-flex items-center justify-center gap-1.5 min-h-10 sm:min-h-8 sm:h-8 px-3 rounded-md bg-primary/10 hover:bg-primary/20 text-primary text-xs font-semibold transition-colors cursor-pointer"
                         >
                           <span>View Receipt PDF</span>
-                          <ExternalLink className="size-3" />
+                          <ArrowSquareOut className="size-3" />
                         </a>
                       ) : (
                         <span className="inline-flex items-center gap-1 text-[11px] font-medium text-amber-600 dark:text-amber-400 py-1">
@@ -673,7 +662,7 @@ export function VehicleProfileModal({
                           className="inline-flex items-center justify-center gap-1.5 min-h-10 sm:min-h-8 sm:h-8 px-3 rounded-md bg-primary/10 hover:bg-primary/20 text-primary text-xs font-semibold transition-colors cursor-pointer"
                         >
                           <span>View Policy PDF</span>
-                          <ExternalLink className="size-3" />
+                          <ArrowSquareOut className="size-3" />
                         </a>
                       ) : (
                         <span className="inline-flex items-center gap-1 text-[11px] font-medium text-amber-600 dark:text-amber-400 py-1">
@@ -697,7 +686,7 @@ export function VehicleProfileModal({
             ) : (
               <div className="p-3 rounded-lg border border-destructive/20 bg-destructive/5 text-destructive space-y-1">
                 <p className="font-semibold text-xs flex items-center gap-1.5">
-                  <AlertCircle className="size-3.5" />
+                  <WarningCircle className="size-3.5" />
                   GSIS Insurance Policy Missing
                 </p>
                 <p className="text-[11px] text-muted-foreground">

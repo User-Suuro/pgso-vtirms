@@ -11,7 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { CreditCard, CheckCircle2, AlertCircle, Eye, Image as ImageIcon } from "lucide-react";
+import { CreditCard, CheckCircle, WarningCircle, Eye, Image as ImageIcon } from "@phosphor-icons/react/dist/ssr";
 import type { DriverItem } from "@/types/driver.types";
 
 interface DriverLicenseCardProps {
@@ -25,17 +25,17 @@ export function DriverLicenseCard({ driver }: DriverLicenseCardProps) {
   const statusBadge =
     driver.licenseStatus === "valid" ? (
       <Badge className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30 text-[11px] font-bold">
-        <CheckCircle2 className="size-3 mr-1" />
+        <CheckCircle className="size-3 mr-1" />
         Valid
       </Badge>
     ) : driver.licenseStatus === "expiring_soon" ? (
       <Badge className="bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30 text-[11px] font-bold">
-        <AlertCircle className="size-3 mr-1" />
+        <WarningCircle className="size-3 mr-1" />
         Expiring Soon ({driver.daysUntilExpiry}d)
       </Badge>
     ) : driver.licenseStatus === "expired" ? (
       <Badge className="bg-destructive/10 text-destructive border-destructive/30 text-[11px] font-bold">
-        <AlertCircle className="size-3 mr-1" />
+        <WarningCircle className="size-3 mr-1" />
         Expired
       </Badge>
     ) : (

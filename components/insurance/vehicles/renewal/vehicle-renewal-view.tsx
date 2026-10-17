@@ -3,22 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  ArrowLeft,
-  FileCheck,
-  FileText,
-  ShieldCheck,
-  CheckCircle2,
-  Clock,
-  Loader2,
-  ExternalLink,
-  ChevronRight,
-  ChevronLeft,
-  Eye,
-  AlertTriangle,
-  History,
-  Gauge,
-} from "lucide-react";
+import { ArrowLeft, FileText, ShieldCheck, CheckCircle, Clock, CircleNotch, ArrowSquareOut, CaretRight, CaretLeft, Eye, Warning, ClockCounterClockwise, Gauge, SealCheck } from "@phosphor-icons/react/dist/ssr";
 import { Card } from "@/components/ui/card";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -397,7 +382,7 @@ export function VehicleRenewalView({
           <div className="min-w-0 space-y-1.5">
             <div className="flex items-center gap-2">
               <span className="text-[11px] font-bold uppercase tracking-wider text-primary bg-primary/10 px-2.5 py-0.5 rounded-full inline-flex items-center gap-1.5">
-                <FileCheck className="size-3" />
+                <SealCheck className="size-3" />
                 Document Renewal
               </span>
             </div>
@@ -632,7 +617,7 @@ export function VehicleRenewalView({
                   variant="outline"
                   className="text-[11px] font-bold text-destructive border-destructive/30 bg-destructive/10 gap-1.5 py-1 px-2.5 shadow-2xs"
                 >
-                  <AlertTriangle className="size-3.5" />
+                  <Warning className="size-3.5" />
                   ⚠️ Registration Expired ({ltoDays !== undefined ? `${Math.abs(ltoDays)}d overdue` : "Overdue"})
                 </Badge>
               ) : isLtoInDeadline ? (
@@ -689,7 +674,7 @@ export function VehicleRenewalView({
                 )}
               >
                 {isLtoExpired ? (
-                  <AlertTriangle className="size-5 text-destructive shrink-0 mt-0.5" />
+                  <Warning className="size-5 text-destructive shrink-0 mt-0.5" />
                 ) : (
                   <Clock className="size-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
                 )}
@@ -711,7 +696,7 @@ export function VehicleRenewalView({
             <Card className="p-4 sm:p-5 rounded-xl border border-border bg-muted/20 space-y-4">
               <div className="flex items-center justify-between border-b border-border/60 pb-3">
                 <div className="flex items-center gap-2">
-                  <History className="size-4 text-primary" />
+                  <ClockCounterClockwise className="size-4 text-primary" />
                   <h4 className="font-bold text-xs sm:text-sm text-foreground">
                     Previous Expiring / Expired LTO Registration Details
                   </h4>
@@ -797,7 +782,7 @@ export function VehicleRenewalView({
                         <FileText className="size-4 text-primary shrink-0" />
                         <span className="truncate">{expiringReg.voucherFileName || "Disbursement Voucher.pdf"}</span>
                       </div>
-                      <ExternalLink className="size-3.5 text-muted-foreground group-hover:text-foreground shrink-0" />
+                      <ArrowSquareOut className="size-3.5 text-muted-foreground group-hover:text-foreground shrink-0" />
                     </a>
                   ) : (
                     <div className="p-2.5 rounded-lg border border-dashed border-border bg-card/50 text-xs text-muted-foreground flex items-center gap-2">
@@ -817,7 +802,7 @@ export function VehicleRenewalView({
                         <FileText className="size-4 text-primary shrink-0" />
                         <span className="truncate">{expiringReg.receiptFileName || "LTO Official Receipt.pdf"}</span>
                       </div>
-                      <ExternalLink className="size-3.5 text-muted-foreground group-hover:text-foreground shrink-0" />
+                      <ArrowSquareOut className="size-3.5 text-muted-foreground group-hover:text-foreground shrink-0" />
                     </a>
                   ) : (
                     <div className="p-2.5 rounded-lg border border-dashed border-border bg-card/50 text-xs text-muted-foreground flex items-center gap-2">
@@ -837,7 +822,7 @@ export function VehicleRenewalView({
                         <FileText className="size-4 text-primary shrink-0" />
                         <span className="truncate">{expiringReg.emissionFileName || "Emission Certificate.pdf"}</span>
                       </div>
-                      <ExternalLink className="size-3.5 text-muted-foreground group-hover:text-foreground shrink-0" />
+                      <ArrowSquareOut className="size-3.5 text-muted-foreground group-hover:text-foreground shrink-0" />
                     </a>
                   ) : (
                     <div className="p-2.5 rounded-lg border border-dashed border-border bg-card/50 text-xs text-muted-foreground flex items-center gap-2">
@@ -857,7 +842,7 @@ export function VehicleRenewalView({
                         <FileText className="size-4 text-primary shrink-0" />
                         <span className="truncate">{expiringReg.crFileName || "Certificate of Reg.pdf"}</span>
                       </div>
-                      <ExternalLink className="size-3.5 text-muted-foreground group-hover:text-foreground shrink-0" />
+                      <ArrowSquareOut className="size-3.5 text-muted-foreground group-hover:text-foreground shrink-0" />
                     </a>
                   ) : (
                     <div className="p-2.5 rounded-lg border border-dashed border-border bg-card/50 text-xs text-muted-foreground flex items-center gap-2">
@@ -936,7 +921,7 @@ export function VehicleRenewalView({
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold">Disbursement Voucher</span>
                 {hasLtoDv ? (
-                  <CheckCircle2 className="size-4 text-emerald-600 shrink-0" />
+                  <CheckCircle className="size-4 text-emerald-600 shrink-0" />
                 ) : (
                   <Clock className="size-4 text-amber-600 shrink-0" />
                 )}
@@ -961,7 +946,7 @@ export function VehicleRenewalView({
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold">Emission Testing</span>
                 {hasLtoEmission ? (
-                  <CheckCircle2 className="size-4 text-emerald-600 shrink-0" />
+                  <CheckCircle className="size-4 text-emerald-600 shrink-0" />
                 ) : (
                   <Clock className="size-4 text-amber-600 shrink-0" />
                 )}
@@ -986,7 +971,7 @@ export function VehicleRenewalView({
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold">Official Receipt</span>
                 {hasLtoOr ? (
-                  <CheckCircle2 className="size-4 text-emerald-600 shrink-0" />
+                  <CheckCircle className="size-4 text-emerald-600 shrink-0" />
                 ) : (
                   <Clock className="size-4 text-amber-600 shrink-0" />
                 )}
@@ -1011,7 +996,7 @@ export function VehicleRenewalView({
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold">Certificate of Reg.</span>
                 {hasLtoCr ? (
-                  <CheckCircle2 className="size-4 text-emerald-600 shrink-0" />
+                  <CheckCircle className="size-4 text-emerald-600 shrink-0" />
                 ) : (
                   <Clock className="size-4 text-amber-600 shrink-0" />
                 )}
@@ -1099,7 +1084,7 @@ export function VehicleRenewalView({
                 />
                 {!isLtoRenewable && reg?.voucherFileUrl && (
                   <div className="pt-1.5 flex items-center gap-1.5 text-[11px] text-primary">
-                    <ExternalLink className="size-3" />
+                    <ArrowSquareOut className="size-3" />
                     <a
                       href={reg.voucherFileUrl}
                       target="_blank"
@@ -1121,7 +1106,7 @@ export function VehicleRenewalView({
                   className="gap-1.5 text-xs font-semibold"
                 >
                   <span>Next: Emission Testing</span>
-                  <ChevronRight className="size-3.5" />
+                  <CaretRight className="size-3.5" />
                 </Button>
               </div>
             </div>
@@ -1166,7 +1151,7 @@ export function VehicleRenewalView({
                 />
                 {!isLtoRenewable && reg?.emissionFileUrl && (
                   <div className="pt-1.5 flex items-center gap-1.5 text-[11px] text-primary">
-                    <ExternalLink className="size-3" />
+                    <ArrowSquareOut className="size-3" />
                     <a
                       href={reg.emissionFileUrl}
                       target="_blank"
@@ -1187,7 +1172,7 @@ export function VehicleRenewalView({
                   onClick={() => setActiveStage(1)}
                   className="gap-1.5 text-xs font-semibold"
                 >
-                  <ChevronLeft className="size-3.5" />
+                  <CaretLeft className="size-3.5" />
                   <span>Previous: Disbursement Voucher</span>
                 </Button>
                 <Button
@@ -1198,7 +1183,7 @@ export function VehicleRenewalView({
                   className="gap-1.5 text-xs font-semibold"
                 >
                   <span>Next: Official Receipt</span>
-                  <ChevronRight className="size-3.5" />
+                  <CaretRight className="size-3.5" />
                 </Button>
               </div>
             </div>
@@ -1255,7 +1240,7 @@ export function VehicleRenewalView({
                 />
                 {!isLtoRenewable && reg?.receiptFileUrl && (
                   <div className="pt-1.5 flex items-center gap-1.5 text-[11px] text-primary">
-                    <ExternalLink className="size-3" />
+                    <ArrowSquareOut className="size-3" />
                     <a
                       href={reg.receiptFileUrl}
                       target="_blank"
@@ -1276,7 +1261,7 @@ export function VehicleRenewalView({
                   onClick={() => setActiveStage(2)}
                   className="gap-1.5 text-xs font-semibold"
                 >
-                  <ChevronLeft className="size-3.5" />
+                  <CaretLeft className="size-3.5" />
                   <span>Previous: Emission Testing</span>
                 </Button>
                 <Button
@@ -1287,7 +1272,7 @@ export function VehicleRenewalView({
                   className="gap-1.5 text-xs font-semibold"
                 >
                   <span>Next: Certificate of Reg.</span>
-                  <ChevronRight className="size-3.5" />
+                  <CaretRight className="size-3.5" />
                 </Button>
               </div>
             </div>
@@ -1298,7 +1283,7 @@ export function VehicleRenewalView({
             <div className="p-4 rounded-xl border border-border bg-muted/20 space-y-4">
               <div className="flex items-center justify-between">
                 <h4 className="font-bold text-xs sm:text-sm text-foreground flex items-center gap-1.5">
-                  <FileCheck className="size-4 text-primary" />
+                  <SealCheck className="size-4 text-primary" />
                   Certificate of Registration (CR) Details & Upload
                 </h4>
                 <Badge
@@ -1347,7 +1332,7 @@ export function VehicleRenewalView({
                 />
                 {!isLtoRenewable && reg?.crFileUrl && (
                   <div className="pt-1.5 flex items-center gap-1.5 text-[11px] text-primary">
-                    <ExternalLink className="size-3" />
+                    <ArrowSquareOut className="size-3" />
                     <a
                       href={reg.crFileUrl}
                       target="_blank"
@@ -1368,7 +1353,7 @@ export function VehicleRenewalView({
                   onClick={() => setActiveStage(3)}
                   className="gap-1.5 text-xs font-semibold"
                 >
-                  <ChevronLeft className="size-3.5" />
+                  <CaretLeft className="size-3.5" />
                   <span>Previous: Official Receipt</span>
                 </Button>
               </div>
@@ -1426,7 +1411,7 @@ export function VehicleRenewalView({
                   variant="outline"
                   className="text-[11px] font-bold text-destructive border-destructive/30 bg-destructive/10 gap-1.5 py-1 px-2.5 shadow-2xs"
                 >
-                  <AlertTriangle className="size-3.5" />
+                  <Warning className="size-3.5" />
                   ⚠️ Policy Expired ({gsisDays !== undefined ? `${Math.abs(gsisDays)}d overdue` : "Overdue"})
                 </Badge>
               ) : isGsisInDeadline ? (
@@ -1483,7 +1468,7 @@ export function VehicleRenewalView({
                 )}
               >
                 {isGsisExpired ? (
-                  <AlertTriangle className="size-5 text-destructive shrink-0 mt-0.5" />
+                  <Warning className="size-5 text-destructive shrink-0 mt-0.5" />
                 ) : (
                   <Clock className="size-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
                 )}
@@ -1505,7 +1490,7 @@ export function VehicleRenewalView({
             <Card className="p-4 sm:p-5 rounded-xl border border-border bg-muted/20 space-y-4">
               <div className="flex items-center justify-between border-b border-border/60 pb-3">
                 <div className="flex items-center gap-2">
-                  <History className="size-4 text-primary" />
+                  <ClockCounterClockwise className="size-4 text-primary" />
                   <h4 className="font-bold text-xs sm:text-sm text-foreground">
                     Previous Expiring / Expired GSIS Insurance Details
                   </h4>
@@ -1591,7 +1576,7 @@ export function VehicleRenewalView({
                         <FileText className="size-4 text-primary shrink-0" />
                         <span className="truncate">{expiringIns.voucherFileName || "Disbursement Voucher.pdf"}</span>
                       </div>
-                      <ExternalLink className="size-3.5 text-muted-foreground group-hover:text-foreground shrink-0" />
+                      <ArrowSquareOut className="size-3.5 text-muted-foreground group-hover:text-foreground shrink-0" />
                     </a>
                   ) : (
                     <div className="p-2.5 rounded-lg border border-dashed border-border bg-card/50 text-xs text-muted-foreground flex items-center gap-2">
@@ -1611,7 +1596,7 @@ export function VehicleRenewalView({
                         <FileText className="size-4 text-primary shrink-0" />
                         <span className="truncate">{expiringIns.receiptFileName || "GSIS Official Receipt.pdf"}</span>
                       </div>
-                      <ExternalLink className="size-3.5 text-muted-foreground group-hover:text-foreground shrink-0" />
+                      <ArrowSquareOut className="size-3.5 text-muted-foreground group-hover:text-foreground shrink-0" />
                     </a>
                   ) : (
                     <div className="p-2.5 rounded-lg border border-dashed border-border bg-card/50 text-xs text-muted-foreground flex items-center gap-2">
@@ -1631,7 +1616,7 @@ export function VehicleRenewalView({
                         <FileText className="size-4 text-primary shrink-0" />
                         <span className="truncate">{expiringIns.policyFileName || "GSIS Policy Schedule.pdf"}</span>
                       </div>
-                      <ExternalLink className="size-3.5 text-muted-foreground group-hover:text-foreground shrink-0" />
+                      <ArrowSquareOut className="size-3.5 text-muted-foreground group-hover:text-foreground shrink-0" />
                     </a>
                   ) : (
                     <div className="p-2.5 rounded-lg border border-dashed border-border bg-card/50 text-xs text-muted-foreground flex items-center gap-2">
@@ -1696,7 +1681,7 @@ export function VehicleRenewalView({
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold">Disbursement Voucher</span>
                 {hasGsisDv ? (
-                  <CheckCircle2 className="size-4 text-emerald-600 shrink-0" />
+                  <CheckCircle className="size-4 text-emerald-600 shrink-0" />
                 ) : (
                   <Clock className="size-4 text-amber-600 shrink-0" />
                 )}
@@ -1721,7 +1706,7 @@ export function VehicleRenewalView({
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold">Official Receipt</span>
                 {hasGsisOr ? (
-                  <CheckCircle2 className="size-4 text-emerald-600 shrink-0" />
+                  <CheckCircle className="size-4 text-emerald-600 shrink-0" />
                 ) : (
                   <Clock className="size-4 text-amber-600 shrink-0" />
                 )}
@@ -1746,7 +1731,7 @@ export function VehicleRenewalView({
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold">Insurance Policy / COC</span>
                 {hasGsisPolicy ? (
-                  <CheckCircle2 className="size-4 text-emerald-600 shrink-0" />
+                  <CheckCircle className="size-4 text-emerald-600 shrink-0" />
                 ) : (
                   <Clock className="size-4 text-amber-600 shrink-0" />
                 )}
@@ -1834,7 +1819,7 @@ export function VehicleRenewalView({
                 />
                 {!isGsisRenewable && ins?.voucherFileUrl && (
                   <div className="pt-1.5 flex items-center gap-1.5 text-[11px] text-primary">
-                    <ExternalLink className="size-3" />
+                    <ArrowSquareOut className="size-3" />
                     <a
                       href={ins.voucherFileUrl}
                       target="_blank"
@@ -1856,7 +1841,7 @@ export function VehicleRenewalView({
                   className="gap-1.5 text-xs font-semibold"
                 >
                   <span>Next: Official Receipt</span>
-                  <ChevronRight className="size-3.5" />
+                  <CaretRight className="size-3.5" />
                 </Button>
               </div>
             </div>
@@ -1913,7 +1898,7 @@ export function VehicleRenewalView({
                 />
                 {!isGsisRenewable && ins?.receiptFileUrl && (
                   <div className="pt-1.5 flex items-center gap-1.5 text-[11px] text-primary">
-                    <ExternalLink className="size-3" />
+                    <ArrowSquareOut className="size-3" />
                     <a
                       href={ins.receiptFileUrl}
                       target="_blank"
@@ -1934,7 +1919,7 @@ export function VehicleRenewalView({
                   onClick={() => setActiveStage(1)}
                   className="gap-1.5 text-xs font-semibold"
                 >
-                  <ChevronLeft className="size-3.5" />
+                  <CaretLeft className="size-3.5" />
                   <span>Previous: Disbursement Voucher</span>
                 </Button>
                 <Button
@@ -1945,7 +1930,7 @@ export function VehicleRenewalView({
                   className="gap-1.5 text-xs font-semibold"
                 >
                   <span>Next: Policy & Cover</span>
-                  <ChevronRight className="size-3.5" />
+                  <CaretRight className="size-3.5" />
                 </Button>
               </div>
             </div>
@@ -2029,7 +2014,7 @@ export function VehicleRenewalView({
                 />
                 {!isGsisRenewable && ins?.policyFileUrl && (
                   <div className="pt-1.5 flex items-center gap-1.5 text-[11px] text-primary">
-                    <ExternalLink className="size-3" />
+                    <ArrowSquareOut className="size-3" />
                     <a
                       href={ins.policyFileUrl}
                       target="_blank"
@@ -2050,7 +2035,7 @@ export function VehicleRenewalView({
                   onClick={() => setActiveStage(2)}
                   className="gap-1.5 text-xs font-semibold"
                 >
-                  <ChevronLeft className="size-3.5" />
+                  <CaretLeft className="size-3.5" />
                   <span>Previous: Official Receipt</span>
                 </Button>
               </div>
@@ -2120,14 +2105,14 @@ export function VehicleRenewalView({
             >
               {isSubmitting ? (
                 <>
-                  <Loader2 className="size-4 animate-spin" />
+                  <CircleNotch className="size-4 animate-spin" />
                   <span>Saving Document Progress...</span>
                 </>
               ) : isCurrentCategoryLocked ? (
                 <span>Renewal Locked (Valid &gt; {renewalWindowMonths} Month{renewalWindowMonths === 1 ? "" : "s"})</span>
               ) : (
                 <>
-                  <CheckCircle2 className="size-4" />
+                  <CheckCircle className="size-4" />
                   <span>
                     {renewalType === "lto"
                       ? isLtoFullyComplete

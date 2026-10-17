@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, Wrench } from "lucide-react";
+import { ArrowRight, Wrench } from "@phosphor-icons/react/dist/ssr";
 import {
   Card,
   CardHeader,

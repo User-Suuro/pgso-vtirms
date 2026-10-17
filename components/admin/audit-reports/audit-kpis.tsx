@@ -1,4 +1,4 @@
-import { ClipboardList, Users, ShieldAlert, KeyRound } from "lucide-react";
+import { ClipboardText, Users, ShieldWarning, Key } from "@phosphor-icons/react/dist/ssr";
 import { Card, CardContent } from "@/components/ui/card";
 import { KpiGridSkeleton } from "@/components/shared/kpi-grid";
 import type { AuditEventItem } from "@/types/audit.types";
@@ -24,7 +24,7 @@ export function AuditKpis({ events, isLoading = false }: AuditKpisProps) {
       label: "Total Logged Actions",
       value: String(totalEvents),
       description: "Recorded administrative events",
-      icon: ClipboardList,
+      icon: ClipboardText,
       color: "text-primary",
       bg: "bg-primary/10 border-primary/20",
     },
@@ -40,7 +40,7 @@ export function AuditKpis({ events, isLoading = false }: AuditKpisProps) {
       label: "Fleet & Compliance Audits",
       value: String(fleetCompliance),
       description: "Vehicle registrations & renewals",
-      icon: ShieldAlert,
+      icon: ShieldWarning,
       color: "text-emerald-600",
       bg: "bg-emerald-500/10 border-emerald-500/20",
     },
@@ -48,7 +48,7 @@ export function AuditKpis({ events, isLoading = false }: AuditKpisProps) {
       label: "Security & Access Checks",
       value: String(securityLogs),
       description: "Session authentications & checks",
-      icon: KeyRound,
+      icon: Key,
       color: "text-primary",
       bg: "bg-primary/10 border-primary/20",
     },

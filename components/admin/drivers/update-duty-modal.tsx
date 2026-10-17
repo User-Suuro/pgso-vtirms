@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useForm, type FieldErrors } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Power, Loader2, Calendar, FileText, CheckCircle2, Clock, AlertTriangle } from "lucide-react";
+import { Power, CircleNotch, Calendar, FileText, CheckCircle, Clock, Warning } from "@phosphor-icons/react/dist/ssr";
 import {
   Dialog,
   DialogContent,
@@ -156,7 +156,7 @@ export function UpdateDutyModal({
                             : "bg-card border-border hover:bg-muted/40 text-muted-foreground"
                         }`}
                       >
-                        <CheckCircle2 className="size-4 text-emerald-600" />
+                        <CheckCircle className="size-4 text-emerald-600" />
                         <span className="text-xs">Active On-Duty</span>
                       </button>
 
@@ -182,7 +182,7 @@ export function UpdateDutyModal({
                             : "bg-card border-border hover:bg-muted/40 text-muted-foreground"
                         }`}
                       >
-                        <AlertTriangle className="size-4 text-amber-600" />
+                        <Warning className="size-4 text-amber-600" />
                         <span className="text-xs">On Leave</span>
                       </button>
                     </div>
@@ -281,7 +281,7 @@ export function UpdateDutyModal({
               >
                 {isSubmitting ? (
                   <>
-                    <Loader2 className="size-3.5 animate-spin" />
+                    <CircleNotch className="size-3.5 animate-spin" />
                     <span>Saving...</span>
                   </>
                 ) : (

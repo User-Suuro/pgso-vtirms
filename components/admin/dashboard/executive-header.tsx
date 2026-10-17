@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { Plus, FileText } from "lucide-react";
+import { Plus, FileText } from "@phosphor-icons/react/dist/ssr";
 import { useRouter } from "next/navigation";
 
 interface ExecutiveHeaderProps {

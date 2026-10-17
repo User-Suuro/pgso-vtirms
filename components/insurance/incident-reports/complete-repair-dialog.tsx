@@ -4,13 +4,7 @@ import { useState } from "react";
 import { useForm, type FieldErrors } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "@/lib/toast";
-import {
-  Receipt,
-  FileCheck,
-  CheckCircle2,
-  Loader2,
-  X,
-} from "lucide-react";
+import { Receipt, CheckCircle, CircleNotch, X, Certificate } from "@phosphor-icons/react/dist/ssr";
 import {
   Dialog,
   DialogContent,
@@ -154,7 +148,7 @@ export function CompleteRepairDialog({
         <DialogHeader className="p-4 sm:p-6 border-b border-border bg-muted/20">
           <div className="flex items-center gap-2">
             <div className="size-8 rounded-lg bg-emerald-500/10 flex items-center justify-center shrink-0">
-              <CheckCircle2 className="size-4 text-emerald-600 dark:text-emerald-400" />
+              <CheckCircle className="size-4 text-emerald-600 dark:text-emerald-400" />
             </div>
             <div>
               <DialogTitle className="text-base sm:text-lg font-bold text-foreground">
@@ -299,7 +293,7 @@ export function CompleteRepairDialog({
               <div className="p-2.5 rounded-lg border border-dashed border-border/80 bg-muted/5 flex items-center justify-between">
                 <div className="space-y-0.5">
                   <span className="text-xs font-medium text-foreground flex items-center gap-1">
-                    <FileCheck className="size-3 text-muted-foreground" />
+                    <Certificate className="size-3 text-muted-foreground" />
                     <span>Inspection Acceptance Certificate (Optional)</span>
                   </span>
                   <span className="text-[10px] text-muted-foreground block">
@@ -357,12 +351,12 @@ export function CompleteRepairDialog({
               >
                 {isSubmitting ? (
                   <>
-                    <Loader2 className="size-3.5 animate-spin" />
+                    <CircleNotch className="size-3.5 animate-spin" />
                     <span>Verifying & Restoring...</span>
                   </>
                 ) : (
                   <>
-                    <CheckCircle2 className="size-3.5" />
+                    <CheckCircle className="size-3.5" />
                     <span>Confirm Repair & Restore Vehicle</span>
                   </>
                 )}

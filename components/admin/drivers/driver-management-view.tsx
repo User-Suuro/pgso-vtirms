@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Users, Calendar } from "lucide-react";
+import { Users, Calendar } from "@phosphor-icons/react/dist/ssr";
 import { DriverHeader } from "./driver-header";
 import { DriverKpis } from "./driver-kpis";
 import { DriverTable } from "./driver-table";

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft, Car } from "lucide-react";
+import { ArrowLeft, Car } from "@phosphor-icons/react/dist/ssr";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 

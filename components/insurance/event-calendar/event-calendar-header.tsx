@@ -1,6 +1,6 @@
 "use client";
 
-import { Calendar, LayoutGrid } from "lucide-react";
+import { Calendar, GridFour } from "@phosphor-icons/react/dist/ssr";
 
 export type EventCalendarPageViewMode = "matrix" | "calendar";
 
@@ -35,7 +35,7 @@ export function EventCalendarHeader({
               : "text-muted-foreground hover:text-foreground"
           }`}
         >
-          <LayoutGrid className="size-3.5" />
+          <GridFour className="size-3.5" />
           <span>Validity Matrix</span>
         </button>
 

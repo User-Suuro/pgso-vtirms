@@ -2,7 +2,7 @@
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Clock, AlertTriangle, Inbox } from "lucide-react";
+import { Clock, Warning, Tray } from "@phosphor-icons/react/dist/ssr";
 import type { DriverScheduleTimelineItem } from "@/types/driver.types";
 
 interface DispatchWeeklyMatrixProps {
@@ -54,7 +54,7 @@ export function DispatchWeeklyMatrix({
               <tr>
                 <td colSpan={6} className="py-12 px-4 text-center">
                   <div className="flex flex-col items-center justify-center gap-2 max-w-sm mx-auto text-muted-foreground">
-                    <Inbox className="size-8 text-muted-foreground/60 stroke-1" />
+                    <Tray className="size-8 text-muted-foreground/60 stroke-1" />
                     <p className="text-sm font-semibold text-foreground">No matching drivers found</p>
                     <p className="text-xs text-muted-foreground">
                       {searchQuery
@@ -110,7 +110,7 @@ export function DispatchWeeklyMatrix({
                       {isOnLeave ? (
                         <div className="p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/20 text-center space-y-0.5">
                           <div className="flex items-center justify-center gap-1 text-[11px] font-bold text-amber-700 dark:text-amber-300">
-                            <AlertTriangle className="size-3 text-amber-600" />
+                            <Warning className="size-3 text-amber-600" />
                             <span>On Leave</span>
                           </div>
                           {row.leaveReturnDate && (

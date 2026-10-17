@@ -1,18 +1,6 @@
 "use client";
 
-import {
-  ClipboardList,
-  Eye,
-  Copy,
-  ShieldCheck,
-  AlertTriangle,
-  Info,
-  Clock,
-  User,
-  Building2,
-  Car,
-  KeyRound,
-} from "lucide-react";
+import { ClipboardText, Eye, Copy, ShieldCheck, Warning, Info, Clock, User, Buildings, Car, Key } from "@phosphor-icons/react/dist/ssr";
 import { DataGrid, type DataGridColumn, type DataGridRowAction } from "@/components/shared/data-grid";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "@/lib/toast";
@@ -52,12 +40,12 @@ export function AuditTable({ events, isLoading = false }: AuditTableProps) {
       cell: (row: AuditEventItem) => {
         const iconMap = {
           users: User,
-          offices: Building2,
+          offices: Buildings,
           vehicles: Car,
           registration: ShieldCheck,
-          security: KeyRound,
+          security: Key,
         };
-        const Icon = iconMap[row.module] || ClipboardList;
+        const Icon = iconMap[row.module] || ClipboardText;
 
         return (
           <Badge variant="outline" className="capitalize text-[11px] gap-1.5 font-semibold">
@@ -116,7 +104,7 @@ export function AuditTable({ events, isLoading = false }: AuditTableProps) {
         if (row.severity === "critical") {
           return (
             <Badge variant="destructive" className="text-[10px] gap-1">
-              <AlertTriangle className="size-3" />
+              <Warning className="size-3" />
               <span>Critical</span>
             </Badge>
           );

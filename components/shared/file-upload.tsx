@@ -2,7 +2,7 @@
 
 import { useState, useId, DragEvent, ChangeEvent } from "react";
 import Image from "next/image";
-import { Upload, X, FileText, Image as ImageIcon, AlertCircle } from "lucide-react";
+import { Upload, X, FileText, Image as ImageIcon, WarningCircle } from "@phosphor-icons/react/dist/ssr";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/lib/toast";
 import { cn } from "cn";
@@ -350,7 +350,7 @@ export function FileUpload({
       {/* Error Message */}
       {activeError && (
         <p className="text-xs text-destructive font-medium flex items-center gap-1.5 pt-0.5">
-          <AlertCircle className="size-3.5 shrink-0" />
+          <WarningCircle className="size-3.5 shrink-0" />
           <span>{activeError}</span>
         </p>
       )}

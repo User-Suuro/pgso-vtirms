@@ -10,7 +10,7 @@ import {
   useFormContext,
   useFormState,
 } from "react-hook-form"
-import { AlertCircle } from "lucide-react"
+import { WarningCircle } from "@phosphor-icons/react/dist/ssr";
 import { cn } from "cn"
 
 const Form = FormProvider
@@ -170,7 +170,7 @@ function FormMessage({ className, children, ...props }: React.ComponentProps<"p"
       )}
       {...props}
     >
-      <AlertCircle className="size-4 shrink-0" />
+      <WarningCircle className="size-4 shrink-0" />
       <span>{body}</span>
     </p>
   )

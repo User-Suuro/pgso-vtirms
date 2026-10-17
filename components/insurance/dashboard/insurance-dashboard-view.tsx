@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { useRouter } from "next/navigation";
-import { Car, ShieldCheck, Clock, AlertOctagon } from "lucide-react";
+import { Car, ShieldCheck, Clock, WarningOctagon } from "@phosphor-icons/react/dist/ssr";
 import { InsuranceDashboardHeader } from "./insurance-dashboard-header";
 import { KpiGrid, type KpiItem } from "@/components/shared/kpi-grid";
 import { ComplianceActionTable } from "./compliance-action-table";
@@ -131,7 +131,7 @@ export function InsuranceDashboardView({
           expiredRegCount > 0
             ? `${expiredRegCount} units blocked from dispatch`
             : "All fleet units compliant",
-        icon: AlertOctagon,
+        icon: WarningOctagon,
         isAlert: expiredRegCount > 0,
       },
     ],

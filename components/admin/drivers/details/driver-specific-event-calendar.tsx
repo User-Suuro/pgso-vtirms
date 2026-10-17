@@ -3,17 +3,7 @@
 import { useState, useMemo } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Calendar,
-  Clock,
-  AlertTriangle,
-  ChevronLeft,
-  ChevronRight,
-  Car,
-  ShieldCheck,
-  CalendarDays,
-  Info,
-} from "lucide-react";
+import { Calendar, Clock, Warning, CaretLeft, CaretRight, Car, ShieldCheck, CalendarDots, Info } from "@phosphor-icons/react/dist/ssr";
 import type {
   DispatchViewMode,
   DriverItem,
@@ -293,7 +283,7 @@ export function DriverSpecificEventCalendar({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 sm:p-5 rounded-2xl bg-card border border-border shadow-xs">
         <div>
           <h3 className="text-base sm:text-lg font-bold text-foreground tracking-tight flex items-center gap-2">
-            <CalendarDays className="size-4 text-primary" />
+            <CalendarDots className="size-4 text-primary" />
             <span>
               {viewMode === "hours" && "Daily Hourly Dispatch Timeline"}
               {viewMode === "week" && "Weekly Fleet Dispatch Matrix"}
@@ -367,7 +357,7 @@ export function DriverSpecificEventCalendar({
                   aria-label="Previous Month"
                   className="h-8 px-2.5 text-xs font-semibold cursor-pointer gap-1"
                 >
-                  <ChevronLeft className="size-4" />
+                  <CaretLeft className="size-4" />
                   <span className="hidden sm:inline">Previous Month</span>
                 </Button>
 
@@ -387,7 +377,7 @@ export function DriverSpecificEventCalendar({
                   className="h-8 px-2.5 text-xs font-semibold cursor-pointer gap-1"
                 >
                   <span className="hidden sm:inline">Next Month</span>
-                  <ChevronRight className="size-4" />
+                  <CaretRight className="size-4" />
                 </Button>
               </div>
 
@@ -520,7 +510,7 @@ export function DriverSpecificEventCalendar({
                     variant="outline"
                     className="border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-200 text-xs px-3 py-1 font-bold gap-1.5"
                   >
-                    <AlertTriangle className="size-3.5 text-amber-600" />
+                    <Warning className="size-3.5 text-amber-600" />
                     <span>Unavailable: On Official Leave</span>
                   </Badge>
                 ) : selectedDayStatus.type === "travel" ? (
@@ -594,7 +584,7 @@ export function DriverSpecificEventCalendar({
                       {/* Content representation */}
                       {selectedDayStatus.type === "leave" ? (
                         <div className="absolute inset-x-2 top-2 bottom-2 z-10 rounded-lg border border-amber-500/30 bg-amber-500/15 text-amber-900 dark:text-amber-100 flex items-center justify-center px-3 text-xs font-semibold gap-2 shadow-2xs">
-                          <AlertTriangle className="size-3.5 text-amber-600" />
+                          <Warning className="size-3.5 text-amber-600" />
                           <span className="truncate">{selectedDayStatus.title}</span>
                           {driver.leaveReturnDate && (
                             <span className="text-[11px] font-mono text-amber-700 dark:text-amber-300">
@@ -650,7 +640,7 @@ export function DriverSpecificEventCalendar({
                   aria-label="Previous Week"
                   className="h-8 px-2.5 text-xs font-semibold cursor-pointer gap-1"
                 >
-                  <ChevronLeft className="size-4" />
+                  <CaretLeft className="size-4" />
                   <span className="hidden sm:inline">Previous Week</span>
                 </Button>
 
@@ -670,7 +660,7 @@ export function DriverSpecificEventCalendar({
                   className="h-8 px-2.5 text-xs font-semibold cursor-pointer gap-1"
                 >
                   <span className="hidden sm:inline">Next Week</span>
-                  <ChevronRight className="size-4" />
+                  <CaretRight className="size-4" />
                 </Button>
               </div>
 
@@ -789,7 +779,7 @@ export function DriverSpecificEventCalendar({
 
               {selectedDayStatus.type === "leave" ? (
                 <div className="absolute inset-x-2 top-2 bottom-2 z-10 rounded-lg border border-amber-500/30 bg-amber-500/15 text-amber-900 dark:text-amber-100 flex items-center justify-center px-3 text-xs font-semibold gap-2 shadow-2xs">
-                  <AlertTriangle className="size-3.5 text-amber-600" />
+                  <Warning className="size-3.5 text-amber-600" />
                   <span className="truncate">{selectedDayStatus.title}</span>
                   {driver.leaveReturnDate && (
                     <span className="text-[11px] font-mono text-amber-700 dark:text-amber-300">
@@ -841,7 +831,7 @@ export function DriverSpecificEventCalendar({
                   aria-label="Previous Day"
                   className="h-8 px-2.5 text-xs font-semibold cursor-pointer gap-1"
                 >
-                  <ChevronLeft className="size-4" />
+                  <CaretLeft className="size-4" />
                   <span className="hidden sm:inline">Previous Day</span>
                 </Button>
 
@@ -871,7 +861,7 @@ export function DriverSpecificEventCalendar({
                   className="h-8 px-2.5 text-xs font-semibold cursor-pointer gap-1"
                 >
                   <span className="hidden sm:inline">Next Day</span>
-                  <ChevronRight className="size-4" />
+                  <CaretRight className="size-4" />
                 </Button>
               </div>
 
@@ -891,7 +881,7 @@ export function DriverSpecificEventCalendar({
               <div className="flex items-start gap-3">
                 {selectedDayStatus.type === "leave" ? (
                   <div className="p-2 rounded-lg bg-amber-500/20 text-amber-700 dark:text-amber-300 shrink-0">
-                    <AlertTriangle className="size-5" />
+                    <Warning className="size-5" />
                   </div>
                 ) : selectedDayStatus.type === "travel" ? (
                   <div className="p-2 rounded-lg bg-amber-500/20 text-amber-700 dark:text-amber-300 shrink-0">
@@ -962,7 +952,7 @@ export function DriverSpecificEventCalendar({
 
                       {selectedDayStatus.type === "leave" ? (
                         <div className="absolute inset-x-2 top-2 bottom-2 z-10 rounded-lg border border-amber-500/30 bg-amber-500/15 text-amber-900 dark:text-amber-100 flex items-center justify-center px-3 text-xs font-semibold gap-2 shadow-2xs">
-                          <AlertTriangle className="size-3.5 text-amber-600" />
+                          <Warning className="size-3.5 text-amber-600" />
                           <span className="truncate">{selectedDayStatus.title}</span>
                           {driver.leaveReturnDate && (
                             <span className="text-[11px] font-mono text-amber-700 dark:text-amber-300">

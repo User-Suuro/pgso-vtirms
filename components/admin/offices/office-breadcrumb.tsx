@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronRight } from "lucide-react";
+import { CaretRight } from "@phosphor-icons/react/dist/ssr";
 
 export function OfficeBreadcrumb({
   className = "",
@@ -17,7 +17,7 @@ export function OfficeBreadcrumb({
       >
         Dashboard
       </Link>
-      <ChevronRight className="size-4 text-muted-foreground" aria-hidden="true" />
+      <CaretRight className="size-4 text-muted-foreground" aria-hidden="true" />
       <span className="font-bold text-foreground">
         Requester Office Management
       </span>

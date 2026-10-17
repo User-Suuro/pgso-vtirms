@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { AlertCircle, AlertTriangle, HelpCircle, Loader2 } from "lucide-react"
+import { WarningCircle, Warning, Question, CircleNotch } from "@phosphor-icons/react/dist/ssr";
 import { Button } from "@/components/ui/button"
 import { Modal } from "@/components/shared/modal"
 import { cn } from "cn"
@@ -19,19 +19,19 @@ interface VariantStyle {
 
 const variantStyles: Record<ConfirmationVariant, VariantStyle> = {
   destructive: {
-    icon: AlertTriangle,
+    icon: Warning,
     iconContainerClass:
       "bg-destructive/10 text-destructive border-destructive/20",
     buttonVariant: "destructive",
   },
   warning: {
-    icon: AlertCircle,
+    icon: WarningCircle,
     iconContainerClass: "bg-warning/10 text-warning border-warning/20",
     buttonVariant: "default",
     buttonClassName: "bg-warning text-warning-foreground hover:bg-warning/90",
   },
   primary: {
-    icon: HelpCircle,
+    icon: Question,
     iconContainerClass: "bg-primary/10 text-primary border-primary/20",
     buttonVariant: "default",
   },
@@ -80,7 +80,7 @@ function ConfirmationModal({
         onClick={handleConfirm}
         disabled={isLoading}
       >
-        {isLoading && <Loader2 className="size-4 animate-spin" />}
+        {isLoading && <CircleNotch className="size-4 animate-spin" />}
         {confirmText}
       </Button>
     </div>

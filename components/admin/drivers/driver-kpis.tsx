@@ -1,4 +1,4 @@
-import { UserCheck, ShieldCheck, AlertCircle, Clock, AlertTriangle } from "lucide-react";
+import { UserCheck, ShieldCheck, WarningCircle, Clock, Warning } from "@phosphor-icons/react/dist/ssr";
 import { Card, CardContent } from "@/components/ui/card";
 import { KpiGridSkeleton } from "@/components/shared/kpi-grid";
 import type { DriverItem } from "@/types/driver.types";
@@ -51,7 +51,7 @@ export function DriverKpis({ drivers, isLoading = false }: DriverKpisProps) {
       label: "On Official Leave",
       value: String(onLeave),
       description: onLeave > 0 ? `${onLeave} drivers on temporary leave` : "No drivers currently on leave",
-      icon: AlertTriangle,
+      icon: Warning,
       color: onLeave > 0 ? "text-amber-600" : "text-muted-foreground",
       bg: onLeave > 0 ? "bg-amber-500/10 border-amber-500/20" : "bg-muted/40 border-border",
     },
@@ -62,7 +62,7 @@ export function DriverKpis({ drivers, isLoading = false }: DriverKpisProps) {
         expiringLicenses > 0
           ? `${expiringLicenses} driver license renewals needed`
           : "All driver licenses compliant",
-      icon: AlertCircle,
+      icon: WarningCircle,
       color: expiringLicenses > 0 ? "text-amber-600" : "text-muted-foreground",
       bg:
         expiringLicenses > 0

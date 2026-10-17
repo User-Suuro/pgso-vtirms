@@ -7,16 +7,7 @@ import Image from "next/image";
 import { useForm, useWatch, type FieldErrors } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "@/lib/toast";
-import {
-  AlertTriangle,
-  Upload,
-  FileText,
-  Image as ImageIcon,
-  Loader2,
-  X,
-  UserCheck,
-  CheckCircle2,
-} from "lucide-react";
+import { Warning, Upload, FileText, Image as ImageIcon, CircleNotch, X, UserCheck, CheckCircle } from "@phosphor-icons/react/dist/ssr";
 import {
   Form,
   FormField,
@@ -501,7 +492,7 @@ export function FileIncidentForm({
 
           {fileError && (
             <div className="p-3 rounded-lg border border-destructive/30 bg-destructive/10 text-destructive text-xs font-medium flex items-center gap-2">
-              <AlertTriangle className="size-4 shrink-0" />
+              <Warning className="size-4 shrink-0" />
               <span>{fileError}</span>
             </div>
           )}
@@ -517,7 +508,7 @@ export function FileIncidentForm({
             {reportFile ? (
               <div className="p-3 rounded-lg border border-border bg-muted/20 flex items-center justify-between">
                 <div className="flex items-center gap-2 truncate">
-                  <CheckCircle2 className="size-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                  <CheckCircle className="size-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
                   <span className="text-xs font-mono text-foreground truncate">
                     {reportFile.name}
                   </span>
@@ -680,12 +671,12 @@ export function FileIncidentForm({
           >
             {isSubmitting ? (
               <>
-                <Loader2 className="size-4 animate-spin" />
+                <CircleNotch className="size-4 animate-spin" />
                 <span>Submitting Incident Claim...</span>
               </>
             ) : (
               <>
-                <AlertTriangle className="size-4" />
+                <Warning className="size-4" />
                 <span>Submit & Forward for GSIS Insurance Auditing</span>
               </>
             )}

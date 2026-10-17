@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { RefreshCw, Loader2, AlertTriangle } from "lucide-react";
+import { ArrowsClockwise, CircleNotch, Warning } from "@phosphor-icons/react/dist/ssr";
 import { toast } from "@/lib/toast";
 import { checkDbHealthAction } from "@/actions/health.actions";
 
@@ -65,7 +65,7 @@ export function UnavailableView() {
           </Badge>
 
           <div className="size-16 rounded-2xl bg-warning/10 text-warning flex items-center justify-center border border-warning/20">
-            <AlertTriangle className="size-8" />
+            <Warning className="size-8" />
           </div>
 
           <div className="space-y-2">
@@ -84,9 +84,9 @@ export function UnavailableView() {
               className="w-full sm:w-auto h-10 px-6 gap-2 bg-primary text-primary-foreground hover:bg-primary/90 font-bold text-xs sm:text-sm shadow-sm cursor-pointer"
             >
               {isPending ? (
-                <Loader2 className="size-4 animate-spin" />
+                <CircleNotch className="size-4 animate-spin" />
               ) : (
-                <RefreshCw className="size-4" />
+                <ArrowsClockwise className="size-4" />
               )}
               <span>{isPending ? "Checking Status..." : "Check Again"}</span>
             </Button>

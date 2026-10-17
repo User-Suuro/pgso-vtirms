@@ -1,6 +1,6 @@
 "use client";
 
-import { Fuel, Gauge, FileText, ShieldCheck } from "lucide-react";
+import { GasPump, Gauge, FileText, ShieldCheck } from "@phosphor-icons/react/dist/ssr";
 import { Card, CardContent } from "@/components/ui/card";
 import type { VehicleWithDetails } from "@/types/vehicle.types";
 
@@ -37,7 +37,7 @@ export function VehicleProfileKpis({ vehicle }: VehicleProfileKpisProps) {
           <div className="flex items-center justify-between text-muted-foreground">
             <span className="text-xs font-semibold">Fuel Balance</span>
             <div className="size-8 rounded-lg bg-emerald-500/10 text-emerald-600 flex items-center justify-center">
-              <Fuel className="size-4" />
+              <GasPump className="size-4" />
             </div>
           </div>
           <div>

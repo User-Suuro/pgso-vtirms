@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect, useMemo } from "react";
-import { Search, Check, ChevronsUpDown, X, Car, Plus } from "lucide-react";
+import { MagnifyingGlass, Check, CaretUpDown, X, Car, Plus } from "@phosphor-icons/react/dist/ssr";
 import { cn } from "cn";
 
 interface BrandComboboxProps {
@@ -184,7 +184,7 @@ export function BrandCombobox({
               <X className="size-4" />
             </span>
           )}
-          <ChevronsUpDown className="size-4 text-muted-foreground shrink-0" />
+          <CaretUpDown className="size-4 text-muted-foreground shrink-0" />
         </div>
       </button>
 
@@ -193,7 +193,7 @@ export function BrandCombobox({
         <div className="absolute left-0 right-0 top-full mt-2 z-50 rounded-xl border border-border bg-card shadow-xl overflow-hidden animate-in fade-in-50 zoom-in-95 duration-100">
           {/* Search Header */}
           <div className="p-2 border-b border-border bg-muted/20 flex items-center gap-2">
-            <Search className="size-4 text-muted-foreground shrink-0 ml-1" />
+            <MagnifyingGlass className="size-4 text-muted-foreground shrink-0 ml-1" />
             <input
               ref={searchInputRef}
               type="text"

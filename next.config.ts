@@ -5,6 +5,7 @@ const nextConfig: NextConfig = {
   allowedDevOrigins: ['godwin-1.porpoise-hadar.ts.net'],
   experimental: {
     agentFeedback: true,
+    optimizePackageImports: ["@phosphor-icons/react", "lucide-react"],
   },
   cacheComponents: true,
   partialPrefetching: true,

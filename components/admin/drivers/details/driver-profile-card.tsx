@@ -2,7 +2,7 @@
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { User, Calendar, CheckCircle2 } from "lucide-react";
+import { User, Calendar, CheckCircle } from "@phosphor-icons/react/dist/ssr";
 import type { DriverItem } from "@/types/driver.types";
 
 interface DriverProfileCardProps {
@@ -120,7 +120,7 @@ export function DriverProfileCard({ driver }: DriverProfileCardProps) {
           <div className="p-2.5 rounded-lg bg-muted/20 border border-border">
             <span className="text-muted-foreground block text-[11px]">Medical Status:</span>
             <span className="font-semibold text-emerald-600 dark:text-emerald-400 text-xs mt-0.5 flex items-center gap-1 truncate">
-              <CheckCircle2 className="size-3 text-emerald-600 shrink-0" />
+              <CheckCircle className="size-3 text-emerald-600 shrink-0" />
               <span className="truncate">{driver.medicalStatus || "Annual Physical Passed"}</span>
             </span>
           </div>

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import { Search, Bell, LogOut } from "lucide-react";
+import { MagnifyingGlass, Bell, SignOut } from "@phosphor-icons/react/dist/ssr";
 import { Input } from "@/components/ui/input";
 import { LogoutConfirmationModal } from "@/components/shared/logout-confirmation-modal";
 import type { TopHeaderUser } from "@/types/dashboard.types";
@@ -58,7 +58,7 @@ export function TopHeader({
 
       <div className="flex-1 max-w-xs sm:max-w-xl mx-1 sm:mx-4 md:mx-8">
         <div className="relative flex items-center">
-          <Search className="absolute left-3 size-4 text-muted-foreground pointer-events-none z-10" />
+          <MagnifyingGlass className="absolute left-3 size-4 text-muted-foreground pointer-events-none z-10" />
           <Input
             type="search"
             placeholder={searchPlaceholder}
@@ -103,7 +103,7 @@ export function TopHeader({
           title="Sign out of PGSO-VTIRMS"
           className="relative size-10 flex items-center justify-center text-primary-foreground/80 hover:text-primary-foreground hover:bg-primary-foreground/10 transition-all duration-150 ease-out cursor-pointer shrink-0 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-foreground rounded-lg"
         >
-          <LogOut className="size-4" />
+          <SignOut className="size-4" />
         </button>
       </div>
 

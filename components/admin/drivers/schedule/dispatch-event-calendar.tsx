@@ -4,7 +4,7 @@ import { useState, useMemo } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Search, X, ChevronLeft, ChevronRight } from "lucide-react";
+import { MagnifyingGlass, X, CaretLeft, CaretRight } from "@phosphor-icons/react/dist/ssr";
 import { useStoredPageSize } from "@/lib/user-preferences";
 import { DispatchHourlyTimeline } from "./dispatch-hourly-timeline";
 import { DispatchWeeklyMatrix } from "./dispatch-weekly-matrix";
@@ -147,7 +147,7 @@ export function DispatchEventCalendar({
           disabled={safeCurrentPage <= 1}
           className="h-8 px-3 text-xs font-semibold cursor-pointer"
         >
-          <ChevronLeft className="size-4" />
+          <CaretLeft className="size-4" />
           <span className="hidden sm:inline">Previous</span>
         </Button>
 
@@ -163,7 +163,7 @@ export function DispatchEventCalendar({
           className="h-8 px-3 text-xs font-semibold cursor-pointer"
         >
           <span className="hidden sm:inline">Next</span>
-          <ChevronRight className="size-4" />
+          <CaretRight className="size-4" />
         </Button>
       </div>
     </div>
@@ -238,7 +238,7 @@ export function DispatchEventCalendar({
       {viewMode !== "month" && (
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
           <div className="relative flex-1 max-w-sm">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
+            <MagnifyingGlass className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
             <Input
               type="text"
               value={searchQuery}

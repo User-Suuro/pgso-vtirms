@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { ShieldCheck, Wrench, CheckCircle2, FileText } from "lucide-react";
+import { ShieldCheck, Wrench, CheckCircle, FileText } from "@phosphor-icons/react/dist/ssr";
 import { Card, CardContent } from "@/components/ui/card";
 import { KpiGridSkeleton } from "@/components/shared/kpi-grid";
 import type { IncidentKpiStats } from "@/types/incident.types";
@@ -48,7 +48,7 @@ export function IncidentKpis({ stats, isLoading = false }: IncidentKpisProps) {
       label: "Repaired & Restored",
       value: String(stats?.repairedVehicles ?? 0),
       description: "Cleared with official receipts",
-      icon: CheckCircle2,
+      icon: CheckCircle,
       color: "text-emerald-600 dark:text-emerald-400",
       bg: "bg-emerald-500/10",
       border: "border-emerald-500/30",

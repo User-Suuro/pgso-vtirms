@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft, FileDown, Power } from "lucide-react";
+import { ArrowLeft, FileArrowDown, Power } from "@phosphor-icons/react/dist/ssr";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "@/lib/toast";
@@ -72,7 +72,7 @@ export function DriverProfileHeader({
             onClick={handleDownloadDossier}
             className="h-9 px-3.5 text-xs font-semibold gap-1.5 bg-card hover:bg-muted/40 border-border cursor-pointer shadow-2xs"
           >
-            <FileDown className="size-3.5" />
+            <FileArrowDown className="size-3.5" />
             <span className="hidden sm:inline">Download Dossier (PDF)</span>
             <span className="sm:hidden">Dossier</span>
           </Button>

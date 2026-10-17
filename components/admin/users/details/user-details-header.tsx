@@ -2,16 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import {
-  ArrowLeft,
-  Copy,
-  Mail,
-  Clock,
-  UserCheck,
-  UserX,
-  Loader2,
-  ShieldAlert,
-} from "lucide-react";
+import { ArrowLeft, Copy, Envelope, Clock, UserCheck, UserMinus, CircleNotch, ShieldWarning } from "@phosphor-icons/react/dist/ssr";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "@/lib/toast";
@@ -130,7 +121,7 @@ export function UserDetailsHeader({ user }: UserDetailsHeaderProps) {
             onClick={() => handleCopy(user.email, "Email")}
             className="gap-1.5 h-8 text-xs cursor-pointer border-border"
           >
-            <Mail className="size-3.5" />
+            <Envelope className="size-3.5" />
             <span>Copy Email</span>
           </Button>
 
@@ -154,9 +145,9 @@ export function UserDetailsHeader({ user }: UserDetailsHeaderProps) {
             className="gap-1.5 h-8 text-xs font-semibold cursor-pointer"
           >
             {isToggling ? (
-              <Loader2 className="size-3.5 animate-spin" />
+              <CircleNotch className="size-3.5 animate-spin" />
             ) : user.isActive ? (
-              <UserX className="size-3.5" />
+              <UserMinus className="size-3.5" />
             ) : (
               <UserCheck className="size-3.5" />
             )}
@@ -213,7 +204,7 @@ export function UserDetailsHeader({ user }: UserDetailsHeaderProps) {
               </span>
               {activity.isInactive && (
                 <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-destructive">
-                  <ShieldAlert className="size-3" />
+                  <ShieldWarning className="size-3" />
                   Inactive
                 </span>
               )}

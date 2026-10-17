@@ -3,19 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import {
-  Menu,
-  LayoutDashboard,
-  Users,
-  Building2,
-  UserCheck,
-  Car,
-  FileText,
-  ShieldAlert,
-  ClipboardList,
-  Settings,
-  type LucideIcon,
-} from "lucide-react";
+import { List, SquaresFour, Users, Buildings, UserCheck, Car, FileText, ShieldWarning, ClipboardText, Gear } from "@phosphor-icons/react/dist/ssr";
+import type { Icon } from "@phosphor-icons/react";
 import {
   Sheet,
   SheetTrigger,
@@ -34,18 +23,18 @@ interface MobileNavProps {
   className?: string;
 }
 
-const NAV_ICONS: Record<string, LucideIcon> = {
-  "Dashboard": LayoutDashboard,
+const NAV_ICONS: Record<string, Icon> = {
+  "Dashboard": SquaresFour,
   "User Management": Users,
-  "Requester Office Management": Building2,
+  "Requester Office Management": Buildings,
   "Driver Management": UserCheck,
   "Vehicle Management": Car,
   "Trip Tickets": FileText,
-  "Insurance & Registration": ShieldAlert,
-  "Registration & Insurance": ShieldAlert,
+  "Insurance & Registration": ShieldWarning,
+  "Registration & Insurance": ShieldWarning,
   "Borrowed Clearances": FileText,
-  "Audit Reports": ClipboardList,
-  "Settings": Settings,
+  "Audit Reports": ClipboardText,
+  "Settings": Gear,
 };
 
 export function MobileNav({
@@ -62,7 +51,7 @@ export function MobileNav({
     >
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetTrigger className="h-10 px-3 gap-2 inline-flex items-center justify-center rounded-lg border border-input bg-card text-foreground hover:bg-muted text-xs font-bold transition-colors cursor-pointer shadow-2xs shrink-0">
-          <Menu className="size-5 text-primary" />
+          <List className="size-5 text-primary" />
           <span>Menu</span>
         </SheetTrigger>
 
@@ -123,7 +112,7 @@ export function MobileNav({
           >
             {links.map((link) => {
               const isActive = isLinkActive(link, activeHref);
-              const Icon = NAV_ICONS[link.label] || LayoutDashboard;
+              const Icon = NAV_ICONS[link.label] || SquaresFour;
               return (
                 <Link
                   key={link.href + link.label}

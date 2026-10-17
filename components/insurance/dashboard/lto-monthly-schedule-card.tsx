@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { AlertTriangle, ArrowRight } from "lucide-react";
+import { Warning, ArrowRight } from "@phosphor-icons/react/dist/ssr";
 import {
   Card,
   CardHeader,
@@ -86,7 +86,7 @@ export function LtoMonthlyScheduleCard({
 
         {/* System Dispatch Lockout Alert Box */}
         <div className="p-3 sm:p-4 rounded-lg bg-amber-500/10 border border-amber-500/20 flex gap-3 items-start">
-          <AlertTriangle className="size-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+          <Warning className="size-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
           <div className="text-xs leading-relaxed text-amber-800 dark:text-amber-300">
             <span className="font-bold text-foreground">Dispatch Lockout Policy: </span>
             Vehicles with expired LTO registration or unrenewed GSIS insurance are automatically locked from dispatch queues until a renewed Official Receipt is recorded.

@@ -1,6 +1,6 @@
 "use client";
 
-import { User } from "lucide-react";
+import { User } from "@phosphor-icons/react/dist/ssr";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { formatSpecificLoginTime } from "@/lib/format-last-active";
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { Navigation, Building2, AlertTriangle, Users } from "lucide-react";
+import { NavigationArrow, Buildings, Warning, Users } from "@phosphor-icons/react/dist/ssr";
 import { ExecutiveHeader } from "./executive-header";
 import { DispatchesTable } from "./dispatches-table";
 import { KpiGrid, type KpiItem } from "@/components/shared/kpi-grid";
@@ -20,7 +20,7 @@ export function AdminDashboardView({ stats, isLoading = false }: AdminDashboardV
         stats.activeDispatches > 0
           ? `${stats.activeDispatches} missions in transit`
           : "No active missions in transit",
-      icon: Navigation,
+      icon: NavigationArrow,
     },
     {
       label: "Requester Offices",
@@ -29,13 +29,13 @@ export function AdminDashboardView({ stats, isLoading = false }: AdminDashboardV
         stats.totalOffices > 0
           ? `${stats.totalOffices} registered requesting offices`
           : "No requester offices registered",
-      icon: Building2,
+      icon: Buildings,
     },
     {
       label: "LTO / GSIS Renewal Alerts",
       value: String(stats.pendingAlerts),
       description: "No pending compliance alerts",
-      icon: AlertTriangle,
+      icon: Warning,
     },
     {
       label: "Total Provisioned Users",

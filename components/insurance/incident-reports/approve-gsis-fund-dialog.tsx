@@ -4,13 +4,7 @@ import { useState } from "react";
 import { useForm, type FieldErrors } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "@/lib/toast";
-import {
-  ShieldCheck,
-  Receipt,
-  Wrench,
-  Loader2,
-  X,
-} from "lucide-react";
+import { ShieldCheck, Receipt, Wrench, CircleNotch, X } from "@phosphor-icons/react/dist/ssr";
 import {
   Dialog,
   DialogContent,
@@ -299,7 +293,7 @@ export function ApproveGsisFundDialog({
               >
                 {isSubmitting ? (
                   <>
-                    <Loader2 className="size-3.5 animate-spin" />
+                    <CircleNotch className="size-3.5 animate-spin" />
                     <span>Processing Fund...</span>
                   </>
                 ) : (

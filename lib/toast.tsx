@@ -1,12 +1,6 @@
 import * as React from "react"
 import { toast as sonnerToast } from "sonner"
-import {
-  CheckCircle2,
-  AlertOctagon,
-  AlertTriangle,
-  Info,
-  Loader2,
-} from "lucide-react"
+import { CheckCircle, WarningOctagon, Warning, Info, CircleNotch } from "@phosphor-icons/react/dist/ssr";
 import { cn } from "cn"
 import type { ToastVariant, ToastOptions } from "@/types/toast.types"
 
@@ -163,7 +157,7 @@ export const toast = {
     dispatchToast(
       "success",
       "success",
-      <CheckCircle2 className="size-5 shrink-0 text-emerald-600 dark:text-emerald-400" />,
+      <CheckCircle className="size-5 shrink-0 text-emerald-600 dark:text-emerald-400" />,
       message,
       options
     ),
@@ -171,7 +165,7 @@ export const toast = {
     dispatchToast(
       "error",
       "error",
-      <AlertOctagon className="size-5 shrink-0 text-destructive" />,
+      <WarningOctagon className="size-5 shrink-0 text-destructive" />,
       message,
       options
     ),
@@ -179,7 +173,7 @@ export const toast = {
     dispatchToast(
       "warning",
       "warning",
-      <AlertTriangle className="size-5 shrink-0 text-amber-600 dark:text-amber-400" />,
+      <Warning className="size-5 shrink-0 text-amber-600 dark:text-amber-400" />,
       message,
       options
     ),
@@ -195,7 +189,7 @@ export const toast = {
     dispatchToast(
       "loading",
       "loading",
-      <Loader2 className="size-5 shrink-0 animate-spin text-primary" />,
+      <CircleNotch className="size-5 shrink-0 animate-spin text-primary" />,
       message,
       {
         dismissible: false,

@@ -1,6 +1,6 @@
 "use client";
 
-import { Building2, Plus } from "lucide-react";
+import { Buildings, Plus } from "@phosphor-icons/react/dist/ssr";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 
@@ -14,7 +14,7 @@ export function OfficeHeader({ totalCount, onAddOffice }: OfficeHeaderProps) {
     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2">
       <div className="space-y-1">
         <div className="flex items-center gap-2">
-          <Building2 className="size-5 text-primary" />
+          <Buildings className="size-5 text-primary" />
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
             Requester Office Management
           </h1>

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button";
-import { ShieldAlert, LogIn, ArrowLeft } from "lucide-react";
+import { ShieldWarning, SignIn, ArrowLeft } from "@phosphor-icons/react/dist/ssr";
 import { cn } from "cn";
 
 interface UnauthorizedViewProps {
@@ -63,7 +63,7 @@ export function UnauthorizedView({
           </Badge>
 
           <div className="size-16 rounded-2xl bg-destructive/10 text-destructive flex items-center justify-center border border-destructive/20 shadow-xs">
-            <ShieldAlert className="size-8" />
+            <ShieldWarning className="size-8" />
           </div>
 
           <div className="space-y-2">
@@ -86,7 +86,7 @@ export function UnauthorizedView({
               )}
             >
               {!isAuthenticated ? (
-                <LogIn className="size-4" />
+                <SignIn className="size-4" />
               ) : (
                 <ArrowLeft className="size-4" />
               )}

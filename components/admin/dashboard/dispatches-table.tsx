@@ -8,7 +8,7 @@ import {
   CardAction,
   CardContent,
 } from "@/components/ui/card";
-import { Eye } from "lucide-react";
+import { Eye } from "@phosphor-icons/react/dist/ssr";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {

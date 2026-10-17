@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import Image from "next/image";
-import { Users, Eye, Trash2, Phone, UserCheck, Building2 } from "lucide-react";
+import { Users, Eye, Trash, Phone, UserCheck, Buildings } from "@phosphor-icons/react/dist/ssr";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -73,7 +73,7 @@ export function OfficeTableSection({
               </div>
             ) : (
               <div className="size-8 rounded-lg border border-border bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                <Building2 className="size-4" />
+                <Buildings className="size-4" />
               </div>
             )}
             <div className="space-y-0.5 min-w-0">
@@ -172,7 +172,7 @@ export function OfficeTableSection({
               aria-label={`Delete ${item.officeName}`}
               className="h-8 px-2 text-xs text-destructive hover:text-destructive hover:bg-destructive/10"
             >
-              <Trash2 className="size-3.5" />
+              <Trash className="size-3.5" />
             </Button>
           </div>
         ),
@@ -194,7 +194,7 @@ export function OfficeTableSection({
         id: "delete-office",
         label: "Delete Requester Office",
         description: "Remove this department from active provincial fleet routing.",
-        icon: Trash2,
+        icon: Trash,
         variant: "destructive",
         onClick: (item) => onDeleteOffice(item),
       },

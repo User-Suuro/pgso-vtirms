@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ClipboardList, Download } from "lucide-react";
+import { ClipboardText, Download } from "@phosphor-icons/react/dist/ssr";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/lib/toast";
 
@@ -30,7 +30,7 @@ export function AuditHeader() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 sm:p-6 rounded-2xl bg-card border border-border shadow-xs">
         <div className="flex items-center gap-3.5">
           <div className="size-11 rounded-xl bg-primary/10 text-primary border border-primary/20 flex items-center justify-center shrink-0">
-            <ClipboardList className="size-5" />
+            <ClipboardText className="size-5" />
           </div>
           <div>
             <h1 className="text-xl sm:text-2xl font-bold text-foreground tracking-tight">

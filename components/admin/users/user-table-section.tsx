@@ -2,17 +2,7 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import {
-  Building2,
-  Copy,
-  Users,
-  ExternalLink,
-  ShieldAlert,
-  Clock,
-  UserCheck,
-  UserX,
-  Settings2,
-} from "lucide-react";
+import { Buildings, Copy, Users, ArrowSquareOut, ShieldWarning, Clock, UserCheck, UserMinus, GearSix } from "@phosphor-icons/react/dist/ssr";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -176,7 +166,7 @@ export function UserTableSection({
               className="flex items-center gap-1.5 py-1 text-xs text-foreground font-medium truncate"
               title={u.capitolOffice}
             >
-              <Building2 className="size-3.5 text-muted-foreground shrink-0" />
+              <Buildings className="size-3.5 text-muted-foreground shrink-0" />
               <span className="truncate">{shortCode}</span>
             </div>
           );
@@ -224,7 +214,7 @@ export function UserTableSection({
                     : "Account deactivated by administrator"
                 }
               >
-                <ShieldAlert className="size-3.5 shrink-0" />
+                <ShieldWarning className="size-3.5 shrink-0" />
                 <span>Inactive</span>
               </div>
             );
@@ -250,14 +240,14 @@ export function UserTableSection({
         id: "view-profile",
         label: "View Full Profile & Logged Actions",
         description: "Open dedicated personnel page with credentials, department assignment, and audit history.",
-        icon: ExternalLink,
+        icon: ArrowSquareOut,
         onClick: (u) => router.push(`/users/${encodeURIComponent(u.employeeId)}`),
       },
       {
         id: "deactivate-user",
         label: "Deactivate Account",
         description: "Suspend credentials and flag user as inactive in directory.",
-        icon: UserX,
+        icon: UserMinus,
         variant: "destructive",
         hidden: (u) => !u.isActive,
         onClick: (u) => handleToggleStatus(u.id, false, u.fullName),
@@ -330,7 +320,7 @@ export function UserTableSection({
               <span>
                 Policy: {inactivityThreshold === 7 ? "1 Week" : `${inactivityThreshold}d`}
               </span>
-              <Settings2 className="size-3 text-muted-foreground ml-0.5" />
+              <GearSix className="size-3 text-muted-foreground ml-0.5" />
             </Button>
 
             <Badge variant="outline" className="text-xs font-semibold h-8 px-2.5">

@@ -2,17 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import {
-  Eye,
-  Power,
-  Copy,
-  CheckCircle2,
-  AlertCircle,
-  Clock,
-  Phone,
-  Mail,
-  AlertTriangle,
-} from "lucide-react";
+import { Eye, Power, Copy, CheckCircle, WarningCircle, Clock, Phone, Envelope, Warning } from "@phosphor-icons/react/dist/ssr";
 import { DataGrid, type DataGridColumn, type DataGridRowAction } from "@/components/shared/data-grid";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "@/lib/toast";
@@ -127,7 +117,7 @@ export function DriverTable({
           return (
             <div className="space-y-0.5">
               <Badge variant="destructive" className="text-[10px] gap-1 font-semibold">
-                <AlertCircle className="size-3" />
+                <WarningCircle className="size-3" />
                 <span>Expired</span>
               </Badge>
               <p className="text-[11px] text-destructive font-mono">{dateStr}</p>
@@ -138,7 +128,7 @@ export function DriverTable({
           return (
             <div className="space-y-0.5">
               <Badge variant="outline" className="text-[10px] bg-amber-50 text-amber-700 border-amber-300 gap-1 font-semibold">
-                <AlertCircle className="size-3" />
+                <WarningCircle className="size-3" />
                 <span>Expires in {row.daysUntilExpiry}d</span>
               </Badge>
               <p className="text-[11px] text-amber-800 font-mono">{dateStr}</p>
@@ -148,7 +138,7 @@ export function DriverTable({
         return (
           <div className="space-y-0.5">
             <Badge variant="outline" className="text-[10px] bg-emerald-50 text-emerald-700 border-emerald-300 gap-1 font-semibold">
-              <CheckCircle2 className="size-3" />
+              <CheckCircle className="size-3" />
               <span>Valid</span>
             </Badge>
             <p className="text-[11px] text-muted-foreground font-mono">{dateStr}</p>
@@ -176,7 +166,7 @@ export function DriverTable({
           {row.dutyStatus === "on_leave" ? (
             <div className="space-y-0.5">
               <Badge className="bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 text-[11px] gap-1 font-semibold">
-                <AlertTriangle className="size-3 text-amber-600" />
+                <Warning className="size-3 text-amber-600" />
                 <span>On Leave</span>
               </Badge>
               {row.leaveReturnDate && (
@@ -211,7 +201,7 @@ export function DriverTable({
             </p>
           )}
           <p className="flex items-center gap-1 truncate max-w-[160px]">
-            <Mail className="size-3 text-muted-foreground" />
+            <Envelope className="size-3 text-muted-foreground" />
             <span className="truncate">{row.email}</span>
           </p>
         </div>

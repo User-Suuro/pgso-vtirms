@@ -1,15 +1,6 @@
 "use client";
 
-import {
-  Car,
-  X,
-  Printer,
-  Building,
-  Gauge,
-  Layers,
-  Copy,
-  Check,
-} from "lucide-react";
+import { Car, X, Printer, Building, Gauge, Stack, Copy, Check } from "@phosphor-icons/react/dist/ssr";
 import { useState } from "react";
 import {
   Dialog,
@@ -177,7 +168,7 @@ export function VehicleSpecsDialog({
             {/* 1. Vehicle Identification */}
             <div className="space-y-2">
               <div className="flex items-center gap-2">
-                <Layers className="size-4 text-primary" />
+                <Stack className="size-4 text-primary" />
                 <h5 className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
                   Vehicle Identification & Core Registry
                 </h5>

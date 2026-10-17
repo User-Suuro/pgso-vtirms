@@ -21,17 +21,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  ChevronLeft,
-  ChevronRight,
-  Search,
-  X,
-  ArrowUpDown,
-  ArrowUp,
-  ArrowDown,
-  Inbox,
-  Sliders,
-} from "lucide-react";
+import { CaretLeft, CaretRight, MagnifyingGlass, X, ArrowsDownUp, ArrowUp, ArrowDown, Tray, Sliders } from "@phosphor-icons/react/dist/ssr";
 import { useStoredPageSize } from "@/lib/user-preferences";
 
 export interface DataGridColumn<TData> {
@@ -323,7 +313,7 @@ export function DataGrid<TData>({
         >
           {searchKey ? (
             <div className="relative flex-1 max-w-sm">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
+              <MagnifyingGlass className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
               <Input
                 type="text"
                 value={searchQuery}
@@ -429,7 +419,7 @@ export function DataGrid<TData>({
                               <ArrowDown className="size-3.5 text-primary" />
                             )
                           ) : (
-                            <ArrowUpDown className="size-3 text-muted-foreground/60" />
+                            <ArrowsDownUp className="size-3 text-muted-foreground/60" />
                           )}
                         </button>
                       ) : (
@@ -488,7 +478,7 @@ export function DataGrid<TData>({
                   >
                     <div className="flex flex-col items-center justify-center gap-2 text-muted-foreground p-6">
                       <div className="size-12 rounded-full bg-muted flex items-center justify-center text-muted-foreground/60">
-                        <Inbox className="size-6" />
+                        <Tray className="size-6" />
                       </div>
                       <p className="text-sm font-semibold text-foreground">
                         {emptyMessage}
@@ -633,7 +623,7 @@ export function DataGrid<TData>({
                 disabled={safeCurrentPage <= 1}
                 className="h-8 px-2.5 text-xs font-semibold cursor-pointer"
               >
-                <ChevronLeft className="size-4" />
+                <CaretLeft className="size-4" />
                 <span className="hidden sm:inline">Previous</span>
               </Button>
 
@@ -652,7 +642,7 @@ export function DataGrid<TData>({
                 className="h-8 px-2.5 text-xs font-semibold cursor-pointer"
               >
                 <span className="hidden sm:inline">Next</span>
-                <ChevronRight className="size-4" />
+                <CaretRight className="size-4" />
               </Button>
             </div>
           </div>
@@ -771,7 +761,7 @@ export function DataGrid<TData>({
                         </div>
                       </div>
 
-                      <ChevronRight
+                      <CaretRight
                         className={`size-4 shrink-0 transition-transform group-hover:translate-x-0.5 ${
                           isDestructive
                             ? "text-destructive/70"

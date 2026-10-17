@@ -5,18 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useForm, type FieldErrors } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import {
-  ArrowLeft,
-  UserCheck,
-  ShieldCheck,
-  CreditCard,
-  Building2,
-  Calendar,
-  Truck,
-  Loader2,
-  Image as ImageIcon,
-  AlertTriangle,
-} from "lucide-react";
+import { ArrowLeft, UserCheck, ShieldCheck, CreditCard, Buildings, Calendar, Truck, CircleNotch, Image as ImageIcon, Warning } from "@phosphor-icons/react/dist/ssr";
 import {
   Form,
   FormField,
@@ -200,7 +189,7 @@ export function CreateDriverForm({
           <Card className="border-border bg-card shadow-2xs">
             <CardHeader className="p-5 pb-3 border-b border-border bg-muted/10">
               <div className="flex items-center gap-2 text-sm font-bold text-foreground">
-                <Building2 className="size-4 text-primary" />
+                <Buildings className="size-4 text-primary" />
                 <span>1. Driver Personnel & Station Assignment</span>
               </div>
               <CardDescription className="text-xs text-muted-foreground">
@@ -588,7 +577,7 @@ export function CreateDriverForm({
                               : "bg-background border-border hover:bg-muted/40 text-muted-foreground"
                           }`}
                         >
-                          <AlertTriangle className="size-4 text-amber-600 mt-0.5 shrink-0" />
+                          <Warning className="size-4 text-amber-600 mt-0.5 shrink-0" />
                           <div>
                             <p className="text-xs font-bold text-foreground">On Official Leave</p>
                             <p className="text-[11px] text-muted-foreground font-normal">
@@ -692,7 +681,7 @@ export function CreateDriverForm({
             >
               {isSubmitting ? (
                 <>
-                  <Loader2 className="size-4 animate-spin" />
+                  <CircleNotch className="size-4 animate-spin" />
                   <span>Registering Driver...</span>
                 </>
               ) : (

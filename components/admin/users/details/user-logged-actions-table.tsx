@@ -1,16 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import {
-  History,
-  Copy,
-  User,
-  Building2,
-  Car,
-  KeyRound,
-  ShieldCheck,
-  ClipboardList,
-} from "lucide-react";
+import { ClockCounterClockwise, Copy, User, Buildings, Car, Key, ShieldCheck, ClipboardText } from "@phosphor-icons/react/dist/ssr";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -30,10 +21,10 @@ interface UserLoggedActionsTableProps {
 
 const MODULE_ICONS = {
   users: User,
-  offices: Building2,
+  offices: Buildings,
   vehicles: Car,
   registration: ShieldCheck,
-  security: KeyRound,
+  security: Key,
 };
 
 export function UserLoggedActionsTable({
@@ -67,7 +58,7 @@ export function UserLoggedActionsTable({
         className: "w-[16%]",
         cell: (row) => {
           const Icon =
-            MODULE_ICONS[row.module as keyof typeof MODULE_ICONS] || ClipboardList;
+            MODULE_ICONS[row.module as keyof typeof MODULE_ICONS] || ClipboardText;
 
           return (
             <div className="py-1">
@@ -145,7 +136,7 @@ export function UserLoggedActionsTable({
       <CardHeader className="p-4 sm:p-5 border-b border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
           <div className="size-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
-            <History className="size-4" />
+            <ClockCounterClockwise className="size-4" />
           </div>
           <div>
             <CardTitle className="text-sm sm:text-base font-bold text-foreground">

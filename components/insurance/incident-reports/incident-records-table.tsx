@@ -2,16 +2,7 @@
 
 import { useMemo } from "react";
 import { useRouter } from "next/navigation";
-import {
-  FileText,
-  Image as ImageIcon,
-  Wrench,
-  CheckCircle2,
-  ExternalLink,
-  Receipt,
-  Eye,
-  Car,
-} from "lucide-react";
+import { FileText, Image as ImageIcon, Wrench, CheckCircle, ArrowSquareOut, Receipt, Eye, Car } from "@phosphor-icons/react/dist/ssr";
 import {
   DataGrid,
   type DataGridColumn,
@@ -210,7 +201,7 @@ export function IncidentRecordsTable({
                 variant="outline"
                 className="text-xs font-semibold border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 gap-1"
               >
-                <CheckCircle2 className="size-3" />
+                <CheckCircle className="size-3" />
                 <span>Repaired & Restored</span>
               </Badge>
               {r.repairedDate && (
@@ -316,7 +307,7 @@ export function IncidentRecordsTable({
         id: "view-vehicle",
         label: "View Vehicle Profile",
         description: "Navigate to vehicle details and photographic record",
-        icon: ExternalLink,
+        icon: ArrowSquareOut,
         onClick: (r) => router.push(`/vehicles/${r.chassisNo}`),
       },
     ],

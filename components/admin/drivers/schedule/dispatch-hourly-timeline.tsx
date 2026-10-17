@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { Clock, User, Calendar, AlertTriangle, ShieldCheck, Inbox } from "lucide-react";
+import { Clock, User, Calendar, Warning, ShieldCheck, Tray } from "@phosphor-icons/react/dist/ssr";
 import type { DriverScheduleTimelineItem, HourlyAssignment } from "@/types/driver.types";
 
 interface DispatchHourlyTimelineProps {
@@ -66,7 +66,7 @@ export function DispatchHourlyTimeline({
                 <tr>
                   <td colSpan={13} className="py-12 px-4 text-center">
                     <div className="flex flex-col items-center justify-center gap-2 max-w-sm mx-auto text-muted-foreground">
-                      <Inbox className="size-8 text-muted-foreground/60 stroke-1" />
+                      <Tray className="size-8 text-muted-foreground/60 stroke-1" />
                       <p className="text-sm font-semibold text-foreground">No matching drivers found</p>
                       <p className="text-xs text-muted-foreground">
                         {searchQuery
@@ -125,7 +125,7 @@ export function DispatchHourlyTimeline({
                       {/* Content inside hours */}
                       {isOnLeave ? (
                         <div className="absolute inset-x-2 top-2 bottom-2 z-10 rounded-lg border border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-200 flex items-center justify-center px-3 text-xs font-semibold gap-2 shadow-2xs">
-                          <AlertTriangle className="size-3.5 text-amber-600" />
+                          <Warning className="size-3.5 text-amber-600" />
                           <span className="truncate">
                             On Official Leave: {row.leavePurpose || "Leave"}
                           </span>

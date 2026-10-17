@@ -3,15 +3,7 @@
 import { useMemo } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import {
-  Building2,
-  Users,
-  Phone,
-  UserCheck,
-  UserPlus,
-  Mail,
-  Copy,
-} from "lucide-react";
+import { Buildings, Users, Phone, UserCheck, UserPlus, Envelope, Copy } from "@phosphor-icons/react/dist/ssr";
 
 import {
   Dialog,
@@ -101,7 +93,7 @@ export function OfficeDetailsModal({
         cell: (emp) => (
           <div className="space-y-0.5 text-xs text-muted-foreground">
             <p className="flex items-center gap-1">
-              <Mail className="size-3 shrink-0" />
+              <Envelope className="size-3 shrink-0" />
               <span className="truncate max-w-[150px]">{emp.email}</span>
             </p>
             {emp.contactNumber && (
@@ -204,7 +196,7 @@ export function OfficeDetailsModal({
                 </div>
               ) : (
                 <div className="size-10 rounded-lg border border-border bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                  <Building2 className="size-5" />
+                  <Buildings className="size-5" />
                 </div>
               )}
               <DialogTitle className="text-lg">

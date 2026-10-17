@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { Plus, Car } from "lucide-react";
+import { Plus, Car } from "@phosphor-icons/react/dist/ssr";
 import { Button } from "@/components/ui/button";
 
 interface InsuranceDashboardHeaderProps {

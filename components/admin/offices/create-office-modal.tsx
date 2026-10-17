@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useForm, type FieldErrors } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Building2, Plus } from "lucide-react";
+import { Buildings, Plus } from "@phosphor-icons/react/dist/ssr";
 import { FileUpload } from "@/components/shared/file-upload";
 
 import {
@@ -124,7 +124,7 @@ export function CreateOfficeModal({
       <DialogContent className="max-w-md sm:max-w-lg p-6 bg-card border-border">
         <DialogHeader className="space-y-1">
           <div className="flex items-center gap-2 text-primary font-bold">
-            <Building2 className="size-5" />
+            <Buildings className="size-5" />
             <DialogTitle className="text-lg">Register Requester Office</DialogTitle>
           </div>
           <DialogDescription className="text-xs text-muted-foreground">

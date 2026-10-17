@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft, AlertTriangle } from "lucide-react";
+import { ArrowLeft, Warning } from "@phosphor-icons/react/dist/ssr";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
@@ -19,7 +19,7 @@ export function FileIncidentHeader() {
             </Button>
           </Link>
           <div className="flex items-center gap-2">
-            <AlertTriangle className="size-5 text-amber-600 dark:text-amber-400" />
+            <Warning className="size-5 text-amber-600 dark:text-amber-400" />
             <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
               Filing Incident Report
             </h1>

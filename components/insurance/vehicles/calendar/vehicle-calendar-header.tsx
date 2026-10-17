@@ -1,17 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import {
-  ChevronLeft,
-  ChevronRight,
-  Calendar as CalendarIcon,
-  Search,
-  FileText,
-  ShieldCheck,
-  Layers,
-  CalendarDays,
-  ListFilter,
-} from "lucide-react";
+import { CaretLeft, CaretRight, Calendar as CalendarIcon, MagnifyingGlass, FileText, ShieldCheck, Stack, CalendarDots, FunnelSimple } from "@phosphor-icons/react/dist/ssr";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -81,7 +71,7 @@ export function VehicleCalendarHeader({
               onClick={onPrev}
               title="Previous"
             >
-              <ChevronLeft className="size-4" />
+              <CaretLeft className="size-4" />
             </Button>
             <Button
               type="button"
@@ -91,7 +81,7 @@ export function VehicleCalendarHeader({
               onClick={onNext}
               title="Next"
             >
-              <ChevronRight className="size-4" />
+              <CaretRight className="size-4" />
             </Button>
           </div>
 
@@ -138,7 +128,7 @@ export function VehicleCalendarHeader({
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            <CalendarDays className="size-3.5" />
+            <CalendarDots className="size-3.5" />
             <span>Week</span>
           </button>
 
@@ -151,7 +141,7 @@ export function VehicleCalendarHeader({
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            <ListFilter className="size-3.5" />
+            <FunnelSimple className="size-3.5" />
             <span>Agenda</span>
           </button>
         </div>
@@ -170,7 +160,7 @@ export function VehicleCalendarHeader({
                 : "bg-card text-muted-foreground border-border hover:bg-muted/50 hover:text-foreground"
             }`}
           >
-            <Layers className="size-3.5" />
+            <Stack className="size-3.5" />
             <span>All Expirations</span>
             <span
               className={`ml-1 text-[11px] px-1.5 py-0.2 rounded-full ${
@@ -224,7 +214,7 @@ export function VehicleCalendarHeader({
 
         {/* Search input */}
         <div className="relative w-full sm:w-64">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
+          <MagnifyingGlass className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
           <Input
             type="text"
             placeholder="Search plate, model, office..."

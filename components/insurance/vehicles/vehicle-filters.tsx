@@ -1,6 +1,6 @@
 "use client";
 
-import { Search, Filter, X } from "lucide-react";
+import { MagnifyingGlass, Funnel, X } from "@phosphor-icons/react/dist/ssr";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 
@@ -32,7 +32,7 @@ export function VehicleFilters({
     <div className="flex flex-col md:flex-row items-stretch md:items-center gap-3 w-full">
       {/* Search Input */}
       <div className="relative flex-1">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
+        <MagnifyingGlass className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
         <Input
           type="search"
           placeholder="Search by Plate Number, Make/Model, Engine No., or Assigned Office..."
@@ -89,7 +89,7 @@ export function VehicleFilters({
           </>
         ) : (
           <>
-            <Filter className="size-4 text-muted-foreground" />
+            <Funnel className="size-4 text-muted-foreground" />
             <span>Filter</span>
           </>
         )}

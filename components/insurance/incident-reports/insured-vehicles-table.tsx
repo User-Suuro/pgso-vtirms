@@ -3,16 +3,7 @@
 import { useMemo } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import {
-  Car,
-  ShieldCheck,
-  AlertTriangle,
-  Wrench,
-  CheckCircle2,
-  ExternalLink,
-  FileText,
-  Receipt,
-} from "lucide-react";
+import { Car, ShieldCheck, Warning, Wrench, CheckCircle, ArrowSquareOut, FileText, Receipt } from "@phosphor-icons/react/dist/ssr";
 import {
   DataGrid,
   type DataGridColumn,
@@ -151,7 +142,7 @@ export function InsuredVehiclesTable({
               variant="outline"
               className="text-xs font-semibold border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 gap-1"
             >
-              <CheckCircle2 className="size-3" />
+              <CheckCircle className="size-3" />
               <span>Compliant Active</span>
             </Badge>
           );
@@ -187,7 +178,7 @@ export function InsuredVehiclesTable({
           }
           return (
             <span className="text-xs text-muted-foreground flex items-center gap-1">
-              <CheckCircle2 className="size-3 text-muted-foreground/60" />
+              <CheckCircle className="size-3 text-muted-foreground/60" />
               No active damage on file
             </span>
           );
@@ -252,7 +243,7 @@ export function InsuredVehiclesTable({
                 onFileIncident(v);
               }}
             >
-              <AlertTriangle className="size-3.5 text-amber-500" />
+              <Warning className="size-3.5 text-amber-500" />
               <span>File Incident</span>
             </Button>
           );
@@ -268,7 +259,7 @@ export function InsuredVehiclesTable({
         id: "file-incident",
         label: "File Incident Report (Stage 1)",
         description: "Submit damage narrative, multiple drivers, police blotter, and damage photos",
-        icon: AlertTriangle,
+        icon: Warning,
         onClick: (v) => onFileIncident(v),
       },
       {
@@ -298,7 +289,7 @@ export function InsuredVehiclesTable({
         id: "view-profile",
         label: "View Vehicle Profile",
         description: "Inspect full 4 exterior angles, registration, and GSIS policy record",
-        icon: ExternalLink,
+        icon: ArrowSquareOut,
         onClick: (v) => router.push(`/vehicles/${v.chassisNo}`),
       },
     ],

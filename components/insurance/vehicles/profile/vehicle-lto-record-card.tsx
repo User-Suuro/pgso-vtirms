@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { RefreshCw } from "lucide-react";
+import { ArrowsClockwise } from "@phosphor-icons/react/dist/ssr";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -148,7 +148,7 @@ export function VehicleLtoRecordCard({ vehicle, onViewScan }: VehicleLtoRecordCa
                 "w-full h-8 text-xs font-semibold gap-1.5 cursor-pointer shadow-xs"
               )}
             >
-              <RefreshCw className="size-3.5 shrink-0" />
+              <ArrowsClockwise className="size-3.5 shrink-0" />
               {isPending ? "Continue Renewal" : "Renew Registration"}
             </Link>
           )}

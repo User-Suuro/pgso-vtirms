@@ -1,21 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import {
-  FileText,
-  ShieldCheck,
-  Download,
-  Printer,
-  Building,
-  ExternalLink,
-  X,
-  CreditCard,
-  FileCheck2,
-  Eye,
-  AlertCircle,
-  CheckCircle2,
-  Gauge,
-} from "lucide-react";
+import { FileText, ShieldCheck, Download, Printer, Building, ArrowSquareOut, X, CreditCard, Eye, WarningCircle, CheckCircle, Gauge, Certificate } from "@phosphor-icons/react/dist/ssr";
 import {
   Dialog,
   DialogContent,
@@ -100,7 +86,7 @@ export function VehicleDocumentDialog({
       secondaryNumber: null,
       fileName: reg?.crFileName || (reg?.crFileUrl ? "LTO-CR.pdf" : "Not attached"),
       url: reg?.crFileUrl,
-      icon: FileCheck2,
+      icon: Certificate,
     },
     {
       id: "or",
@@ -310,11 +296,11 @@ export function VehicleDocumentDialog({
                             >
                               <Eye className="size-4" />
                               <span>View Scan</span>
-                              <ExternalLink className="size-4 text-muted-foreground" />
+                              <ArrowSquareOut className="size-4 text-muted-foreground" />
                             </Button>
                           ) : (
                             <span className="inline-flex items-center gap-1.5 text-xs text-amber-700 dark:text-amber-400 px-2 py-1 rounded-md bg-amber-500/10 border border-amber-500/20 font-medium">
-                              <AlertCircle className="size-4 text-amber-500" />
+                              <WarningCircle className="size-4 text-amber-500" />
                               <span>No Scan Attached</span>
                             </span>
                           )}
@@ -335,7 +321,7 @@ export function VehicleDocumentDialog({
                           </span>
                           {isAttached ? (
                             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                              <CheckCircle2 className="size-3" />
+                              <CheckCircle className="size-3" />
                               <span>Verified Scan</span>
                             </span>
                           ) : (
@@ -352,7 +338,7 @@ export function VehicleDocumentDialog({
                             className="text-xs font-semibold text-primary hover:underline cursor-pointer inline-flex items-center gap-1"
                           >
                             <span>Open scan in new tab</span>
-                            <ExternalLink className="size-3" />
+                            <ArrowSquareOut className="size-3" />
                           </button>
                         )}
                       </div>

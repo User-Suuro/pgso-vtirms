@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { DriverScheduleGrid } from "./driver-schedule-grid";
 import { DriverSpecificEventCalendar } from "./driver-specific-event-calendar";
-import { Calendar, List, CalendarDays } from "lucide-react";
+import { Calendar, List, CalendarDots } from "@phosphor-icons/react/dist/ssr";
 import type {
   DriverItem,
   DispatchScheduleItem,
@@ -75,7 +75,7 @@ export function DriverScheduleView({
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            <CalendarDays className="size-4 text-primary" />
+            <CalendarDots className="size-4 text-primary" />
             <span>Event Calendar</span>
           </button>
         </div>

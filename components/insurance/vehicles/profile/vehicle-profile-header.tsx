@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ChevronLeft, FilePlus } from "lucide-react";
+import { CaretLeft, FilePlus } from "@phosphor-icons/react/dist/ssr";
 import { Button } from "@/components/ui/button";
 import type { VehicleWithDetails } from "@/types/vehicle.types";
 
@@ -97,7 +97,7 @@ export function VehicleProfileHeader({ vehicle }: VehicleProfileHeaderProps) {
             href="/vehicles"
             className="inline-flex items-center gap-2 px-3 py-1 rounded-lg border border-border bg-card hover:bg-muted text-xs font-semibold text-foreground transition-colors cursor-pointer shadow-2xs h-8"
           >
-            <ChevronLeft className="size-4" />
+            <CaretLeft className="size-4" />
             <span>Back to Vehicle Management</span>
           </Link>
 

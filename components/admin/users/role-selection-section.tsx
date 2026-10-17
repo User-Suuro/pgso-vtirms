@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo } from "react";
 import { useFormContext, useWatch } from "react-hook-form";
-import { Info, Building2, ShieldCheck } from "lucide-react";
+import { Info, Buildings, ShieldCheck } from "@phosphor-icons/react/dist/ssr";
 import {
   FormControl,
   FormField,
@@ -83,7 +83,7 @@ export function RoleSelectionSection({
               </>
             ) : (
               <>
-                <Building2 className="size-3.5 text-primary" />
+                <Buildings className="size-3.5 text-primary" />
                 Showing Requester Office Role
               </>
             )}

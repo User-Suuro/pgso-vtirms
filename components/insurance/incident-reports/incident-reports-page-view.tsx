@@ -3,12 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import {
-  AlertTriangle,
-  Plus,
-  ShieldCheck,
-  FileText,
-} from "lucide-react";
+import { Warning, Plus, ShieldCheck, FileText } from "@phosphor-icons/react/dist/ssr";
 import { Button } from "@/components/ui/button";
 import { IncidentKpis } from "./incident-kpis";
 import { InsuredVehiclesTable } from "./insured-vehicles-table";
@@ -92,7 +87,7 @@ export function IncidentReportsPageView({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-foreground tracking-tight flex items-center gap-2">
-            <AlertTriangle className="size-5 sm:size-6 text-amber-600 dark:text-amber-400" />
+            <Warning className="size-5 sm:size-6 text-amber-600 dark:text-amber-400" />
             <span>Incident Report & Repair Verification</span>
           </h1>
           <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">

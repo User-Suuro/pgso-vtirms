@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect, useMemo } from "react";
-import { Search, Car, Check, ChevronsUpDown, X, ShieldCheck } from "lucide-react";
+import { MagnifyingGlass, Car, Check, CaretUpDown, X, ShieldCheck } from "@phosphor-icons/react/dist/ssr";
 import { Badge } from "@/components/ui/badge";
 import type { InsuredVehicleWithIncident } from "@/types/incident.types";
 
@@ -134,7 +134,7 @@ export function VehicleCombobox({
           )}
         </div>
 
-        <ChevronsUpDown className="size-4 text-muted-foreground shrink-0 opacity-70" />
+        <CaretUpDown className="size-4 text-muted-foreground shrink-0 opacity-70" />
       </button>
 
       {/* Dropdown Popover */}
@@ -142,7 +142,7 @@ export function VehicleCombobox({
         <div className="absolute top-full left-0 right-0 mt-1.5 z-50 rounded-xl border border-border bg-popover text-popover-foreground shadow-lg overflow-hidden animate-in fade-in-0 zoom-in-95 duration-100">
           {/* Search Box Header */}
           <div className="p-2 border-b border-border bg-muted/20 flex items-center gap-2">
-            <Search className="size-4 text-muted-foreground shrink-0 ml-1" />
+            <MagnifyingGlass className="size-4 text-muted-foreground shrink-0 ml-1" />
             <input
               ref={searchInputRef}
               type="text"

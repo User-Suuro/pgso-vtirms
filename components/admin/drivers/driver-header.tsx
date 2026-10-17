@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { UserCheck, Plus } from "lucide-react";
+import { UserCheck, Plus } from "@phosphor-icons/react/dist/ssr";
 
 export function DriverHeader() {
   return (

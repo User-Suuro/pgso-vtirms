@@ -1,9 +1,4 @@
-import {
-  Navigation,
-  Building2,
-  AlertTriangle,
-  Users,
-} from "lucide-react";
+import { NavigationArrow, Buildings, Warning, Users } from "@phosphor-icons/react/dist/ssr";
 import { KpiCard, KpiCardSkeleton } from "./kpi-card";
 import type { KpiItem } from "@/types/dashboard.types";
 
@@ -38,19 +33,19 @@ const DEFAULT_KPIS: KpiItem[] = [
     label: "Active Dispatches",
     value: "0",
     description: "No missions currently in transit",
-    icon: Navigation,
+    icon: NavigationArrow,
   },
   {
     label: "Requester Offices",
     value: "0",
     description: "Registered requesting offices",
-    icon: Building2,
+    icon: Buildings,
   },
   {
     label: "LTO / GSIS Renewal Alerts",
     value: "0",
     description: "No pending compliance alerts",
-    icon: AlertTriangle,
+    icon: Warning,
   },
   {
     label: "Total Provisioned Users",

@@ -4,18 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
-import {
-  FileText,
-  Image as ImageIcon,
-  Receipt,
-  CheckCircle2,
-  Wrench,
-  ExternalLink,
-  MapPin,
-  Car,
-  UserCheck,
-  Maximize2,
-} from "lucide-react";
+import { FileText, Image as ImageIcon, Receipt, CheckCircle, Wrench, ArrowSquareOut, MapPin, Car, UserCheck, ArrowsOut } from "@phosphor-icons/react/dist/ssr";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { IncidentDetailsBreadcrumb } from "./incident-details-breadcrumb";
@@ -80,7 +69,7 @@ export function IncidentDetailsPageView({ record }: IncidentDetailsPageViewProps
               <span className="font-bold text-[11px] uppercase tracking-wide">
                 Stage 1: Filing & GSIS Auditing
               </span>
-              <CheckCircle2 className="size-3.5 text-emerald-600 dark:text-emerald-400" />
+              <CheckCircle className="size-3.5 text-emerald-600 dark:text-emerald-400" />
             </div>
             <p className="text-[11px] text-muted-foreground">
               Police blotter, damage evidence, and driver details logged.
@@ -102,7 +91,7 @@ export function IncidentDetailsPageView({ record }: IncidentDetailsPageViewProps
                 Stage 2: GSIS Fund & Repair
               </span>
               {record.status === "repaired" ? (
-                <CheckCircle2 className="size-3.5 text-emerald-600 dark:text-emerald-400" />
+                <CheckCircle className="size-3.5 text-emerald-600 dark:text-emerald-400" />
               ) : record.status === "under_repair" ? (
                 <Wrench className="size-3.5 text-amber-500 animate-pulse" />
               ) : (
@@ -129,7 +118,7 @@ export function IncidentDetailsPageView({ record }: IncidentDetailsPageViewProps
                 Stage 3: Shop OR & Certification
               </span>
               {record.status === "repaired" ? (
-                <CheckCircle2 className="size-3.5 text-emerald-600 dark:text-emerald-400" />
+                <CheckCircle className="size-3.5 text-emerald-600 dark:text-emerald-400" />
               ) : (
                 <span className="text-[10px] text-muted-foreground">Pending</span>
               )}
@@ -222,7 +211,7 @@ export function IncidentDetailsPageView({ record }: IncidentDetailsPageViewProps
                       rel="noreferrer"
                       className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white text-xs font-semibold gap-1.5"
                     >
-                      <Maximize2 className="size-4" />
+                      <ArrowsOut className="size-4" />
                       <span>View Full Resolution</span>
                     </a>
                   </div>
@@ -253,7 +242,7 @@ export function IncidentDetailsPageView({ record }: IncidentDetailsPageViewProps
                       rel="noreferrer"
                       className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white text-xs font-semibold gap-1.5"
                     >
-                      <Maximize2 className="size-4" />
+                      <ArrowsOut className="size-4" />
                       <span>View Full Resolution</span>
                     </a>
                   </div>
@@ -299,7 +288,7 @@ export function IncidentDetailsPageView({ record }: IncidentDetailsPageViewProps
                   rel="noreferrer"
                   className="inline-flex items-center justify-center h-9 px-4 rounded-lg border border-border bg-background text-xs font-semibold text-foreground hover:bg-muted/50 transition-colors gap-2 shrink-0"
                 >
-                  <ExternalLink className="size-3.5" />
+                  <ArrowSquareOut className="size-3.5" />
                   <span>Inspect Document</span>
                 </a>
               </div>
@@ -323,7 +312,7 @@ export function IncidentDetailsPageView({ record }: IncidentDetailsPageViewProps
               <Link href={`/vehicles/${record.chassisNo}`}>
                 <Button variant="ghost" size="sm" className="h-7 text-xs gap-1 p-1">
                   <span>Profile</span>
-                  <ExternalLink className="size-3" />
+                  <ArrowSquareOut className="size-3" />
                 </Button>
               </Link>
             </div>
@@ -484,7 +473,7 @@ export function IncidentDetailsPageView({ record }: IncidentDetailsPageViewProps
                     : "text-foreground"
                 }`}
               >
-                <CheckCircle2 className="size-4" />
+                <CheckCircle className="size-4" />
                 <span>Stage 3: Shop Repair & Final OR</span>
               </h3>
               {record.status === "under_repair" && (

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ShieldCheck, FileCheck, Eye, Clock } from "lucide-react";
+import { ShieldCheck, Eye, Clock, SealCheck } from "@phosphor-icons/react/dist/ssr";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -76,7 +76,7 @@ export function VehicleRenewalLockedCard({
           <div className="p-4 sm:p-5 rounded-xl border border-border bg-muted/20 space-y-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <FileCheck className="size-4 text-emerald-600" />
+                <SealCheck className="size-4 text-emerald-600" />
                 <h3 className="font-bold text-sm text-foreground">
                   LTO Registration Status
                 </h3>

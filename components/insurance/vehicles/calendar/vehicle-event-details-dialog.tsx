@@ -1,18 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import {
-  Calendar,
-  Car,
-  FileText,
-  ShieldCheck,
-  AlertTriangle,
-  CheckCircle2,
-  XCircle,
-  Building2,
-  ExternalLink,
-  RefreshCw,
-} from "lucide-react";
+import { Calendar, Car, FileText, ShieldCheck, Warning, CheckCircle, XCircle, Buildings, ArrowSquareOut, ArrowsClockwise } from "@phosphor-icons/react/dist/ssr";
 import {
   Dialog,
   DialogContent,
@@ -76,13 +65,13 @@ export function VehicleEventDetailsDialog({
             )}
             {event.status === "expiring_soon" && (
               <Badge className="bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20 font-semibold gap-1.5 px-3 py-1 text-xs">
-                <AlertTriangle className="size-4" />
+                <Warning className="size-4" />
                 <span>Expiring Soon</span>
               </Badge>
             )}
             {event.status === "valid" && (
               <Badge className="bg-emerald-600 text-white dark:bg-emerald-700 font-semibold gap-1 px-2.5 py-1 text-xs">
-                <CheckCircle2 className="size-3.5" />
+                <CheckCircle className="size-3.5" />
                 <span>Active</span>
               </Badge>
             )}
@@ -135,7 +124,7 @@ export function VehicleEventDetailsDialog({
 
             <div className="flex items-center justify-between">
               <span className="text-muted-foreground flex items-center gap-1.5">
-                <Building2 className="size-3.5" />
+                <Buildings className="size-3.5" />
                 <span>Assigned Office</span>
               </span>
               <span className="font-semibold text-foreground text-right max-w-[200px] truncate">
@@ -201,7 +190,7 @@ export function VehicleEventDetailsDialog({
             className="h-10 text-xs font-semibold gap-1.5 cursor-pointer"
             onClick={handleViewProfile}
           >
-            <ExternalLink className="size-3.5" />
+            <ArrowSquareOut className="size-3.5" />
             <span>View Profile</span>
           </Button>
 
@@ -210,7 +199,7 @@ export function VehicleEventDetailsDialog({
             className="h-10 text-xs font-semibold gap-1.5 bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer"
             onClick={handleProcessRenewal}
           >
-            <RefreshCw className="size-3.5" />
+            <ArrowsClockwise className="size-3.5" />
             <span>Process Renewal</span>
           </Button>
         </DialogFooter>

@@ -4,7 +4,7 @@ import { useState, useMemo } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { Calendar, Clock, CheckCircle2, UserCheck, ChevronLeft, ChevronRight } from "lucide-react";
+import { Calendar, Clock, CheckCircle, UserCheck, CaretLeft, CaretRight } from "@phosphor-icons/react/dist/ssr";
 import type { MonthOverviewDay } from "@/types/driver.types";
 
 interface DispatchMonthlyOverviewProps {
@@ -84,7 +84,7 @@ export function DispatchMonthlyOverview({ days: initialDays }: DispatchMonthlyOv
               aria-label="Previous Month"
               className="h-8 px-2.5 text-xs font-semibold cursor-pointer gap-1"
             >
-              <ChevronLeft className="size-4" />
+              <CaretLeft className="size-4" />
               <span className="hidden sm:inline">Previous Month</span>
             </Button>
 
@@ -104,7 +104,7 @@ export function DispatchMonthlyOverview({ days: initialDays }: DispatchMonthlyOv
               className="h-8 px-2.5 text-xs font-semibold cursor-pointer gap-1"
             >
               <span className="hidden sm:inline">Next Month</span>
-              <ChevronRight className="size-4" />
+              <CaretRight className="size-4" />
             </Button>
           </div>
 

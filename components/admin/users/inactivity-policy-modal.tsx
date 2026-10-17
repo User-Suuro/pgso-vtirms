@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Clock, Check, ShieldAlert, Loader2 } from "lucide-react";
+import { Clock, Check, ShieldWarning, CircleNotch } from "@phosphor-icons/react/dist/ssr";
 import {
   Dialog,
   DialogContent,
@@ -199,7 +199,7 @@ export function InactivityPolicyModal({
           </div>
 
           <div className="p-3 rounded-lg bg-muted/40 border border-border text-[11px] text-muted-foreground flex items-start gap-2">
-            <ShieldAlert className="size-3.5 text-primary shrink-0 mt-0.5" />
+            <ShieldWarning className="size-3.5 text-primary shrink-0 mt-0.5" />
             <span>
               Current Policy: <strong>{isCustom ? customDays || "—" : selectedDays} days</strong>. Users who haven't logged in for {isCustom ? customDays || "—" : selectedDays} days will automatically display as Inactive. Admins can also manually reactivate or deactivate individual accounts anytime.
             </span>
@@ -226,7 +226,7 @@ export function InactivityPolicyModal({
           >
             {isSaving ? (
               <>
-                <Loader2 className="size-3.5 animate-spin" />
+                <CircleNotch className="size-3.5 animate-spin" />
                 <span>Saving...</span>
               </>
             ) : (

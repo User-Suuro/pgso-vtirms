@@ -1,4 +1,5 @@
-import type { LucideIcon } from "lucide-react";
+import type { ComponentType } from "react";
+import type { Icon } from "@phosphor-icons/react";
 
 export interface NavLinkItem {
   label: string;
@@ -17,7 +18,7 @@ export interface KpiItem {
   label: string;
   value: string;
   description: string;
-  icon?: LucideIcon;
+  icon?: Icon | ComponentType<{ className?: string; size?: number | string }>;
   isAlert?: boolean;
 }
 

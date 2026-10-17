@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { AlertCircle, Trash2 } from "lucide-react";
+import { WarningCircle, Trash } from "@phosphor-icons/react/dist/ssr";
 
 import { OfficeHeader } from "./office-header";
 import { OfficeTableSection } from "./office-table-section";
@@ -104,7 +104,7 @@ export function OfficeManagementView({
         <DialogContent className="max-w-md p-6 bg-card border-border">
           <DialogHeader className="space-y-1">
             <div className="flex items-center gap-2 text-destructive font-bold">
-              <AlertCircle className="size-5" />
+              <WarningCircle className="size-5" />
               <DialogTitle className="text-base">
                 Delete Requester Office
               </DialogTitle>
@@ -142,7 +142,7 @@ export function OfficeManagementView({
               disabled={isDeleting || (officeToDelete?.employeeCount ?? 0) > 0}
               className="h-10 px-4 text-xs font-bold gap-2"
             >
-              <Trash2 className="size-4" />
+              <Trash className="size-4" />
               <span>{isDeleting ? "Deleting..." : "Confirm Delete"}</span>
             </Button>
           </DialogFooter>

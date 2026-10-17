@@ -1,6 +1,6 @@
 "use client";
 
-import { Building2, ShieldCheck, Clock, FileCheck } from "lucide-react";
+import { Buildings, ShieldCheck, Clock, SealCheck } from "@phosphor-icons/react/dist/ssr";
 import {
   Card,
   CardHeader,
@@ -29,7 +29,7 @@ export function SystemInfoCard({ settings }: SystemInfoCardProps) {
     <Card className="border-border bg-card shadow-xs rounded-2xl overflow-hidden p-0">
       <CardHeader className="p-4 sm:p-6 border-b border-border bg-muted/20">
         <div className="flex items-center gap-2">
-          <Building2 className="size-5 text-primary" />
+          <Buildings className="size-5 text-primary" />
           <div>
             <CardTitle className="text-base font-bold text-foreground">
               Provincial Compliance Authority
@@ -61,7 +61,7 @@ export function SystemInfoCard({ settings }: SystemInfoCardProps) {
               Policy Standards:
             </span>
             <div className="flex items-center gap-1.5 font-bold text-foreground">
-              <FileCheck className="size-4 text-primary" />
+              <SealCheck className="size-4 text-primary" />
               <span>COA Circular &amp; Provincial Ordinance</span>
             </div>
             <p className="text-[11px] text-muted-foreground">

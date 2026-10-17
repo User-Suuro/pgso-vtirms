@@ -1,15 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import {
-  FileText,
-  ShieldCheck,
-  Building2,
-  Calendar,
-  AlertTriangle,
-  CheckCircle2,
-  XCircle,
-} from "lucide-react";
+import { FileText, ShieldCheck, Buildings, Calendar, Warning, CheckCircle, XCircle } from "@phosphor-icons/react/dist/ssr";
 import {
   getWeekDays,
   formatDateKey,
@@ -235,12 +227,12 @@ export function VehicleCalendarWeekView({
                             </span>
                           ) : isSoon ? (
                             <span className="flex items-center gap-0.5 text-[10px] font-semibold text-amber-600 dark:text-amber-400">
-                              <AlertTriangle className="size-3" />
+                              <Warning className="size-3" />
                               <span>{days}d left</span>
                             </span>
                           ) : (
                             <span className="flex items-center gap-0.5 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
-                              <CheckCircle2 className="size-3" />
+                              <CheckCircle className="size-3" />
                               <span>Active</span>
                             </span>
                           )}
@@ -256,7 +248,7 @@ export function VehicleCalendarWeekView({
 
                         {/* Office */}
                         <div className="mt-2 pt-1.5 border-t border-border/40 flex items-center gap-1 text-[10px] text-muted-foreground truncate">
-                          <Building2 className="size-3 shrink-0" />
+                          <Buildings className="size-3 shrink-0" />
                           <span className="truncate">{ev.assignedOffice}</span>
                         </div>
                       </button>

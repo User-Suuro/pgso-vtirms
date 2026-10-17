@@ -5,7 +5,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useForm, type FieldErrors } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Eye, EyeOff, ShieldCheck, AlertCircle } from "lucide-react";
+import { Eye, EyeSlash, ShieldCheck, WarningCircle } from "@phosphor-icons/react/dist/ssr";
 
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -152,7 +152,7 @@ export function SetupAdminForm() {
 
         {serverError && (
           <div className="rounded-lg border border-destructive/20 bg-destructive/10 p-3 text-xs font-semibold text-destructive flex items-center gap-2">
-            <AlertCircle className="size-4 shrink-0" />
+            <WarningCircle className="size-4 shrink-0" />
             <span>{serverError}</span>
           </div>
         )}
@@ -301,7 +301,7 @@ export function SetupAdminForm() {
                           className="absolute right-0 h-10 w-10 flex items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
                         >
                           {showPassword ? (
-                            <EyeOff className="size-4" />
+                            <EyeSlash className="size-4" />
                           ) : (
                             <Eye className="size-4" />
                           )}
@@ -344,7 +344,7 @@ export function SetupAdminForm() {
                           className="absolute right-0 h-10 w-10 flex items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
                         >
                           {showConfirmPassword ? (
-                            <EyeOff className="size-4" />
+                            <EyeSlash className="size-4" />
                           ) : (
                             <Eye className="size-4" />
                           )}

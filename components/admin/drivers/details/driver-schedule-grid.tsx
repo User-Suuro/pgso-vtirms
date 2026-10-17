@@ -11,17 +11,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
-import {
-  Clock,
-  Calendar,
-  AlertTriangle,
-  Eye,
-  MapPin,
-  ShieldCheck,
-  CheckCircle2,
-  Car,
-  User,
-} from "lucide-react";
+import { Clock, Calendar, Warning, Eye, MapPin, ShieldCheck, CheckCircle, Car, User } from "@phosphor-icons/react/dist/ssr";
 import type { DispatchScheduleItem, DriverItem } from "@/types/driver.types";
 import { formatDate } from "@/lib/format-date";
 
@@ -93,7 +83,7 @@ export function DriverScheduleGrid({
               variant="outline"
               className="text-[11px] font-semibold text-amber-700 dark:text-amber-300 border-amber-500/30 bg-amber-500/10 gap-1 px-2.5 py-0.5"
             >
-              <AlertTriangle className="size-3 text-amber-600" />
+              <Warning className="size-3 text-amber-600" />
               <span>On Official Leave</span>
             </Badge>
           );
@@ -111,7 +101,7 @@ export function DriverScheduleGrid({
         if (row.status === "completed") {
           return (
             <Badge variant="secondary" className="text-[11px] font-medium px-2.5 py-0.5 text-muted-foreground">
-              <CheckCircle2 className="size-3 mr-1 text-muted-foreground" />
+              <CheckCircle className="size-3 mr-1 text-muted-foreground" />
               Completed
             </Badge>
           );

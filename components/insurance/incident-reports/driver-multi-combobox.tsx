@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect, useMemo } from "react";
-import { Search, X, Check, User, Plus } from "lucide-react";
+import { MagnifyingGlass, X, Check, User, Plus } from "@phosphor-icons/react/dist/ssr";
 import { Badge } from "@/components/ui/badge";
 
 interface DriverItem {
@@ -94,7 +94,7 @@ export function DriverMultiCombobox({
 
       {/* Search Input Box */}
       <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
+        <MagnifyingGlass className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
         <input
           type="text"
           value={query}

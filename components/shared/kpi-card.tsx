@@ -6,7 +6,7 @@ import {
   CardDescription,
 } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Navigation } from "lucide-react";
+import { NavigationArrow } from "@phosphor-icons/react/dist/ssr";
 import type { KpiItem } from "@/types/dashboard.types";
 
 interface KpiCardProps {
@@ -37,7 +37,7 @@ export function KpiCard({ item, className = "", isLoading = false }: KpiCardProp
     return <KpiCardSkeleton className={className} />;
   }
 
-  const Icon = item.icon || Navigation;
+  const Icon = item.icon || NavigationArrow;
 
   return (
     <Card

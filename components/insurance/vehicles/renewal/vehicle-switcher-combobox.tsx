@@ -2,17 +2,7 @@
 
 import { useState, useRef, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
-import {
-  Search,
-  Car,
-  Check,
-  ChevronsUpDown,
-  X,
-  ArrowUpDown,
-  ArrowUp,
-  ArrowDown,
-  SlidersHorizontal,
-} from "lucide-react";
+import { MagnifyingGlass, Car, Check, CaretUpDown, X, ArrowsDownUp, ArrowUp, ArrowDown, SlidersHorizontal } from "@phosphor-icons/react/dist/ssr";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import type { VehicleWithDetails } from "@/types/vehicle.types";
@@ -333,7 +323,7 @@ export function VehicleSwitcherCombobox({
 
   const renderSortIcon = (column: SortColumn) => {
     if (sortColumn !== column) {
-      return <ArrowUpDown className="size-3 text-muted-foreground/40 shrink-0" />;
+      return <ArrowsDownUp className="size-3 text-muted-foreground/40 shrink-0" />;
     }
     return sortDirection === "asc" ? (
       <ArrowUp className="size-3 text-primary shrink-0" />
@@ -385,7 +375,7 @@ export function VehicleSwitcherCombobox({
           >
             {currentUrgency.badgeLabel}
           </Badge>
-          <ChevronsUpDown className="size-4 text-muted-foreground shrink-0 opacity-70" />
+          <CaretUpDown className="size-4 text-muted-foreground shrink-0 opacity-70" />
         </div>
       </button>
 
@@ -394,7 +384,7 @@ export function VehicleSwitcherCombobox({
         <div className="absolute top-full left-0 right-0 mt-1.5 z-50 rounded-xl border border-border bg-popover text-popover-foreground shadow-xl overflow-hidden animate-in fade-in-0 zoom-in-95 duration-100">
           {/* Search Header */}
           <div className="p-2.5 border-b border-border bg-muted/20 flex items-center gap-2">
-            <Search className="size-4 text-muted-foreground shrink-0 ml-1" />
+            <MagnifyingGlass className="size-4 text-muted-foreground shrink-0 ml-1" />
             <input
               ref={searchInputRef}
               type="text"

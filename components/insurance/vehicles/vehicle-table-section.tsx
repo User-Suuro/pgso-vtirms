@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import Image from "next/image";
-import { Car, Truck, Eye, FileCheck } from "lucide-react";
+import { Car, Truck, Eye, SealCheck } from "@phosphor-icons/react/dist/ssr";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -510,7 +510,7 @@ export function VehicleTableSection({
         id: "renew-vehicle",
         label: "Update Information / Document Renewal",
         description: "Process LTO registration or GSIS insurance document renewal.",
-        icon: FileCheck,
+        icon: SealCheck,
         onClick: (v) => onRenewVehicle(v),
       },
     ],

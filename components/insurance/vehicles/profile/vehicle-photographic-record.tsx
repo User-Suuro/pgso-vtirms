@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import { Camera, CheckCircle2, AlertCircle, ImageOff, Maximize2, FileX } from "lucide-react";
+import { Camera, CheckCircle, WarningCircle, ImageBroken, ArrowsOut, FileX } from "@phosphor-icons/react/dist/ssr";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -82,7 +82,7 @@ export function VehiclePhotographicRecord({ vehicle }: VehiclePhotographicRecord
               variant="outline"
               className="text-xs font-semibold border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 gap-1.5"
             >
-              <CheckCircle2 className="size-3.5" />
+              <CheckCircle className="size-3.5" />
               <span>4/4 Angles on File</span>
             </Badge>
           ) : recordedCount > 0 ? (
@@ -90,7 +90,7 @@ export function VehiclePhotographicRecord({ vehicle }: VehiclePhotographicRecord
               variant="outline"
               className="text-xs font-semibold border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400 gap-1.5"
             >
-              <AlertCircle className="size-3.5" />
+              <WarningCircle className="size-3.5" />
               <span>{recordedCount}/4 Angles on File</span>
             </Badge>
           ) : (
@@ -119,7 +119,7 @@ export function VehiclePhotographicRecord({ vehicle }: VehiclePhotographicRecord
                   >
                     <div className="flex flex-col items-center justify-center w-full h-40 sm:h-44 p-4 text-center">
                       <div className="size-10 rounded-full bg-muted/50 flex items-center justify-center mb-2.5">
-                        <ImageOff className="size-5 text-muted-foreground/60" />
+                        <ImageBroken className="size-5 text-muted-foreground/60" />
                       </div>
                       <span className="text-xs font-semibold text-foreground/80">
                         Photograph Missing
@@ -163,7 +163,7 @@ export function VehiclePhotographicRecord({ vehicle }: VehiclePhotographicRecord
                     {/* Hover Overlay */}
                     <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white">
                       <div className="flex items-center gap-2 px-3 py-2 rounded-full bg-black/60 backdrop-blur-xs text-xs font-semibold">
-                        <Maximize2 className="size-4" />
+                        <ArrowsOut className="size-4" />
                         <span>Expand</span>
                       </div>
                     </div>
@@ -175,7 +175,7 @@ export function VehiclePhotographicRecord({ vehicle }: VehiclePhotographicRecord
                       {photo.label}
                     </span>
                     <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium flex items-center justify-center gap-1">
-                      <CheckCircle2 className="size-3" />
+                      <CheckCircle className="size-3" />
                       <span>On File</span>
                     </span>
                   </div>

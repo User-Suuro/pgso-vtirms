@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Plus, Calendar } from "lucide-react";
+import { Plus, Calendar } from "@phosphor-icons/react/dist/ssr";
 import { Button } from "@/components/ui/button";
 
 export function VehicleHeader() {

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Sliders, Shield } from "lucide-react";
+import { Sliders, Shield } from "@phosphor-icons/react/dist/ssr";
 import { Badge } from "@/components/ui/badge";
 
 export function SettingsHeader() {

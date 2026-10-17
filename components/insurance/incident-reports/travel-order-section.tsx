@@ -1,19 +1,6 @@
 "use client";
 
-import {
-  FileCheck2,
-  FileX2,
-  CheckCircle2,
-  Info,
-  Search,
-  Sparkles,
-  Calendar,
-  MapPin,
-  FileText,
-  User,
-  Building2,
-  ShieldAlert,
-} from "lucide-react";
+import { FileX, CheckCircle, Info, MagnifyingGlass, Sparkle, Calendar, MapPin, FileText, User, Buildings, ShieldWarning, SealCheck } from "@phosphor-icons/react/dist/ssr";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 
@@ -87,7 +74,7 @@ export function TravelOrderSection({
                     : "bg-muted text-muted-foreground"
                 }`}
               >
-                <FileCheck2 className="size-5" />
+                <SealCheck className="size-5" />
               </div>
               <div>
                 <div className="flex items-center gap-2">
@@ -116,7 +103,7 @@ export function TravelOrderSection({
                 }`}
               >
                 {mode === "with_travel_order" && (
-                  <CheckCircle2 className="size-3.5 stroke-[3]" />
+                  <CheckCircle className="size-3.5 stroke-[3]" />
                 )}
               </div>
             </div>
@@ -142,7 +129,7 @@ export function TravelOrderSection({
                     : "bg-muted text-muted-foreground"
                 }`}
               >
-                <FileX2 className="size-5" />
+                <FileX className="size-5" />
               </div>
               <div>
                 <div className="flex items-center gap-2">
@@ -171,7 +158,7 @@ export function TravelOrderSection({
                 }`}
               >
                 {mode === "no_travel_order" && (
-                  <CheckCircle2 className="size-3.5 stroke-[3]" />
+                  <CheckCircle className="size-3.5 stroke-[3]" />
                 )}
               </div>
             </div>
@@ -189,7 +176,7 @@ export function TravelOrderSection({
                 Travel Order / Trip Ticket Number
               </label>
               <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
+                <MagnifyingGlass className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
                 <Input
                   value={travelOrderNo}
                   onChange={(e) => onTravelOrderNoChange?.(e.target.value)}
@@ -204,7 +191,7 @@ export function TravelOrderSection({
 
             {/* Trip Ticket Integration Info */}
             <div className="p-3 rounded-lg border border-primary/20 bg-primary/5 flex items-start gap-2.5">
-              <Sparkles className="size-4 text-primary shrink-0 mt-0.5" />
+              <Sparkle className="size-4 text-primary shrink-0 mt-0.5" />
               <div className="text-xs">
                 <span className="font-semibold text-foreground">
                   Trip Ticket Officer Module Integration
@@ -243,7 +230,7 @@ export function TravelOrderSection({
               {/* Field 2: Requisitioner / Office */}
               <div className="p-2.5 rounded-lg border border-border/60 bg-background space-y-1">
                 <div className="text-[11px] font-semibold text-muted-foreground flex items-center gap-1">
-                  <Building2 className="size-3 text-muted-foreground" />
+                  <Buildings className="size-3 text-muted-foreground" />
                   Issuing / Requisitioning Office
                 </div>
                 <div className="text-xs text-muted-foreground italic">
@@ -302,7 +289,7 @@ export function TravelOrderSection({
         <div className="space-y-4 pt-2">
           {/* Informational Alert */}
           <div className="p-3.5 rounded-lg border border-amber-500/30 bg-amber-500/10 flex items-start gap-3 text-xs">
-            <ShieldAlert className="size-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+            <ShieldWarning className="size-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
             <div className="space-y-1">
               <span className="font-semibold text-amber-800 dark:text-amber-200">
                 Direct / Off-Dispatch Incident Filing Mode

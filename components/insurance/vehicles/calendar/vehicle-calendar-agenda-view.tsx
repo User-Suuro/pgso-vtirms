@@ -2,21 +2,7 @@
 
 import { useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
-import {
-  FileText,
-  ShieldCheck,
-  Calendar,
-  Building2,
-  Car,
-  AlertTriangle,
-  CheckCircle2,
-  XCircle,
-  ExternalLink,
-  RefreshCw,
-  ChevronLeft,
-  ChevronRight,
-  Layers,
-} from "lucide-react";
+import { FileText, ShieldCheck, Calendar, Buildings, Car, Warning, CheckCircle, XCircle, ArrowSquareOut, ArrowsClockwise, CaretLeft, CaretRight, Stack } from "@phosphor-icons/react/dist/ssr";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { getUpcomingMonthsWithEvents } from "./calendar-utils";
@@ -142,7 +128,7 @@ export function VehicleCalendarAgendaView({
                   : "bg-muted/40 text-muted-foreground border-border hover:bg-muted hover:text-foreground"
               }`}
             >
-              <Layers className="size-3.5" />
+              <Stack className="size-3.5" />
               <span>All Months</span>
             </button>
           </div>
@@ -164,7 +150,7 @@ export function VehicleCalendarAgendaView({
                   onClick={onPrevMonth}
                   title="Previous Month"
                 >
-                  <ChevronLeft className="size-3.5" />
+                  <CaretLeft className="size-3.5" />
                 </Button>
                 <Button
                   type="button"
@@ -174,7 +160,7 @@ export function VehicleCalendarAgendaView({
                   onClick={onNextMonth}
                   title="Next Month"
                 >
-                  <ChevronRight className="size-3.5" />
+                  <CaretRight className="size-3.5" />
                 </Button>
               </div>
             )}
@@ -320,12 +306,12 @@ function AgendaEventRow({ event: ev, onSelectEvent, router }: AgendaEventRowProp
               </Badge>
             ) : isSoon ? (
               <Badge className="bg-amber-500 text-white dark:bg-amber-600 text-[10px] px-2 py-0.5 gap-1 font-semibold">
-                <AlertTriangle className="size-3" />
+                <Warning className="size-3" />
                 <span>{days === 0 ? "Expires today" : `${days}d left`}</span>
               </Badge>
             ) : (
               <Badge className="bg-emerald-600 text-white dark:bg-emerald-700 text-[10px] px-2 py-0.5 gap-1 font-semibold">
-                <CheckCircle2 className="size-3" />
+                <CheckCircle className="size-3" />
                 <span>Active ({days}d)</span>
               </Badge>
             )}
@@ -337,7 +323,7 @@ function AgendaEventRow({ event: ev, onSelectEvent, router }: AgendaEventRowProp
               <span>{ev.brand} {ev.model}</span>
             </span>
             <span className="flex items-center gap-1">
-              <Building2 className="size-3.5" />
+              <Buildings className="size-3.5" />
               <span>{ev.assignedOffice}</span>
             </span>
           </div>
@@ -356,7 +342,7 @@ function AgendaEventRow({ event: ev, onSelectEvent, router }: AgendaEventRowProp
           className="h-8 px-3 text-xs font-semibold gap-1.5 cursor-pointer border-border"
           onClick={() => router.push(`/vehicles/${encodeURIComponent(ev.chassisNo)}`)}
         >
-          <ExternalLink className="size-3.5" />
+          <ArrowSquareOut className="size-3.5" />
           <span>Profile</span>
         </Button>
 
@@ -366,7 +352,7 @@ function AgendaEventRow({ event: ev, onSelectEvent, router }: AgendaEventRowProp
           className="h-8 px-3 text-xs font-semibold gap-1.5 bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer"
           onClick={() => router.push(`/vehicles/${encodeURIComponent(ev.chassisNo)}/renewal`)}
         >
-          <RefreshCw className="size-3.5" />
+          <ArrowsClockwise className="size-3.5" />
           <span>Renew</span>
         </Button>
       </div>

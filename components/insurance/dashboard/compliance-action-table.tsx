@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import Image from "next/image";
-import { Car, ArrowUpRight, Eye, FileCheck } from "lucide-react";
+import { Car, ArrowUpRight, Eye, SealCheck } from "@phosphor-icons/react/dist/ssr";
 import {
   Card,
   CardHeader,
@@ -382,7 +382,7 @@ export function ComplianceActionTable({
         id: "renew-compliance",
         label: "Renew Vehicle Documents Now",
         description: "Process urgent LTO registration renewal or GSIS insurance paperwork.",
-        icon: FileCheck,
+        icon: SealCheck,
         onClick: (v) => onRenew(v, "lto"),
       },
       {
