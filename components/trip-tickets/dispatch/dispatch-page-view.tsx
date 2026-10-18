@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import {
   ArrowLeft,
   PaperPlaneRight,
@@ -104,11 +104,12 @@ export function DispatchPageView({ request, vehicles, drivers }: DispatchPageVie
 
   const handleStageSwitch = (step: 1 | 2 | 3 | 4) => {
     if (step > 2) {
-      toast.error(
-        step === 3
-          ? "Stage 3 (Dispatch Itinerary & Passengers) unlocks after completing dispatch."
-          : "Stage 4 (Audit / Liquidation) is locked until the journey is completed."
-      );
+      toast.info("Stage Locked", {
+        description:
+          step === 3
+            ? "Stage 3 (Dispatch Itinerary & Passengers) unlocks after completing dispatch."
+            : "Stage 4 (Audit / Liquidation) is locked until the journey is completed.",
+      });
       return;
     }
     setActiveStage(step as 1 | 2);
@@ -174,7 +175,9 @@ export function DispatchPageView({ request, vehicles, drivers }: DispatchPageVie
       form.setError("travelOrderNo", {
         message: "Travel Order number is mandatory before a vehicle can be dispatched.",
       });
-      toast.error("Cannot dispatch: An official Travel Order is required.");
+      toast.warning("Travel Order Required", {
+        description: "Cannot dispatch: An official Travel Order is required.",
+      });
       return;
     }
 
@@ -183,14 +186,20 @@ export function DispatchPageView({ request, vehicles, drivers }: DispatchPageVie
       const res = await dispatchTripTicketAction(values);
 
       if (res.success) {
-        toast.success(res.message);
+        toast.success("Trip Ticket Dispatched", {
+          description: res.message || "Assigned vehicle and driver authorized for travel.",
+        });
         router.push("/trip-tickets");
       } else {
-        toast.error(res.error || "Failed to dispatch trip ticket");
+        toast.error("Dispatch Failed", {
+          description: res.error || "Failed to dispatch trip ticket",
+        });
       }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "An unexpected error occurred";
-      toast.error(msg);
+      toast.error("Submission Error", {
+        description: msg,
+      });
     } finally {
       setIsSubmitting(false);
     }
@@ -201,15 +210,21 @@ export function DispatchPageView({ request, vehicles, drivers }: DispatchPageVie
       setIsReturning(true);
       const res = await returnRequestDeficiencyAction(values);
       if (res.success) {
-        toast.success(res.message);
+        toast.success("Deficiency Notice Issued", {
+          description: res.message || "Request returned to office with compliance instructions.",
+        });
         setIsDeficiencyOpen(false);
         router.push("/trip-tickets");
       } else {
-        toast.error(res.error || "Failed to return deficiency");
+        toast.error("Deficiency Return Failed", {
+          description: res.error || "Failed to return deficiency",
+        });
       }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "An unexpected error occurred";
-      toast.error(msg);
+      toast.error("Notice Error", {
+        description: msg,
+      });
     } finally {
       setIsReturning(false);
     }

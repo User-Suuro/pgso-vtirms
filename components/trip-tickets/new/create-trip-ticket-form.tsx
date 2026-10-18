@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import {
   ArrowLeft,
   FloppyDisk,
@@ -89,7 +89,9 @@ export function CreateTripTicketForm({ options }: CreateTripTicketFormProps) {
     try {
       const res = await createWalkInRequestAction(values);
       if (res.success) {
-        toast.success(res.message);
+        toast.success("Trip Ticket Request Created", {
+          description: res.message || "New travel authorization recorded in provincial registry.",
+        });
         // If tagged as emergency, take officer straight to dedicated dispatch page!
         if (values.isEmergency && res.requestNumber) {
           router.push(`/trip-tickets/dispatch/${encodeURIComponent(res.requestNumber)}`);
@@ -97,11 +99,15 @@ export function CreateTripTicketForm({ options }: CreateTripTicketFormProps) {
           router.push("/trip-tickets");
         }
       } else {
-        toast.error(res.error || "Failed to process trip ticket");
+        toast.error("Trip Ticket Request Failed", {
+          description: res.error || "Failed to process trip ticket",
+        });
       }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "An unexpected error occurred";
-      toast.error(msg);
+      toast.error("Submission Error", {
+        description: msg,
+      });
     } finally {
       setIsSubmitting(false);
     }
@@ -287,7 +293,9 @@ export function CreateTripTicketForm({ options }: CreateTripTicketFormProps) {
                         onChange={(dest) => field.onChange(dest)}
                         onApplyFuelEstimate={(liters) => {
                           form.setValue("estimatedFuelLiters", liters);
-                          toast.success(`Applied estimated fuel consumption: ${liters} Liters`);
+                          toast.info("Fuel Estimate Applied", {
+                            description: `Applied estimated consumption of ${liters} Liters.`,
+                          });
                         }}
                         error={!!fieldState.error}
                       />

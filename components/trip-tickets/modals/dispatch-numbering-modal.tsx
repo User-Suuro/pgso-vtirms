@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import {
   Car,
   User,
@@ -110,14 +110,20 @@ export function DispatchNumberingModal({
       const res = await dispatchTripTicketAction(values);
 
       if (res.success) {
-        toast.success(res.message);
+        toast.success("Trip Ticket Dispatched", {
+          description: res.message || "Assigned vehicle and driver authorized for travel.",
+        });
         onOpenChange(false);
         onSuccess?.();
       } else {
-        toast.error(res.error || "Failed to dispatch trip ticket");
+        toast.error("Dispatch Failed", {
+          description: res.error || "Failed to dispatch trip ticket",
+        });
       }
-    } catch (err: any) {
-      toast.error(err?.message || "An unexpected error occurred");
+    } catch (err: unknown) {
+      toast.error("Dispatch Error", {
+        description: err instanceof Error ? err.message : "An unexpected error occurred",
+      });
     } finally {
       setIsSubmitting(false);
     }

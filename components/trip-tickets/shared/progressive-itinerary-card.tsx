@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useMemo, useEffect } from "react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import {
   MapPin,
   Plus,
@@ -181,7 +181,9 @@ export function ProgressiveItineraryCard({
   // Auto-calculate distance within the modal
   const handleAutoCalcInModal = async () => {
     if (!modalFromPlace.trim() || !modalToPlace.trim()) {
-      toast.error("Enter both origin and destination before calculating distance.");
+      toast.warning("Incomplete Route", {
+        description: "Enter both origin and destination before calculating distance.",
+      });
       return;
     }
 
@@ -201,17 +203,23 @@ export function ProgressiveItineraryCard({
         const data = await res.json();
         if (data.success && typeof data.distanceKm === "number") {
           setModalKms(data.distanceKm);
-          toast.success(
-            `Auto-calculated ~${data.distanceKm} km (${data.fromDatabase ? "Local Database Cache" : "OSRM Routing"})`
-          );
+          toast.info("Distance Calculated", {
+            description: `Auto-calculated ~${data.distanceKm} km (${data.fromDatabase ? "Local Database Cache" : "OSRM Routing"})`,
+          });
         } else {
-          toast.error("Could not determine route distance. Please input kilometers manually.");
+          toast.warning("Route Undetermined", {
+            description: "Could not determine route distance. Please input kilometers manually.",
+          });
         }
       } else {
-        toast.error("Distance service unreachable. Please input kilometers manually.");
+        toast.error("Service Unreachable", {
+          description: "Distance service unreachable. Please input kilometers manually.",
+        });
       }
     } catch {
-      toast.error("Could not calculate distance. Please input kilometers manually.");
+      toast.error("Calculation Error", {
+        description: "Could not calculate distance. Please input kilometers manually.",
+      });
     } finally {
       setIsCalculatingDistance(false);
     }
@@ -220,12 +228,16 @@ export function ProgressiveItineraryCard({
   // Save changes from the Add/Edit modal
   const handleSaveModal = async () => {
     if (!modalFromPlace.trim() || !modalToPlace.trim()) {
-      toast.error("Origin and destination places are required.");
+      toast.warning("Missing Route Details", {
+        description: "Origin and destination places are required.",
+      });
       return;
     }
     const numKm = Number(modalKms) || 0;
     if (numKm < 0) {
-      toast.error("Distance must be a valid positive number.");
+      toast.warning("Invalid Distance", {
+        description: "Distance must be a valid positive number.",
+      });
       return;
     }
 
@@ -267,16 +279,24 @@ export function ProgressiveItineraryCard({
         setStops(updatedStops);
         onUpdated?.(updatedStops);
         toast.success(
-          modalMode === "edit"
-            ? `Leg ${modalIndex! + 1} updated successfully.`
-            : "New waypoint leg added."
+          modalMode === "edit" ? "Waypoint Updated" : "Waypoint Added",
+          {
+            description:
+              modalMode === "edit"
+                ? `Leg ${modalIndex! + 1} updated successfully.`
+                : "New waypoint leg added.",
+          }
         );
         setIsModalOpen(false);
       } else {
-        toast.error(res.error || "Failed to save itinerary.");
+        toast.error("Save Failed", {
+          description: res.error || "Failed to save itinerary.",
+        });
       }
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : "Error saving itinerary.");
+      toast.error("Save Error", {
+        description: err instanceof Error ? err.message : "Error saving itinerary.",
+      });
     } finally {
       setIsSavingModal(false);
     }
@@ -312,12 +332,18 @@ export function ProgressiveItineraryCard({
       if (res.success) {
         setStops(reindexed);
         onUpdated?.(reindexed);
-        toast.success(`Leg ${legPendingRemoval.index + 1} removed.`);
+        toast.success("Waypoint Removed", {
+          description: `Leg ${legPendingRemoval.index + 1} removed.`,
+        });
       } else {
-        toast.error(res.error || "Failed to remove waypoint leg.");
+        toast.error("Removal Failed", {
+          description: res.error || "Failed to remove waypoint leg.",
+        });
       }
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : "Error deleting leg.");
+      toast.error("Delete Error", {
+        description: err instanceof Error ? err.message : "Error deleting leg.",
+      });
     } finally {
       setLegPendingRemoval(null);
     }

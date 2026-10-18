@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { TripTicketsHeader } from "@/components/trip-tickets/trip-tickets-header";
 import {
   TripTicketsTabBar,
@@ -59,14 +59,20 @@ export function TripTicketsPageView({ initialData }: TripTicketsPageViewProps) {
     try {
       const res = await completeTripAction(dispatch.id);
       if (res.success) {
-        toast.success(res.message);
+        toast.success("Trip Mission Completed", {
+          description: res.message || `Mission completed for ${dispatch.tripTicketNumber || "trip ticket"}.`,
+        });
         router.refresh();
       } else {
-        toast.error(res.error || "Failed to complete trip");
+        toast.error("Trip Completion Failed", {
+          description: res.error || "Failed to complete trip",
+        });
       }
     } catch (err: unknown) {
       const errorMsg = err instanceof Error ? err.message : "An error occurred";
-      toast.error(errorMsg);
+      toast.error("Trip Completion Error", {
+        description: errorMsg,
+      });
     }
   };
 

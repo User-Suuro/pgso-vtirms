@@ -28,7 +28,7 @@ import { Input } from "@/components/ui/input";
 import { DatePicker } from "@/components/ui/date-picker";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { FileUpload } from "@/components/shared/file-upload";
 import { VehicleComboboxField } from "../new/vehicle-combobox-field";

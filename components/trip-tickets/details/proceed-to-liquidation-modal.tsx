@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import {
   Speedometer,
   Car,
@@ -62,7 +62,9 @@ export function ProceedToLiquidationModal({
       const res = await completeTripAction(tripTicketId);
 
       if (res.success) {
-        toast.success(res.message || "Mission completed. Proceeding to liquidation audit.");
+        toast.success("Mission Concluded", {
+          description: res.message || "Mission completed. Proceeding to liquidation audit.",
+        });
         onOpenChange(false);
         if (onSuccess) {
           onSuccess();
@@ -71,10 +73,14 @@ export function ProceedToLiquidationModal({
         const ticketKey = res.ticketNumber || tripTicketNumber || businessIdentifier;
         router.push(`/trip-tickets/liquidate/${encodeURIComponent(ticketKey)}`);
       } else {
-        toast.error(res.error || "Failed to proceed to liquidation.");
+        toast.error("Operation Failed", {
+          description: res.error || "Failed to proceed to liquidation.",
+        });
       }
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : "An unexpected error occurred.");
+      toast.error("Conclude Error", {
+        description: err instanceof Error ? err.message : "An unexpected error occurred.",
+      });
     } finally {
       setIsSubmitting(false);
     }

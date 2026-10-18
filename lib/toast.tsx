@@ -10,6 +10,7 @@ const DEFAULT_TOAST_DURATION = 5000
 
 const variantColorMap: Record<ToastVariant, string> = {
   success: "bg-emerald-600 dark:bg-emerald-400",
+  accepted: "bg-emerald-600 dark:bg-emerald-400",
   error: "bg-destructive",
   warning: "bg-amber-600 dark:bg-amber-400",
   info: "bg-primary",
@@ -157,6 +158,14 @@ export const toast = {
     dispatchToast(
       "success",
       "success",
+      <CheckCircle className="size-5 shrink-0 text-emerald-600 dark:text-emerald-400" />,
+      message,
+      options
+    ),
+  accepted: (message: React.ReactNode, options?: ToastOptions) =>
+    dispatchToast(
+      "success",
+      "accepted",
       <CheckCircle className="size-5 shrink-0 text-emerald-600 dark:text-emerald-400" />,
       message,
       options

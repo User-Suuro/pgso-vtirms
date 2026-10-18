@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import {
   WarningCircle,
   PaperPlaneRight,
@@ -82,15 +82,21 @@ export function DeficiencyNoticeModal({
       });
 
       if (res.success) {
-        toast.success(res.message);
+        toast.success("Deficiency Notice Issued", {
+          description: res.message || "Request returned to office with compliance instructions.",
+        });
         form.reset();
         onOpenChange(false);
         onSuccess?.();
       } else {
-        toast.error(res.error || "Failed to flag deficiency");
+        toast.error("Notice Failed", {
+          description: res.error || "Failed to flag deficiency",
+        });
       }
-    } catch (err: any) {
-      toast.error(err?.message || "An unexpected error occurred");
+    } catch (err: unknown) {
+      toast.error("Notice Error", {
+        description: err instanceof Error ? err.message : "An unexpected error occurred",
+      });
     } finally {
       setIsSubmitting(false);
     }

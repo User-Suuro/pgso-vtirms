@@ -18,7 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { DestinationSearchField } from "@/components/trip-tickets/new/destination-search-field";
 import { TripScheduleCalendar } from "@/components/trip-tickets/new/trip-schedule-calendar";
 import { PassengerManifestField } from "@/components/trip-tickets/new/passenger-manifest-field";
@@ -120,7 +120,9 @@ export function MissionPurposeCard({
 
   const handleSave = async () => {
     if (!editForm.requesterName.trim() || !editForm.destination.trim() || !editForm.purpose.trim()) {
-      toast.error("Please fill in official requester, destination, and mission purpose.");
+      toast.warning("Incomplete Mission Details", {
+        description: "Please fill in official requester, destination, and mission purpose.",
+      });
       return;
     }
 
@@ -141,16 +143,22 @@ export function MissionPurposeCard({
         });
 
         if (res.success) {
-          toast.success(res.message);
+          toast.success("Mission Details Updated", {
+            description: res.message || "Updated official travel purpose and passenger itinerary.",
+          });
           setIsEditing(false);
           if (onMissionUpdated) {
             onMissionUpdated(editForm);
           }
         } else {
-          toast.error(res.error || "Failed to update mission details");
+          toast.error("Update Failed", {
+            description: res.error || "Failed to update mission details",
+          });
         }
       } catch (err: unknown) {
-        toast.error(err instanceof Error ? err.message : "Failed to update mission details");
+        toast.error("Update Error", {
+          description: err instanceof Error ? err.message : "Failed to update mission details",
+        });
       } finally {
         setIsSaving(false);
       }

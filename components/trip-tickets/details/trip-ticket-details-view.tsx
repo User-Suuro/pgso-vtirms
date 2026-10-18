@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import {
   ArrowLeft,
   Printer,
@@ -115,13 +115,14 @@ export function TripTicketDetailsView({
         setIsLiquidationModalOpen(true);
         return;
       }
-      toast.error(
-        step === 2
-          ? "Stage 2 (Necessary Documents) is locked until the trip request is processed."
-          : step === 3
-          ? "Stage 3 (Dispatch) is locked until vehicle and driver are dispatched."
-          : "Stage 4 (Audit / Liquidation) is locked until the trip has been completed."
-      );
+      toast.info("Stage Locked", {
+        description:
+          step === 2
+            ? "Stage 2 (Necessary Documents) is locked until the trip request is processed."
+            : step === 3
+            ? "Stage 3 (Dispatch) is locked until vehicle and driver are dispatched."
+            : "Stage 4 (Audit / Liquidation) is locked until the trip has been completed.",
+      });
       return;
     }
     setActiveStage(step);

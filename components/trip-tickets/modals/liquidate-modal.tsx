@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import {
   Speedometer,
   GasPump,
@@ -200,9 +200,9 @@ export function LiquidateModal({
         const data = await res.json();
         if (data.success && typeof data.distanceKm === "number") {
           form.setValue(`stops.${idx}.kmsTravelled` as const, data.distanceKm, { shouldValidate: true });
-          toast.success(
-            `Auto-calculated ~${data.distanceKm} km for Leg ${idx + 1} (${data.fromDatabase ? "Local Database" : "OSRM Routing"})`
-          );
+          toast.info("Distance Calculated", {
+            description: `Auto-calculated ~${data.distanceKm} km for Leg ${idx + 1} (${data.fromDatabase ? "Local Database" : "OSRM Routing"})`,
+          });
         }
       }
     } catch {
@@ -233,7 +233,9 @@ export function LiquidateModal({
   const confirmRemoveLeg = () => {
     if (legPendingRemoval !== null) {
       remove(legPendingRemoval.index);
-      toast.success(`Leg ${legPendingRemoval.index + 1} removed`);
+      toast.success("Waypoint Removed", {
+        description: `Leg ${legPendingRemoval.index + 1} removed`,
+      });
       setLegPendingRemoval(null);
     }
   };
@@ -274,14 +276,20 @@ export function LiquidateModal({
       });
 
       if (res.success) {
-        toast.success(res.message);
+        toast.success("Trip Ticket Liquidated", {
+          description: res.message || "Audit records verified and excess fuel recorded.",
+        });
         onOpenChange(false);
         onSuccess?.();
       } else {
-        toast.error(res.error || "Failed to liquidate trip ticket");
+        toast.error("Liquidation Failed", {
+          description: res.error || "Failed to liquidate trip ticket",
+        });
       }
-    } catch (err: any) {
-      toast.error(err?.message || "An unexpected error occurred");
+    } catch (err: unknown) {
+      toast.error("Liquidation Error", {
+        description: err instanceof Error ? err.message : "An unexpected error occurred",
+      });
     } finally {
       setIsSubmitting(false);
     }

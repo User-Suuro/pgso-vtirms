@@ -22,7 +22,7 @@ function Toaster({
         // Only show if created within the last 15 seconds
         if (data && (!data.timestamp || Date.now() - data.timestamp < 15000)) {
           setTimeout(() => {
-            if (data.type === "success") {
+            if (data.type === "success" || data.type === "accepted") {
               toast.success(data.message, {
                 id: data.id,
                 description: data.description,
@@ -86,4 +86,4 @@ function Toaster({
   )
 }
 
-export { Toaster }
+export { Toaster, toast }

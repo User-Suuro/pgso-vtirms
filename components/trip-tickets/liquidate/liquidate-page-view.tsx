@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import {
   ArrowLeft,
   Speedometer,
@@ -178,9 +178,9 @@ export function LiquidatePageView({ record }: LiquidatePageViewProps) {
         const data = await res.json();
         if (data.success && typeof data.distanceKm === "number") {
           form.setValue(`stops.${idx}.kmsTravelled` as const, data.distanceKm, { shouldValidate: true });
-          toast.success(
-            `Auto-calculated ~${data.distanceKm} km for Leg ${idx + 1} (${data.fromDatabase ? "Local Database" : "OSRM Routing"})`
-          );
+          toast.info("Distance Calculated", {
+            description: `Auto-calculated ~${data.distanceKm} km for Leg ${idx + 1} (${data.fromDatabase ? "Local Database" : "OSRM Routing"})`,
+          });
         }
       }
     } catch {
@@ -211,7 +211,9 @@ export function LiquidatePageView({ record }: LiquidatePageViewProps) {
   const confirmRemoveLeg = () => {
     if (legPendingRemoval !== null) {
       remove(legPendingRemoval.index);
-      toast.success(`Leg ${legPendingRemoval.index + 1} removed`);
+      toast.success("Waypoint Removed", {
+        description: `Leg ${legPendingRemoval.index + 1} removed`,
+      });
       setLegPendingRemoval(null);
     }
   };
@@ -247,7 +249,9 @@ export function LiquidatePageView({ record }: LiquidatePageViewProps) {
       form.setError("endingOdometer", {
         message: "Ending odometer reading must be greater than or equal to starting odometer.",
       });
-      toast.error("Ending odometer cannot be lower than starting odometer.");
+      toast.warning("Invalid Odometer Reading", {
+        description: "Ending odometer cannot be lower than starting odometer.",
+      });
       return;
     }
 
@@ -260,14 +264,20 @@ export function LiquidatePageView({ record }: LiquidatePageViewProps) {
       });
 
       if (res.success) {
-        toast.success(res.message);
+        toast.success("Trip Ticket Liquidated", {
+          description: res.message || "Audit records finalized and excess fuel credited.",
+        });
         router.push(`/trip-tickets/${encodeURIComponent(record.tripTicketNumber || record.businessIdentifier)}`);
       } else {
-        toast.error(res.error || "Failed to finalize liquidation audit");
+        toast.error("Liquidation Failed", {
+          description: res.error || "Failed to finalize liquidation audit",
+        });
       }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "An unexpected error occurred";
-      toast.error(msg);
+      toast.error("Submission Error", {
+        description: msg,
+      });
     } finally {
       setIsSubmitting(false);
     }

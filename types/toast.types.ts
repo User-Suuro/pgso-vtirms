@@ -3,6 +3,7 @@ import type { ExternalToast } from "sonner"
 
 export type ToastVariant =
   | "success"
+  | "accepted"
   | "error"
   | "warning"
   | "info"
