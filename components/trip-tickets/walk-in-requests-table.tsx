@@ -4,7 +4,8 @@ import { useMemo } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
-  GasPump,
+  CalendarBlank,
+  Clock,
   WarningCircle,
   CheckCircle,
   Eye,
@@ -20,7 +21,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { TripRequestWithDetails } from "@/types/trip-ticket.types";
-import { formatDate } from "@/lib/format-date";
+import { formatDate, formatTime } from "@/lib/format-date";
 import { getOfficeShortcut } from "@/lib/format-office";
 
 interface WalkInRequestsTableProps {
@@ -122,55 +123,46 @@ export function WalkInRequestsTable({
             <p className="text-xs text-muted-foreground truncate font-medium">
               {r.destination}
             </p>
-            <p className="text-[11px] text-muted-foreground/80 font-mono">
-              {formatDate(r.departureDate)}
-              {r.departureTime ? ` at ${r.departureTime}` : ""}
-            </p>
           </div>
         ),
       },
       {
-        id: "assignedUnit",
-        header: "Assigned Unit & Fuel",
-        className: "hidden md:table-cell w-[22%]",
+        id: "dateRequested",
+        header: "Date Requested",
+        sortValue: (r) => r.createdAt || r.departureDate,
+        sortable: true,
+        className: "hidden md:table-cell md:w-[22%]",
         headerClassName: "hidden md:table-cell",
         cell: (r) => {
-          const fuel = r.estimatedFuelLiters ? `${r.estimatedFuelLiters} L ${r.fuelType || "Diesel"}` : null;
-          if (r.assignedPlateNo) {
-            return (
-              <div className="space-y-0.5">
-                <span className="font-mono font-bold text-xs text-foreground block">
-                  {r.assignedPlateNo}
-                </span>
-                <p className="text-[11px] text-muted-foreground truncate">
-                  {r.assignedDriverName || "Designated Chauffeur"} {fuel ? `• ${fuel}` : ""}
-                </p>
-              </div>
-            );
-          }
-
-          if (r.borrowedPlateNo) {
-            return (
-              <div className="space-y-0.5">
-                <span className="font-mono font-bold text-xs text-foreground block">
-                  {r.borrowedPlateNo}
-                </span>
-                <p className="text-[11px] text-muted-foreground truncate">
-                  {r.borrowedDriverName || r.borrowedLendingOffice || "External Agency"} {fuel ? `• ${fuel}` : ""}
-                </p>
-              </div>
-            );
-          }
+          const isDifferentDate =
+            Boolean(r.departureDate && r.createdAt) &&
+            formatDate(r.departureDate) !== formatDate(r.createdAt);
 
           return (
-            <div className="space-y-0.5">
-              <Badge
-                variant="outline"
-                className="text-[10px] font-medium border-amber-500/30 text-amber-600 bg-amber-500/10 px-2 py-0.5"
+            <div className="space-y-0.5 min-w-0">
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
+                <CalendarBlank className="size-3.5 text-primary shrink-0" />
+                <span>{formatDate(r.createdAt || r.departureDate)}</span>
+              </div>
+              <div
+                className="flex items-center gap-1 text-[11px] text-muted-foreground truncate"
+                title={
+                  isDifferentDate
+                    ? `Travel: ${formatDate(r.departureDate)}${r.departureTime ? ` at ${formatTime(r.departureTime)}` : ""}`
+                    : r.departureTime
+                    ? `Time: ${formatTime(r.departureTime)}${r.returnTime ? ` – ${formatTime(r.returnTime)}` : ""}`
+                    : "No time set"
+                }
               >
-                Unassigned Unit
-              </Badge>
-              {fuel && <p className="text-[10px] text-muted-foreground font-mono">{fuel}</p>}
+                <Clock className="size-3 text-muted-foreground/80 shrink-0" />
+                <span className="truncate">
+                  {isDifferentDate
+                    ? `${formatDate(r.departureDate)}${r.departureTime ? ` • ${formatTime(r.departureTime)}` : ""}`
+                    : r.departureTime
+                    ? `${formatTime(r.departureTime)}${r.returnTime ? ` – ${formatTime(r.returnTime)}` : ""}`
+                    : "No time set"}
+                </span>
+              </div>
             </div>
           );
         },

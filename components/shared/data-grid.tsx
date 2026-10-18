@@ -376,9 +376,12 @@ export function DataGrid<TData>({
                   return (
                     <TableHead
                       key={col.id}
-                      className={`h-11 px-4 text-xs font-bold text-foreground select-none ${alignClass} ${
-                        col.headerClassName || ""
-                      }`}
+                      className={cn(
+                        "h-11 px-4 text-xs font-bold text-foreground select-none truncate",
+                        alignClass,
+                        col.className,
+                        col.headerClassName
+                      )}
                     >
                       {col.sortable ? (
                         <button

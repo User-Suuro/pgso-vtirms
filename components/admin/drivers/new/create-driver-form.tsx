@@ -15,6 +15,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { DatePicker } from "@/components/ui/date-picker";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { FileUpload } from "@/components/shared/file-upload";
@@ -454,10 +455,11 @@ export function CreateDriverForm({
                         License Expiry Date <span className="text-destructive">*</span>
                       </FormLabel>
                       <FormControl>
-                        <Input
-                          type="date"
-                          className="h-10 text-xs bg-background border-border"
-                          {...field}
+                        <DatePicker
+                          value={field.value}
+                          onChange={field.onChange}
+                          placeholder="MM/DD/YYYY"
+                          className="h-10 text-xs bg-background"
                         />
                       </FormControl>
                       <FormMessage className="text-xs text-destructive" />
@@ -630,10 +632,11 @@ export function CreateDriverForm({
                             Leave Start Date
                           </FormLabel>
                           <FormControl>
-                            <Input
-                              type="date"
-                              className="h-10 text-xs bg-background border-border"
-                              {...field}
+                            <DatePicker
+                              value={field.value}
+                              onChange={field.onChange}
+                              placeholder="Select leave start date"
+                              className="h-10 text-xs bg-background"
                             />
                           </FormControl>
                           <FormMessage className="text-xs text-destructive" />
@@ -650,10 +653,11 @@ export function CreateDriverForm({
                             Expected Date of Return <span className="text-destructive">*</span>
                           </FormLabel>
                           <FormControl>
-                            <Input
-                              type="date"
-                              className="h-10 text-xs bg-background border-border"
-                              {...field}
+                            <DatePicker
+                              value={field.value}
+                              onChange={field.onChange}
+                              placeholder="Select date of return"
+                              className="h-10 text-xs bg-background"
                             />
                           </FormControl>
                           <FormMessage className="text-xs text-destructive" />

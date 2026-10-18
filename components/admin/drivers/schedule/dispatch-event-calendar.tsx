@@ -2,6 +2,7 @@
 
 import { useState, useMemo, useTransition, useEffect } from "react";
 import { Input } from "@/components/ui/input";
+import { DatePicker } from "@/components/ui/date-picker";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -419,21 +420,16 @@ export function DispatchEventCalendar({
                 </span>
               </Button>
 
-              {/* Interactive Date Picker Pill */}
-              <div
-                className="relative flex items-center gap-1.5 px-2.5 py-1 text-xs font-bold text-foreground cursor-pointer hover:bg-muted/40 rounded transition-colors select-none"
-                title="Click to pick a specific date"
-              >
-                <Calendar className="size-3.5 text-primary shrink-0" />
-                <span className="tabular-nums">{formattedDateLabel}</span>
-                <input
-                  type="date"
+              {/* Interactive Date Picker */}
+              <div className="w-36 sm:w-44">
+                <DatePicker
                   value={currentDate}
-                  onChange={(e) => {
-                    if (e.target.value) handleDateChange(e.target.value);
+                  onChange={(val) => {
+                    if (val) handleDateChange(val);
                   }}
-                  className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
-                  aria-label="Select date"
+                  clearable={false}
+                  placeholder={formattedDateLabel}
+                  className="h-8 border-border/70 bg-background text-xs font-semibold px-2.5 shadow-2xs"
                 />
               </div>
 

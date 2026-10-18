@@ -33,6 +33,67 @@ export function formatDateTime(date: Date | string | number | null | undefined):
   return `${dateStr}, ${timeStr}`;
 }
 
+export function formatTime(
+  dateOrTime: Date | string | number | null | undefined
+): string {
+  if (!dateOrTime) return "—";
+
+  if (dateOrTime instanceof Date) {
+    if (isNaN(dateOrTime.getTime())) return "—";
+    return dateOrTime.toLocaleTimeString("en-US", {
+      hour: "numeric",
+      minute: "2-digit",
+      hour12: true,
+    });
+  }
+
+  if (typeof dateOrTime === "number") {
+    const d = new Date(dateOrTime);
+    if (isNaN(d.getTime())) return "—";
+    return d.toLocaleTimeString("en-US", {
+      hour: "numeric",
+      minute: "2-digit",
+      hour12: true,
+    });
+  }
+
+  const str = String(dateOrTime).trim();
+  if (!str) return "—";
+
+  // Check if it's already an ISO or date-time string (contains 'T' or '/')
+  if (str.includes("T") || str.includes("-") || str.includes("/")) {
+    const d = new Date(str);
+    if (!isNaN(d.getTime())) {
+      return d.toLocaleTimeString("en-US", {
+        hour: "numeric",
+        minute: "2-digit",
+        hour12: true,
+      });
+    }
+  }
+
+  // Check for 12-hour format e.g. "07:00 AM" or "7:00 pm"
+  const twelveHourMatch = str.match(/^(\d{1,2}):(\d{2})(?::\d{2})?\s*(AM|PM)$/i);
+  if (twelveHourMatch) {
+    const h = parseInt(twelveHourMatch[1], 10);
+    const m = twelveHourMatch[2];
+    const ampm = twelveHourMatch[3].toUpperCase();
+    return `${h}:${m} ${ampm}`;
+  }
+
+  // Check for 24-hour format e.g. "18:00" or "07:30:00"
+  const twentyFourMatch = str.match(/^(\d{1,2}):(\d{2})(?::\d{2})?$/);
+  if (twentyFourMatch) {
+    let h = parseInt(twentyFourMatch[1], 10);
+    const m = twentyFourMatch[2];
+    const ampm = h >= 12 ? "PM" : "AM";
+    h = h % 12 || 12;
+    return `${h}:${m} ${ampm}`;
+  }
+
+  return str;
+}
+
 export interface DeadlineDurationInfo {
   durationText: string;
   daysRemaining: number | null;

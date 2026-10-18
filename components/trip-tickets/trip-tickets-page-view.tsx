@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { TripTicketsHeader } from "@/components/trip-tickets/trip-tickets-header";
@@ -33,6 +33,24 @@ export function TripTicketsPageView({ initialData }: TripTicketsPageViewProps) {
   // Action modals state
   const [deficiencyRequest, setDeficiencyRequest] = useState<TripRequestWithDetails | null>(null);
 
+  // Compute overdue active dispatches count for officer alert
+  const overdueActiveCount = useMemo(() => {
+    const now = new Date();
+    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    return (initialData.activeDispatches || []).filter((d) => {
+      const dateToUse = d.returnDateTime || d.departureDateTime;
+      if (!dateToUse) return false;
+      const targetDate = new Date(dateToUse);
+      if (isNaN(targetDate.getTime())) return false;
+      const targetDay = new Date(
+        targetDate.getFullYear(),
+        targetDate.getMonth(),
+        targetDate.getDate()
+      ).getTime();
+      return targetDay < startOfToday;
+    }).length;
+  }, [initialData.activeDispatches]);
+
   const handleRefresh = () => {
     router.refresh();
   };
@@ -64,6 +82,7 @@ export function TripTicketsPageView({ initialData }: TripTicketsPageViewProps) {
         pendingCount={initialData.stats.pendingCount}
         walkInCount={initialData.stats.walkInCount}
         activeCount={initialData.stats.activeCount}
+        overdueActiveCount={overdueActiveCount}
         liquidationCount={initialData.stats.liquidationCount}
         archiveCount={initialData.stats.archiveCount}
       />

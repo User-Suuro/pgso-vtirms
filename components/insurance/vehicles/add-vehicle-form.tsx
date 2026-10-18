@@ -11,6 +11,7 @@ import { Car, FileText, Buildings, Gauge, Camera, CircleNotch, CheckCircle } fro
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { DatePicker } from "@/components/ui/date-picker";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Form,
@@ -684,10 +685,11 @@ export function AddVehicleForm({ offices, existingBrands = [] }: AddVehicleFormP
                     Acquisition Date <span className="text-destructive">*</span>
                   </FormLabel>
                   <FormControl>
-                    <Input
-                      {...field}
-                      type="date"
-                      className="h-10 px-3 text-xs sm:text-sm"
+                    <DatePicker
+                      value={field.value}
+                      onChange={field.onChange}
+                      placeholder="Select acquisition date"
+                      className="h-10 text-xs sm:text-sm bg-background"
                     />
                   </FormControl>
                   <FormMessage />

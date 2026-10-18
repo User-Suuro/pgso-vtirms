@@ -21,6 +21,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { DatePicker } from "@/components/ui/date-picker";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import {
@@ -189,7 +190,12 @@ export function CompleteRepairDialog({
                       Repair Completion Date <span className="text-destructive">*</span>
                     </FormLabel>
                     <FormControl>
-                      <Input type="date" {...field} className="h-9 text-xs" />
+                      <DatePicker
+                        value={field.value}
+                        onChange={field.onChange}
+                        placeholder="Select repair completion date"
+                        className="h-9 text-xs bg-background"
+                      />
                     </FormControl>
                     <FormMessage className="text-xs text-destructive mt-1" />
                   </FormItem>

@@ -25,6 +25,7 @@ import {
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { DatePicker } from "@/components/ui/date-picker";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
@@ -767,11 +768,11 @@ export function TripTicketDocumentPipeline({
                   <label className="text-xs font-semibold text-foreground flex items-center gap-1">
                     Date of Issuance <span className="text-destructive">*</span>
                   </label>
-                  <Input
-                    type="date"
+                  <DatePicker
                     value={issuanceDate}
-                    onChange={(e) => setIssuanceDate(e.target.value)}
-                    className="text-xs bg-background"
+                    onChange={setIssuanceDate}
+                    placeholder="Select issuance date"
+                    className="bg-background text-xs h-9"
                   />
                   <p className="text-[11px] text-muted-foreground">
                     Official date when the physical trip ticket and vehicle keys were issued to the driver.

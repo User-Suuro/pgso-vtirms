@@ -17,6 +17,8 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { DatePicker } from "@/components/ui/date-picker";
+import { TimePicker } from "@/components/ui/time-picker";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { GeoLocationInput } from "@/components/shared/geo-location-input";
@@ -307,7 +309,12 @@ export function FileIncidentForm({
                     Date of Incident <span className="text-destructive">*</span>
                   </FormLabel>
                   <FormControl>
-                    <Input type="date" {...field} className="text-xs" />
+                    <DatePicker
+                      value={field.value}
+                      onChange={field.onChange}
+                      placeholder="Select date of incident"
+                      className="text-xs h-9 bg-background"
+                    />
                   </FormControl>
                   <FormMessage className="text-xs text-destructive" />
                 </FormItem>
@@ -322,7 +329,12 @@ export function FileIncidentForm({
                 <FormItem>
                   <FormLabel className="text-xs font-semibold">Approximate Time</FormLabel>
                   <FormControl>
-                    <Input type="time" {...field} className="text-xs" />
+                    <TimePicker
+                      value={field.value}
+                      onChange={field.onChange}
+                      placeholder="Select time"
+                      className="text-xs h-9 bg-background"
+                    />
                   </FormControl>
                   <FormMessage className="text-xs text-destructive" />
                 </FormItem>

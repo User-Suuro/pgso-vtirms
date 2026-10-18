@@ -10,6 +10,7 @@ interface TripTicketsTabBarProps {
   pendingCount: number;
   walkInCount: number;
   activeCount: number;
+  overdueActiveCount?: number;
   liquidationCount: number;
   archiveCount: number;
 }
@@ -20,10 +21,11 @@ export function TripTicketsTabBar({
   pendingCount,
   walkInCount,
   activeCount,
+  overdueActiveCount = 0,
   liquidationCount,
   archiveCount,
 }: TripTicketsTabBarProps) {
-  const tabs: { id: TripTicketsTab; label: string; count?: number }[] = [
+  const tabs: { id: TripTicketsTab; label: string; count?: number; alertCount?: number }[] = [
     {
       id: "pending",
       label: "In-System Requests (For Approval)",
@@ -38,6 +40,7 @@ export function TripTicketsTabBar({
       id: "active",
       label: "Active Dispatches on Road",
       count: activeCount,
+      alertCount: overdueActiveCount,
     },
     {
       id: "liquidation",
@@ -83,6 +86,15 @@ export function TripTicketsTabBar({
                 }`}
               >
                 {tab.count}
+              </Badge>
+            )}
+            {tab.alertCount !== undefined && tab.alertCount > 0 && (
+              <Badge
+                variant="destructive"
+                className="text-[10px] px-1.5 py-0 font-bold bg-destructive text-destructive-foreground animate-pulse"
+                title={`${tab.alertCount} active dispatch return date has overlapped current date`}
+              >
+                {tab.alertCount} Overdue
               </Badge>
             )}
             {isActive && (

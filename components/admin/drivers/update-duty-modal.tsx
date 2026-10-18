@@ -21,6 +21,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { DatePicker } from "@/components/ui/date-picker";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -230,10 +231,11 @@ export function UpdateDutyModal({
                           Start Date
                         </FormLabel>
                         <FormControl>
-                          <Input
-                            type="date"
-                            className="h-9 text-xs bg-background border-border"
-                            {...field}
+                          <DatePicker
+                            value={field.value}
+                            onChange={field.onChange}
+                            placeholder="Select start date"
+                            className="h-9 text-xs bg-background"
                           />
                         </FormControl>
                         <FormMessage className="text-xs text-destructive" />
@@ -250,10 +252,11 @@ export function UpdateDutyModal({
                           Date of Return <span className="text-destructive">*</span>
                         </FormLabel>
                         <FormControl>
-                          <Input
-                            type="date"
-                            className="h-9 text-xs bg-background border-border"
-                            {...field}
+                          <DatePicker
+                            value={field.value}
+                            onChange={field.onChange}
+                            placeholder="Select date of return"
+                            className="h-9 text-xs bg-background"
                           />
                         </FormControl>
                         <FormMessage className="text-xs text-destructive" />

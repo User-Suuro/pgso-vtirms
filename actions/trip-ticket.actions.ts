@@ -153,8 +153,28 @@ export async function getTripTicketsAction(): Promise<TripTicketsPageData> {
       driverName: drv?.fullName || req.borrowedDriverName || "Designated Driver",
       relayDriverId: tt.relayDriverId,
       travelOrderNo: tt.travelOrderNo || req.travelOrderNo,
-      departureDateTime: tt.departureDateTime ? new Date(tt.departureDateTime).toISOString() : null,
-      returnDateTime: tt.returnDateTime ? new Date(tt.returnDateTime).toISOString() : null,
+      departureDateTime: tt.departureDateTime
+        ? new Date(tt.departureDateTime).toISOString()
+        : req.departureDate
+        ? (() => {
+            if (req.departureTime) {
+              const d = new Date(`${toISODateOnly(req.departureDate)} ${req.departureTime}`);
+              if (!isNaN(d.getTime())) return d.toISOString();
+            }
+            return new Date(req.departureDate).toISOString();
+          })()
+        : null,
+      returnDateTime: tt.returnDateTime
+        ? new Date(tt.returnDateTime).toISOString()
+        : req.returnDate
+        ? (() => {
+            if (req.returnTime) {
+              const d = new Date(`${toISODateOnly(req.returnDate)} ${req.returnTime}`);
+              if (!isNaN(d.getTime())) return d.toISOString();
+            }
+            return new Date(req.returnDate).toISOString();
+          })()
+        : null,
       passengerCount: tt.passengerCount,
       passengerNames: tt.passengerNames || req.passengerNames,
       risNumber: ris?.risNumber || null,

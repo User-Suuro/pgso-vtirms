@@ -14,6 +14,7 @@ import {
 } from "@phosphor-icons/react/dist/ssr";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { TimePicker } from "@/components/ui/time-picker";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "cn";
 
@@ -480,14 +481,13 @@ export function TripScheduleCalendar({
               ))}
             </div>
 
-            <div className="relative">
-              <Input
-                type="time"
+            <div>
+              <TimePicker
                 value={departureTime}
-                onChange={(e) => onDepartureTimeChange(e.target.value)}
-                className="text-xs h-9 font-mono pl-8 bg-background"
+                onChange={onDepartureTimeChange}
+                placeholder="Pick departure time"
+                className="h-9 text-xs bg-background"
               />
-              <Clock className="size-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
             </div>
           </div>
 
@@ -528,14 +528,13 @@ export function TripScheduleCalendar({
               ))}
             </div>
 
-            <div className="relative">
-              <Input
-                type="time"
+            <div>
+              <TimePicker
                 value={returnTime}
-                onChange={(e) => onReturnTimeChange(e.target.value)}
-                className="text-xs h-9 font-mono pl-8 bg-background"
+                onChange={onReturnTimeChange}
+                placeholder="Pick return time"
+                className="h-9 text-xs bg-background"
               />
-              <Clock className="size-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
             </div>
           </div>
 

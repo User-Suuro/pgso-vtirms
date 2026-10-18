@@ -7,6 +7,7 @@ import { ArrowLeft, FileText, ShieldCheck, CheckCircle, Clock, CircleNotch, Arro
 import { Card } from "@/components/ui/card";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { DatePicker } from "@/components/ui/date-picker";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "cn";
@@ -1063,11 +1064,11 @@ export function VehicleRenewalView({
                   <label className="text-xs font-semibold text-foreground">
                     Voucher / Payment Date
                   </label>
-                  <Input
-                    type="date"
+                  <DatePicker
                     value={ltoDateRegistered}
-                    onChange={(e) => setLtoDateRegistered(e.target.value)}
-                    className="h-10 text-xs sm:text-sm"
+                    onChange={setLtoDateRegistered}
+                    placeholder="Select payment date"
+                    className="h-10 text-xs sm:text-sm bg-background"
                   />
                 </div>
               </div>
@@ -1219,11 +1220,11 @@ export function VehicleRenewalView({
                   <label className="text-xs font-semibold text-foreground">
                     Date Registered / Paid
                   </label>
-                  <Input
-                    type="date"
+                  <DatePicker
                     value={ltoDateRegistered}
-                    onChange={(e) => setLtoDateRegistered(e.target.value)}
-                    className="h-10 text-xs sm:text-sm"
+                    onChange={setLtoDateRegistered}
+                    placeholder="Select date registered"
+                    className="h-10 text-xs sm:text-sm bg-background"
                   />
                 </div>
               </div>
@@ -1311,11 +1312,11 @@ export function VehicleRenewalView({
                   <label className="text-xs font-semibold text-foreground">
                     Registration Expiration Date <span className="text-destructive">*</span>
                   </label>
-                  <Input
-                    type="date"
+                  <DatePicker
                     value={ltoExpiryDate}
-                    onChange={(e) => setLtoExpiryDate(e.target.value)}
-                    className="h-10 text-xs sm:text-sm"
+                    onChange={setLtoExpiryDate}
+                    placeholder="MM/DD/YYYY"
+                    className="h-10 text-xs sm:text-sm bg-background"
                   />
                 </div>
               </div>
@@ -1798,11 +1799,11 @@ export function VehicleRenewalView({
                   <label className="text-xs font-semibold text-foreground">
                     Voucher / Payment Date
                   </label>
-                  <Input
-                    type="date"
+                  <DatePicker
                     value={gsisDateInsured}
-                    onChange={(e) => setGsisDateInsured(e.target.value)}
-                    className="h-10 text-xs sm:text-sm"
+                    onChange={setGsisDateInsured}
+                    placeholder="Select payment date"
+                    className="h-10 text-xs sm:text-sm bg-background"
                   />
                 </div>
               </div>
@@ -1877,11 +1878,11 @@ export function VehicleRenewalView({
                   <label className="text-xs font-semibold text-foreground">
                     Date Paid / Receipt Date
                   </label>
-                  <Input
-                    type="date"
+                  <DatePicker
                     value={gsisDateInsured}
-                    onChange={(e) => setGsisDateInsured(e.target.value)}
-                    className="h-10 text-xs sm:text-sm"
+                    onChange={setGsisDateInsured}
+                    placeholder="Select receipt date"
+                    className="h-10 text-xs sm:text-sm bg-background"
                   />
                 </div>
               </div>
@@ -1981,11 +1982,11 @@ export function VehicleRenewalView({
                   <label className="text-xs font-semibold text-foreground">
                     Policy Inception Date
                   </label>
-                  <Input
-                    type="date"
+                  <DatePicker
                     value={gsisDateInsured}
-                    onChange={(e) => setGsisDateInsured(e.target.value)}
-                    className="h-10 text-xs sm:text-sm"
+                    onChange={setGsisDateInsured}
+                    placeholder="Select inception date"
+                    className="h-10 text-xs sm:text-sm bg-background"
                   />
                 </div>
 
@@ -1993,11 +1994,11 @@ export function VehicleRenewalView({
                   <label className="text-xs font-semibold text-foreground">
                     Policy Expiration Date <span className="text-destructive">*</span>
                   </label>
-                  <Input
-                    type="date"
+                  <DatePicker
                     value={gsisExpiryDate}
-                    onChange={(e) => setGsisExpiryDate(e.target.value)}
-                    className="h-10 text-xs sm:text-sm"
+                    onChange={setGsisExpiryDate}
+                    placeholder="MM/DD/YYYY"
+                    className="h-10 text-xs sm:text-sm bg-background"
                   />
                 </div>
               </div>

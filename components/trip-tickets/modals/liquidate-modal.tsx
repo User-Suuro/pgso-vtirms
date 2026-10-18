@@ -39,6 +39,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { DatePicker } from "@/components/ui/date-picker";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
@@ -565,10 +566,11 @@ export function LiquidateModal({
                     <FormItem>
                       <FormLabel className="text-[11px] font-medium">Actual Return Date</FormLabel>
                       <FormControl>
-                        <Input
-                          type="date"
+                        <DatePicker
+                          value={field.value}
+                          onChange={field.onChange}
+                          placeholder="Select actual return date"
                           className="h-9 text-xs bg-background"
-                          {...field}
                         />
                       </FormControl>
                       <FormMessage />
