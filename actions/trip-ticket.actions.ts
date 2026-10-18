@@ -33,6 +33,7 @@ import type {
   AvailableDriverOption,
   TripTicketDetailRecord,
   CreateTripTicketOptions,
+  ItineraryStopRecord,
 } from "@/types/trip-ticket.types";
 
 function toISODateOnly(val: unknown): string {
@@ -180,27 +181,63 @@ export async function getTripTicketsAction(): Promise<TripTicketsPageData> {
     .where(eq(schema.tripTickets.status, "completed_awaiting_liquidation"))
     .orderBy(desc(schema.tripTickets.updatedAt));
 
+  const dueTtIds = liquidationDuesRaw.map((r) => r.tt.id);
+  const dueReqIds = liquidationDuesRaw.map((r) => r.tt.tripRequestId).filter(Boolean) as number[];
+
+  const stopsForDues =
+    dueTtIds.length > 0 || dueReqIds.length > 0
+      ? await db
+          .select()
+          .from(schema.itineraryStops)
+          .where(
+            or(
+              dueTtIds.length > 0 ? inArray(schema.itineraryStops.tripTicketId, dueTtIds) : undefined,
+              dueReqIds.length > 0 ? inArray(schema.itineraryStops.tripRequestId, dueReqIds) : undefined
+            )
+          )
+          .orderBy(schema.itineraryStops.orderIndex)
+      : [];
+
   const liquidationDues: LiquidationDueRecord[] = liquidationDuesRaw.map(
-    ({ tt, req, veh, drv, ris }) => ({
-      id: tt.id,
-      tripTicketNumber: tt.tripTicketNumber,
-      tripRequestId: tt.tripRequestId,
-      requestNumber: req.requestNumber,
-      requestingOffice: req.requestingOffice,
-      destination: tt.destination,
-      purpose: tt.purpose,
-      plateNo: veh?.plateNo || req.borrowedPlateNo || "Official Vehicle",
-      vehicleModel: veh ? `${veh.brand} ${veh.model}` : req.borrowedModel || "Pool Vehicle",
-      driverName: drv?.fullName || req.borrowedDriverName || "Assigned Driver",
-      travelDates: `${req.departureDate ? String(req.departureDate) : ""} – ${req.returnDate ? String(req.returnDate) : ""}`,
-      risNumber: ris?.risNumber || null,
-      allocatedFuelLiters: ris?.netIssuedLiters || "0.0",
-      fuelType: ris?.fuelType || "Diesel",
-      tankDeductionLiters: ris?.tankDeductionLiters || "0.0",
-      status: tt.status,
-      departureDateTime: tt.departureDateTime ? new Date(tt.departureDateTime).toISOString() : null,
-      returnDateTime: tt.returnDateTime ? new Date(tt.returnDateTime).toISOString() : null,
-    })
+    ({ tt, req, veh, drv, ris }) => {
+      const stops = stopsForDues
+        .filter((s) => s.tripTicketId === tt.id || (s.tripRequestId && s.tripRequestId === tt.tripRequestId))
+        .map((s) => ({
+          id: s.id,
+          tripTicketId: s.tripTicketId || tt.id,
+          tripRequestId: s.tripRequestId || tt.tripRequestId || undefined,
+          orderIndex: s.orderIndex,
+          fromPlace: s.fromPlace,
+          toPlace: s.toPlace,
+          departureTime: s.departureTime || undefined,
+          arrivalTime: s.arrivalTime || undefined,
+          kmsTravelled: s.kmsTravelled,
+          purpose: s.purpose || undefined,
+        }));
+
+      return {
+        id: tt.id,
+        tripTicketNumber: tt.tripTicketNumber,
+        tripRequestId: tt.tripRequestId,
+        requestNumber: req.requestNumber,
+        requestingOffice: req.requestingOffice,
+        destination: tt.destination,
+        purpose: tt.purpose,
+        plateNo: veh?.plateNo || req.borrowedPlateNo || "Official Vehicle",
+        vehicleModel: veh ? `${veh.brand} ${veh.model}` : req.borrowedModel || "Pool Vehicle",
+        driverName: drv?.fullName || req.borrowedDriverName || "Assigned Driver",
+        travelDates: `${req.departureDate ? String(req.departureDate) : ""} – ${req.returnDate ? String(req.returnDate) : ""}`,
+        risNumber: ris?.risNumber || null,
+        allocatedFuelLiters: ris?.netIssuedLiters || "0.0",
+        fuelType: ris?.fuelType || "Diesel",
+        tankDeductionLiters: ris?.tankDeductionLiters || "0.0",
+        status: tt.status,
+        departureDateTime: tt.departureDateTime ? new Date(tt.departureDateTime).toISOString() : null,
+        returnDateTime: tt.returnDateTime ? new Date(tt.returnDateTime).toISOString() : null,
+        odometerKm: veh?.odometerKm || 0,
+        itineraryStops: stops,
+      };
+    }
   );
 
   // 4. Master Historical Archive (liquidated_closed, cancelled_pre_issuance, voided_post_issuance)
@@ -484,9 +521,9 @@ export async function dispatchTripTicketAction(input: DispatchTripTicketInput) {
     return { success: false, error: "Trip request not found." };
   }
 
-  // Enforce Travel Order requirement
+  // Enforce Travel Order requirement (waived for emergency missions)
   const travelOrderNo = (data.travelOrderNo || request.travelOrderNo || "").trim();
-  if (!travelOrderNo) {
+  if (!travelOrderNo && !request.isEmergency) {
     return {
       success: false,
       error: "Cannot dispatch vehicle: Official Travel Order (TO) number is required.",
@@ -515,7 +552,7 @@ export async function dispatchTripTicketAction(input: DispatchTripTicketInput) {
     vehicleId: data.vehicleId,
     driverId: data.driverId,
     relayDriverId: data.relayDriverId || null,
-    travelOrderNo: travelOrderNo,
+    travelOrderNo: travelOrderNo || (request.isEmergency ? "EMERGENCY-DISPATCH-PENDING" : null),
     destination: request.destination,
     purpose: request.purpose,
     departureDateTime: new Date(`${request.departureDate} ${request.departureTime || "08:00"}`),
@@ -539,6 +576,32 @@ export async function dispatchTripTicketAction(input: DispatchTripTicketInput) {
     netIssuedLiters: netLiters,
     remarks: data.remarks || null,
   });
+
+  // Link any initial itinerary stops for this request to the new trip ticket ID
+  await db
+    .update(schema.itineraryStops)
+    .set({ tripTicketId: ttId })
+    .where(eq(schema.itineraryStops.tripRequestId, data.requestId));
+
+  // If no itinerary stops existed yet, create default initial stop
+  const existingStops = await db
+    .select()
+    .from(schema.itineraryStops)
+    .where(eq(schema.itineraryStops.tripTicketId, ttId));
+
+  if (existingStops.length === 0 && request.destination) {
+    await db.insert(schema.itineraryStops).values({
+      tripTicketId: ttId,
+      tripRequestId: data.requestId,
+      orderIndex: 1,
+      fromPlace: "Provincial Capitol Motorpool, Daet",
+      toPlace: request.destination,
+      departureTime: request.departureTime || "08:00 AM",
+      arrivalTime: null,
+      kmsTravelled: 0,
+      purpose: request.purpose || "Official government mission",
+    });
+  }
 
   // Update request status to dispatched
   await db
@@ -883,6 +946,12 @@ export async function liquidateTripTicketAction(input: LiquidateTripTicketInput)
 
   const distance = Math.max(0, data.endingOdometer - data.startingOdometer);
 
+  const discrepancyNote =
+    data.hasOdometerOverride && data.odometerDiscrepancyRemarks?.trim()
+      ? `[ODOMETER DISCREPANCY REASON: ${data.odometerDiscrepancyRemarks.trim()}]`
+      : null;
+  const combinedRemarks = [discrepancyNote, data.remarks?.trim()].filter(Boolean).join("\n\n");
+
   // Insert liquidation
   await db.insert(schema.tripLiquidations).values({
     tripTicketId: data.tripTicketId,
@@ -893,7 +962,9 @@ export async function liquidateTripTicketAction(input: LiquidateTripTicketInput)
     fuelCost: data.fuelCost || null,
     excessFuelCreditedLiters: data.excessFuelCreditedLiters,
     actualReturnDate: data.actualReturnDate ? new Date(data.actualReturnDate) : null,
-    remarks: data.remarks || null,
+    remarks: combinedRemarks || null,
+    hasOdometerOverride: Boolean(data.hasOdometerOverride),
+    odometerDiscrepancyRemarks: data.odometerDiscrepancyRemarks?.trim() || null,
     liquidatedBy: session.fullName,
   });
 
@@ -972,6 +1043,20 @@ export async function completeTripAction(tripTicketId: number) {
     return { success: false, error: "Unauthorized." };
   }
 
+  const [tt] = await db
+    .select({
+      id: schema.tripTickets.id,
+      ticketNumber: schema.tripTickets.tripTicketNumber,
+      tripRequestId: schema.tripTickets.tripRequestId,
+    })
+    .from(schema.tripTickets)
+    .where(eq(schema.tripTickets.id, tripTicketId))
+    .limit(1);
+
+  if (!tt) {
+    return { success: false, error: "Trip ticket record not found." };
+  }
+
   await db
     .update(schema.tripTickets)
     .set({
@@ -979,10 +1064,25 @@ export async function completeTripAction(tripTicketId: number) {
     })
     .where(eq(schema.tripTickets.id, tripTicketId));
 
+  if (tt.tripRequestId) {
+    await db
+      .update(schema.tripRequests)
+      .set({
+        status: "completed",
+      })
+      .where(eq(schema.tripRequests.id, tt.tripRequestId));
+  }
+
   revalidatePath("/trip-tickets");
+  if (tt.ticketNumber) {
+    revalidatePath(`/trip-tickets/${encodeURIComponent(tt.ticketNumber)}`);
+    revalidatePath(`/trip-tickets/liquidate/${encodeURIComponent(tt.ticketNumber)}`);
+  }
+
   return {
     success: true,
-    message: "Vehicle returned to motorpool. Trip ticket moved to Liquidation Audits Due.",
+    message: "Mission concluded. Vehicle returned to pool depot. Ready for liquidation audit.",
+    ticketNumber: tt.ticketNumber,
   };
 }
 
@@ -1136,15 +1236,24 @@ export async function getTripTicketByNumberAction(
     }
 
     // Fetch itinerary stops if any
-    const stopsRaw = await db
+    let stopsRaw = await db
       .select()
       .from(schema.itineraryStops)
       .where(eq(schema.itineraryStops.tripTicketId, tt.id))
       .orderBy(schema.itineraryStops.orderIndex);
 
-    const itineraryStops = stopsRaw.map((s) => ({
+    if (stopsRaw.length === 0 && tt.tripRequestId) {
+      stopsRaw = await db
+        .select()
+        .from(schema.itineraryStops)
+        .where(eq(schema.itineraryStops.tripRequestId, tt.tripRequestId))
+        .orderBy(schema.itineraryStops.orderIndex);
+    }
+
+    const itineraryStops: ItineraryStopRecord[] = stopsRaw.map((s) => ({
       id: s.id,
-      tripTicketId: s.tripTicketId,
+      tripTicketId: s.tripTicketId || tt.id,
+      tripRequestId: s.tripRequestId || tt.tripRequestId || undefined,
       orderIndex: s.orderIndex,
       fromPlace: s.fromPlace,
       toPlace: s.toPlace,
@@ -1153,6 +1262,18 @@ export async function getTripTicketByNumberAction(
       kmsTravelled: s.kmsTravelled,
       purpose: s.purpose || undefined,
     }));
+
+    if (itineraryStops.length === 0 && (tt.destination || req.destination)) {
+      itineraryStops.push({
+        orderIndex: 1,
+        fromPlace: "Provincial Capitol Motorpool, Daet",
+        toPlace: tt.destination || req.destination,
+        departureTime: req.departureTime || "08:00 AM",
+        arrivalTime: "",
+        kmsTravelled: 0,
+        purpose: tt.purpose || req.purpose || "Official government mission",
+      });
+    }
 
     // Helper for file metadata
     const getFileMeta = async (fileId: number | null | undefined) => {
@@ -1271,6 +1392,8 @@ export async function getTripTicketByNumberAction(
             liquidatedBy: liq.liquidatedBy,
             liquidatedAt: liq.liquidatedAt ? new Date(liq.liquidatedAt).toISOString() : "",
             remarks: liq.remarks,
+            hasOdometerOverride: Boolean(liq.hasOdometerOverride),
+            odometerDiscrepancyRemarks: liq.odometerDiscrepancyRemarks || null,
           }
         : null,
       itineraryStops,
@@ -1341,6 +1464,48 @@ export async function getTripTicketByNumberAction(
         .from(schema.risIssuances)
         .where(eq(schema.risIssuances.tripTicketId, associatedTt.id));
       associatedRis = r;
+    }
+
+    // Fetch initial or progressive itinerary stops for this request
+    let reqStopsRaw: any[] = [];
+    if (associatedTt) {
+      reqStopsRaw = await db
+        .select()
+        .from(schema.itineraryStops)
+        .where(eq(schema.itineraryStops.tripTicketId, associatedTt.id))
+        .orderBy(schema.itineraryStops.orderIndex);
+    }
+    if (reqStopsRaw.length === 0) {
+      reqStopsRaw = await db
+        .select()
+        .from(schema.itineraryStops)
+        .where(eq(schema.itineraryStops.tripRequestId, req.id))
+        .orderBy(schema.itineraryStops.orderIndex);
+    }
+
+    const reqItineraryStops: ItineraryStopRecord[] = reqStopsRaw.map((s) => ({
+      id: s.id,
+      tripTicketId: s.tripTicketId || associatedTt?.id || undefined,
+      tripRequestId: s.tripRequestId || req.id,
+      orderIndex: s.orderIndex,
+      fromPlace: s.fromPlace,
+      toPlace: s.toPlace,
+      departureTime: s.departureTime || undefined,
+      arrivalTime: s.arrivalTime || undefined,
+      kmsTravelled: s.kmsTravelled,
+      purpose: s.purpose || undefined,
+    }));
+
+    if (reqItineraryStops.length === 0 && req.destination) {
+      reqItineraryStops.push({
+        orderIndex: 1,
+        fromPlace: "Provincial Capitol Motorpool, Daet",
+        toPlace: req.destination,
+        departureTime: req.departureTime || "08:00 AM",
+        arrivalTime: "",
+        kmsTravelled: 0,
+        purpose: req.purpose || "Official government mission",
+      });
     }
 
     // Helper for file metadata
@@ -1448,7 +1613,7 @@ export async function getTripTicketByNumberAction(
           }
         : null,
       liquidation: null,
-      itineraryStops: [],
+      itineraryStops: reqItineraryStops,
       documents: {
         travelOrderNo: req.travelOrderNo || associatedTt?.travelOrderNo,
         travelOrderFileId: toFile.id,
@@ -1510,6 +1675,20 @@ export async function saveTripTicketDocumentAction(formData: FormData): Promise<
   const documentNo = String(formData.get("documentNo") || "").trim();
   const fileItem = formData.get("documentFile");
 
+  // Extended Travel Order payload
+  const purpose = String(formData.get("purpose") || "").trim();
+  const allowanceOption = String(formData.get("allowanceOption") || "").trim();
+
+  // Extended RIS Payload: vehicle, driver, fuel liters
+  const vehicleIdStr = String(formData.get("vehicleId") || "").trim();
+  const vehicleId = vehicleIdStr ? parseInt(vehicleIdStr, 10) : null;
+  const driverIdStr = String(formData.get("driverId") || "").trim();
+  const driverId = driverIdStr ? parseInt(driverIdStr, 10) : null;
+  const allocatedLiters = String(formData.get("allocatedLiters") || "").trim();
+  const fuelType = String(formData.get("fuelType") || "").trim();
+  const tankDeductionLiters = String(formData.get("tankDeductionLiters") || "0.0").trim();
+  const remarks = String(formData.get("remarks") || "").trim();
+
   if (!identifier) {
     return { success: false, error: "Trip ticket identifier is required." };
   }
@@ -1562,32 +1741,76 @@ export async function saveTripTicketDocumentAction(formData: FormData): Promise<
   }
 
   if (stage === "travel_order") {
+    const reqUpdates: any = {};
+    const ttUpdates: any = {};
+
     if (documentNo) {
-      if (req) await db.update(schema.tripRequests).set({ travelOrderNo: documentNo }).where(eq(schema.tripRequests.id, req.id));
-      if (tt) await db.update(schema.tripTickets).set({ travelOrderNo: documentNo }).where(eq(schema.tripTickets.id, tt.id));
+      reqUpdates.travelOrderNo = documentNo;
+      ttUpdates.travelOrderNo = documentNo;
     }
-    if (uploadedFileId && req) {
-      await db.update(schema.tripRequests).set({ travelOrderFileId: uploadedFileId }).where(eq(schema.tripRequests.id, req.id));
+    if (purpose) {
+      reqUpdates.purpose = purpose;
+      ttUpdates.purpose = purpose;
+    }
+    if (uploadedFileId) {
+      reqUpdates.travelOrderFileId = uploadedFileId;
+    }
+
+    if (req && Object.keys(reqUpdates).length > 0) {
+      await db.update(schema.tripRequests).set(reqUpdates).where(eq(schema.tripRequests.id, req.id));
+    }
+    if (tt && Object.keys(ttUpdates).length > 0) {
+      await db.update(schema.tripTickets).set(ttUpdates).where(eq(schema.tripTickets.id, tt.id));
     }
   } else if (stage === "ris") {
+    // 1. Assign Vehicle and Driver in RIS
+    if (vehicleId) {
+      if (req) await db.update(schema.tripRequests).set({ requestedVehicleId: vehicleId }).where(eq(schema.tripRequests.id, req.id));
+      if (tt) await db.update(schema.tripTickets).set({ vehicleId }).where(eq(schema.tripTickets.id, tt.id));
+    }
+    if (driverId) {
+      if (req) await db.update(schema.tripRequests).set({ requestedDriverId: driverId }).where(eq(schema.tripRequests.id, req.id));
+      if (tt) await db.update(schema.tripTickets).set({ driverId }).where(eq(schema.tripTickets.id, tt.id));
+    }
+    if (allocatedLiters && req) {
+      await db.update(schema.tripRequests).set({ estimatedFuelLiters: allocatedLiters }).where(eq(schema.tripRequests.id, req.id));
+    }
+    if (fuelType && req) {
+      await db.update(schema.tripRequests).set({ fuelType }).where(eq(schema.tripRequests.id, req.id));
+    }
+
+    // 2. RIS document & issuance records
     if (tt) {
       if (uploadedFileId) {
         await db.update(schema.tripTickets).set({ risFileId: uploadedFileId }).where(eq(schema.tripTickets.id, tt.id));
       }
-      if (documentNo) {
+      if (documentNo || allocatedLiters) {
         const [existingRis] = await db
           .select()
           .from(schema.risIssuances)
           .where(eq(schema.risIssuances.tripTicketId, tt.id));
+        const netLiters = (
+          (parseFloat(allocatedLiters || "35.0") || 35) - (parseFloat(tankDeductionLiters || "0") || 0)
+        ).toFixed(1);
+
         if (existingRis) {
-          await db.update(schema.risIssuances).set({ risNumber: documentNo }).where(eq(schema.risIssuances.id, existingRis.id));
+          await db.update(schema.risIssuances).set({
+            risNumber: documentNo || existingRis.risNumber,
+            allocatedLiters: allocatedLiters || existingRis.allocatedLiters,
+            netIssuedLiters: netLiters,
+            fuelType: fuelType || existingRis.fuelType,
+            tankDeductionLiters: tankDeductionLiters || existingRis.tankDeductionLiters,
+            remarks: remarks || existingRis.remarks,
+          }).where(eq(schema.risIssuances.id, existingRis.id));
         } else {
           await db.insert(schema.risIssuances).values({
-            risNumber: documentNo,
+            risNumber: documentNo || `RIS-${new Date().getFullYear()}-${String(tt.id).padStart(4, "0")}`,
             tripTicketId: tt.id,
-            fuelType: "Diesel",
-            allocatedLiters: "20.0",
-            netIssuedLiters: "20.0",
+            fuelType: fuelType || "Diesel",
+            allocatedLiters: allocatedLiters || "35.0",
+            tankDeductionLiters: tankDeductionLiters || "0.0",
+            netIssuedLiters: netLiters,
+            remarks: remarks || null,
           });
         }
       }
@@ -1601,8 +1824,22 @@ export async function saveTripTicketDocumentAction(formData: FormData): Promise<
       if (uploadedFileId) {
         updates.tripTicketFileId = uploadedFileId;
       }
+      if (vehicleId) {
+        updates.vehicleId = vehicleId;
+      }
+      if (driverId) {
+        updates.driverId = driverId;
+      }
       if (Object.keys(updates).length > 0) {
         await db.update(schema.tripTickets).set(updates).where(eq(schema.tripTickets.id, tt.id));
+      }
+    }
+    if (req) {
+      const reqUpdates: any = {};
+      if (vehicleId) reqUpdates.requestedVehicleId = vehicleId;
+      if (driverId) reqUpdates.requestedDriverId = driverId;
+      if (Object.keys(reqUpdates).length > 0) {
+        await db.update(schema.tripRequests).set(reqUpdates).where(eq(schema.tripRequests.id, req.id));
       }
     }
   } else if (stage === "disbursement_voucher") {
@@ -1662,28 +1899,96 @@ export async function updateTripItineraryAction(
     };
   }
 
-  const { tripTicketId, stops } = parsed.data;
+  const { tripTicketId, tripRequestId, identifier, stops } = parsed.data;
 
-  // Verify trip ticket exists
-  const [tt] = await db
-    .select()
-    .from(schema.tripTickets)
-    .where(eq(schema.tripTickets.id, tripTicketId));
+  // Resolve target ticket and/or request
+  let targetTtId = tripTicketId || null;
+  let targetReqId = tripRequestId || null;
+  let revalidateTicketNo: string | null = null;
+  let revalidateReqNo: string | null = null;
 
-  if (!tt) {
-    return { success: false, error: "Trip ticket record not found." };
+  if (targetTtId) {
+    const [tt] = await db
+      .select()
+      .from(schema.tripTickets)
+      .where(eq(schema.tripTickets.id, targetTtId));
+    if (tt) {
+      revalidateTicketNo = tt.tripTicketNumber;
+      targetReqId = tt.tripRequestId;
+    }
   }
 
-  // Delete existing itinerary stops for this ticket
-  await db
-    .delete(schema.itineraryStops)
-    .where(eq(schema.itineraryStops.tripTicketId, tripTicketId));
+  if (!targetTtId && identifier) {
+    // Check if it's a trip ticket number
+    const [tt] = await db
+      .select()
+      .from(schema.tripTickets)
+      .where(eq(schema.tripTickets.tripTicketNumber, identifier));
+    if (tt) {
+      targetTtId = tt.id;
+      targetReqId = tt.tripRequestId;
+      revalidateTicketNo = tt.tripTicketNumber;
+    } else {
+      // Check if it's a request number
+      const [req] = await db
+        .select()
+        .from(schema.tripRequests)
+        .where(eq(schema.tripRequests.requestNumber, identifier));
+      if (req) {
+        targetReqId = req.id;
+        revalidateReqNo = req.requestNumber;
+        const [associatedTt] = await db
+          .select()
+          .from(schema.tripTickets)
+          .where(eq(schema.tripTickets.tripRequestId, req.id));
+        if (associatedTt) {
+          targetTtId = associatedTt.id;
+          revalidateTicketNo = associatedTt.tripTicketNumber;
+        }
+      }
+    }
+  }
+
+  if (!targetTtId && targetReqId) {
+    const [req] = await db
+      .select()
+      .from(schema.tripRequests)
+      .where(eq(schema.tripRequests.id, targetReqId));
+    if (req) {
+      revalidateReqNo = req.requestNumber;
+      const [associatedTt] = await db
+        .select()
+        .from(schema.tripTickets)
+        .where(eq(schema.tripTickets.tripRequestId, req.id));
+      if (associatedTt) {
+        targetTtId = associatedTt.id;
+        revalidateTicketNo = associatedTt.tripTicketNumber;
+      }
+    }
+  }
+
+  if (!targetTtId && !targetReqId) {
+    return { success: false, error: "Trip ticket or travel request record not found." };
+  }
+
+  // Delete existing itinerary stops for this ticket or request
+  if (targetTtId) {
+    await db
+      .delete(schema.itineraryStops)
+      .where(eq(schema.itineraryStops.tripTicketId, targetTtId));
+  }
+  if (targetReqId) {
+    await db
+      .delete(schema.itineraryStops)
+      .where(eq(schema.itineraryStops.tripRequestId, targetReqId));
+  }
 
   // Insert updated itinerary stops with sequential orderIndex
   for (let i = 0; i < stops.length; i++) {
     const s = stops[i];
     await db.insert(schema.itineraryStops).values({
-      tripTicketId,
+      tripTicketId: targetTtId,
+      tripRequestId: targetReqId,
       orderIndex: i + 1,
       fromPlace: s.fromPlace,
       toPlace: s.toPlace,
@@ -1695,12 +2000,17 @@ export async function updateTripItineraryAction(
   }
 
   revalidatePath("/trip-tickets");
-  revalidatePath(`/trip-tickets/${encodeURIComponent(tt.tripTicketNumber)}`);
-  revalidatePath(`/trip-tickets/liquidate/${encodeURIComponent(tt.tripTicketNumber)}`);
+  if (revalidateTicketNo) {
+    revalidatePath(`/trip-tickets/${encodeURIComponent(revalidateTicketNo)}`);
+    revalidatePath(`/trip-tickets/liquidate/${encodeURIComponent(revalidateTicketNo)}`);
+  }
+  if (revalidateReqNo) {
+    revalidatePath(`/trip-tickets/${encodeURIComponent(revalidateReqNo)}`);
+  }
 
   return {
     success: true,
-    message: "Field itinerary locations and kilometer legs updated successfully.",
+    message: "Initial itinerary travel and route legs saved successfully.",
   };
 }
 

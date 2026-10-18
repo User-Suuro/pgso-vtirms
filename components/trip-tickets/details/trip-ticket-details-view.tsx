@@ -27,6 +27,7 @@ import {
   CaretRight,
   Check,
   Lock,
+  Siren,
 } from "@phosphor-icons/react/dist/ssr";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -36,9 +37,22 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { TripTicketDocumentPipeline } from "./trip-ticket-document-pipeline";
 import { TripLifecycleStepper } from "@/components/trip-tickets/shared/trip-lifecycle-stepper";
 import { ProgressiveItineraryCard } from "@/components/trip-tickets/shared/progressive-itinerary-card";
+import { AssignedVehicleCard } from "./assigned-vehicle-card";
+import { AssignedDriverCard } from "./assigned-driver-card";
+import { RisFuelIssuanceCard } from "./ris-fuel-issuance-card";
+import { AuditRecordControlCard } from "./audit-record-control-card";
+import { PassengerManifestCard } from "./passenger-manifest-card";
+import { DispatchJourneyBanner } from "./dispatch-journey-banner";
+import { MissionPurposeCard } from "@/components/trip-tickets/shared/mission-purpose-card";
+import { LiquidationAuditCard } from "@/components/trip-tickets/shared/liquidation-audit-card";
+import { ProceedToLiquidationModal } from "./proceed-to-liquidation-modal";
 import { updateTripRequestAction } from "@/actions/trip-ticket.actions";
 import { formatDate } from "@/lib/format-date";
-import type { TripTicketDetailRecord } from "@/types/trip-ticket.types";
+import type {
+  TripTicketDetailRecord,
+  AvailableVehicleOption,
+  AvailableDriverOption,
+} from "@/types/trip-ticket.types";
 
 function toInputDateValue(val: string | null | undefined): string {
   if (!val) return "";
@@ -53,9 +67,15 @@ function toInputDateValue(val: string | null | undefined): string {
 
 interface TripTicketDetailsViewProps {
   record: TripTicketDetailRecord;
+  vehicles?: AvailableVehicleOption[];
+  drivers?: AvailableDriverOption[];
 }
 
-export function TripTicketDetailsView({ record }: TripTicketDetailsViewProps) {
+export function TripTicketDetailsView({
+  record,
+  vehicles = [],
+  drivers = [],
+}: TripTicketDetailsViewProps) {
   const router = useRouter();
 
   const isArchivedOrLiquidated =
@@ -71,13 +91,30 @@ export function TripTicketDetailsView({ record }: TripTicketDetailsViewProps) {
     ? 4
     : record.isTripTicket
     ? 3
-    : 1;
+    : 2;
 
   // View switching state (strictly clamped to current lifecycle step)
   const [activeStage, setActiveStage] = useState<1 | 2 | 3 | 4>(currentStep);
+  const [isLiquidationModalOpen, setIsLiquidationModalOpen] = useState(false);
+
+  const totalItineraryKm = (record.itineraryStops || []).reduce(
+    (sum, s) => sum + (Number(s.kmsTravelled) || 0),
+    0
+  );
 
   const handleStageSwitch = (step: 1 | 2 | 3 | 4) => {
+    const isEmergencyBypass = record.isEmergency && step === 3 && !record.isTripTicket;
+    if (isEmergencyBypass) {
+      router.push(`/trip-tickets/dispatch/${encodeURIComponent(record.businessIdentifier)}`);
+      return;
+    }
+
     if (!isArchivedOrLiquidated && step > currentStep) {
+      // If user clicks on Stage 4 while dispatched on mission, prompt confirmation modal to conclude mission!
+      if (step === 4 && currentStep === 3 && record.isTripTicket) {
+        setIsLiquidationModalOpen(true);
+        return;
+      }
       toast.error(
         step === 2
           ? "Stage 2 (Necessary Documents) is locked until the trip request is processed."
@@ -94,7 +131,7 @@ export function TripTicketDetailsView({ record }: TripTicketDetailsViewProps) {
   const safeActiveStage =
     !isArchivedOrLiquidated && activeStage > currentStep ? currentStep : activeStage;
 
-  // In-page mission editing state (no modals!)
+  // In-page mission state synced with updates
   const [missionState, setMissionState] = useState({
     requesterName: record.requesterName,
     destination: record.destination,
@@ -106,55 +143,6 @@ export function TripTicketDetailsView({ record }: TripTicketDetailsViewProps) {
     passengerNames: record.passengerNames || "",
     passengerCount: record.passengerCount || 1,
   });
-  const [isEditingMission, setIsEditingMission] = useState(false);
-  const [isSavingMission, setIsSavingMission] = useState(false);
-  const [editForm, setEditForm] = useState({ ...missionState });
-
-  const handleSaveMission = async () => {
-    if (!editForm.requesterName.trim() || !editForm.destination.trim() || !editForm.purpose.trim()) {
-      toast.error("Please fill in all required mission fields.");
-      return;
-    }
-    const requestId = record.tripRequestId || (record.isTripTicket ? undefined : record.id);
-    if (!requestId) {
-      toast.error("Request reference not found for updating.");
-      return;
-    }
-    try {
-      setIsSavingMission(true);
-      const res = await updateTripRequestAction({
-        requestId,
-        requesterName: editForm.requesterName,
-        destination: editForm.destination,
-        purpose: editForm.purpose,
-        departureDate: editForm.departureDate,
-        departureTime: editForm.departureTime,
-        returnDate: editForm.returnDate,
-        returnTime: editForm.returnTime,
-        passengerNames: editForm.passengerNames,
-        passengerCount: editForm.passengerNames
-          ? editForm.passengerNames.split(",").filter((s) => s.trim().length > 0).length
-          : 1,
-      });
-      if (res.success) {
-        toast.success(res.message);
-        setMissionState({
-          ...editForm,
-          passengerCount: editForm.passengerNames
-            ? editForm.passengerNames.split(",").filter((s) => s.trim().length > 0).length
-            : 1,
-        });
-        setIsEditingMission(false);
-        router.refresh();
-      } else {
-        toast.error(res.error || "Failed to update mission details");
-      }
-    } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : "Failed to update mission details");
-    } finally {
-      setIsSavingMission(false);
-    }
-  };
 
   const getStatusBadge = () => {
     if (record.ticketStatus) {
@@ -228,228 +216,7 @@ export function TripTicketDetailsView({ record }: TripTicketDetailsViewProps) {
       default:
         return record.requestType;
     }
-  };  const renderMissionCard = () => (
-    <Card className="border-border bg-card shadow-xs" id="request-details-section">
-      <CardHeader className="pb-3 border-b border-border flex flex-row items-center justify-between">
-        <CardTitle className="text-base font-bold text-foreground flex items-center gap-2">
-          <FileText className="size-5 text-primary" />
-          <span>Mission Purpose &amp; Authorization</span>
-        </CardTitle>
-        {!isArchivedOrLiquidated && (
-          !isEditingMission ? (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                setEditForm({
-                  ...missionState,
-                  departureDate: toInputDateValue(missionState.departureDate),
-                  returnDate: toInputDateValue(missionState.returnDate),
-                });
-                setIsEditingMission(true);
-              }}
-              className="h-7 text-xs font-semibold gap-1.5 cursor-pointer shadow-2xs hover:bg-primary/10 hover:text-primary hover:border-primary/40 transition-colors"
-            >
-              <PencilSimple className="size-3.5" />
-              <span>Edit Mission Details</span>
-            </Button>
-          ) : (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => setIsEditingMission(false)}
-              className="h-7 text-xs font-semibold text-muted-foreground hover:text-foreground cursor-pointer"
-            >
-              Cancel
-            </Button>
-          )
-        )}
-      </CardHeader>
-      <CardContent className="pt-4 space-y-4">
-        {isEditingMission ? (
-          <div className="space-y-4 pt-1">
-            <div className="p-2.5 rounded-lg bg-primary/5 border border-primary/20 text-xs text-primary font-medium flex items-center justify-between">
-              <span>✏️ Editing Mission In-Page (No popup dialogs — save directly here)</span>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-              <div className="space-y-1">
-                <label className="text-[11px] font-semibold text-foreground">
-                  Official Requester / Head <span className="text-destructive">*</span>
-                </label>
-                <Input
-                  value={editForm.requesterName}
-                  onChange={(e) => setEditForm((prev) => ({ ...prev, requesterName: e.target.value }))}
-                  placeholder="e.g. Engr. J. Balce"
-                  className="h-9 text-xs"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-[11px] font-semibold text-foreground">
-                  Destination Route <span className="text-destructive">*</span>
-                </label>
-                <Input
-                  value={editForm.destination}
-                  onChange={(e) => setEditForm((prev) => ({ ...prev, destination: e.target.value }))}
-                  placeholder="e.g. Mercedes Port & Coastal Dike Site"
-                  className="h-9 text-xs"
-                />
-              </div>
-
-              <div className="space-y-1 sm:col-span-2">
-                <label className="text-[11px] font-semibold text-foreground">
-                  Specific Purpose of Travel <span className="text-destructive">*</span>
-                </label>
-                <Textarea
-                  value={editForm.purpose}
-                  onChange={(e) => setEditForm((prev) => ({ ...prev, purpose: e.target.value }))}
-                  placeholder="State exact official government mission purpose..."
-                  rows={2}
-                  className="text-xs resize-none"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-[11px] font-semibold text-foreground">
-                  Departure Date &amp; Time <span className="text-destructive">*</span>
-                </label>
-                <div className="grid grid-cols-2 gap-2">
-                  <Input
-                    type="date"
-                    value={editForm.departureDate}
-                    onChange={(e) => setEditForm((prev) => ({ ...prev, departureDate: e.target.value }))}
-                    className="h-9 text-xs"
-                  />
-                  <Input
-                    type="time"
-                    value={editForm.departureTime}
-                    onChange={(e) => setEditForm((prev) => ({ ...prev, departureTime: e.target.value }))}
-                    className="h-9 text-xs"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-[11px] font-semibold text-foreground">
-                  Expected Return Date &amp; Time <span className="text-destructive">*</span>
-                </label>
-                <div className="grid grid-cols-2 gap-2">
-                  <Input
-                    type="date"
-                    value={editForm.returnDate}
-                    onChange={(e) => setEditForm((prev) => ({ ...prev, returnDate: e.target.value }))}
-                    className="h-9 text-xs"
-                  />
-                  <Input
-                    type="time"
-                    value={editForm.returnTime}
-                    onChange={(e) => setEditForm((prev) => ({ ...prev, returnTime: e.target.value }))}
-                    className="h-9 text-xs"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-1 sm:col-span-2">
-                <label className="text-[11px] font-semibold text-foreground">
-                  Authorized Passengers (Comma-separated names)
-                </label>
-                <Input
-                  value={editForm.passengerNames}
-                  onChange={(e) => setEditForm((prev) => ({ ...prev, passengerNames: e.target.value }))}
-                  placeholder="e.g. Engr. Balce, 3 Project Inspectors"
-                  className="h-9 text-xs"
-                />
-              </div>
-            </div>
-
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-border">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setIsEditingMission(false)}
-                className="h-8 text-xs font-semibold cursor-pointer"
-              >
-                Cancel
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                disabled={isSavingMission}
-                onClick={handleSaveMission}
-                className="h-8 text-xs font-semibold bg-primary text-primary-foreground gap-1.5 cursor-pointer shadow-xs"
-              >
-                <FloppyDisk className="size-3.5" />
-                <span>{isSavingMission ? "Saving..." : "Save Mission Changes"}</span>
-              </Button>
-            </div>
-          </div>
-        ) : (
-          <>
-            <div>
-              <p className="text-xs text-muted-foreground font-medium">Specific Purpose of Travel</p>
-              <p className="text-sm text-foreground font-semibold mt-1 bg-muted/30 p-3 rounded-lg border border-border">
-                {missionState.purpose}
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <p className="text-xs text-muted-foreground font-medium">Destination</p>
-                <p className="text-xs sm:text-sm text-foreground font-medium mt-0.5 flex items-center gap-1.5">
-                  <MapPin className="size-4 text-primary shrink-0" />
-                  <span>{missionState.destination}</span>
-                </p>
-              </div>
-
-              <div>
-                <p className="text-xs text-muted-foreground font-medium">Official Requester</p>
-                <p className="text-xs sm:text-sm text-foreground font-semibold mt-0.5">
-                  {missionState.requesterName}
-                </p>
-              </div>
-
-              <div>
-                <p className="text-xs text-muted-foreground font-medium">Departure Schedule</p>
-                <p className="text-xs sm:text-sm text-foreground font-medium mt-0.5 flex items-center gap-1.5">
-                  <Calendar className="size-4 text-muted-foreground" />
-                  <span>
-                    {formatDate(missionState.departureDate)} {missionState.departureTime ? `at ${missionState.departureTime}` : ""}
-                  </span>
-                </p>
-              </div>
-
-              <div>
-                <p className="text-xs text-muted-foreground font-medium">Expected Return Schedule</p>
-                <p className="text-xs sm:text-sm text-foreground font-medium mt-0.5 flex items-center gap-1.5">
-                  <Calendar className="size-4 text-muted-foreground" />
-                  <span>
-                    {formatDate(missionState.returnDate)} {missionState.returnTime ? `at ${missionState.returnTime}` : ""}
-                  </span>
-                </p>
-              </div>
-            </div>
-
-            {/* Passenger Manifest */}
-            <div className="pt-2 border-t border-border">
-              <div className="flex items-center justify-between mb-2">
-                <p className="text-xs text-muted-foreground font-medium flex items-center gap-1.5">
-                  <Users className="size-4 text-primary" />
-                  <span>Passenger Manifest ({missionState.passengerCount} Persons)</span>
-                </p>
-              </div>
-              <div className="p-3 rounded-lg bg-muted/20 border border-border text-xs text-foreground font-medium">
-                {missionState.passengerNames || "No itemized passenger names provided."}
-              </div>
-            </div>
-          </>
-        )}
-      </CardContent>
-    </Card>
-  );
+  };
 
   const renderRequestedFleetPreference = () => (
     <Card className="border-border bg-card shadow-xs">
@@ -478,284 +245,9 @@ export function TripTicketDetailsView({ record }: TripTicketDetailsViewProps) {
     </Card>
   );
 
-  const renderRisFuelCard = () => (
-    record.ris ? (
-      <Card className="border-border bg-card shadow-xs">
-        <CardHeader className="pb-3 border-b border-border">
-          <div className="flex items-center justify-between">
-            <CardTitle className="text-base font-bold text-foreground flex items-center gap-2">
-              <GasPump className="size-5 text-primary" />
-              <span>Requisition and Issue Slip (RIS) Fuel Issuance</span>
-            </CardTitle>
-            <Badge variant="outline" className="font-mono text-xs">
-              {record.ris.risNumber}
-            </Badge>
-          </div>
-        </CardHeader>
-        <CardContent className="pt-4 grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div>
-            <p className="text-xs text-muted-foreground font-medium">Allocated Fuel</p>
-            <p className="text-base font-bold text-primary font-mono mt-0.5">
-              {record.ris.allocatedLiters} Liters
-            </p>
-            <span className="text-[11px] text-muted-foreground">{record.ris.fuelType}</span>
-          </div>
 
-          <div>
-            <p className="text-xs text-muted-foreground font-medium">Depot Fuel Source</p>
-            <p className="text-xs sm:text-sm font-semibold text-foreground mt-0.5">
-              {record.ris.depotSource}
-            </p>
-          </div>
 
-          <div>
-            <p className="text-xs text-muted-foreground font-medium">Net Fuel Issued</p>
-            <p className="text-xs sm:text-sm font-mono font-bold text-foreground mt-0.5">
-              {record.ris.netIssuedLiters} Liters
-            </p>
-            <span className="text-[11px] text-muted-foreground">
-              Deduction: {record.ris.tankDeductionLiters} L
-            </span>
-          </div>
-        </CardContent>
-      </Card>
-    ) : (
-      <Card className="border-border bg-card shadow-xs">
-        <CardHeader className="pb-3 border-b border-border">
-          <CardTitle className="text-base font-bold text-foreground flex items-center gap-2">
-            <GasPump className="size-5 text-muted-foreground" />
-            <span>Requisition and Issue Slip (RIS)</span>
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="pt-4 text-xs text-muted-foreground">
-          Official fuel requisition slip not yet generated. Will be authorized upon numbering and dispatch.
-        </CardContent>
-      </Card>
-    )
-  );
 
-  const renderLiquidationCard = () => (
-    record.liquidation ? (
-      <Card className="border-border bg-card shadow-xs border-emerald-500/30">
-        <CardHeader className="pb-3 border-b border-border bg-emerald-500/5">
-          <div className="flex items-center justify-between">
-            <CardTitle className="text-base font-bold text-foreground flex items-center gap-2">
-              <Speedometer className="size-5 text-emerald-600" />
-              <span>Post-Trip Liquidation Audit</span>
-            </CardTitle>
-            <Badge className="bg-emerald-500/10 text-emerald-600 border-emerald-500/20 text-xs font-bold">
-              COA Audit Passed
-            </Badge>
-          </div>
-        </CardHeader>
-        <CardContent className="pt-4 space-y-4">
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-            <div className="p-3 rounded-lg bg-muted/40 border border-border">
-              <p className="text-[11px] text-muted-foreground font-medium">Starting Odometer</p>
-              <p className="text-sm font-mono font-bold text-foreground mt-0.5">
-                {record.liquidation.startingOdometer.toLocaleString()} km
-              </p>
-            </div>
-
-            <div className="p-3 rounded-lg bg-muted/40 border border-border">
-              <p className="text-[11px] text-muted-foreground font-medium">Ending Odometer</p>
-              <p className="text-sm font-mono font-bold text-foreground mt-0.5">
-                {record.liquidation.endingOdometer.toLocaleString()} km
-              </p>
-            </div>
-
-            <div className="p-3 rounded-lg bg-primary/10 border border-primary/20">
-              <p className="text-[11px] text-primary font-medium">Distance Traveled</p>
-              <p className="text-sm font-mono font-bold text-primary mt-0.5">
-                {record.liquidation.totalDistanceKm} km
-              </p>
-            </div>
-
-            <div className="p-3 rounded-lg bg-muted/40 border border-border">
-              <p className="text-[11px] text-muted-foreground font-medium">Actual Fuel Consumed</p>
-              <p className="text-sm font-mono font-bold text-foreground mt-0.5">
-                {record.liquidation.actualFuelConsumedLiters} L
-              </p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
-            <div>
-              <p className="text-xs text-muted-foreground font-medium">Total Fuel Cost (PHP)</p>
-              <p className="text-base font-bold text-foreground font-mono mt-0.5">
-                {record.liquidation.fuelCost || "N/A"}
-              </p>
-            </div>
-
-            <div>
-              <p className="text-xs text-muted-foreground font-medium">Excess Fuel Credited to Tank</p>
-              <p className="text-sm font-bold text-emerald-600 font-mono mt-0.5">
-                +{record.liquidation.excessFuelCreditedLiters || "0.0"} Liters
-              </p>
-            </div>
-          </div>
-
-          {record.itineraryStops.length > 0 && (
-            <div className="pt-2 border-t border-border">
-              <p className="text-xs font-semibold text-foreground mb-2">Itemized Itinerary Stops</p>
-              <div className="divide-y divide-border rounded-lg border border-border text-xs">
-                {record.itineraryStops.map((stop, i) => (
-                  <div key={i} className="p-2.5 flex items-center justify-between">
-                    <span className="font-medium text-foreground">
-                      {stop.orderIndex}. {stop.fromPlace} → {stop.toPlace}
-                    </span>
-                    <span className="font-mono text-muted-foreground">{stop.kmsTravelled} km</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-    ) : null
-  );
-
-  const renderVehicleCard = () => (
-    <Card className="border-border bg-card shadow-xs">
-      <CardHeader className="pb-3 border-b border-border">
-        <CardTitle className="text-base font-bold text-foreground flex items-center gap-2">
-          <Car className="size-5 text-primary" />
-          <span>Assigned Vehicle</span>
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="pt-4 space-y-3">
-        {record.vehicle ? (
-          <>
-            <div className="p-3 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-between">
-              <div>
-                <p className="text-sm font-bold font-mono text-primary">{record.vehicle.plateNo}</p>
-                <p className="text-xs text-muted-foreground">{record.vehicle.brand} {record.vehicle.model}</p>
-              </div>
-              <Badge variant="outline" className="text-[10px] bg-background">
-                {record.vehicle.vehicleType}
-              </Badge>
-            </div>
-
-            <div className="space-y-2 text-xs pt-1">
-              <div className="flex justify-between py-1 border-b border-border">
-                <span className="text-muted-foreground">Fuel Classification</span>
-                <span className="font-semibold text-foreground">{record.vehicle.fuelType}</span>
-              </div>
-              <div className="flex justify-between py-1 border-b border-border">
-                <span className="text-muted-foreground">Permanent Depot Tank Balance</span>
-                <span className="font-bold text-primary font-mono">{record.vehicle.fuelBalanceLiters} L</span>
-              </div>
-              <div className="flex justify-between py-1 border-b border-border">
-                <span className="text-muted-foreground">Odometer Baseline</span>
-                <span className="font-mono text-foreground">{record.vehicle.odometerKm.toLocaleString()} km</span>
-              </div>
-              <div className="flex justify-between py-1">
-                <span className="text-muted-foreground">Permanent Assignment</span>
-                <span className="font-medium text-foreground">{record.vehicle.assignedOffice}</span>
-              </div>
-            </div>
-          </>
-        ) : record.borrowedDetails ? (
-          <div className="space-y-2 text-xs">
-            <div className="p-3 rounded-lg bg-muted/40 border border-border">
-              <p className="text-sm font-bold font-mono text-foreground">
-                {record.borrowedDetails.plateNo || "Borrowed Unit"}
-              </p>
-              <p className="text-xs text-muted-foreground">
-                {record.borrowedDetails.model || "External Vehicle"}
-              </p>
-            </div>
-            <div className="flex justify-between py-1 border-b border-border">
-              <span className="text-muted-foreground">Lending Office</span>
-              <span className="font-semibold text-foreground">{record.borrowedDetails.lendingOffice}</span>
-            </div>
-            <div className="flex justify-between py-1">
-              <span className="text-muted-foreground">External Driver</span>
-              <span className="font-medium text-foreground">{record.borrowedDetails.driverName || "Designated"}</span>
-            </div>
-          </div>
-        ) : (
-          <p className="text-xs text-muted-foreground">No vehicle assigned yet.</p>
-        )}
-      </CardContent>
-    </Card>
-  );
-
-  const renderDriverCard = () => (
-    <Card className="border-border bg-card shadow-xs">
-      <CardHeader className="pb-3 border-b border-border">
-        <CardTitle className="text-base font-bold text-foreground flex items-center gap-2">
-          <User className="size-5 text-primary" />
-          <span>Assigned Chauffeur</span>
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="pt-4 space-y-3">
-        {record.driver ? (
-          <>
-            <div className="p-3 rounded-lg bg-muted/40 border border-border">
-              <p className="text-sm font-bold text-foreground">{record.driver.fullName}</p>
-              <p className="text-xs text-muted-foreground font-mono">Employee ID: {record.driver.employeeId}</p>
-            </div>
-
-            <div className="space-y-2 text-xs pt-1">
-              <div className="flex justify-between py-1 border-b border-border">
-                <span className="text-muted-foreground">LTO Professional License</span>
-                <span className="font-mono text-foreground font-semibold">
-                  {record.driver.licenseNo || "Verified"}
-                </span>
-              </div>
-              {record.driver.contactNumber && (
-                <div className="flex justify-between py-1 border-b border-border">
-                  <span className="text-muted-foreground">Contact Phone</span>
-                  <span className="font-mono text-foreground">{record.driver.contactNumber}</span>
-                </div>
-              )}
-              {record.relayDriver && (
-                <div className="flex justify-between py-1">
-                  <span className="text-muted-foreground">Designated Relay Driver</span>
-                  <span className="font-semibold text-primary">{record.relayDriver.fullName}</span>
-                </div>
-              )}
-            </div>
-          </>
-        ) : (
-          <p className="text-xs text-muted-foreground">No pool driver assigned yet.</p>
-        )}
-      </CardContent>
-    </Card>
-  );
-
-  const renderAuditControlCard = () => (
-    <Card className="border-border bg-card shadow-xs">
-      <CardHeader className="pb-3 border-b border-border">
-        <CardTitle className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-          Audit &amp; Record Control
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="pt-3 space-y-2 text-xs">
-        <div className="flex justify-between py-1 border-b border-border">
-          <span className="text-muted-foreground">Request Reference</span>
-          <span className="font-mono font-semibold text-foreground">{record.requestNumber}</span>
-        </div>
-        <div className="flex justify-between py-1 border-b border-border">
-          <span className="text-muted-foreground">Trip Ticket Number</span>
-          <span className="font-mono font-bold text-primary">
-            {record.tripTicketNumber || "Unassigned"}
-          </span>
-        </div>
-        <div className="flex justify-between py-1 border-b border-border">
-          <span className="text-muted-foreground">Date Encoded</span>
-          <span className="text-foreground">{record.createdAt.split("T")[0]}</span>
-        </div>
-        {record.liquidation?.liquidatedBy && (
-          <div className="flex justify-between py-1">
-            <span className="text-muted-foreground">Audited &amp; Liquidated By</span>
-            <span className="font-semibold text-foreground">{record.liquidation.liquidatedBy}</span>
-          </div>
-        )}
-      </CardContent>
-    </Card>
-  );
 
   return (
     <div className="space-y-6 max-w-6xl mx-auto pb-12">
@@ -827,6 +319,7 @@ export function TripTicketDetailsView({ record }: TripTicketDetailsViewProps) {
         activeStep={safeActiveStage}
         onStepClick={handleStageSwitch}
         isArchivedOrLiquidated={isArchivedOrLiquidated}
+        isEmergency={record.isEmergency}
       />
 
       {/* Deficiency Alert Banner if flagged */}
@@ -847,44 +340,35 @@ export function TripTicketDetailsView({ record }: TripTicketDetailsViewProps) {
       {/* STAGE 1: Trip Request Creation (Requester & Mission Details) */}
       {safeActiveStage === 1 && (
         <div className="space-y-6 animate-in fade-in duration-200">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl bg-card border border-border shadow-2xs">
-            <div>
-              <h3 className="font-bold text-sm text-foreground flex items-center gap-2">
-                <FileText className="size-4 text-primary" />
-                <span>Stage 1: Trip Request &amp; Mission Purpose</span>
-              </h3>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                Official travel specifications, itinerary, destination route, and authorized passenger manifest.
-              </p>
-            </div>
-            {!isArchivedOrLiquidated && !isEditingMission && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  setEditForm({
-                    ...missionState,
-                    departureDate: toInputDateValue(missionState.departureDate),
-                    returnDate: toInputDateValue(missionState.returnDate),
-                  });
-                  setIsEditingMission(true);
-                }}
-                className="h-8 text-xs font-semibold gap-1.5 cursor-pointer shadow-2xs hover:bg-primary/10 hover:text-primary hover:border-primary/40 transition-colors shrink-0"
-              >
-                <PencilSimple className="size-3.5" />
-                <span>Edit Mission Details</span>
-              </Button>
-            )}
-          </div>
-
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <div className="lg:col-span-2 space-y-6">
-              {renderMissionCard()}
+              <MissionPurposeCard
+                requestId={record.tripRequestId || (record.isTripTicket ? undefined : record.id)}
+                requesterName={missionState.requesterName}
+                requestingOffice={record.requestingOffice}
+                destination={missionState.destination}
+                purpose={missionState.purpose}
+                departureDate={missionState.departureDate}
+                departureTime={missionState.departureTime}
+                returnDate={missionState.returnDate}
+                returnTime={missionState.returnTime}
+                passengerCount={missionState.passengerCount}
+                passengerNames={missionState.passengerNames}
+                isEditable={!isArchivedOrLiquidated}
+                onMissionUpdated={(updated) => {
+                  setMissionState(updated);
+                  router.refresh();
+                }}
+              />
               {renderRequestedFleetPreference()}
             </div>
             <div className="space-y-6">
-              {renderAuditControlCard()}
+              <AuditRecordControlCard
+                requestNumber={record.requestNumber}
+                tripTicketNumber={record.tripTicketNumber}
+                createdAt={record.createdAt}
+                liquidatedBy={record.liquidation?.liquidatedBy}
+              />
             </div>
           </div>
 
@@ -893,36 +377,47 @@ export function TripTicketDetailsView({ record }: TripTicketDetailsViewProps) {
             <span className="text-xs text-muted-foreground">
               Stage 1 of 4: Requester &amp; Mission Details
             </span>
-            {currentStep > 1 ? (
-              <Button
-                type="button"
-                size="sm"
-                onClick={() => handleStageSwitch(2)}
-                className="gap-1.5 text-xs font-semibold bg-primary hover:bg-primary/90 text-primary-foreground shadow-xs cursor-pointer"
-              >
-                <span>View Necessary Documents (Stage 2)</span>
-                <CaretRight className="size-4" />
-              </Button>
-            ) : !record.isTripTicket ? (
-              <div className="flex items-center gap-3">
-                <span className="text-xs text-muted-foreground flex items-center gap-1.5">
-                  <Lock className="size-3.5 text-muted-foreground/70" />
-                  <span>Stage 2 locked until dispatch</span>
-                </span>
+            <div className="flex items-center gap-2">
+              {record.isEmergency && !record.isTripTicket && (
                 <Link
                   href={`/trip-tickets/dispatch/${encodeURIComponent(record.businessIdentifier)}`}
-                  className="inline-flex items-center gap-1.5 h-8 px-3.5 text-xs font-semibold rounded-md bg-primary hover:bg-primary/90 text-primary-foreground shadow-xs transition-colors"
+                  className="inline-flex items-center gap-1.5 h-8 px-3 text-xs font-bold rounded-md bg-destructive hover:bg-destructive/90 text-destructive-foreground shadow-xs transition-colors"
                 >
-                  <span>Proceed to Dispatch &amp; Numbering</span>
-                  <CaretRight className="size-3.5" />
+                  <Siren className="size-3.5" />
+                  <span>Skip to Dispatch →</span>
                 </Link>
-              </div>
-            ) : (
-              <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                <Lock className="size-3.5 text-muted-foreground/70" />
-                <span>Stage 2 locked</span>
-              </div>
-            )}
+              )}
+              {currentStep > 1 ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => handleStageSwitch(2)}
+                  className="gap-1.5 text-xs font-semibold bg-primary hover:bg-primary/90 text-primary-foreground shadow-xs cursor-pointer"
+                >
+                  <span>View Necessary Documents (Stage 2)</span>
+                  <CaretRight className="size-4" />
+                </Button>
+              ) : !record.isTripTicket ? (
+                <div className="flex items-center gap-3">
+                  <span className="text-xs text-muted-foreground flex items-center gap-1.5">
+                    <Lock className="size-3.5 text-muted-foreground/70" />
+                    <span>Stage 2 locked until dispatch</span>
+                  </span>
+                  <Link
+                    href={`/trip-tickets/dispatch/${encodeURIComponent(record.businessIdentifier)}`}
+                    className="inline-flex items-center gap-1.5 h-8 px-3.5 text-xs font-semibold rounded-md bg-primary hover:bg-primary/90 text-primary-foreground shadow-xs transition-colors"
+                  >
+                    <span>Proceed to Dispatch &amp; Numbering</span>
+                    <CaretRight className="size-3.5" />
+                  </Link>
+                </div>
+              ) : (
+                <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                  <Lock className="size-3.5 text-muted-foreground/70" />
+                  <span>Stage 2 locked</span>
+                </div>
+              )}
+            </div>
           </div>
         </div>
       )}
@@ -930,35 +425,59 @@ export function TripTicketDetailsView({ record }: TripTicketDetailsViewProps) {
       {/* STAGE 2: Necessary Documents (Travel Order, RIS, & Resource Allocation) */}
       {safeActiveStage === 2 && (
         <div className="space-y-6 animate-in fade-in duration-200">
+          {record.isEmergency && (
+            <div className="p-4 rounded-xl border border-amber-500/30 bg-amber-500/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
+              <div className="flex items-center gap-3">
+                <span className="p-2 rounded-lg bg-amber-500/20 text-amber-600 shrink-0">
+                  <Siren className="size-5" />
+                </span>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-bold text-foreground">
+                      Emergency Mission Priority
+                    </span>
+                    <Badge variant="outline" className="text-[10px] font-bold bg-amber-500/20 text-amber-700 border-amber-500/40">
+                      Stage 2 Skipable
+                    </Badge>
+                  </div>
+                  <p className="text-[11px] text-muted-foreground mt-0.5">
+                    This mission is marked for emergency dispatch. You can skip attaching Travel Order and RIS now and proceed directly to vehicle dispatch and numbering.
+                  </p>
+                </div>
+              </div>
+              {!record.isTripTicket && (
+                <Link
+                  href={`/trip-tickets/dispatch/${encodeURIComponent(record.businessIdentifier)}`}
+                  className="inline-flex items-center justify-center gap-1.5 h-8 px-4 text-xs font-bold rounded-md bg-destructive hover:bg-destructive/90 text-destructive-foreground shadow-xs shrink-0 transition-colors"
+                >
+                  <Siren className="size-3.5" />
+                  <span>Proceed to Dispatch →</span>
+                </Link>
+              )}
+            </div>
+          )}
+
           <div className="p-4 rounded-xl bg-card border border-border shadow-2xs">
             <h3 className="font-bold text-sm text-foreground flex items-center gap-2">
               <Files className="size-4 text-primary" />
               <span>Stage 2: Necessary Documents &amp; Resource Allocation</span>
             </h3>
             <p className="text-xs text-muted-foreground mt-0.5">
-              Official Travel Order (TO) authorization, Requisition &amp; Issue Slip (RIS) fuel issuance, and designated pool assets.
+              Official Travel Order (TO), Driver&apos;s Trip Ticket (DTT), and Requisition &amp; Issue Slip (RIS). Compliable in any order.
             </p>
           </div>
 
-          {/* Progressive Document Pipeline (Any Order) */}
+          {/* Progressive Document Pipeline (Any Order: 1. TO, 2. Trip Ticket with Itinerary, 3. RIS) */}
           <TripTicketDocumentPipeline
             identifier={record.businessIdentifier}
             documents={record.documents}
             requestType={record.requestType}
             ticketStatus={record.ticketStatus}
             requestStatus={record.requestStatus}
+            record={record}
+            vehicles={vehicles}
+            drivers={drivers}
           />
-
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <div className="lg:col-span-2 space-y-6">
-              {renderRisFuelCard()}
-            </div>
-            <div className="space-y-6">
-              {renderVehicleCard()}
-              {renderDriverCard()}
-              {renderAuditControlCard()}
-            </div>
-          </div>
 
           {/* Stage 2 Footer Navigation */}
           <div className="flex items-center justify-between pt-4 border-t border-border">
@@ -982,6 +501,14 @@ export function TripTicketDetailsView({ record }: TripTicketDetailsViewProps) {
                 <span>View Dispatch &amp; Itinerary (Stage 3)</span>
                 <CaretRight className="size-4" />
               </Button>
+            ) : record.isEmergency && !record.isTripTicket ? (
+              <Link
+                href={`/trip-tickets/dispatch/${encodeURIComponent(record.businessIdentifier)}`}
+                className="inline-flex items-center gap-1.5 h-8 px-3.5 text-xs font-bold rounded-md bg-destructive hover:bg-destructive/90 text-destructive-foreground shadow-xs transition-colors"
+              >
+                <span>Skip to Dispatch &amp; Numbering (Stage 3)</span>
+                <CaretRight className="size-3.5" />
+              </Link>
             ) : (
               <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                 <Lock className="size-3.5 text-muted-foreground/70" />
@@ -1005,154 +532,77 @@ export function TripTicketDetailsView({ record }: TripTicketDetailsViewProps) {
                 Dedicated dispatch management: progressive itinerary route updates with kilometer readings and authorized passenger manifest on mission.
               </p>
             </div>
-            {getStatusBadge()}
+            <div className="flex items-center gap-2">
+              {getStatusBadge()}
+              {record.isTripTicket && currentStep === 3 && (
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => setIsLiquidationModalOpen(true)}
+                  className="gap-1.5 text-xs font-bold bg-primary hover:bg-primary/90 text-primary-foreground shadow-xs cursor-pointer shrink-0"
+                >
+                  <Speedometer className="size-3.5" />
+                  <span>Proceed to Liquidation</span>
+                </Button>
+              )}
+            </div>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            {/* Left 2 Cols: Progressive Itinerary Update */}
-            <div className="lg:col-span-2 space-y-6">
-              {record.id && record.isTripTicket ? (
-                <ProgressiveItineraryCard
-                  tripTicketId={record.id}
-                  tripTicketNumber={record.tripTicketNumber || record.businessIdentifier}
-                  initialStops={record.itineraryStops}
-                  isEditable={record.ticketStatus !== "liquidated_closed"}
-                  defaultOrigin="Provincial Capitol Motorpool"
-                  defaultDestination={record.destination}
-                  defaultPurpose={record.purpose}
-                />
-              ) : (
-                <Card className="border-border bg-card shadow-xs">
-                  <CardHeader className="pb-3 border-b border-border">
-                    <CardTitle className="text-base font-bold text-foreground flex items-center gap-2">
-                      <MapPin className="size-4 text-primary" />
-                      <span>Itinerary Route Staging</span>
-                    </CardTitle>
-                    <CardDescription className="text-xs">
-                      Official destination planned for this trip request.
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent className="pt-4 space-y-3">
-                    <div className="p-3 rounded-lg bg-muted/20 border border-border space-y-2">
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="text-muted-foreground">Origin:</span>
-                        <span className="font-semibold text-foreground">Provincial Capitol Motorpool</span>
-                      </div>
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="text-muted-foreground">Destination:</span>
-                        <span className="font-bold text-primary">{record.destination}</span>
-                      </div>
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="text-muted-foreground">Purpose:</span>
-                        <span className="text-foreground">{record.purpose}</span>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              )}
+          {/* Top Operational Dispatch Journey Snapshot */}
+          <DispatchJourneyBanner
+            departureDate={record.departureDate}
+            departureTime={record.departureTime}
+            returnDate={record.returnDate}
+            returnTime={record.returnTime}
+            vehiclePlateNo={record.vehicle?.plateNo || record.borrowedDetails?.plateNo}
+            vehicleModel={
+              record.vehicle
+                ? `${record.vehicle.brand} ${record.vehicle.model}`
+                : record.borrowedDetails?.model
+            }
+            driverName={record.driver?.fullName || record.borrowedDetails?.driverName}
+          />
 
-              {/* Mission Dispatch Quick Status Banner */}
-              <Card className="border-border bg-card shadow-xs">
-                <CardHeader className="pb-3 border-b border-border">
-                  <CardTitle className="text-sm font-bold text-foreground flex items-center gap-2">
-                    <Clock className="size-4 text-primary" />
-                    <span>Dispatch Journey Window</span>
-                  </CardTitle>
-                  <CardDescription className="text-xs">
-                    Approved mission schedule and operational timing.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="pt-3">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                    <div className="p-2.5 rounded-lg bg-muted/20 border border-border">
-                      <span className="text-muted-foreground block text-[11px]">Departure Schedule:</span>
-                      <span className="font-bold text-foreground">
-                        {formatDate(record.departureDate)} {record.departureTime ? `@ ${record.departureTime}` : ""}
-                      </span>
-                    </div>
-                    <div className="p-2.5 rounded-lg bg-muted/20 border border-border">
-                      <span className="text-muted-foreground block text-[11px]">Expected Return:</span>
-                      <span className="font-bold text-foreground">
-                        {formatDate(record.returnDate)} {record.returnTime ? `@ ${record.returnTime}` : ""}
-                      </span>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+            {/* Left 2 Cols: Progressive Itinerary Update + Passenger Manifest */}
+            <div className="lg:col-span-2 space-y-6">
+              <ProgressiveItineraryCard
+                tripTicketId={record.isTripTicket ? record.id : undefined}
+                tripRequestId={!record.isTripTicket ? record.id : undefined}
+                identifier={record.businessIdentifier}
+                tripTicketNumber={record.tripTicketNumber || record.businessIdentifier}
+                initialStops={record.itineraryStops}
+                isEditable={record.ticketStatus !== "liquidated_closed"}
+                defaultOrigin="Provincial Capitol Motorpool, Daet"
+                defaultDestination={record.destination}
+                defaultPurpose={record.purpose}
+              />
+
+              {/* Dedicated Passenger Manifest (wide 2-col display) */}
+              <PassengerManifestCard
+                requesterName={record.requesterName}
+                requestingOffice={record.requestingOffice}
+                passengerNames={record.passengerNames}
+                passengerCount={record.passengerCount}
+              />
             </div>
 
-            {/* Right 1 Col: Dedicated Passengers Manifest + Vehicle & Driver overview */}
+            {/* Right 1 Col: Vehicle, Driver, and Audit Reference */}
             <div className="space-y-6">
-              {/* Passengers Manifest Card */}
-              <Card className="border-border bg-card shadow-xs">
-                <CardHeader className="pb-3 border-b border-border">
-                  <div className="flex items-center justify-between">
-                    <CardTitle className="text-sm font-bold text-foreground flex items-center gap-2">
-                      <Users className="size-4 text-primary" />
-                      <span>Passenger Manifest</span>
-                    </CardTitle>
-                    <Badge variant="outline" className="text-xs font-bold bg-primary/10 text-primary border-primary/20">
-                      {record.passengerCount || 1} Passenger{((record.passengerCount || 1) > 1) ? "s" : ""}
-                    </Badge>
-                  </div>
-                  <CardDescription className="text-xs">
-                    Authorized provincial personnel and traveling passengers on board.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="pt-3 space-y-3">
-                  <div className="space-y-2">
-                    <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
-                      Requester / Chief of Mission
-                    </div>
-                    <div className="p-2.5 rounded-lg bg-primary/5 border border-primary/20 flex items-center gap-2.5">
-                      <div className="size-7 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-xs shrink-0">
-                        {record.requesterName ? record.requesterName[0].toUpperCase() : "U"}
-                      </div>
-                      <div className="min-w-0">
-                        <p className="font-semibold text-xs text-foreground truncate">
-                          {record.requesterName}
-                        </p>
-                        <p className="text-[10px] text-muted-foreground truncate">
-                          {record.requestingOffice}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="space-y-2">
-                    <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
-                      Authorized Passengers on Board
-                    </div>
-                    {record.passengerNames ? (
-                      <div className="space-y-1.5">
-                        {record.passengerNames
-                          .split(",")
-                          .map((p) => p.trim())
-                          .filter(Boolean)
-                          .map((name, i) => (
-                            <div
-                              key={i}
-                              className="p-2 rounded-lg bg-muted/20 border border-border flex items-center gap-2 text-xs"
-                            >
-                              <span className="size-5 rounded-full bg-muted text-muted-foreground flex items-center justify-center text-[10px] font-bold shrink-0">
-                                {i + 1}
-                              </span>
-                              <span className="text-foreground font-medium truncate">{name}</span>
-                            </div>
-                          ))}
-                      </div>
-                    ) : (
-                      <div className="p-3 rounded-lg bg-muted/20 border border-border text-xs text-muted-foreground text-center">
-                        No additional passengers listed.
-                      </div>
-                    )}
-                  </div>
-                </CardContent>
-              </Card>
-
-              {renderVehicleCard()}
-              {renderDriverCard()}
-              {renderAuditControlCard()}
+              <AssignedVehicleCard
+                vehicle={record.vehicle}
+                borrowedDetails={record.borrowedDetails}
+              />
+              <AssignedDriverCard
+                driver={record.driver}
+                relayDriver={record.relayDriver}
+              />
+              <AuditRecordControlCard
+                requestNumber={record.requestNumber}
+                tripTicketNumber={record.tripTicketNumber}
+                createdAt={record.createdAt}
+                liquidatedBy={record.liquidation?.liquidatedBy}
+              />
             </div>
           </div>
 
@@ -1176,6 +626,17 @@ export function TripTicketDetailsView({ record }: TripTicketDetailsViewProps) {
                 className="gap-1.5 text-xs font-semibold bg-primary hover:bg-primary/90 text-primary-foreground shadow-xs cursor-pointer"
               >
                 <span>View Audit / Liquidation (Stage 4)</span>
+                <CaretRight className="size-4" />
+              </Button>
+            ) : record.isTripTicket ? (
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => setIsLiquidationModalOpen(true)}
+                className="gap-1.5 text-xs font-bold bg-primary hover:bg-primary/90 text-primary-foreground shadow-xs cursor-pointer"
+              >
+                <Speedometer className="size-3.5" />
+                <span>Proceed to Liquidation</span>
                 <CaretRight className="size-4" />
               </Button>
             ) : (
@@ -1217,12 +678,26 @@ export function TripTicketDetailsView({ record }: TripTicketDetailsViewProps) {
           {record.liquidation ? (
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               <div className="lg:col-span-2 space-y-6">
-                {renderLiquidationCard()}
+                <LiquidationAuditCard
+                  liquidation={record.liquidation}
+                  itineraryStops={record.itineraryStops}
+                />
               </div>
               <div className="space-y-6">
-                {renderVehicleCard()}
-                {renderDriverCard()}
-                {renderAuditControlCard()}
+                <AssignedVehicleCard
+                  vehicle={record.vehicle}
+                  borrowedDetails={record.borrowedDetails}
+                />
+                <AssignedDriverCard
+                  driver={record.driver}
+                  relayDriver={record.relayDriver}
+                />
+                <AuditRecordControlCard
+                  requestNumber={record.requestNumber}
+                  tripTicketNumber={record.tripTicketNumber}
+                  createdAt={record.createdAt}
+                  liquidatedBy={record.liquidation?.liquidatedBy}
+                />
               </div>
             </div>
           ) : (
@@ -1289,9 +764,19 @@ export function TripTicketDetailsView({ record }: TripTicketDetailsViewProps) {
                 </Card>
               </div>
               <div className="space-y-6">
-                {renderVehicleCard()}
-                {renderDriverCard()}
-                {renderAuditControlCard()}
+                <AssignedVehicleCard
+                  vehicle={record.vehicle}
+                  borrowedDetails={record.borrowedDetails}
+                />
+                <AssignedDriverCard
+                  driver={record.driver}
+                  relayDriver={record.relayDriver}
+                />
+                <AuditRecordControlCard
+                  requestNumber={record.requestNumber}
+                  tripTicketNumber={record.tripTicketNumber}
+                  createdAt={record.createdAt}
+                />
               </div>
             </div>
           )}
@@ -1313,6 +798,29 @@ export function TripTicketDetailsView({ record }: TripTicketDetailsViewProps) {
             </span>
           </div>
         </div>
+      )}
+
+      {/* Proceed to Liquidation Confirmation Modal */}
+      {record.id && (
+        <ProceedToLiquidationModal
+          open={isLiquidationModalOpen}
+          onOpenChange={setIsLiquidationModalOpen}
+          tripTicketId={record.id}
+          tripTicketNumber={record.tripTicketNumber || record.businessIdentifier}
+          businessIdentifier={record.businessIdentifier}
+          vehiclePlateNo={record.vehicle?.plateNo || record.borrowedDetails?.plateNo}
+          vehicleModel={
+            record.vehicle
+              ? `${record.vehicle.brand} ${record.vehicle.model}`
+              : record.borrowedDetails?.model
+          }
+          driverName={record.driver?.fullName || record.borrowedDetails?.driverName}
+          allocatedFuelLiters={record.ris?.allocatedLiters}
+          itineraryDistanceKm={totalItineraryKm}
+          onSuccess={() => {
+            // Re-render will update view, or user is guided to liquidation route
+          }}
+        />
       )}
     </div>
   );

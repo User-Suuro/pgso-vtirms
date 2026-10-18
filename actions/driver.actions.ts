@@ -690,13 +690,17 @@ export async function toggleDriverDutyAction(
  * Returns comprehensive Fleet Dispatch Schedule items for Hours, Week, and Month matrix views
  * matching Screenshots 2, 3, and 4.
  */
-export async function getDispatchScheduleAction(): Promise<{
+export async function getDispatchScheduleAction(dateStr?: string): Promise<{
   timelineItems: DriverScheduleTimelineItem[];
   monthOverview: MonthOverviewDay[];
+  selectedDate: string;
 }> {
   await connection();
 
   const drivers = await getDriversAction();
+  const targetDate = dateStr && /^\d{4}-\d{2}-\d{2}$/.test(dateStr)
+    ? dateStr
+    : "2026-10-17";
 
   // Query all trip tickets and dispatches from the database
   const allTtRows = await db
@@ -714,20 +718,33 @@ export async function getDispatchScheduleAction(): Promise<{
 
   // Create timeline rows mapping real registered drivers with actual database assignments
   const timelineItems: DriverScheduleTimelineItem[] = drivers.map((driver) => {
-    const isOnLeave = driver.dutyStatus === "on_leave";
-    const statusText = isOnLeave
-      ? `On Leave: ${driver.leavePurpose || "Official Leave"} (Return: ${driver.leaveReturnDate || "TBD"})`
-      : "Standby Pool • Available for Trip Ticket Dispatch";
+    // Check if on leave on targetDate
+    const isLeaveActive = driver.leaveReturnDate
+      ? targetDate <= driver.leaveReturnDate && (!driver.leaveStartDate || targetDate >= driver.leaveStartDate)
+      : driver.dutyStatus === "on_leave";
 
     const driverTrips = allTtRows.filter(
       (r) => r.tt.driverId === driver.id || r.tt.relayDriverId === driver.id
     );
 
-    const activeTrips = driverTrips.filter(
-      (r) => r.tt.status === "in_transit" || r.tt.status === "scheduled"
-    );
+    // Active trips matching targetDate
+    const tripsOnDate = driverTrips.filter((r) => {
+      // If dateStr was NOT passed or matches baseline 2026-10-17, retain activeTrips behavior
+      if (!dateStr || dateStr === "2026-10-17") {
+        return r.tt.status === "in_transit" || r.tt.status === "scheduled";
+      }
 
-    const hourlyAssignments: HourlyAssignment[] = activeTrips.map((r, idx) => {
+      const depDate = r.tt.departureDateTime || r.req?.departureDate || r.tt.createdAt;
+      if (!depDate) return false;
+      const dStr = depDate instanceof Date ? depDate.toISOString().split("T")[0] : String(depDate).split("T")[0];
+
+      const retDate = r.tt.returnDateTime || r.req?.returnDate || depDate;
+      const retStr = retDate instanceof Date ? retDate.toISOString().split("T")[0] : String(retDate).split("T")[0];
+
+      return targetDate >= dStr && targetDate <= retStr;
+    });
+
+    const hourlyAssignments: HourlyAssignment[] = tripsOnDate.map((r, idx) => {
       const depTime = r.tt.departureDateTime ? new Date(r.tt.departureDateTime) : null;
       const retTime = r.tt.returnDateTime ? new Date(r.tt.returnDateTime) : null;
       const startHour = depTime ? depTime.getHours() : 8;
@@ -743,12 +760,22 @@ export async function getDispatchScheduleAction(): Promise<{
       };
     });
 
+    const effectiveDutyStatus: DriverDutyStatus = isLeaveActive
+      ? "on_leave"
+      : tripsOnDate.length > 0
+      ? "on_duty"
+      : "standby";
+
+    const statusText = isLeaveActive
+      ? `On Leave: ${driver.leavePurpose || "Official Leave"} (Return: ${driver.leaveReturnDate || "TBD"})`
+      : "Standby Pool • Available for Trip Ticket Dispatch";
+
     const getDayAssignment = (dayOfWeekIdx: number) => {
-      if (isOnLeave) {
+      if (isLeaveActive) {
         return {
           tripRef: "ON-LEAVE",
           destination: statusText,
-          status: "on_leave",
+          status: "on_leave" as const,
           isStandby: false,
           isOnLeave: true,
         };
@@ -762,11 +789,11 @@ export async function getDispatchScheduleAction(): Promise<{
       if (matchingTrip) {
         const status =
           matchingTrip.tt.status === "in_transit"
-            ? "in_transit"
+            ? ("in_transit" as const)
             : matchingTrip.tt.status === "completed_awaiting_liquidation" ||
               matchingTrip.tt.status === "liquidated_closed"
-            ? "completed"
-            : "scheduled";
+            ? ("completed" as const)
+            : ("scheduled" as const);
         return {
           tripRef: matchingTrip.tt.tripTicketNumber,
           destination: matchingTrip.tt.destination,
@@ -779,7 +806,7 @@ export async function getDispatchScheduleAction(): Promise<{
       return {
         tripRef: "STANDBY",
         destination: statusText,
-        status: "standby",
+        status: "standby" as const,
         isStandby: true,
         isOnLeave: false,
       };
@@ -791,7 +818,7 @@ export async function getDispatchScheduleAction(): Promise<{
       driverEmployeeId: driver.employeeId,
       licenseNo: driver.licenseNo || "No License Recorded",
       licenseType: driver.licenseType || "Codes 1, 2, 3",
-      dutyStatus: driver.dutyStatus,
+      dutyStatus: effectiveDutyStatus,
       leavePurpose: driver.leavePurpose,
       leaveReturnDate: driver.leaveReturnDate,
       hourlyAssignments,
@@ -876,5 +903,5 @@ export async function getDispatchScheduleAction(): Promise<{
     };
   });
 
-  return { timelineItems, monthOverview };
+  return { timelineItems, monthOverview, selectedDate: targetDate };
 }

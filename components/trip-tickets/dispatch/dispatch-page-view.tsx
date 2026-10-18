@@ -56,20 +56,12 @@ import {
 import { VehicleComboboxField } from "../new/vehicle-combobox-field";
 import { DriverComboboxField } from "../new/driver-combobox-field";
 import { TripLifecycleStepper } from "@/components/trip-tickets/shared/trip-lifecycle-stepper";
+import { MissionPurposeCard } from "@/components/trip-tickets/shared/mission-purpose-card";
+import { ProgressiveItineraryCard } from "@/components/trip-tickets/shared/progressive-itinerary-card";
+import { AuditRecordControlCard } from "@/components/trip-tickets/details/audit-record-control-card";
 import { getOfficeShortcut } from "@/lib/format-office";
 import { formatDate } from "@/lib/format-date";
 import type { AvailableVehicleOption, AvailableDriverOption } from "@/types/trip-ticket.types";
-
-function toInputDateValue(val: string | null | undefined): string {
-  if (!val) return "";
-  if (/^\d{4}-\d{2}-\d{2}$/.test(val)) return val;
-  const d = new Date(val);
-  if (isNaN(d.getTime())) return "";
-  const year = d.getFullYear();
-  const month = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
 
 interface DispatchPageViewProps {
   request: {
@@ -137,50 +129,6 @@ export function DispatchPageView({ request, vehicles, drivers }: DispatchPageVie
     passengerCount: request.passengerCount || 1,
   });
 
-  const [editForm, setEditForm] = useState({ ...missionData });
-  const [isEditingMission, setIsEditingMission] = useState(false);
-  const [isSavingMission, setIsSavingMission] = useState(false);
-
-  const handleSaveMission = async () => {
-    if (!editForm.requesterName.trim() || !editForm.destination.trim() || !editForm.purpose.trim()) {
-      toast.error("Please fill in all required mission fields.");
-      return;
-    }
-    try {
-      setIsSavingMission(true);
-      const res = await updateTripRequestAction({
-        requestId: request.id,
-        requesterName: editForm.requesterName,
-        destination: editForm.destination,
-        purpose: editForm.purpose,
-        departureDate: editForm.departureDate,
-        departureTime: editForm.departureTime,
-        returnDate: editForm.returnDate,
-        returnTime: editForm.returnTime,
-        passengerNames: editForm.passengerNames,
-        passengerCount: editForm.passengerNames
-          ? editForm.passengerNames.split(",").filter((s) => s.trim().length > 0).length
-          : 1,
-      });
-
-      if (res.success) {
-        toast.success(res.message);
-        setMissionData({
-          ...editForm,
-          passengerCount: editForm.passengerNames
-            ? editForm.passengerNames.split(",").filter((s) => s.trim().length > 0).length
-            : 1,
-        });
-        setIsEditingMission(false);
-      } else {
-        toast.error(res.error || "Failed to update mission details");
-      }
-    } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : "Failed to update mission details");
-    } finally {
-      setIsSavingMission(false);
-    }
-  };
 
   // Generate official trip ticket identifier mapped directly from request number
   const autoTt = request.requestNumber
@@ -222,7 +170,7 @@ export function DispatchPageView({ request, vehicles, drivers }: DispatchPageVie
   const netLiters = Math.max(0, allocated - deduction).toFixed(1);
 
   const onSubmit = async (values: DispatchTripTicketInput) => {
-    if (!values.travelOrderNo || values.travelOrderNo.trim() === "") {
+    if (!request.isEmergency && (!values.travelOrderNo || values.travelOrderNo.trim() === "")) {
       form.setError("travelOrderNo", {
         message: "Travel Order number is mandatory before a vehicle can be dispatched.",
       });
@@ -267,228 +215,6 @@ export function DispatchPageView({ request, vehicles, drivers }: DispatchPageVie
     }
   };
 
-  const renderMissionCard = () => (
-    <Card id="request-details-section">
-      <CardHeader className="pb-3 flex flex-row items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Buildings className="size-4 text-primary" />
-          <CardTitle className="text-sm font-bold">Requesting Office &amp; Mission</CardTitle>
-        </div>
-        {!isEditingMission ? (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              setEditForm({
-                ...missionData,
-                departureDate: toInputDateValue(missionData.departureDate),
-                returnDate: toInputDateValue(missionData.returnDate),
-              });
-              setIsEditingMission(true);
-            }}
-            className="h-7 text-xs font-semibold gap-1.5 cursor-pointer shadow-2xs hover:bg-primary/10 hover:text-primary hover:border-primary/40 transition-colors"
-          >
-            <PencilSimple className="size-3.5" />
-            <span>Edit Mission Details</span>
-          </Button>
-        ) : (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={() => setIsEditingMission(false)}
-            className="h-7 text-xs font-semibold text-muted-foreground hover:text-foreground cursor-pointer"
-          >
-            Cancel
-          </Button>
-        )}
-      </CardHeader>
-      <CardContent className="pt-0 space-y-4">
-        {isEditingMission ? (
-          <div className="space-y-4 pt-1">
-            <div className="p-2.5 rounded-lg bg-primary/5 border border-primary/20 text-xs text-primary font-medium flex items-center justify-between">
-              <span>✏️ Editing Mission In-Page (No popup dialogs — save directly here)</span>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-              <div className="space-y-1">
-                <label className="text-[11px] font-semibold text-foreground">
-                  Official Requester / Head <span className="text-destructive">*</span>
-                </label>
-                <Input
-                  value={editForm.requesterName}
-                  onChange={(e) => setEditForm((prev) => ({ ...prev, requesterName: e.target.value }))}
-                  placeholder="e.g. Engr. J. Balce"
-                  className="h-9 text-xs"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-[11px] font-semibold text-foreground">
-                  Destination Route <span className="text-destructive">*</span>
-                </label>
-                <Input
-                  value={editForm.destination}
-                  onChange={(e) => setEditForm((prev) => ({ ...prev, destination: e.target.value }))}
-                  placeholder="e.g. Mercedes Port & Coastal Dike Site"
-                  className="h-9 text-xs"
-                />
-              </div>
-
-              <div className="space-y-1 sm:col-span-2">
-                <label className="text-[11px] font-semibold text-foreground">
-                  Specific Purpose of Travel <span className="text-destructive">*</span>
-                </label>
-                <Textarea
-                  value={editForm.purpose}
-                  onChange={(e) => setEditForm((prev) => ({ ...prev, purpose: e.target.value }))}
-                  placeholder="State exact official government mission purpose..."
-                  rows={2}
-                  className="text-xs resize-none"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-[11px] font-semibold text-foreground">
-                  Departure Date &amp; Time <span className="text-destructive">*</span>
-                </label>
-                <div className="grid grid-cols-2 gap-2">
-                  <Input
-                    type="date"
-                    value={editForm.departureDate}
-                    onChange={(e) => setEditForm((prev) => ({ ...prev, departureDate: e.target.value }))}
-                    className="h-9 text-xs"
-                  />
-                  <Input
-                    type="time"
-                    value={editForm.departureTime}
-                    onChange={(e) => setEditForm((prev) => ({ ...prev, departureTime: e.target.value }))}
-                    className="h-9 text-xs"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-[11px] font-semibold text-foreground">
-                  Expected Return Date &amp; Time <span className="text-destructive">*</span>
-                </label>
-                <div className="grid grid-cols-2 gap-2">
-                  <Input
-                    type="date"
-                    value={editForm.returnDate}
-                    onChange={(e) => setEditForm((prev) => ({ ...prev, returnDate: e.target.value }))}
-                    className="h-9 text-xs"
-                  />
-                  <Input
-                    type="time"
-                    value={editForm.returnTime}
-                    onChange={(e) => setEditForm((prev) => ({ ...prev, returnTime: e.target.value }))}
-                    className="h-9 text-xs"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-1 sm:col-span-2">
-                <label className="text-[11px] font-semibold text-foreground">
-                  Authorized Passengers (Comma-separated names)
-                </label>
-                <Input
-                  value={editForm.passengerNames}
-                  onChange={(e) => setEditForm((prev) => ({ ...prev, passengerNames: e.target.value }))}
-                  placeholder="e.g. Engr. Balce, 3 Project Inspectors"
-                  className="h-9 text-xs"
-                />
-              </div>
-            </div>
-
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-border">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setIsEditingMission(false)}
-                className="h-8 text-xs font-semibold cursor-pointer"
-              >
-                Cancel
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                disabled={isSavingMission}
-                onClick={handleSaveMission}
-                className="h-8 text-xs font-semibold bg-primary text-primary-foreground gap-1.5 cursor-pointer shadow-xs"
-              >
-                <FloppyDisk className="size-3.5" />
-                <span>{isSavingMission ? "Saving..." : "Save Mission Changes"}</span>
-              </Button>
-            </div>
-          </div>
-        ) : (
-          <div className="space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-              <div className="space-y-1">
-                <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block">
-                  Requesting Office
-                </span>
-                <p className="font-semibold text-foreground">{request.requestingOffice}</p>
-              </div>
-              <div className="space-y-1">
-                <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block">
-                  Official Requester
-                </span>
-                <p className="font-semibold text-foreground">{missionData.requesterName}</p>
-              </div>
-              <div className="space-y-1 sm:col-span-2">
-                <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block">
-                  Mission Narrative &amp; Destination
-                </span>
-                <p className="font-medium text-foreground">{missionData.purpose}</p>
-                <p className="text-muted-foreground flex items-center gap-1 mt-0.5">
-                  <MapPin className="size-3 text-primary shrink-0" />
-                  <span>Destination: {missionData.destination}</span>
-                </p>
-              </div>
-              <div className="space-y-1">
-                <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block">
-                  Departure Schedule
-                </span>
-                <p className="font-medium text-foreground flex items-center gap-1">
-                  <Calendar className="size-3 text-muted-foreground" />
-                  <span>{formatDate(missionData.departureDate)} at {missionData.departureTime}</span>
-                </p>
-              </div>
-              <div className="space-y-1">
-                <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block">
-                  Expected Return
-                </span>
-                <p className="font-medium text-foreground flex items-center gap-1">
-                  <Calendar className="size-3 text-muted-foreground" />
-                  <span>{formatDate(missionData.returnDate)} at {missionData.returnTime}</span>
-                </p>
-              </div>
-            </div>
-
-            {missionData.passengerNames && (
-              <div className="pt-2 border-t border-border space-y-1.5">
-                <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block">
-                  Passenger Manifest ({missionData.passengerCount} Pax)
-                </span>
-                <div className="flex flex-wrap gap-1.5">
-                  {missionData.passengerNames.split(",").map((name, idx) => (
-                    <Badge key={idx} variant="outline" className="text-[11px] bg-muted/40 font-normal">
-                      {name.trim()}
-                    </Badge>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-        )}
-      </CardContent>
-    </Card>
-  );
-
   const renderRequestedFleetPreference = () => (
     <Card className="border-border bg-card shadow-xs">
       <CardHeader className="pb-3 border-b border-border">
@@ -526,36 +252,6 @@ export function DispatchPageView({ request, vehicles, drivers }: DispatchPageVie
             <span className="font-mono font-semibold text-foreground">{request.assignedPlateNo}</span>
           </div>
         )}
-      </CardContent>
-    </Card>
-  );
-
-  const renderAuditControlCard = () => (
-    <Card className="border-border bg-card shadow-xs">
-      <CardHeader className="pb-3 border-b border-border">
-        <CardTitle className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-          Audit &amp; Record Control
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="pt-3 space-y-2 text-xs">
-        <div className="flex justify-between py-1 border-b border-border">
-          <span className="text-muted-foreground">Request Reference</span>
-          <span className="font-mono font-semibold text-foreground">{request.requestNumber}</span>
-        </div>
-        <div className="flex justify-between py-1 border-b border-border">
-          <span className="text-muted-foreground">Assigned Trip Ticket #</span>
-          <span className="font-mono font-bold text-primary">
-            {form.watch("tripTicketNumber") || autoTt}
-          </span>
-        </div>
-        <div className="flex justify-between py-1 border-b border-border">
-          <span className="text-muted-foreground">Requesting Office</span>
-          <span className="text-foreground">{request.requestingOffice}</span>
-        </div>
-        <div className="flex justify-between py-1">
-          <span className="text-muted-foreground">Submission Mode</span>
-          <span className="text-foreground">{request.isWalkIn ? "Walk-In Paper Request" : "System Submission"}</span>
-        </div>
       </CardContent>
     </Card>
   );
@@ -599,49 +295,52 @@ export function DispatchPageView({ request, vehicles, drivers }: DispatchPageVie
         currentStep={2}
         activeStep={activeStage}
         onStepClick={handleStageSwitch}
+        isEmergency={request.isEmergency}
       />
 
       {/* STAGE 1: Trip Request Creation (Requester & Mission Details) */}
       {activeStage === 1 && (
         <div className="space-y-6 animate-in fade-in duration-200">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl bg-card border border-border shadow-2xs">
-            <div>
-              <h3 className="font-bold text-sm text-foreground flex items-center gap-2">
-                <FileText className="size-4 text-primary" />
-                <span>Stage 1: Trip Request &amp; Mission Details</span>
-              </h3>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                Review official mission details submitted by {request.requestingOffice}. You can edit details in-page before dispatching.
-              </p>
-            </div>
-            {!isEditingMission && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  setEditForm({
-                    ...missionData,
-                    departureDate: toInputDateValue(missionData.departureDate),
-                    returnDate: toInputDateValue(missionData.returnDate),
-                  });
-                  setIsEditingMission(true);
-                }}
-                className="h-8 text-xs font-semibold gap-1.5 cursor-pointer shadow-2xs hover:bg-primary/10 hover:text-primary hover:border-primary/40 transition-colors shrink-0"
-              >
-                <PencilSimple className="size-3.5" />
-                <span>Edit Mission Details</span>
-              </Button>
-            )}
+          <div className="p-4 rounded-xl bg-card border border-border shadow-2xs">
+            <h3 className="font-bold text-sm text-foreground flex items-center gap-2">
+              <FileText className="size-4 text-primary" />
+              <span>Stage 1: Trip Request &amp; Mission Details</span>
+            </h3>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Review official mission details submitted by {request.requestingOffice}. You can edit details in-place before dispatching.
+            </p>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <div className="lg:col-span-2 space-y-6">
-              {renderMissionCard()}
+              <MissionPurposeCard
+                requestId={request.id}
+                requesterName={missionData.requesterName}
+                requestingOffice={request.requestingOffice}
+                destination={missionData.destination}
+                purpose={missionData.purpose}
+                departureDate={missionData.departureDate}
+                departureTime={missionData.departureTime}
+                returnDate={missionData.returnDate}
+                returnTime={missionData.returnTime}
+                passengerCount={missionData.passengerCount}
+                passengerNames={missionData.passengerNames}
+                isEditable={true}
+                onMissionUpdated={(updated) => {
+                  setMissionData(updated);
+                  router.refresh();
+                }}
+              />
               {renderRequestedFleetPreference()}
             </div>
             <div className="space-y-6">
-              {renderAuditControlCard()}
+              <AuditRecordControlCard
+                requestNumber={request.requestNumber}
+                tripTicketNumber={form.watch("tripTicketNumber") || autoTt}
+                createdAt={new Date().toISOString()}
+                requestingOffice={request.requestingOffice}
+                submissionMode={request.isWalkIn ? "Walk-In Paper Request" : "System Submission"}
+              />
             </div>
           </div>
 
@@ -703,25 +402,38 @@ export function DispatchPageView({ request, vehicles, drivers }: DispatchPageVie
                       Specify the approved memo or Travel Order reference number.
                     </CardDescription>
                   </CardHeader>
-                  <CardContent className="pt-0">
+                  <CardContent className="pt-0 space-y-3">
                     <FormField
                       control={form.control}
                       name="travelOrderNo"
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel className="text-xs font-semibold">
-                            Travel Order / Memo Number <span className="text-destructive">*</span>
+                            Travel Order / Memo Number{" "}
+                            {request.isEmergency ? (
+                              <span className="text-[11px] text-amber-600 font-normal">
+                                (Optional for Emergency Mission)
+                              </span>
+                            ) : (
+                              <span className="text-destructive">*</span>
+                            )}
                           </FormLabel>
                           <FormControl>
                             <Input
-                              placeholder="e.g. TO-2026-0450"
+                              placeholder={
+                                request.isEmergency
+                                  ? "e.g. TO-2026-0450 (or post-file later)"
+                                  : "e.g. TO-2026-0450"
+                              }
                               {...field}
                               value={field.value || ""}
                               className="font-mono text-xs h-9 bg-background"
                             />
                           </FormControl>
                           <p className="text-[11px] text-muted-foreground">
-                            {hasTravelOrder
+                            {request.isEmergency
+                              ? "⚡ Emergency dispatch active: Travel Order documents can be post-filed after immediate dispatch."
+                              : hasTravelOrder
                               ? "✓ Travel Order reference is valid. You may proceed with asset dispatch."
                               : "⚠️ You cannot dispatch without providing a valid Travel Order number."}
                           </p>
@@ -729,6 +441,15 @@ export function DispatchPageView({ request, vehicles, drivers }: DispatchPageVie
                         </FormItem>
                       )}
                     />
+
+                    <div className="space-y-1 pt-2 border-t border-border/60">
+                      <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block">
+                        Official Purpose of Travel (per Travel Order)
+                      </span>
+                      <p className="text-xs text-foreground bg-muted/30 p-2.5 rounded-lg border border-border">
+                        {missionData.purpose || request.purpose || "Official provincial mission"}
+                      </p>
+                    </div>
                   </CardContent>
                 </Card>
 
@@ -747,54 +468,148 @@ export function DispatchPageView({ request, vehicles, drivers }: DispatchPageVie
                     <FormField
                       control={form.control}
                       name="vehicleId"
-                      render={({ field, fieldState }) => (
-                        <FormItem>
-                          <FormLabel className="text-xs font-semibold">
-                            Assign PGSO Central Pool Vehicle <span className="text-destructive">*</span>
-                          </FormLabel>
-                          <FormControl>
-                            <VehicleComboboxField
-                              vehicles={vehicles}
-                              value={field.value}
-                              onChange={(vId, veh) => {
-                                field.onChange(vId);
-                                if (veh.fuelType) {
-                                  form.setValue("fuelType", veh.fuelType);
-                                }
-                              }}
-                              error={!!fieldState.error}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
+                      render={({ field, fieldState }) => {
+                        const selVeh = vehicles.find((v) => v.id === field.value);
+                        return (
+                          <FormItem className="space-y-2">
+                            <FormLabel className="text-xs font-semibold">
+                              Assign PGSO Central Pool Vehicle <span className="text-destructive">*</span>
+                            </FormLabel>
+                            <FormControl>
+                              <VehicleComboboxField
+                                vehicles={vehicles}
+                                value={field.value}
+                                onChange={(vId, veh) => {
+                                  field.onChange(vId);
+                                  if (veh.fuelType) {
+                                    form.setValue("fuelType", veh.fuelType);
+                                  }
+                                }}
+                                error={!!fieldState.error}
+                              />
+                            </FormControl>
+                            <FormMessage />
+
+                            {/* Display Current Odometer Reading After Picking */}
+                            {selVeh ? (
+                              <div className="p-3 rounded-lg bg-card border border-primary/20 shadow-2xs space-y-2 animate-in fade-in">
+                                <div className="flex items-center justify-between">
+                                  <div className="flex items-center gap-2">
+                                    <span className="p-1.5 rounded-md bg-primary/10 text-primary shrink-0">
+                                      <Speedometer className="size-4" />
+                                    </span>
+                                    <div>
+                                      <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider block">
+                                        Current Odometer Reading
+                                      </span>
+                                      <span className="text-sm font-mono font-bold text-foreground">
+                                        {selVeh.odometerKm.toLocaleString()} km
+                                      </span>
+                                    </div>
+                                  </div>
+                                  <Badge
+                                    variant="outline"
+                                    className="font-mono text-[11px] font-bold bg-primary/5 text-primary border-primary/30"
+                                  >
+                                    {selVeh.plateNo}
+                                  </Badge>
+                                </div>
+                                <div className="grid grid-cols-2 gap-2 pt-1.5 border-t border-border/60 text-[11px]">
+                                  <div>
+                                    <span className="text-muted-foreground">Model:</span>{" "}
+                                    <span className="font-medium text-foreground">
+                                      {selVeh.brand} {selVeh.model}
+                                    </span>
+                                  </div>
+                                  <div>
+                                    <span className="text-muted-foreground">Depot Tank Balance:</span>{" "}
+                                    <span className="font-mono font-bold text-primary">
+                                      {selVeh.fuelBalanceLiters} L
+                                    </span>
+                                  </div>
+                                </div>
+                              </div>
+                            ) : (
+                              <div className="p-2.5 rounded-lg border border-border/80 bg-muted/20 text-[11px] text-muted-foreground flex items-center gap-2">
+                                <Speedometer className="size-3.5 text-muted-foreground/60 shrink-0" />
+                                <span>Select a pool vehicle above to display its current odometer reading.</span>
+                              </div>
+                            )}
+                          </FormItem>
+                        );
+                      }}
                     />
 
                     <FormField
                       control={form.control}
                       name="driverId"
-                      render={({ field, fieldState }) => (
-                        <FormItem>
-                          <FormLabel className="text-xs font-semibold">
-                            Assign PGSO Plantilla Pool Driver <span className="text-destructive">*</span>
-                          </FormLabel>
-                          <FormControl>
-                            <DriverComboboxField
-                              drivers={drivers}
-                              value={field.value}
-                              onChange={(dId) => {
-                                field.onChange(dId);
-                              }}
-                              error={!!fieldState.error}
-                              label="Assign PGSO Plantilla Pool Driver"
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
+                      render={({ field, fieldState }) => {
+                        const selDrv = drivers.find((d) => d.id === field.value);
+                        return (
+                          <FormItem className="space-y-2">
+                            <FormLabel className="text-xs font-semibold">
+                              Assign PGSO Plantilla Pool Driver <span className="text-destructive">*</span>
+                            </FormLabel>
+                            <FormControl>
+                              <DriverComboboxField
+                                drivers={drivers}
+                                value={field.value}
+                                onChange={(dId) => {
+                                  field.onChange(dId);
+                                }}
+                                error={!!fieldState.error}
+                                label="Assign PGSO Plantilla Pool Driver"
+                              />
+                            </FormControl>
+                            <FormMessage />
+
+                            {selDrv && (
+                              <div className="p-3 rounded-lg bg-card border border-border shadow-2xs space-y-1.5 animate-in fade-in text-xs">
+                                <div className="flex items-center justify-between">
+                                  <span className="font-semibold text-foreground">{selDrv.fullName}</span>
+                                  <Badge variant="outline" className="text-[10px] bg-muted/40 font-mono">
+                                    {selDrv.employeeId}
+                                  </Badge>
+                                </div>
+                                <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+                                  <span>
+                                    License:{" "}
+                                    <strong className="font-mono text-foreground">
+                                      {selDrv.licenseNo || "D02-11-049281"}
+                                    </strong>
+                                  </span>
+                                  <Badge variant="secondary" className="text-[10px]">
+                                    {selDrv.dutyStatus === "standby" ? "Standby Ready" : selDrv.dutyStatus}
+                                  </Badge>
+                                </div>
+                              </div>
+                            )}
+                          </FormItem>
+                        );
+                      }}
                     />
                   </CardContent>
                 </Card>
+
+                {/* Section 3: Initial Itinerary of Travel */}
+                <ProgressiveItineraryCard
+                  tripRequestId={request.id}
+                  identifier={request.requestNumber}
+                  tripTicketNumber={form.watch("tripTicketNumber") || request.requestNumber}
+                  title="Initial Itinerary of Travel"
+                  description="Official planned waypoint legs from origin to destination, scheduled departure/arrival times, and distance justifying the Travel Order directive and RIS fuel allocation."
+                  stageTag="Stage 2: Planned Route"
+                  showFuelReference={true}
+                  defaultOrigin="Provincial Capitol Motorpool, Daet"
+                  defaultDestination={request.destination}
+                  defaultPurpose={request.purpose}
+                  onUpdated={(stops) => {
+                    const totalKm = stops.reduce((sum, s) => sum + (Number(s.kmsTravelled) || 0), 0);
+                    if (totalKm > 0 && !form.getValues("allocatedLiters")) {
+                      form.setValue("allocatedLiters", Math.max(5, Math.ceil(totalKm / 7.0)).toFixed(1));
+                    }
+                  }}
+                />
               </div>
 
               {/* Right 1 Col: Numbering & Fuel Authorization Card */}

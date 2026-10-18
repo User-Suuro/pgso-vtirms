@@ -49,9 +49,7 @@ export type WalkInRequestInput = z.infer<typeof walkInRequestSchema>;
 
 export const dispatchTripTicketSchema = z.object({
   requestId: z.number({ message: "Request ID is required" }).positive(),
-  travelOrderNo: z
-    .string()
-    .min(1, { message: "Official Travel Order (TO) number is required before dispatch" }),
+  travelOrderNo: z.string().optional(),
   tripTicketNumber: z
     .string()
     .min(3, { message: "Enter official Trip Ticket number (e.g. TT-2026-03-0150)" }),
@@ -95,29 +93,64 @@ export const itineraryStopSchema = z.object({
 });
 
 export const updateItinerarySchema = z.object({
-  tripTicketId: z.number({ message: "Trip ticket ID is required" }).positive(),
+  tripTicketId: z.number().positive().optional(),
+  tripRequestId: z.number().positive().optional(),
+  identifier: z.string().optional(),
   stops: z.array(itineraryStopSchema).min(1, { message: "At least one itinerary stop is required" }),
+}).refine((data) => data.tripTicketId || data.tripRequestId || data.identifier, {
+  message: "Trip ticket ID, request ID, or identifier is required",
 });
 
 export type UpdateItineraryInput = z.infer<typeof updateItinerarySchema>;
 
-export const liquidateTripTicketSchema = z.object({
-  tripTicketId: z.number({ message: "Trip ticket ID is required" }).positive(),
-  startingOdometer: z
-    .number({ message: "Enter starting odometer reading" })
-    .min(0, { message: "Odometer must be non-negative" }),
-  endingOdometer: z
-    .number({ message: "Enter ending odometer reading" })
-    .min(0, { message: "Odometer must be non-negative" }),
-  actualFuelConsumedLiters: z
-    .string()
-    .min(1, { message: "Enter actual fuel consumed in liters (per defense feedback)" }),
-  fuelCost: z.string().optional(),
-  excessFuelCreditedLiters: z.string(),
-  actualReturnDate: z.string().min(1, { message: "Enter actual return date" }),
-  remarks: z.string().optional(),
-  stops: z.array(itineraryStopSchema).optional(),
-});
+export const liquidateTripTicketSchema = z
+  .object({
+    tripTicketId: z.number({ message: "Trip ticket ID is required" }).positive(),
+    startingOdometer: z
+      .number({ message: "Enter starting odometer reading" })
+      .min(0, { message: "Odometer must be non-negative" }),
+    endingOdometer: z
+      .number({ message: "Enter ending odometer reading" })
+      .min(0, { message: "Odometer must be non-negative" }),
+    actualFuelConsumedLiters: z
+      .string()
+      .min(1, { message: "Enter actual fuel consumed in liters (per defense feedback)" }),
+    fuelCost: z.string().optional(),
+    excessFuelCreditedLiters: z.string(),
+    actualReturnDate: z.string().min(1, { message: "Enter actual return date" }),
+    remarks: z.string().optional(),
+    stops: z.array(itineraryStopSchema).optional(),
+    hasOdometerOverride: z.boolean().optional(),
+    odometerDiscrepancyRemarks: z.string().optional(),
+  })
+  .refine(
+    (data) => {
+      if (data.endingOdometer < data.startingOdometer) {
+        return false;
+      }
+      return true;
+    },
+    {
+      message: "Ending odometer reading cannot be less than starting odometer reading.",
+      path: ["endingOdometer"],
+    }
+  )
+  .refine(
+    (data) => {
+      if (data.hasOdometerOverride) {
+        return (
+          typeof data.odometerDiscrepancyRemarks === "string" &&
+          data.odometerDiscrepancyRemarks.trim().length >= 5
+        );
+      }
+      return true;
+    },
+    {
+      message:
+        "Please provide remarks explaining why the odometer value does not match km traveled (e.g. vehicle odometer defect, broken cable, or calibration variance).",
+      path: ["odometerDiscrepancyRemarks"],
+    }
+  );
 
 export type LiquidateTripTicketInput = z.infer<typeof liquidateTripTicketSchema>;
 

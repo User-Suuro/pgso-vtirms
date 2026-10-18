@@ -12,7 +12,6 @@ import {
   PaperPlaneTilt,
   FileText,
   Buildings,
-  Car,
   Siren,
   CheckCircle,
 } from "@phosphor-icons/react/dist/ssr";
@@ -36,9 +35,9 @@ import {
 } from "@/schemas/trip-ticket.schema";
 import { createWalkInRequestAction } from "@/actions/trip-ticket.actions";
 import { OfficeComboboxField } from "./office-combobox-field";
-import { VehicleComboboxField } from "./vehicle-combobox-field";
-import { DriverComboboxField } from "./driver-combobox-field";
 import { PassengerManifestField } from "./passenger-manifest-field";
+import { DestinationSearchField } from "./destination-search-field";
+import { TripScheduleCalendar } from "./trip-schedule-calendar";
 import { TripLifecycleStepper } from "@/components/trip-tickets/shared/trip-lifecycle-stepper";
 import type { CreateTripTicketOptions } from "@/types/trip-ticket.types";
 
@@ -83,9 +82,7 @@ export function CreateTripTicketForm({ options }: CreateTripTicketFormProps) {
     mode: "onTouched",
   });
 
-  const requestType = form.watch("requestType");
   const isEmergency = form.watch("isEmergency");
-  const selectedVehicleId = form.watch("assignedVehicleId");
 
   const onSubmit = async (values: WalkInRequestInput) => {
     setIsSubmitting(true);
@@ -128,13 +125,13 @@ export function CreateTripTicketForm({ options }: CreateTripTicketFormProps) {
             </h1>
           </div>
           <p className="text-xs sm:text-sm text-muted-foreground mt-1 ml-10">
-            Encode provincial travel orders, assign pool assets, select certified drivers, and submit for dispatch.
+            Encode provincial travel orders, specify destination route, authorize passenger manifest, and submit for document processing.
           </p>
         </div>
       </div>
 
       {/* Progressive Lifecycle Indicator (Trip Request -> Necessary Documents -> Audit/Liquidation) */}
-      <TripLifecycleStepper currentStep={1} />
+      <TripLifecycleStepper currentStep={1} isEmergency={isEmergency} />
 
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
@@ -173,7 +170,7 @@ export function CreateTripTicketForm({ options }: CreateTripTicketFormProps) {
                   <div>
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="text-xs font-bold text-foreground">
-                        Emergency / Urgent Dispatch Mode (&quot;Utang&quot;)
+                        Emergency / Urgent Dispatch Mode
                       </span>
                       {isEmergency && (
                         <Badge variant="destructive" className="text-[10px] font-bold px-2 py-0.5 animate-pulse">
@@ -183,7 +180,7 @@ export function CreateTripTicketForm({ options }: CreateTripTicketFormProps) {
                     </div>
                     <p className="text-[11px] text-muted-foreground mt-0.5 leading-relaxed">
                       {isEmergency
-                        ? "Emergency dispatch active: Request will be fast-tracked to the dedicated dispatch page for immediate numbering."
+                        ? "Emergency dispatch active: Stage 2 (Necessary Documents) is skipable. Request will proceed directly to immediate dispatch and numbering."
                         : "Enable for immediate disaster response, life-safety emergencies, or urgent medical transport missions."}
                     </p>
                   </div>
@@ -265,7 +262,7 @@ export function CreateTripTicketForm({ options }: CreateTripTicketFormProps) {
               </CardDescription>
             </CardHeader>
             <CardContent className="pt-4 space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {/* Searchable Requesting Office */}
                 <FormField
                   control={form.control}
@@ -303,24 +300,32 @@ export function CreateTripTicketForm({ options }: CreateTripTicketFormProps) {
                     </FormItem>
                   )}
                 />
-
-                {/* Destination */}
-                <FormField
-                  control={form.control}
-                  name="destination"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="text-xs font-semibold">
-                        Destination <span className="text-destructive">*</span>
-                      </FormLabel>
-                      <FormControl>
-                        <Input placeholder="e.g. Capalonga RHU, Camarines Norte" {...field} className="text-xs h-9" />
-                      </FormControl>
-                      <FormMessage className="text-[11px]" />
-                    </FormItem>
-                  )}
-                />
               </div>
+
+              {/* Destination Search Field with Geolocation & Route Distance Calculation */}
+              <FormField
+                control={form.control}
+                name="destination"
+                render={({ field, fieldState }) => (
+                  <FormItem>
+                    <FormLabel className="text-xs font-semibold">
+                      Destination Route &amp; Travel Waypoints <span className="text-destructive">*</span>
+                    </FormLabel>
+                    <FormControl>
+                      <DestinationSearchField
+                        value={field.value || ""}
+                        onChange={(dest) => field.onChange(dest)}
+                        onApplyFuelEstimate={(liters) => {
+                          form.setValue("estimatedFuelLiters", liters);
+                          toast.success(`Applied estimated fuel consumption: ${liters} Liters`);
+                        }}
+                        error={!!fieldState.error}
+                      />
+                    </FormControl>
+                    <FormMessage className="text-[11px]" />
+                  </FormItem>
+                )}
+              />
 
               {/* Purpose */}
               <FormField
@@ -348,68 +353,25 @@ export function CreateTripTicketForm({ options }: CreateTripTicketFormProps) {
                 )}
               />
 
-              {/* Travel Dates & Times */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                <FormField
-                  control={form.control}
-                  name="departureDate"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="text-xs font-semibold">
-                        Departure Date <span className="text-destructive">*</span>
-                      </FormLabel>
-                      <FormControl>
-                        <Input type="date" {...field} className="text-xs h-9 font-mono" />
-                      </FormControl>
-                      <FormMessage className="text-[11px]" />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="departureTime"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="text-xs font-semibold">Departure Time</FormLabel>
-                      <FormControl>
-                        <Input type="time" {...field} className="text-xs h-9 font-mono" />
-                      </FormControl>
-                      <FormMessage className="text-[11px]" />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="returnDate"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="text-xs font-semibold">
-                        Return Date <span className="text-destructive">*</span>
-                      </FormLabel>
-                      <FormControl>
-                        <Input type="date" {...field} className="text-xs h-9 font-mono" />
-                      </FormControl>
-                      <FormMessage className="text-[11px]" />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="returnTime"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="text-xs font-semibold">Return Time</FormLabel>
-                      <FormControl>
-                        <Input type="time" {...field} className="text-xs h-9 font-mono" />
-                      </FormControl>
-                      <FormMessage className="text-[11px]" />
-                    </FormItem>
-                  )}
-                />
-              </div>
+              {/* Intuitive Mission Travel Schedule Calendar (Day From to Day To, Time From to Time To) */}
+              <TripScheduleCalendar
+                departureDate={form.watch("departureDate")}
+                departureTime={form.watch("departureTime")}
+                returnDate={form.watch("returnDate")}
+                returnTime={form.watch("returnTime")}
+                onDepartureDateChange={(date) =>
+                  form.setValue("departureDate", date, { shouldValidate: true })
+                }
+                onDepartureTimeChange={(time) =>
+                  form.setValue("departureTime", time, { shouldValidate: true })
+                }
+                onReturnDateChange={(date) =>
+                  form.setValue("returnDate", date, { shouldValidate: true })
+                }
+                onReturnTimeChange={(time) =>
+                  form.setValue("returnTime", time, { shouldValidate: true })
+                }
+              />
 
               {/* Intuitive Passenger Manifest Field */}
               <FormField
@@ -433,117 +395,6 @@ export function CreateTripTicketForm({ options }: CreateTripTicketFormProps) {
             </CardContent>
           </Card>
 
-          {/* 3. Vehicle Fleet & Driver Assignment */}
-          <Card className="border-border bg-card shadow-xs">
-            <CardHeader className="pb-3 border-b border-border">
-              <CardTitle className="text-base font-bold text-foreground flex items-center gap-2">
-                <Car className="size-5 text-primary" />
-                <span>Vehicle Fleet &amp; Driver Assignment</span>
-              </CardTitle>
-              <CardDescription className="text-xs text-muted-foreground mt-0.5">
-                Assign pool assets, specify external borrowed vehicle details, and designate certified on-duty drivers.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="pt-4 space-y-4">
-              {requestType === "pgso_pool" && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {/* Searchable Pool Vehicle */}
-                  <div>
-                    <label className="text-xs font-semibold text-foreground mb-1.5 block">
-                      Assign PGSO Central Pool Vehicle
-                    </label>
-                    <VehicleComboboxField
-                      vehicles={options.vehicles}
-                      value={selectedVehicleId}
-                      onChange={(vehId, veh) => {
-                        form.setValue("assignedVehicleId", vehId);
-                        form.setValue("fuelType", veh.fuelType || "Diesel");
-                      }}
-                    />
-                  </div>
-
-                  {/* Searchable Available Driver with Schedule View */}
-                  <FormField
-                    control={form.control}
-                    name="assignedDriverId"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormControl>
-                          <DriverComboboxField
-                            drivers={options.drivers}
-                            value={field.value}
-                            onChange={(driverId) => field.onChange(driverId)}
-                            label="Assign Motorpool Chauffeur"
-                          />
-                        </FormControl>
-                        <FormMessage className="text-[11px]" />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-              )}
-
-              {requestType === "borrowed_unit" && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 p-4 rounded-lg bg-muted/20 border border-border">
-                  <FormField
-                    control={form.control}
-                    name="borrowedLendingOffice"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="text-xs font-semibold">Lending Agency / Office</FormLabel>
-                        <FormControl>
-                          <Input placeholder="e.g. DPWH 1st DEO" {...field} value={field.value || ""} className="text-xs h-9" />
-                        </FormControl>
-                        <FormMessage className="text-[11px]" />
-                      </FormItem>
-                    )}
-                  />
-
-                  <FormField
-                    control={form.control}
-                    name="borrowedPlateNo"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="text-xs font-semibold">Borrowed Plate No.</FormLabel>
-                        <FormControl>
-                          <Input placeholder="e.g. SGE-5510" {...field} value={field.value || ""} className="text-xs h-9 font-mono" />
-                        </FormControl>
-                        <FormMessage className="text-[11px]" />
-                      </FormItem>
-                    )}
-                  />
-
-                  <FormField
-                    control={form.control}
-                    name="borrowedModel"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="text-xs font-semibold">Vehicle Make &amp; Model</FormLabel>
-                        <FormControl>
-                          <Input placeholder="e.g. Toyota Coaster 29-Seater" {...field} value={field.value || ""} className="text-xs h-9" />
-                        </FormControl>
-                        <FormMessage className="text-[11px]" />
-                      </FormItem>
-                    )}
-                  />
-
-                  <FormField
-                    control={form.control}
-                    name="borrowedDriverName"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="text-xs font-semibold">Designated External Driver</FormLabel>
-                        <FormControl>
-                          <Input placeholder="e.g. Mario Alano" {...field} value={field.value || ""} className="text-xs h-9" />
-                        </FormControl>
-                        <FormMessage className="text-[11px]" />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-              )}
-            </CardContent>
-          </Card>
 
           {/* Form Actions */}
           <div className="flex items-center justify-end gap-3 pt-4 border-t border-border">

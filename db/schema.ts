@@ -507,6 +507,8 @@ export const tripLiquidations = mysqlTable("trip_liquidations", {
   excessFuelCreditedLiters: varchar("excess_fuel_credited_liters", { length: 20 }).default("0.0"),
   actualReturnDate: date("actual_return_date"),
   remarks: text("remarks"),
+  hasOdometerOverride: boolean("has_odometer_override").default(false),
+  odometerDiscrepancyRemarks: text("odometer_discrepancy_remarks"),
   liquidatedBy: varchar("liquidated_by", { length: 150 }),
   liquidatedAt: timestamp("liquidated_at").defaultNow().notNull(),
 });
@@ -514,8 +516,9 @@ export const tripLiquidations = mysqlTable("trip_liquidations", {
 export const itineraryStops = mysqlTable("itinerary_stops", {
   id: int("id").autoincrement().primaryKey(),
   tripTicketId: int("trip_ticket_id")
-    .notNull()
     .references(() => tripTickets.id, { onDelete: "cascade" }),
+  tripRequestId: int("trip_request_id")
+    .references(() => tripRequests.id, { onDelete: "cascade" }),
   orderIndex: int("order_index").notNull().default(1),
   fromPlace: varchar("from_place", { length: 255 }).notNull(),
   toPlace: varchar("to_place", { length: 255 }).notNull(),
@@ -523,6 +526,35 @@ export const itineraryStops = mysqlTable("itinerary_stops", {
   arrivalTime: varchar("arrival_time", { length: 20 }),
   kmsTravelled: int("kms_travelled").notNull().default(0),
   purpose: text("purpose"),
+});
+
+export const geoLocations = mysqlTable("geo_locations", {
+  id: int("id").autoincrement().primaryKey(),
+  name: varchar("name", { length: 255 }).notNull(),
+  normalizedName: varchar("normalized_name", { length: 255 }).notNull(),
+  fullAddress: text("full_address").notNull(),
+  municipality: varchar("municipality", { length: 100 }).notNull().default("Daet"),
+  province: varchar("province", { length: 100 }).notNull().default("Camarines Norte"),
+  latitude: varchar("latitude", { length: 50 }).notNull(),
+  longitude: varchar("longitude", { length: 50 }).notNull(),
+  locationType: varchar("location_type", { length: 50 }).notNull().default("landmark"),
+  isPreloaded: boolean("is_preloaded").notNull().default(false),
+  searchCount: int("search_count").notNull().default(1),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+});
+
+export const geoRoutes = mysqlTable("geo_routes", {
+  id: int("id").autoincrement().primaryKey(),
+  routeKey: varchar("route_key", { length: 255 }).notNull().unique(),
+  originName: varchar("origin_name", { length: 255 }),
+  destinationName: varchar("destination_name", { length: 255 }),
+  distanceKm: varchar("distance_km", { length: 20 }).notNull(),
+  durationMinutes: int("duration_minutes").notNull().default(0),
+  calculationMethod: varchar("calculation_method", { length: 50 }).notNull().default("osrm_driving"),
+  hitCount: int("hit_count").notNull().default(1),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
 });
 
 export const tripRequestsRelations = relations(tripRequests, ({ one, many }) => ({
@@ -554,6 +586,7 @@ export const tripRequestsRelations = relations(tripRequests, ({ one, many }) => 
     relationName: "trBorrowedOrcrDoc",
   }),
   tripTickets: many(tripTickets),
+  itineraryStops: many(itineraryStops),
 }));
 
 export const tripTicketsRelations = relations(tripTickets, ({ one, many }) => ({
@@ -603,6 +636,10 @@ export const itineraryStopsRelations = relations(itineraryStops, ({ one }) => ({
     fields: [itineraryStops.tripTicketId],
     references: [tripTickets.id],
   }),
+  tripRequest: one(tripRequests, {
+    fields: [itineraryStops.tripRequestId],
+    references: [tripRequests.id],
+  }),
 }));
 
 export type Office = typeof offices.$inferSelect;
@@ -643,3 +680,9 @@ export type InsertTripLiquidation = typeof tripLiquidations.$inferInsert;
 
 export type ItineraryStop = typeof itineraryStops.$inferSelect;
 export type InsertItineraryStop = typeof itineraryStops.$inferInsert;
+
+export type GeoLocation = typeof geoLocations.$inferSelect;
+export type InsertGeoLocation = typeof geoLocations.$inferInsert;
+
+export type GeoRoute = typeof geoRoutes.$inferSelect;
+export type InsertGeoRoute = typeof geoRoutes.$inferInsert;

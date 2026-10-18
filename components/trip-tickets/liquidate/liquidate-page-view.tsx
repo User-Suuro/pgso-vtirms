@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useForm, useFieldArray } from "react-hook-form";
@@ -26,6 +26,11 @@ import {
   ShieldCheck,
   Clock,
   Money,
+  Sparkle,
+  ArrowsClockwise,
+  Lock,
+  LockOpen,
+  WarningCircle,
 } from "@phosphor-icons/react/dist/ssr";
 import {
   Form,
@@ -36,12 +41,23 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { GeoLocationInput } from "@/components/shared/geo-location-input";
+import { ConfirmationModal } from "@/components/shared/confirmation-modal";
+import { cn } from "@/lib/utils";
 import { TripLifecycleStepper } from "@/components/trip-tickets/shared/trip-lifecycle-stepper";
 import { TripTicketDocumentPipeline } from "@/components/trip-tickets/details/trip-ticket-document-pipeline";
 import { ProgressiveItineraryCard } from "@/components/trip-tickets/shared/progressive-itinerary-card";
+import { MissionPurposeCard } from "@/components/trip-tickets/shared/mission-purpose-card";
+import { DispatchJourneyBanner } from "@/components/trip-tickets/details/dispatch-journey-banner";
+import { PassengerManifestCard } from "@/components/trip-tickets/details/passenger-manifest-card";
+import { AssignedVehicleCard } from "@/components/trip-tickets/details/assigned-vehicle-card";
+import { AssignedDriverCard } from "@/components/trip-tickets/details/assigned-driver-card";
+import { AuditRecordControlCard } from "@/components/trip-tickets/details/audit-record-control-card";
 import {
   liquidateTripTicketSchema,
   type LiquidateTripTicketInput,
@@ -76,6 +92,8 @@ export function LiquidatePageView({ record }: LiquidatePageViewProps) {
         }))
       : [];
 
+  const initialStopsTotalKm = initialStops.reduce((sum, s) => sum + (Number(s.kmsTravelled) || 0), 0);
+
   const form = useForm<LiquidateTripTicketInput>({
     resolver: zodResolver(liquidateTripTicketSchema),
     mode: "onTouched",
@@ -83,13 +101,15 @@ export function LiquidatePageView({ record }: LiquidatePageViewProps) {
     defaultValues: {
       tripTicketId: record.id,
       startingOdometer: baselineOdo,
-      endingOdometer: baselineOdo,
+      endingOdometer: baselineOdo + initialStopsTotalKm,
       actualFuelConsumedLiters: "",
       fuelCost: "",
       excessFuelCreditedLiters: "0.0",
       actualReturnDate: new Date().toISOString().split("T")[0],
       remarks: "",
       stops: initialStops,
+      hasOdometerOverride: false,
+      odometerDiscrepancyRemarks: "",
     },
   });
 
@@ -98,6 +118,7 @@ export function LiquidatePageView({ record }: LiquidatePageViewProps) {
     name: "stops",
   });
 
+  const hasOdometerOverride = form.watch("hasOdometerOverride") || false;
   const startingOdo = form.watch("startingOdometer") || 0;
   const endingOdo = form.watch("endingOdometer") || 0;
   const totalDistance = Math.max(0, endingOdo - startingOdo);
@@ -108,6 +129,117 @@ export function LiquidatePageView({ record }: LiquidatePageViewProps) {
   // Cumulative km from individual stops
   const watchedStops = form.watch("stops") || [];
   const stopsTotalKm = watchedStops.reduce((sum, s) => sum + (Number(s.kmsTravelled) || 0), 0);
+
+  // Auto-sync starting & ending odometer from vehicle baseline and itinerary stops when override is disabled
+  useEffect(() => {
+    if (!hasOdometerOverride) {
+      form.setValue("startingOdometer", baselineOdo, { shouldValidate: true });
+      form.setValue("endingOdometer", baselineOdo + stopsTotalKm, { shouldValidate: true });
+    }
+  }, [hasOdometerOverride, baselineOdo, stopsTotalKm, form]);
+
+  const [calculatingLegIndex, setCalculatingLegIndex] = useState<number | null>(null);
+  const [legPendingRemoval, setLegPendingRemoval] = useState<{
+    index: number;
+    stop: {
+      fromPlace?: string;
+      toPlace?: string;
+      kmsTravelled?: number;
+      purpose?: string;
+      departureTime?: string;
+      arrivalTime?: string;
+    };
+  } | null>(null);
+
+  const calculateStopDistance = async (
+    idx: number,
+    fromName: string,
+    toName: string,
+    originLat?: number,
+    originLon?: number,
+    destLat?: number,
+    destLon?: number
+  ) => {
+    if (!fromName.trim() || !toName.trim()) return;
+    try {
+      setCalculatingLegIndex(idx);
+      let queryParams = `destName=${encodeURIComponent(toName)}&originName=${encodeURIComponent(fromName)}`;
+      if (destLat && destLon) {
+        queryParams += `&destLat=${destLat}&destLon=${destLon}`;
+      }
+      if (originLat && originLon) {
+        queryParams += `&originLat=${originLat}&originLon=${originLon}`;
+      } else {
+        queryParams += `&originLat=14.1166&originLon=122.9553`;
+      }
+      const res = await fetch(`/api/geo/distance?${queryParams}`);
+      if (res.ok) {
+        const data = await res.json();
+        if (data.success && typeof data.distanceKm === "number") {
+          form.setValue(`stops.${idx}.kmsTravelled` as const, data.distanceKm, { shouldValidate: true });
+          toast.success(
+            `Auto-calculated ~${data.distanceKm} km for Leg ${idx + 1} (${data.fromDatabase ? "Local Database" : "OSRM Routing"})`
+          );
+        }
+      }
+    } catch {
+      // Non-blocking
+    } finally {
+      setCalculatingLegIndex(null);
+    }
+  };
+
+  const promptRemoveLeg = (idx: number) => {
+    const stop = form.getValues(`stops.${idx}`);
+    const hasInfo = Boolean(
+      stop?.fromPlace?.trim() ||
+      stop?.toPlace?.trim() ||
+      (Number(stop?.kmsTravelled) > 0) ||
+      stop?.purpose?.trim() ||
+      stop?.departureTime?.trim() ||
+      stop?.arrivalTime?.trim()
+    );
+
+    if (hasInfo) {
+      setLegPendingRemoval({ index: idx, stop: stop || {} });
+    } else {
+      remove(idx);
+    }
+  };
+
+  const confirmRemoveLeg = () => {
+    if (legPendingRemoval !== null) {
+      remove(legPendingRemoval.index);
+      toast.success(`Leg ${legPendingRemoval.index + 1} removed`);
+      setLegPendingRemoval(null);
+    }
+  };
+
+  const handleAddWaypointLeg = () => {
+    const lastStop = fields.length > 0 ? form.getValues(`stops.${fields.length - 1}`) : null;
+    const prevTo = lastStop?.toPlace || record.destination || "";
+    append({
+      fromPlace: prevTo,
+      toPlace: "",
+      departureTime: "",
+      arrivalTime: "",
+      kmsTravelled: 0,
+      purpose: record.purpose || "",
+    });
+  };
+
+  const handleAddReturnLeg = () => {
+    const lastStop = fields.length > 0 ? form.getValues(`stops.${fields.length - 1}`) : null;
+    const prevTo = lastStop?.toPlace || record.destination || "";
+    append({
+      fromPlace: prevTo || record.destination || "Daet",
+      toPlace: "Provincial Capitol Motorpool, Daet",
+      departureTime: "",
+      arrivalTime: "",
+      kmsTravelled: 0,
+      purpose: "Return to motorpool depot",
+    });
+  };
 
   const onSubmit = async (values: LiquidateTripTicketInput) => {
     if (values.endingOdometer < values.startingOdometer) {
@@ -139,232 +271,6 @@ export function LiquidatePageView({ record }: LiquidatePageViewProps) {
       setIsSubmitting(false);
     }
   };
-
-  // Stage 1 Renderer: Requester & Mission Purpose
-  const renderMissionCard = () => (
-    <Card className="border-border bg-card shadow-xs">
-      <CardHeader className="pb-3 border-b border-border flex flex-row items-center justify-between">
-        <CardTitle className="text-base font-bold text-foreground flex items-center gap-2">
-          <FileText className="size-5 text-primary" />
-          <span>Mission Purpose &amp; Travel Specifications</span>
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="pt-4 space-y-4">
-        <div>
-          <p className="text-xs text-muted-foreground font-medium">Specific Purpose of Travel</p>
-          <div className="p-3 rounded-lg bg-muted/20 border border-border text-xs sm:text-sm text-foreground font-medium mt-1">
-            {record.purpose}
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
-          <div>
-            <p className="text-xs text-muted-foreground font-medium">Destination Route</p>
-            <p className="text-xs sm:text-sm text-foreground font-medium mt-0.5 flex items-center gap-1.5">
-              <MapPin className="size-4 text-primary" />
-              <span>{record.destination}</span>
-            </p>
-          </div>
-
-          <div>
-            <p className="text-xs text-muted-foreground font-medium">Official Requester / Head</p>
-            <p className="text-xs sm:text-sm text-foreground font-medium mt-0.5">
-              {record.requesterName}
-            </p>
-          </div>
-
-          <div>
-            <p className="text-xs text-muted-foreground font-medium">Departure Schedule</p>
-            <p className="text-xs sm:text-sm text-foreground font-medium mt-0.5 flex items-center gap-1.5">
-              <Calendar className="size-4 text-muted-foreground" />
-              <span>
-                {formatDate(record.departureDate)} {record.departureTime ? `at ${record.departureTime}` : ""}
-              </span>
-            </p>
-          </div>
-
-          <div>
-            <p className="text-xs text-muted-foreground font-medium">Expected Return Schedule</p>
-            <p className="text-xs sm:text-sm text-foreground font-medium mt-0.5 flex items-center gap-1.5">
-              <Calendar className="size-4 text-muted-foreground" />
-              <span>
-                {formatDate(record.returnDate)} {record.returnTime ? `at ${record.returnTime}` : ""}
-              </span>
-            </p>
-          </div>
-        </div>
-
-        <div className="pt-2 border-t border-border">
-          <p className="text-xs text-muted-foreground font-medium flex items-center gap-1.5 mb-1.5">
-            <Users className="size-4 text-primary" />
-            <span>Passenger Manifest ({record.passengerCount} Persons)</span>
-          </p>
-          <div className="p-2.5 rounded-lg bg-muted/20 border border-border text-xs text-foreground font-medium">
-            {record.passengerNames || "Authorized personnel manifest"}
-          </div>
-        </div>
-      </CardContent>
-    </Card>
-  );
-
-  // Stage 2 Renderers
-  const renderRisFuelCard = () => (
-    <Card className="border-border bg-card shadow-xs">
-      <CardHeader className="pb-3 border-b border-border flex flex-row items-center justify-between">
-        <CardTitle className="text-base font-bold text-foreground flex items-center gap-2">
-          <GasPump className="size-5 text-primary" />
-          <span>Requisition and Issue Slip (RIS) Fuel Issuance</span>
-        </CardTitle>
-        <Badge variant="outline" className="font-mono text-xs">
-          {record.ris?.risNumber || "RIS-2026-0136"}
-        </Badge>
-      </CardHeader>
-      <CardContent className="pt-4 space-y-3">
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-          <div>
-            <span className="text-muted-foreground">Allocated Fuel</span>
-            <p className="font-mono text-base font-bold text-primary mt-0.5">
-              {record.ris?.allocatedLiters || "35.0"} Liters
-            </p>
-            <span className="text-[10px] text-muted-foreground">{record.ris?.fuelType || "Diesel"}</span>
-          </div>
-
-          <div>
-            <span className="text-muted-foreground">Depot Fuel Source</span>
-            <p className="font-semibold text-foreground mt-0.5">
-              {record.ris?.depotSource || "Motorpool Fuel Depot"}
-            </p>
-          </div>
-
-          <div>
-            <span className="text-muted-foreground">Net Fuel Issued</span>
-            <p className="font-mono text-base font-bold text-foreground mt-0.5">
-              {record.ris?.netIssuedLiters || "35.0"} Liters
-            </p>
-            <span className="text-[10px] text-muted-foreground">
-              Deduction: {record.ris?.tankDeductionLiters || "0.0"} L
-            </span>
-          </div>
-        </div>
-      </CardContent>
-    </Card>
-  );
-
-  const renderVehicleCard = () => (
-    <Card className="border-border bg-card shadow-xs">
-      <CardHeader className="pb-3 border-b border-border">
-        <CardTitle className="text-base font-bold text-foreground flex items-center gap-2">
-          <Car className="size-5 text-primary" />
-          <span>Assigned Vehicle</span>
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="pt-4 space-y-3">
-        {record.vehicle ? (
-          <>
-            <div className="p-3 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-between">
-              <div>
-                <p className="text-sm font-bold font-mono text-primary">{record.vehicle.plateNo}</p>
-                <p className="text-xs text-muted-foreground">{record.vehicle.brand} {record.vehicle.model}</p>
-              </div>
-              <Badge variant="outline" className="text-[10px] bg-background">
-                {record.vehicle.vehicleType}
-              </Badge>
-            </div>
-
-            <div className="space-y-2 text-xs pt-1">
-              <div className="flex justify-between py-1 border-b border-border">
-                <span className="text-muted-foreground">Fuel Classification</span>
-                <span className="font-semibold text-foreground">{record.vehicle.fuelType}</span>
-              </div>
-              <div className="flex justify-between py-1 border-b border-border">
-                <span className="text-muted-foreground">Depot Tank Balance</span>
-                <span className="font-bold text-primary font-mono">{record.vehicle.fuelBalanceLiters} L</span>
-              </div>
-              <div className="flex justify-between py-1 border-b border-border">
-                <span className="text-muted-foreground">Baseline Odometer</span>
-                <span className="font-mono text-foreground">{record.vehicle.odometerKm.toLocaleString()} km</span>
-              </div>
-              <div className="flex justify-between py-1">
-                <span className="text-muted-foreground">Permanent Assignment</span>
-                <span className="font-medium text-foreground">{record.vehicle.assignedOffice}</span>
-              </div>
-            </div>
-          </>
-        ) : (
-          <p className="text-xs text-muted-foreground">No vehicle record found.</p>
-        )}
-      </CardContent>
-    </Card>
-  );
-
-  const renderDriverCard = () => (
-    <Card className="border-border bg-card shadow-xs">
-      <CardHeader className="pb-3 border-b border-border">
-        <CardTitle className="text-base font-bold text-foreground flex items-center gap-2">
-          <User className="size-5 text-primary" />
-          <span>Assigned Chauffeur</span>
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="pt-4 space-y-3">
-        {record.driver ? (
-          <>
-            <div className="p-3 rounded-lg bg-muted/40 border border-border">
-              <p className="text-sm font-bold text-foreground">{record.driver.fullName}</p>
-              <p className="text-xs text-muted-foreground font-mono">Employee ID: {record.driver.employeeId}</p>
-            </div>
-
-            <div className="space-y-2 text-xs pt-1">
-              <div className="flex justify-between py-1 border-b border-border">
-                <span className="text-muted-foreground">LTO Professional License</span>
-                <span className="font-mono text-foreground font-semibold">
-                  {record.driver.licenseNo || "Verified"}
-                </span>
-              </div>
-              <div className="flex justify-between py-1">
-                <span className="text-muted-foreground">Contact Phone</span>
-                <span className="font-mono text-foreground">{record.driver.contactNumber || "N/A"}</span>
-              </div>
-            </div>
-          </>
-        ) : (
-          <p className="text-xs text-muted-foreground">No driver assigned.</p>
-        )}
-      </CardContent>
-    </Card>
-  );
-
-  const renderAuditControlCard = () => (
-    <Card className="border-border bg-card shadow-xs">
-      <CardHeader className="pb-3 border-b border-border">
-        <CardTitle className="text-xs font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-2">
-          <ShieldCheck className="size-4 text-primary" />
-          <span>Audit &amp; Record Control</span>
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="pt-4 space-y-2 text-xs">
-        <div className="flex justify-between py-1 border-b border-border">
-          <span className="text-muted-foreground">Trip Ticket Number</span>
-          <span className="font-mono font-bold text-primary">
-            {record.tripTicketNumber || record.businessIdentifier}
-          </span>
-        </div>
-        <div className="flex justify-between py-1 border-b border-border">
-          <span className="text-muted-foreground">Request Reference</span>
-          <span className="font-mono font-semibold text-foreground">{record.requestNumber}</span>
-        </div>
-        <div className="flex justify-between py-1 border-b border-border">
-          <span className="text-muted-foreground">Date Encoded</span>
-          <span className="text-foreground">{record.createdAt.split("T")[0]}</span>
-        </div>
-        <div className="flex justify-between py-1">
-          <span className="text-muted-foreground">Official Travel Order</span>
-          <span className="font-mono font-semibold text-foreground">
-            {record.travelOrderNo || "TO-Attached"}
-          </span>
-        </div>
-      </CardContent>
-    </Card>
-  );
 
   return (
     <div className="space-y-6 max-w-6xl mx-auto pb-12">
@@ -417,10 +323,28 @@ export function LiquidatePageView({ record }: LiquidatePageViewProps) {
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <div className="lg:col-span-2 space-y-6">
-              {renderMissionCard()}
+              <MissionPurposeCard
+                requestId={record.tripRequestId || (record.isTripTicket ? undefined : record.id)}
+                requesterName={record.requesterName}
+                requestingOffice={record.requestingOffice}
+                destination={record.destination}
+                purpose={record.purpose}
+                departureDate={record.departureDate}
+                departureTime={record.departureTime}
+                returnDate={record.returnDate}
+                returnTime={record.returnTime}
+                passengerCount={record.passengerCount}
+                passengerNames={record.passengerNames}
+                isEditable={false}
+              />
             </div>
             <div className="space-y-6">
-              {renderAuditControlCard()}
+              <AuditRecordControlCard
+                requestNumber={record.requestNumber}
+                tripTicketNumber={record.tripTicketNumber}
+                createdAt={record.createdAt}
+                liquidatedBy={record.liquidation?.liquidatedBy}
+              />
             </div>
           </div>
 
@@ -460,18 +384,8 @@ export function LiquidatePageView({ record }: LiquidatePageViewProps) {
             requestType={record.requestType}
             ticketStatus={record.ticketStatus}
             requestStatus={record.requestStatus}
+            record={record}
           />
-
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <div className="lg:col-span-2 space-y-6">
-              {renderRisFuelCard()}
-            </div>
-            <div className="space-y-6">
-              {renderVehicleCard()}
-              {renderDriverCard()}
-              {renderAuditControlCard()}
-            </div>
-          </div>
 
           <div className="flex items-center justify-between pt-4 border-t border-border">
             <Button
@@ -510,7 +424,21 @@ export function LiquidatePageView({ record }: LiquidatePageViewProps) {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <DispatchJourneyBanner
+            departureDate={record.departureDate}
+            departureTime={record.departureTime}
+            returnDate={record.returnDate}
+            returnTime={record.returnTime}
+            vehiclePlateNo={record.vehicle?.plateNo || record.borrowedDetails?.plateNo}
+            vehicleModel={
+              record.vehicle
+                ? `${record.vehicle.brand} ${record.vehicle.model}`
+                : record.borrowedDetails?.model
+            }
+            driverName={record.driver?.fullName || record.borrowedDetails?.driverName}
+          />
+
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
             <div className="lg:col-span-2 space-y-6">
               {record.id && record.isTripTicket ? (
                 <ProgressiveItineraryCard
@@ -537,80 +465,29 @@ export function LiquidatePageView({ record }: LiquidatePageViewProps) {
                 </Card>
               )}
 
-              {/* Journey Timeline */}
-              <Card className="border-border bg-card shadow-xs">
-                <CardHeader className="pb-3 border-b border-border">
-                  <CardTitle className="text-sm font-bold flex items-center gap-2">
-                    <Clock className="size-4 text-primary" />
-                    <span>Dispatched Journey Timing</span>
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="pt-3">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                    <div className="p-2.5 rounded-lg bg-muted/20 border border-border">
-                      <span className="text-muted-foreground block text-[11px]">Departure:</span>
-                      <span className="font-bold text-foreground">
-                        {formatDate(record.departureDate)} {record.departureTime ? `@ ${record.departureTime}` : ""}
-                      </span>
-                    </div>
-                    <div className="p-2.5 rounded-lg bg-muted/20 border border-border">
-                      <span className="text-muted-foreground block text-[11px]">Returned:</span>
-                      <span className="font-bold text-foreground">
-                        {formatDate(record.returnDate)} {record.returnTime ? `@ ${record.returnTime}` : ""}
-                      </span>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
+              <PassengerManifestCard
+                requesterName={record.requesterName}
+                requestingOffice={record.requestingOffice}
+                passengerNames={record.passengerNames}
+                passengerCount={record.passengerCount}
+              />
             </div>
 
             <div className="space-y-6">
-              {/* Passenger Manifest Card */}
-              <Card className="border-border bg-card shadow-xs">
-                <CardHeader className="pb-3 border-b border-border">
-                  <div className="flex items-center justify-between">
-                    <CardTitle className="text-sm font-bold text-foreground flex items-center gap-2">
-                      <Users className="size-4 text-primary" />
-                      <span>Passenger Manifest</span>
-                    </CardTitle>
-                    <Badge variant="outline" className="text-xs font-bold bg-primary/10 text-primary border-primary/20">
-                      {record.passengerCount || 1} Passenger{((record.passengerCount || 1) > 1) ? "s" : ""}
-                    </Badge>
-                  </div>
-                </CardHeader>
-                <CardContent className="pt-3 space-y-3">
-                  <div className="space-y-1.5">
-                    <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block">
-                      Chief of Mission
-                    </span>
-                    <p className="font-semibold text-xs text-foreground">{record.requesterName}</p>
-                    <p className="text-[10px] text-muted-foreground">{record.requestingOffice}</p>
-                  </div>
-                  <div className="space-y-1.5 pt-2 border-t border-border/50">
-                    <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block">
-                      Passengers
-                    </span>
-                    {record.passengerNames ? (
-                      <div className="space-y-1">
-                        {record.passengerNames.split(",").map((p) => p.trim()).filter(Boolean).map((name, i) => (
-                          <div key={i} className="p-1.5 rounded bg-muted/20 text-xs flex items-center gap-2">
-                            <span className="size-4 rounded-full bg-muted text-[10px] flex items-center justify-center font-bold">
-                              {i + 1}
-                            </span>
-                            <span className="truncate">{name}</span>
-                          </div>
-                        ))}
-                      </div>
-                    ) : (
-                      <p className="text-xs text-muted-foreground">No additional passengers</p>
-                    )}
-                  </div>
-                </CardContent>
-              </Card>
-
-              {renderVehicleCard()}
-              {renderDriverCard()}
-              {renderAuditControlCard()}
+              <AssignedVehicleCard
+                vehicle={record.vehicle}
+                borrowedDetails={record.borrowedDetails}
+              />
+              <AssignedDriverCard
+                driver={record.driver}
+                relayDriver={record.relayDriver}
+              />
+              <AuditRecordControlCard
+                requestNumber={record.requestNumber}
+                tripTicketNumber={record.tripTicketNumber}
+                createdAt={record.createdAt}
+                liquidatedBy={record.liquidation?.liquidatedBy}
+              />
             </div>
           </div>
 
@@ -656,29 +533,80 @@ export function LiquidatePageView({ record }: LiquidatePageViewProps) {
               <div className="lg:col-span-2 space-y-6">
                 {/* Odometer & Distance Reconciliation */}
                 <Card className="border-border bg-card shadow-xs">
-                  <CardHeader className="pb-3 border-b border-border">
-                    <CardTitle className="text-base font-bold text-foreground flex items-center gap-2">
-                      <Speedometer className="size-5 text-primary" />
-                      <span>Odometer &amp; Distance Audit</span>
-                    </CardTitle>
-                    <CardDescription className="text-xs">
-                      Verify vehicle baseline odometer against the returned odometer reading logged on the trip ticket.
-                    </CardDescription>
+                  <CardHeader className="pb-3 border-b border-border flex flex-row items-center justify-between">
+                    <div>
+                      <CardTitle className="text-base font-bold text-foreground flex items-center gap-2">
+                        <Speedometer className="size-5 text-primary" />
+                        <span>Odometer &amp; Distance Audit</span>
+                      </CardTitle>
+                      <CardDescription className="text-xs mt-0.5">
+                        Auto-calculated from itinerary travel and vehicle baseline odometer reading.
+                      </CardDescription>
+                    </div>
+                    {hasOdometerOverride ? (
+                      <Badge variant="outline" className="text-xs font-semibold border-amber-500/30 text-amber-600 bg-amber-500/10 gap-1">
+                        <LockOpen className="size-3.5" />
+                        <span>Manual Override Active</span>
+                      </Badge>
+                    ) : (
+                      <Badge variant="outline" className="text-xs font-semibold border-emerald-500/30 text-emerald-600 bg-emerald-500/10 gap-1">
+                        <Lock className="size-3.5" />
+                        <span>Auto-Synced to Itinerary</span>
+                      </Badge>
+                    )}
                   </CardHeader>
                   <CardContent className="pt-4 space-y-4">
+                    {/* Override Toggle Bar */}
+                    <div className="flex items-center justify-between p-3 rounded-lg border border-border bg-muted/20">
+                      <div className="space-y-0.5 pr-4">
+                        <label
+                          htmlFor="odo-override-switch"
+                          className="text-xs font-semibold text-foreground flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <span>Manual Odometer Override</span>
+                        </label>
+                        <p className="text-[11px] text-muted-foreground">
+                          Enable if the vehicle&apos;s physical odometer is defective, stuck, or replaced, requiring manual adjustment and COA audit explanation.
+                        </p>
+                      </div>
+                      <Switch
+                        id="odo-override-switch"
+                        checked={hasOdometerOverride}
+                        onCheckedChange={(checked) => {
+                          form.setValue("hasOdometerOverride", checked, { shouldValidate: true });
+                          if (!checked) {
+                            form.setValue("startingOdometer", baselineOdo, { shouldValidate: true });
+                            form.setValue("endingOdometer", baselineOdo + stopsTotalKm, { shouldValidate: true });
+                            form.setValue("odometerDiscrepancyRemarks", "", { shouldValidate: true });
+                          }
+                        }}
+                      />
+                    </div>
+
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                       <FormField
                         control={form.control}
                         name="startingOdometer"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel className="text-xs font-semibold">
-                              Starting Odometer (km) <span className="text-destructive">*</span>
-                            </FormLabel>
+                            <div className="flex items-center justify-between">
+                              <FormLabel className="text-xs font-semibold">
+                                Starting Odometer (km) <span className="text-destructive">*</span>
+                              </FormLabel>
+                              {!hasOdometerOverride && (
+                                <span className="text-[10px] text-muted-foreground flex items-center gap-0.5">
+                                  <Lock className="size-2.5" /> Baseline
+                                </span>
+                              )}
+                            </div>
                             <FormControl>
                               <Input
                                 type="number"
-                                className="h-9 text-xs font-mono font-bold bg-background"
+                                disabled={!hasOdometerOverride}
+                                className={cn(
+                                  "h-9 text-xs font-mono font-bold bg-background",
+                                  !hasOdometerOverride && "bg-muted/40 cursor-not-allowed opacity-80"
+                                )}
                                 value={field.value}
                                 onChange={(e) => field.onChange(Number(e.target.value))}
                               />
@@ -693,13 +621,24 @@ export function LiquidatePageView({ record }: LiquidatePageViewProps) {
                         name="endingOdometer"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel className="text-xs font-semibold">
-                              Ending Odometer (km) <span className="text-destructive">*</span>
-                            </FormLabel>
+                            <div className="flex items-center justify-between">
+                              <FormLabel className="text-xs font-semibold">
+                                Ending Odometer (km) <span className="text-destructive">*</span>
+                              </FormLabel>
+                              {!hasOdometerOverride && (
+                                <span className="text-[10px] text-emerald-600 flex items-center gap-0.5">
+                                  <Lock className="size-2.5" /> Auto-calc
+                                </span>
+                              )}
+                            </div>
                             <FormControl>
                               <Input
                                 type="number"
-                                className="h-9 text-xs font-mono font-bold bg-background"
+                                disabled={!hasOdometerOverride}
+                                className={cn(
+                                  "h-9 text-xs font-mono font-bold bg-background",
+                                  !hasOdometerOverride && "bg-muted/40 cursor-not-allowed opacity-80"
+                                )}
                                 value={field.value}
                                 onChange={(e) => field.onChange(Number(e.target.value))}
                               />
@@ -715,10 +654,58 @@ export function LiquidatePageView({ record }: LiquidatePageViewProps) {
                         </span>
                         <div className="h-9 px-3 rounded-md bg-primary/10 border border-primary/20 flex items-center justify-between font-mono font-bold text-xs text-primary">
                           <span>{totalDistance.toLocaleString()} km</span>
-                          <span className="text-[10px] uppercase font-normal text-primary/80">Auto</span>
+                          <span className="text-[10px] uppercase font-normal text-primary/80">
+                            {hasOdometerOverride ? "Odometer Diff" : "Itinerary Synced"}
+                          </span>
                         </div>
                       </div>
                     </div>
+
+                    {/* Discrepancy Remarks Section when override is enabled */}
+                    {hasOdometerOverride && (
+                      <div className="p-4 rounded-xl border border-amber-500/30 bg-amber-500/5 space-y-3 animate-in fade-in duration-200">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <WarningCircle className="size-4 text-amber-600 shrink-0" />
+                            <span className="text-xs font-bold text-amber-700 dark:text-amber-400">
+                              Odometer Discrepancy Reason Required
+                            </span>
+                          </div>
+                          {totalDistance !== stopsTotalKm ? (
+                            <Badge variant="outline" className="text-[10px] font-mono border-amber-500/40 text-amber-700 bg-amber-500/10">
+                              Variance: {Math.abs(totalDistance - stopsTotalKm)} km diff ({totalDistance} km Odo vs {stopsTotalKm} km Itinerary)
+                            </Badge>
+                          ) : (
+                            <Badge variant="outline" className="text-[10px] font-mono border-emerald-500/40 text-emerald-700 bg-emerald-500/10">
+                              Odometer matches itinerary ({totalDistance} km)
+                            </Badge>
+                          )}
+                        </div>
+
+                        <FormField
+                          control={form.control}
+                          name="odometerDiscrepancyRemarks"
+                          render={({ field }) => (
+                            <FormItem className="space-y-1">
+                              <FormLabel className="text-xs font-semibold text-foreground">
+                                Discrepancy Remarks / Justification <span className="text-destructive">*</span>
+                              </FormLabel>
+                              <FormControl>
+                                <Textarea
+                                  placeholder="State reason why the odometer value does not match km traveled (e.g. broken speedometer cable, mechanical odometer stuck, instrument cluster replaced, tire calibration variance)..."
+                                  className="text-xs bg-background min-h-[70px] resize-none"
+                                  {...field}
+                                />
+                              </FormControl>
+                              <p className="text-[11px] text-muted-foreground">
+                                Per COA travel liquidation guidelines, any discrepancy or mechanical defect in the vehicle&apos;s odometer must be documented with an audit remark.
+                              </p>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+                    )}
                   </CardContent>
                 </Card>
 
@@ -818,129 +805,224 @@ export function LiquidatePageView({ record }: LiquidatePageViewProps) {
                     </Badge>
                   </CardHeader>
                   <CardContent className="pt-4 space-y-4">
-                    <div className="space-y-3">
-                      {fields.map((field, idx) => (
-                        <div
-                          key={field.id}
-                          className="p-3.5 rounded-xl border border-border bg-muted/20 space-y-3"
-                        >
-                          <div className="flex items-center justify-between pb-2 border-b border-border/50">
-                            <span className="font-bold text-xs text-foreground flex items-center gap-1.5">
-                              <span className="size-5 rounded-md bg-card border border-border flex items-center justify-center text-[10px] font-mono">
-                                {idx + 1}
-                              </span>
-                              <span>Leg {idx + 1} Waypoint</span>
-                            </span>
-                            {fields.length > 1 && (
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => remove(idx)}
-                                className="h-6 px-2 text-xs text-destructive hover:bg-destructive/10 cursor-pointer gap-1"
-                              >
-                                <Trash className="size-3" />
-                                <span>Remove</span>
-                              </Button>
-                            )}
+                    <div className="space-y-3.5">
+                      {fields.map((field, idx) => {
+                        const isFirst = idx === 0;
+                        const currentFrom = form.watch(`stops.${idx}.fromPlace` as const);
+                        const currentTo = form.watch(`stops.${idx}.toPlace` as const);
+                        const currentKm = form.watch(`stops.${idx}.kmsTravelled` as const) || 0;
+                        const isReturn =
+                          currentTo?.toLowerCase().includes("motorpool") ||
+                          form.watch(`stops.${idx}.purpose` as const)?.toLowerCase().includes("return");
+
+                        return (
+                          <div
+                            key={field.id}
+                            className="p-4 rounded-xl border border-border bg-card shadow-2xs space-y-3 transition-colors hover:border-primary/30"
+                          >
+                            {/* Leg Header Strip */}
+                            <div className="flex items-center justify-between pb-2.5 border-b border-border/60">
+                              <div className="flex items-center gap-2">
+                                <span className="size-6 rounded-md bg-primary text-primary-foreground flex items-center justify-center text-xs font-bold font-mono shrink-0 shadow-2xs">
+                                  {idx + 1}
+                                </span>
+                                <span className="font-bold text-xs text-foreground flex items-center gap-1.5 flex-wrap">
+                                  <span>{isReturn ? "Return Leg" : isFirst ? "Departure Leg" : `Waypoint Leg ${idx + 1}`}</span>
+                                  {(currentFrom || currentTo) && (
+                                    <span className="text-[11px] font-normal text-muted-foreground truncate max-w-[180px] sm:max-w-xs">
+                                      • {currentFrom || "Origin"} → {currentTo || "Destination"}
+                                    </span>
+                                  )}
+                                </span>
+                              </div>
+
+                              <div className="flex items-center gap-2">
+                                {/* Distance & Calc Button */}
+                                <div className="flex items-center gap-1 bg-muted/40 border border-border px-2 py-0.5 rounded-md">
+                                  <span className="font-mono font-bold text-xs text-primary">
+                                    {currentKm} km
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      if (currentFrom && currentTo) {
+                                        calculateStopDistance(idx, currentFrom, currentTo);
+                                      }
+                                    }}
+                                    disabled={!currentFrom || !currentTo || calculatingLegIndex === idx}
+                                    className="text-[10px] text-primary hover:underline flex items-center gap-0.5 cursor-pointer disabled:opacity-40 disabled:no-underline font-medium ml-1"
+                                    title="Auto-calculate distance from database or routing"
+                                  >
+                                    {calculatingLegIndex === idx ? (
+                                      <ArrowsClockwise className="size-3 animate-spin" />
+                                    ) : (
+                                      <Sparkle className="size-3" />
+                                    )}
+                                    <span>Auto-calc</span>
+                                  </button>
+                                </div>
+
+                                {/* Remove Button with Confirmation */}
+                                {fields.length > 1 && (
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => promptRemoveLeg(idx)}
+                                    className="h-7 px-2 text-xs text-muted-foreground hover:text-destructive hover:bg-destructive/10 cursor-pointer gap-1"
+                                    title="Remove this leg"
+                                  >
+                                    <Trash className="size-3.5" />
+                                    <span className="hidden sm:inline">Remove</span>
+                                  </Button>
+                                )}
+                              </div>
+                            </div>
+
+                            {/* Tier 1: The Journey Route (Origin -> Destination) */}
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                              <div className="space-y-1">
+                                <label className="text-[11px] font-semibold text-foreground flex items-center gap-1.5">
+                                  <span className="size-2 rounded-full bg-emerald-500 shrink-0" />
+                                  <span>From (Origin / Waypoint)</span>
+                                  <span className="text-destructive">*</span>
+                                </label>
+                                <GeoLocationInput
+                                  value={form.watch(`stops.${idx}.fromPlace` as const) || ""}
+                                  size="sm"
+                                  showPreloadedShortcuts={false}
+                                  placeholder="Starting location (e.g. PGSO Motorpool, Daet)"
+                                  onChange={(val) => form.setValue(`stops.${idx}.fromPlace` as const, val, { shouldValidate: true })}
+                                  onSelectLocation={(loc) => {
+                                    form.setValue(`stops.${idx}.fromPlace` as const, loc.name, { shouldValidate: true });
+                                    const targetTo = form.getValues(`stops.${idx}.toPlace` as const);
+                                    if (targetTo) {
+                                      calculateStopDistance(idx, loc.name, targetTo, loc.lat, loc.lon);
+                                    }
+                                  }}
+                                />
+                              </div>
+
+                              <div className="space-y-1">
+                                <label className="text-[11px] font-semibold text-foreground flex items-center gap-1.5">
+                                  <span className="size-2 rounded-full bg-primary shrink-0" />
+                                  <span>To (Destination Site)</span>
+                                  <span className="text-destructive">*</span>
+                                </label>
+                                <GeoLocationInput
+                                  value={form.watch(`stops.${idx}.toPlace` as const) || ""}
+                                  size="sm"
+                                  showPreloadedShortcuts={false}
+                                  placeholder="Destination waypoint (e.g. Paracale RHU)"
+                                  onChange={(val) => form.setValue(`stops.${idx}.toPlace` as const, val, { shouldValidate: true })}
+                                  onSelectLocation={(loc) => {
+                                    form.setValue(`stops.${idx}.toPlace` as const, loc.name, { shouldValidate: true });
+                                    const targetFrom = form.getValues(`stops.${idx}.fromPlace` as const);
+                                    if (targetFrom) {
+                                      calculateStopDistance(idx, targetFrom, loc.name, undefined, undefined, loc.lat, loc.lon);
+                                    }
+                                  }}
+                                />
+                              </div>
+                            </div>
+
+                            {/* Tier 2: Secondary Schedule & Distance & Purpose Bar */}
+                            <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 pt-1 text-xs">
+                              <div className="space-y-1">
+                                <label className="text-[11px] font-medium text-muted-foreground flex items-center gap-1">
+                                  <Clock className="size-3 text-muted-foreground" />
+                                  <span>Departure Time</span>
+                                </label>
+                                <Input
+                                  placeholder="08:00 AM"
+                                  className="h-8 text-xs bg-background font-mono"
+                                  {...form.register(`stops.${idx}.departureTime` as const)}
+                                />
+                              </div>
+
+                              <div className="space-y-1">
+                                <label className="text-[11px] font-medium text-muted-foreground flex items-center gap-1">
+                                  <Clock className="size-3 text-muted-foreground" />
+                                  <span>Arrival Time</span>
+                                </label>
+                                <Input
+                                  placeholder="09:30 AM"
+                                  className="h-8 text-xs bg-background font-mono"
+                                  {...form.register(`stops.${idx}.arrivalTime` as const)}
+                                />
+                              </div>
+
+                              <div className="space-y-1">
+                                <label className="text-[11px] font-semibold text-foreground flex items-center gap-1">
+                                  <Speedometer className="size-3 text-primary" />
+                                  <span>Distance (km)</span>
+                                  <span className="text-destructive">*</span>
+                                </label>
+                                <Input
+                                  type="number"
+                                  min="0"
+                                  step="1"
+                                  placeholder="35"
+                                  className="h-8 text-xs bg-background font-mono font-bold"
+                                  {...form.register(`stops.${idx}.kmsTravelled` as const, {
+                                    valueAsNumber: true,
+                                  })}
+                                />
+                              </div>
+
+                              <div className="space-y-1">
+                                <label className="text-[11px] font-medium text-muted-foreground flex items-center gap-1">
+                                  <FileText className="size-3 text-muted-foreground" />
+                                  <span>Mission Purpose</span>
+                                </label>
+                                <Input
+                                  placeholder="e.g. Vaccine turnover"
+                                  className="h-8 text-xs bg-background"
+                                  {...form.register(`stops.${idx}.purpose` as const)}
+                                />
+                              </div>
+                            </div>
                           </div>
+                        );
+                      })}
 
-                          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
-                            <div className="space-y-1 sm:col-span-2">
-                              <label className="text-[11px] font-semibold text-foreground">
-                                From (Place) <span className="text-destructive">*</span>
-                              </label>
-                              <Input
-                                placeholder="Starting location"
-                                className="h-8 text-xs bg-background"
-                                {...form.register(`stops.${idx}.fromPlace` as const)}
-                              />
-                            </div>
-
-                            <div className="space-y-1 sm:col-span-2">
-                              <label className="text-[11px] font-semibold text-foreground">
-                                To (Destination) <span className="text-destructive">*</span>
-                              </label>
-                              <Input
-                                placeholder="Destination waypoint"
-                                className="h-8 text-xs bg-background"
-                                {...form.register(`stops.${idx}.toPlace` as const)}
-                              />
-                            </div>
-
-                            <div className="space-y-1">
-                              <label className="text-[11px] font-semibold text-foreground">Departure Time</label>
-                              <Input
-                                placeholder="08:00 AM"
-                                className="h-8 text-xs bg-background font-mono"
-                                {...form.register(`stops.${idx}.departureTime` as const)}
-                              />
-                            </div>
-
-                            <div className="space-y-1">
-                              <label className="text-[11px] font-semibold text-foreground">Arrival Time</label>
-                              <Input
-                                placeholder="09:30 AM"
-                                className="h-8 text-xs bg-background font-mono"
-                                {...form.register(`stops.${idx}.arrivalTime` as const)}
-                              />
-                            </div>
-
-                            <div className="space-y-1">
-                              <label className="text-[11px] font-semibold text-foreground">
-                                Distance (km) <span className="text-destructive">*</span>
-                              </label>
-                              <Input
-                                type="number"
-                                min="0"
-                                placeholder="35"
-                                className="h-8 text-xs bg-background font-mono font-bold"
-                                {...form.register(`stops.${idx}.kmsTravelled` as const, {
-                                  valueAsNumber: true,
-                                })}
-                              />
-                            </div>
-
-                            <div className="space-y-1">
-                              <label className="text-[11px] font-semibold text-foreground">Leg Purpose</label>
-                              <Input
-                                placeholder="e.g. Vaccine turnover"
-                                className="h-8 text-xs bg-background"
-                                {...form.register(`stops.${idx}.purpose` as const)}
-                              />
-                            </div>
-                          </div>
-                        </div>
-                      ))}
                       {fields.length === 0 && (
-                        <div className="p-4 rounded-xl border border-dashed border-border bg-muted/10 text-center space-y-1">
+                        <div className="p-5 rounded-xl border border-dashed border-border bg-muted/10 text-center space-y-2">
                           <p className="text-xs font-semibold text-foreground">No itinerary waypoint legs recorded</p>
                           <p className="text-[11px] text-muted-foreground">
-                            Click &quot;Add Itinerary Waypoint Leg&quot; below to record actual travel waypoints and kilometers.
+                            Click &quot;Add Waypoint Leg&quot; below to record stops and travel distances.
                           </p>
                         </div>
                       )}
                     </div>
 
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() =>
-                        append({
-                          fromPlace: "",
-                          toPlace: "",
-                          departureTime: "",
-                          arrivalTime: "",
-                          kmsTravelled: 0,
-                          purpose: record.purpose || "",
-                        })
-                      }
-                      className="h-8 text-xs font-semibold gap-1.5 cursor-pointer shadow-2xs"
-                    >
-                      <Plus className="size-3.5" />
-                      <span>Add Itinerary Waypoint Leg</span>
-                    </Button>
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={handleAddWaypointLeg}
+                          className="h-8 text-xs font-semibold gap-1.5 cursor-pointer shadow-2xs hover:bg-muted/60"
+                        >
+                          <Plus className="size-3.5" />
+                          <span>Add Waypoint Leg</span>
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          size="sm"
+                          onClick={handleAddReturnLeg}
+                          className="h-8 text-xs font-semibold gap-1.5 cursor-pointer shadow-2xs bg-muted/80 hover:bg-muted"
+                        >
+                          <MapPin className="size-3.5 text-primary" />
+                          <span>Add Return Leg to Motorpool</span>
+                        </Button>
+                      </div>
+                      <span className="text-[11px] text-muted-foreground">
+                        Auto-fills origin from previous leg's destination
+                      </span>
+                    </div>
                   </CardContent>
                 </Card>
 
@@ -975,9 +1057,20 @@ export function LiquidatePageView({ record }: LiquidatePageViewProps) {
 
               {/* Right Sidebar: Summary Cards */}
               <div className="space-y-6">
-                {renderVehicleCard()}
-                {renderDriverCard()}
-                {renderAuditControlCard()}
+                <AssignedVehicleCard
+                  vehicle={record.vehicle}
+                  borrowedDetails={record.borrowedDetails}
+                />
+                <AssignedDriverCard
+                  driver={record.driver}
+                  relayDriver={record.relayDriver}
+                />
+                <AuditRecordControlCard
+                  requestNumber={record.requestNumber}
+                  tripTicketNumber={record.tripTicketNumber}
+                  createdAt={record.createdAt}
+                  liquidatedBy={record.liquidation?.liquidatedBy}
+                />
 
                 {/* Final Submission Card */}
                 <Card className="border-primary/30 bg-primary/5 shadow-xs">
@@ -1029,6 +1122,22 @@ export function LiquidatePageView({ record }: LiquidatePageViewProps) {
           </div>
         </form>
       </Form>
+
+      <ConfirmationModal
+        isOpen={legPendingRemoval !== null}
+        onOpenChange={(open) => !open && setLegPendingRemoval(null)}
+        title="Remove Itinerary Leg?"
+        description={`Are you sure you want to remove Leg ${
+          legPendingRemoval ? legPendingRemoval.index + 1 : ""
+        } (${legPendingRemoval?.stop?.fromPlace || "Origin"} → ${
+          legPendingRemoval?.stop?.toPlace || "Destination"
+        })? This leg contains ${
+          legPendingRemoval?.stop?.kmsTravelled || 0
+        } km that will be deducted from your itinerary audit.`}
+        confirmText="Remove Leg"
+        variant="destructive"
+        onConfirm={confirmRemoveLeg}
+      />
     </div>
   );
 }

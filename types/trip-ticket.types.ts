@@ -120,6 +120,8 @@ export interface LiquidationDueRecord {
   status: TripTicketStatus;
   departureDateTime: string | null;
   returnDateTime: string | null;
+  odometerKm?: number;
+  itineraryStops?: ItineraryStopRecord[];
 }
 
 export interface MasterArchiveRecord {
@@ -154,6 +156,7 @@ export interface MasterArchiveRecord {
 export interface ItineraryStopRecord {
   id?: number;
   tripTicketId?: number;
+  tripRequestId?: number;
   orderIndex: number;
   fromPlace: string;
   toPlace: string;
@@ -298,6 +301,8 @@ export interface TripTicketDetailRecord {
     liquidatedBy?: string | null;
     liquidatedAt: string;
     remarks?: string | null;
+    hasOdometerOverride?: boolean | null;
+    odometerDiscrepancyRemarks?: string | null;
   } | null;
   
   // Itinerary Stops

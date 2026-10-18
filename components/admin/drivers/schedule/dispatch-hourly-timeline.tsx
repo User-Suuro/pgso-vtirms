@@ -12,6 +12,8 @@ interface DispatchHourlyTimelineProps {
   footer?: React.ReactNode;
   searchQuery?: string;
   onClearSearch?: () => void;
+  selectedDate?: string;
+  isPending?: boolean;
 }
 
 const HOURS = [
@@ -34,6 +36,8 @@ export function DispatchHourlyTimeline({
   footer,
   searchQuery = "",
   onClearSearch,
+  selectedDate,
+  isPending = false,
 }: DispatchHourlyTimelineProps) {
   const [selectedAssignment, setSelectedAssignment] = useState<{
     assignment: HourlyAssignment;
@@ -61,7 +65,11 @@ export function DispatchHourlyTimeline({
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-border">
+            <tbody
+              className={`divide-y divide-border transition-opacity duration-200 ${
+                isPending ? "opacity-50 pointer-events-none" : "opacity-100"
+              }`}
+            >
               {items.length === 0 ? (
                 <tr>
                   <td colSpan={13} className="py-12 px-4 text-center">
@@ -71,6 +79,8 @@ export function DispatchHourlyTimeline({
                       <p className="text-xs text-muted-foreground">
                         {searchQuery
                           ? `No driver personnel found matching "${searchQuery}".`
+                          : selectedDate
+                          ? "No driver personnel are currently scheduled for this date."
                           : "No driver personnel are currently scheduled."}
                       </p>
                       {searchQuery && onClearSearch && (

@@ -3,7 +3,10 @@ import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { getSession } from "@/lib/auth";
 import { checkDatabaseConnection } from "@/lib/db-health";
-import { getTripTicketByNumberAction } from "@/actions/trip-ticket.actions";
+import {
+  getTripTicketByNumberAction,
+  getCreateTripTicketOptionsAction,
+} from "@/actions/trip-ticket.actions";
 import { TripTicketDetailsView } from "@/components/trip-tickets/details/trip-ticket-details-view";
 
 export async function generateMetadata({
@@ -60,9 +63,15 @@ export default async function TripTicketDetailsPage({
     notFound();
   }
 
+  const { vehicles, drivers } = await getCreateTripTicketOptionsAction();
+
   return (
     <main className="p-4 sm:p-6 lg:p-8">
-      <TripTicketDetailsView record={record} />
+      <TripTicketDetailsView
+        record={record}
+        vehicles={vehicles}
+        drivers={drivers}
+      />
     </main>
   );
 }

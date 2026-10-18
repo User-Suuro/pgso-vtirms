@@ -11,6 +11,7 @@ interface DispatchTimelineViewProps {
   scheduleData: {
     timelineItems: DriverScheduleTimelineItem[];
     monthOverview: MonthOverviewDay[];
+    selectedDate?: string;
   };
 }
 
@@ -40,6 +41,7 @@ export function DispatchTimelineView({
       <DispatchEventCalendar
         timelineItems={scheduleData.timelineItems}
         monthOverview={scheduleData.monthOverview}
+        initialDate={scheduleData.selectedDate}
         initialMode="hours"
       />
     </div>

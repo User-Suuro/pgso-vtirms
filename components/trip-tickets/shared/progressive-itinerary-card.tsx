@@ -12,18 +12,29 @@ import {
   Clock,
   Speedometer,
   Path,
+  ArrowsClockwise,
+  Sparkle,
+  FileText,
 } from "@phosphor-icons/react/dist/ssr";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { GeoLocationInput, type GeoLocationItem } from "@/components/shared/geo-location-input";
+import { ConfirmationModal } from "@/components/shared/confirmation-modal";
 import { updateTripItineraryAction } from "@/actions/trip-ticket.actions";
 import type { ItineraryStopRecord } from "@/types/trip-ticket.types";
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 
-interface ProgressiveItineraryCardProps {
-  tripTicketId: number;
-  tripTicketNumber: string;
+export interface ProgressiveItineraryCardProps {
+  tripTicketId?: number;
+  tripRequestId?: number;
+  identifier?: string;
+  tripTicketNumber?: string;
+  title?: string;
+  description?: string;
+  badgeLabel?: string;
+  stageTag?: string;
   initialStops?: ItineraryStopRecord[];
   isEditable?: boolean;
   defaultOrigin?: string;
@@ -31,38 +42,93 @@ interface ProgressiveItineraryCardProps {
   defaultPurpose?: string;
   onUpdated?: (stops: ItineraryStopRecord[]) => void;
   className?: string;
+  showFuelReference?: boolean;
 }
 
 export function ProgressiveItineraryCard({
   tripTicketId,
-  tripTicketNumber,
+  tripRequestId,
+  identifier,
+  tripTicketNumber = "",
+  title = "Field Itinerary & Mileage Tracking",
+  description = "Official Driver's Trip Ticket travel record with destination stops and distance (km) logged en route.",
+  badgeLabel,
+  stageTag,
   initialStops = [],
   isEditable = true,
-  defaultOrigin = "Provincial Capitol Motorpool",
+  defaultOrigin = "Provincial Capitol Motorpool, Daet",
   defaultDestination = "",
   defaultPurpose = "Official travel",
   onUpdated,
   className,
+  showFuelReference = false,
 }: ProgressiveItineraryCardProps) {
   const [stops, setStops] = useState<ItineraryStopRecord[]>(initialStops);
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [editStops, setEditStops] = useState<ItineraryStopRecord[]>(stops);
+  const [legCoords, setLegCoords] = useState<
+    Record<number, { origin?: { lat: number; lon: number }; dest?: { lat: number; lon: number } }>
+  >({});
+  const [calculatingLegIndex, setCalculatingLegIndex] = useState<number | null>(null);
+  const [legPendingRemoval, setLegPendingRemoval] = useState<{
+    index: number;
+    stop: ItineraryStopRecord;
+  } | null>(null);
 
   const totalKm = stops.reduce((sum, s) => sum + (Number(s.kmsTravelled) || 0), 0);
   const editTotalKm = editStops.reduce((sum, s) => sum + (Number(s.kmsTravelled) || 0), 0);
+
+  const calculateDistanceForLeg = async (
+    idx: number,
+    fromName: string,
+    toName: string,
+    originLat?: number,
+    originLon?: number,
+    destLat?: number,
+    destLon?: number
+  ) => {
+    if (!fromName.trim() || !toName.trim()) return;
+    setCalculatingLegIndex(idx);
+    try {
+      let queryParams = `destName=${encodeURIComponent(toName)}&originName=${encodeURIComponent(fromName)}`;
+      if (destLat && destLon) {
+        queryParams += `&destLat=${destLat}&destLon=${destLon}`;
+      }
+      if (originLat && originLon) {
+        queryParams += `&originLat=${originLat}&originLon=${originLon}`;
+      } else {
+        // Fallback default to Daet Capitol Compound
+        queryParams += `&originLat=14.1166&originLon=122.9553`;
+      }
+      const res = await fetch(`/api/geo/distance?${queryParams}`);
+      if (res.ok) {
+        const data = await res.json();
+        if (data.success && typeof data.distanceKm === "number") {
+          handleUpdateField(idx, "kmsTravelled", data.distanceKm);
+          toast.success(
+            `Auto-calculated ~${data.distanceKm} km for Leg ${idx + 1} (${data.fromDatabase ? "Local Database" : "OSRM Routing"})`
+          );
+        }
+      }
+    } catch {
+      // Non-blocking calculation error
+    } finally {
+      setCalculatingLegIndex(null);
+    }
+  };
 
   const handleStartEditing = () => {
     if (stops.length === 0) {
       setEditStops([
         {
           orderIndex: 1,
-          fromPlace: defaultOrigin || "Provincial Capitol Motorpool",
+          fromPlace: defaultOrigin || "Provincial Capitol Motorpool, Daet",
           toPlace: defaultDestination || "",
-          departureTime: "",
+          departureTime: "08:00 AM",
           arrivalTime: "",
           kmsTravelled: 0,
-          purpose: defaultPurpose || "",
+          purpose: defaultPurpose || "Official government mission",
         },
       ]);
     } else {
@@ -93,9 +159,52 @@ export function ProgressiveItineraryCard({
     ]);
   };
 
+  const handleAddReturnLeg = () => {
+    const lastStop = editStops[editStops.length - 1];
+    const prevTo = lastStop ? lastStop.toPlace : defaultDestination;
+    setEditStops([
+      ...editStops,
+      {
+        orderIndex: editStops.length + 1,
+        fromPlace: prevTo || defaultDestination,
+        toPlace: defaultOrigin || "Provincial Capitol Motorpool, Daet",
+        departureTime: "",
+        arrivalTime: "",
+        kmsTravelled: 0,
+        purpose: "Return to motorpool depot",
+      },
+    ]);
+  };
+
   const handleRemoveLeg = (idx: number) => {
     const updated = editStops.filter((_, i) => i !== idx);
     setEditStops(updated.map((s, i) => ({ ...s, orderIndex: i + 1 })));
+  };
+
+  const promptRemoveLeg = (idx: number) => {
+    const stop = editStops[idx];
+    const hasInfo = Boolean(
+      stop.fromPlace?.trim() ||
+      stop.toPlace?.trim() ||
+      (Number(stop.kmsTravelled) > 0) ||
+      stop.purpose?.trim() ||
+      stop.departureTime?.trim() ||
+      stop.arrivalTime?.trim()
+    );
+
+    if (hasInfo) {
+      setLegPendingRemoval({ index: idx, stop });
+    } else {
+      handleRemoveLeg(idx);
+    }
+  };
+
+  const confirmRemoveLeg = () => {
+    if (legPendingRemoval !== null) {
+      handleRemoveLeg(legPendingRemoval.index);
+      setLegPendingRemoval(null);
+      toast.success(`Leg ${legPendingRemoval.index + 1} removed`);
+    }
   };
 
   const handleUpdateField = (idx: number, field: keyof ItineraryStopRecord, value: any) => {
@@ -121,8 +230,10 @@ export function ProgressiveItineraryCard({
     try {
       setIsSaving(true);
       const res = await updateTripItineraryAction({
-        tripTicketId,
-        stops: editStops.map((s, i) => ({
+        tripTicketId: tripTicketId || undefined,
+        tripRequestId: tripRequestId || undefined,
+        identifier: identifier || tripTicketNumber,
+        stops: editStops.map((s) => ({
           fromPlace: s.fromPlace.trim(),
           toPlace: s.toPlace.trim(),
           departureTime: s.departureTime?.trim() || undefined,
@@ -153,14 +264,24 @@ export function ProgressiveItineraryCard({
         <div className="flex items-center gap-2">
           <MapPin className="size-5 text-primary shrink-0" />
           <div>
-            <CardTitle className="text-sm sm:text-base font-bold text-foreground flex items-center gap-2">
-              <span>Field Itinerary &amp; Mileage Tracking</span>
+            <CardTitle className="text-sm sm:text-base font-bold text-foreground flex items-center gap-2 flex-wrap">
+              <span>{title}</span>
               <Badge variant="outline" className="text-[10px] font-mono font-bold bg-primary/10 text-primary border-primary/20">
-                {isEditing ? editTotalKm : totalKm} km Total
+                {badgeLabel || `${isEditing ? editTotalKm : totalKm} km Total`}
               </Badge>
+              {stageTag && (
+                <Badge variant="outline" className="text-[10px] font-semibold text-muted-foreground border-border bg-muted/30">
+                  {stageTag}
+                </Badge>
+              )}
+              {showFuelReference && (isEditing ? editTotalKm : totalKm) > 0 && (
+                <Badge variant="outline" className="text-[10px] font-medium text-emerald-600 bg-emerald-500/10 border-emerald-500/30">
+                  ~{(((isEditing ? editTotalKm : totalKm) / 7.0)).toFixed(1)} L Est. Fuel
+                </Badge>
+              )}
             </CardTitle>
             <CardDescription className="text-xs mt-0.5">
-              Official Driver&apos;s Trip Ticket travel record with destination stops and distance (km) logged en route.
+              {description}
             </CardDescription>
           </div>
         </div>
@@ -273,9 +394,16 @@ export function ProgressiveItineraryCard({
                     <Speedometer className="size-4 text-primary" />
                     <span>Verified Itinerary Cumulative Distance:</span>
                   </span>
-                  <span className="font-mono text-sm font-bold text-primary">
-                    {totalKm.toLocaleString()} Kilometers ({stops.length} Waypoints)
-                  </span>
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-3">
+                    <span className="font-mono text-sm font-bold text-primary">
+                      {totalKm.toLocaleString()} Kilometers ({stops.length} Waypoints)
+                    </span>
+                    {showFuelReference && totalKm > 0 && (
+                      <span className="text-[11px] text-muted-foreground font-medium">
+                        • approx. <strong className="text-foreground">{(totalKm / 7.0).toFixed(1)} L</strong> fuel demand (at 7 km/L)
+                      </span>
+                    )}
+                  </div>
                 </div>
               </>
             )}
@@ -296,121 +424,253 @@ export function ProgressiveItineraryCard({
                 </p>
               </div>
             ) : (
-              <div className="space-y-3">
-                {editStops.map((stop, idx) => (
-                  <div
-                    key={idx}
-                    className="p-3.5 rounded-xl border border-border bg-card shadow-2xs space-y-3"
-                  >
-                    <div className="flex items-center justify-between pb-2 border-b border-border/60">
-                      <span className="font-bold text-xs text-foreground flex items-center gap-1.5">
-                        <span className="size-5 rounded-md bg-primary text-primary-foreground flex items-center justify-center text-[10px] font-mono">
-                          {idx + 1}
-                        </span>
-                        <span>Leg {idx + 1} Waypoint</span>
-                      </span>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => handleRemoveLeg(idx)}
-                        className="h-6 px-2 text-xs text-destructive hover:bg-destructive/10 cursor-pointer gap-1"
-                      >
-                        <Trash className="size-3" />
-                        <span>Remove Leg</span>
-                      </Button>
+              <div className="space-y-3.5">
+                {editStops.map((stop, idx) => {
+                  const isFirst = idx === 0;
+                  const isReturn =
+                    stop.toPlace?.toLowerCase().includes("motorpool") ||
+                    stop.purpose?.toLowerCase().includes("return");
+
+                  return (
+                    <div
+                      key={idx}
+                      className="p-4 rounded-xl border border-border bg-card shadow-2xs space-y-3 transition-colors hover:border-primary/30"
+                    >
+                      {/* Leg Header Strip */}
+                      <div className="flex items-center justify-between pb-2.5 border-b border-border/60">
+                        <div className="flex items-center gap-2">
+                          <span className="size-6 rounded-md bg-primary text-primary-foreground flex items-center justify-center text-xs font-bold font-mono shrink-0 shadow-2xs">
+                            {idx + 1}
+                          </span>
+                          <span className="font-bold text-xs text-foreground flex items-center gap-1.5 flex-wrap">
+                            <span>{isReturn ? "Return Leg" : isFirst ? "Departure Leg" : `Waypoint Leg ${idx + 1}`}</span>
+                            {(stop.fromPlace || stop.toPlace) && (
+                              <span className="text-[11px] font-normal text-muted-foreground truncate max-w-[180px] sm:max-w-xs">
+                                • {stop.fromPlace || "Origin"} → {stop.toPlace || "Destination"}
+                              </span>
+                            )}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                          {/* Distance & Calc Button */}
+                          <div className="flex items-center gap-1 bg-muted/40 border border-border px-2 py-0.5 rounded-md">
+                            <span className="font-mono font-bold text-xs text-primary">
+                              {stop.kmsTravelled || 0} km
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                calculateDistanceForLeg(
+                                  idx,
+                                  stop.fromPlace,
+                                  stop.toPlace,
+                                  legCoords[idx]?.origin?.lat,
+                                  legCoords[idx]?.origin?.lon,
+                                  legCoords[idx]?.dest?.lat,
+                                  legCoords[idx]?.dest?.lon
+                                )
+                              }
+                              disabled={!stop.fromPlace || !stop.toPlace || calculatingLegIndex === idx}
+                              className="text-[10px] text-primary hover:underline flex items-center gap-0.5 cursor-pointer disabled:opacity-40 disabled:no-underline font-medium ml-1"
+                              title="Auto-calculate distance from database or routing"
+                            >
+                              {calculatingLegIndex === idx ? (
+                                <ArrowsClockwise className="size-3 animate-spin" />
+                              ) : (
+                                <Sparkle className="size-3" />
+                              )}
+                              <span>Auto-calc</span>
+                            </button>
+                          </div>
+
+                          {/* Remove Button with Confirmation */}
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => promptRemoveLeg(idx)}
+                            className="h-7 px-2 text-xs text-muted-foreground hover:text-destructive hover:bg-destructive/10 cursor-pointer gap-1"
+                            title="Remove this leg"
+                          >
+                            <Trash className="size-3.5" />
+                            <span className="hidden sm:inline">Remove</span>
+                          </Button>
+                        </div>
+                      </div>
+
+                      {/* Tier 1: The Journey Route (Origin -> Destination) */}
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div className="space-y-1">
+                          <label className="text-[11px] font-semibold text-foreground flex items-center gap-1.5">
+                            <span className="size-2 rounded-full bg-emerald-500 shrink-0" />
+                            <span>From (Origin / Waypoint)</span>
+                            <span className="text-destructive">*</span>
+                          </label>
+                          <GeoLocationInput
+                            value={stop.fromPlace}
+                            size="sm"
+                            showPreloadedShortcuts={false}
+                            onChange={(val) => handleUpdateField(idx, "fromPlace", val)}
+                            onSelectLocation={(loc) => {
+                              handleUpdateField(idx, "fromPlace", loc.name);
+                              const updated = {
+                                ...legCoords,
+                                [idx]: {
+                                  ...legCoords[idx],
+                                  origin: loc.lat && loc.lon ? { lat: loc.lat, lon: loc.lon } : undefined,
+                                },
+                              };
+                              setLegCoords(updated);
+                              if (stop.toPlace) {
+                                calculateDistanceForLeg(
+                                  idx,
+                                  loc.name,
+                                  stop.toPlace,
+                                  loc.lat,
+                                  loc.lon,
+                                  updated[idx]?.dest?.lat,
+                                  updated[idx]?.dest?.lon
+                                );
+                              }
+                            }}
+                            placeholder="e.g. PGSO Motorpool, Daet"
+                          />
+                        </div>
+
+                        <div className="space-y-1">
+                          <label className="text-[11px] font-semibold text-foreground flex items-center gap-1.5">
+                            <span className="size-2 rounded-full bg-primary shrink-0" />
+                            <span>To (Destination Site)</span>
+                            <span className="text-destructive">*</span>
+                          </label>
+                          <GeoLocationInput
+                            value={stop.toPlace}
+                            size="sm"
+                            showPreloadedShortcuts={false}
+                            onChange={(val) => handleUpdateField(idx, "toPlace", val)}
+                            onSelectLocation={(loc) => {
+                              handleUpdateField(idx, "toPlace", loc.name);
+                              const updated = {
+                                ...legCoords,
+                                [idx]: {
+                                  ...legCoords[idx],
+                                  dest: loc.lat && loc.lon ? { lat: loc.lat, lon: loc.lon } : undefined,
+                                },
+                              };
+                              setLegCoords(updated);
+                              if (stop.fromPlace) {
+                                calculateDistanceForLeg(
+                                  idx,
+                                  stop.fromPlace,
+                                  loc.name,
+                                  updated[idx]?.origin?.lat,
+                                  updated[idx]?.origin?.lon,
+                                  loc.lat,
+                                  loc.lon
+                                );
+                              }
+                            }}
+                            placeholder="e.g. Paracale Rural Health Unit"
+                          />
+                        </div>
+                      </div>
+
+                      {/* Tier 2: Secondary Schedule & Distance & Purpose Bar */}
+                      <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 pt-1 text-xs">
+                        <div className="space-y-1">
+                          <label className="text-[11px] font-medium text-muted-foreground flex items-center gap-1">
+                            <Clock className="size-3 text-muted-foreground" />
+                            <span>Departure Time</span>
+                          </label>
+                          <Input
+                            value={stop.departureTime || ""}
+                            onChange={(e) => handleUpdateField(idx, "departureTime", e.target.value)}
+                            placeholder="08:00 AM"
+                            className="h-8 text-xs bg-background font-mono"
+                          />
+                        </div>
+
+                        <div className="space-y-1">
+                          <label className="text-[11px] font-medium text-muted-foreground flex items-center gap-1">
+                            <Clock className="size-3 text-muted-foreground" />
+                            <span>Arrival Time</span>
+                          </label>
+                          <Input
+                            value={stop.arrivalTime || ""}
+                            onChange={(e) => handleUpdateField(idx, "arrivalTime", e.target.value)}
+                            placeholder="09:30 AM"
+                            className="h-8 text-xs bg-background font-mono"
+                          />
+                        </div>
+
+                        <div className="space-y-1">
+                          <label className="text-[11px] font-semibold text-foreground flex items-center gap-1">
+                            <Speedometer className="size-3 text-primary" />
+                            <span>Distance (km)</span>
+                            <span className="text-destructive">*</span>
+                          </label>
+                          <Input
+                            type="number"
+                            min="0"
+                            step="1"
+                            value={stop.kmsTravelled}
+                            onChange={(e) =>
+                              handleUpdateField(idx, "kmsTravelled", Math.max(0, Number(e.target.value)))
+                            }
+                            placeholder="35"
+                            className="h-8 text-xs bg-background font-mono font-bold"
+                          />
+                        </div>
+
+                        <div className="space-y-1">
+                          <label className="text-[11px] font-medium text-muted-foreground flex items-center gap-1">
+                            <FileText className="size-3 text-muted-foreground" />
+                            <span>Mission Purpose</span>
+                          </label>
+                          <Input
+                            value={stop.purpose || ""}
+                            onChange={(e) => handleUpdateField(idx, "purpose", e.target.value)}
+                            placeholder="e.g. Deliver medical kits"
+                            className="h-8 text-xs bg-background"
+                          />
+                        </div>
+                      </div>
                     </div>
+                  );
+                })}
+              </div>
+            )}
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
-                    <div className="space-y-1 sm:col-span-2">
-                      <label className="text-[11px] font-semibold text-foreground">
-                        From (Origin / Waypoint) <span className="text-destructive">*</span>
-                      </label>
-                      <Input
-                        value={stop.fromPlace}
-                        onChange={(e) => handleUpdateField(idx, "fromPlace", e.target.value)}
-                        placeholder="e.g. PGSO Motorpool, Daet"
-                        className="h-8 text-xs bg-background"
-                      />
-                    </div>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
+              <div className="flex items-center gap-2 flex-wrap">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={handleAddLeg}
+                  className="h-8 text-xs font-semibold gap-1.5 cursor-pointer shadow-2xs hover:bg-muted/60"
+                >
+                  <Plus className="size-3.5" />
+                  <span>Add Waypoint Leg</span>
+                </Button>
+                {editStops.length > 0 &&
+                  editStops[editStops.length - 1]?.toPlace?.toLowerCase() !==
+                    (defaultOrigin || "Provincial Capitol Motorpool, Daet").toLowerCase() && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={handleAddReturnLeg}
+                      className="h-8 text-xs font-semibold gap-1.5 cursor-pointer shadow-2xs border-primary/30 text-primary hover:bg-primary/10"
+                    >
+                      <Path className="size-3.5" />
+                      <span>Add Return to Motorpool</span>
+                    </Button>
+                  )}
+              </div>
 
-                    <div className="space-y-1 sm:col-span-2">
-                      <label className="text-[11px] font-semibold text-foreground">
-                        To (Destination Site) <span className="text-destructive">*</span>
-                      </label>
-                      <Input
-                        value={stop.toPlace}
-                        onChange={(e) => handleUpdateField(idx, "toPlace", e.target.value)}
-                        placeholder="e.g. Paracale Rural Health Unit"
-                        className="h-8 text-xs bg-background"
-                      />
-                    </div>
-
-                    <div className="space-y-1">
-                      <label className="text-[11px] font-semibold text-foreground">Departure Time</label>
-                      <Input
-                        value={stop.departureTime || ""}
-                        onChange={(e) => handleUpdateField(idx, "departureTime", e.target.value)}
-                        placeholder="08:00 AM"
-                        className="h-8 text-xs bg-background font-mono"
-                      />
-                    </div>
-
-                    <div className="space-y-1">
-                      <label className="text-[11px] font-semibold text-foreground">Arrival Time</label>
-                      <Input
-                        value={stop.arrivalTime || ""}
-                        onChange={(e) => handleUpdateField(idx, "arrivalTime", e.target.value)}
-                        placeholder="09:30 AM"
-                        className="h-8 text-xs bg-background font-mono"
-                      />
-                    </div>
-
-                    <div className="space-y-1">
-                      <label className="text-[11px] font-semibold text-foreground">
-                        Distance Traveled (km) <span className="text-destructive">*</span>
-                      </label>
-                      <Input
-                        type="number"
-                        min="0"
-                        step="1"
-                        value={stop.kmsTravelled}
-                        onChange={(e) =>
-                          handleUpdateField(idx, "kmsTravelled", Math.max(0, Number(e.target.value)))
-                        }
-                        placeholder="35"
-                        className="h-8 text-xs bg-background font-mono font-bold"
-                      />
-                    </div>
-
-                    <div className="space-y-1">
-                      <label className="text-[11px] font-semibold text-foreground">Leg Purpose / Notes</label>
-                      <Input
-                        value={stop.purpose || ""}
-                        onChange={(e) => handleUpdateField(idx, "purpose", e.target.value)}
-                        placeholder="e.g. Deliver medical kits"
-                        className="h-8 text-xs bg-background"
-                      />
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-
-            <div className="flex items-center justify-between gap-3 pt-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={handleAddLeg}
-                className="h-8 text-xs font-semibold gap-1.5 cursor-pointer shadow-2xs hover:bg-muted/60"
-              >
-                <Plus className="size-3.5" />
-                <span>Add Waypoint Leg</span>
-              </Button>
-
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 self-end sm:self-auto">
                 <Button
                   type="button"
                   variant="outline"
@@ -436,6 +696,22 @@ export function ProgressiveItineraryCard({
           </div>
         )}
       </CardContent>
+
+      {/* Confirmation Modal when removing a leg that has information */}
+      <ConfirmationModal
+        isOpen={Boolean(legPendingRemoval)}
+        onOpenChange={(open) => !open && setLegPendingRemoval(null)}
+        title="Remove Itinerary Waypoint Leg?"
+        description={
+          legPendingRemoval
+            ? `Are you sure you want to remove Leg ${legPendingRemoval.index + 1} (${legPendingRemoval.stop.fromPlace || "Origin"} → ${legPendingRemoval.stop.toPlace || "Destination"})? Logged distance (${legPendingRemoval.stop.kmsTravelled || 0} km), times, and purpose notes will be permanently removed.`
+            : ""
+        }
+        confirmText="Remove Leg"
+        cancelText="Keep Leg"
+        variant="destructive"
+        onConfirm={confirmRemoveLeg}
+      />
     </Card>
   );
 }

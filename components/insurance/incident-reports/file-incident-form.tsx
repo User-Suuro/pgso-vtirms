@@ -19,6 +19,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
+import { GeoLocationInput } from "@/components/shared/geo-location-input";
 import {
   fileIncidentSchema,
   type FileIncidentInput,
@@ -367,10 +368,11 @@ export function FileIncidentForm({
                     Incident Location / Landmark <span className="text-destructive">*</span>
                   </FormLabel>
                   <FormControl>
-                    <Input
-                      placeholder="e.g. National Highway, Brgy. Poblacion, Koronadal City"
-                      {...field}
-                      className="text-xs"
+                    <GeoLocationInput
+                      value={field.value}
+                      onChange={field.onChange}
+                      placeholder="e.g. Maharlika Highway, Daet / Capalonga RHU"
+                      error={!!form.formState.errors.location}
                     />
                   </FormControl>
                   <FormMessage className="text-xs text-destructive" />

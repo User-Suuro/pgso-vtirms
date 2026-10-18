@@ -35,6 +35,9 @@ interface DriverComboboxFieldProps {
   placeholder?: string;
   error?: boolean;
   label?: string;
+  hideHeader?: boolean;
+  isScheduleModalOpen?: boolean;
+  onScheduleModalOpenChange?: (open: boolean) => void;
 }
 
 export function DriverComboboxField({
@@ -45,10 +48,17 @@ export function DriverComboboxField({
   placeholder = "Search available on-duty driver...",
   error = false,
   label = "Designated Chauffeur",
+  hideHeader = false,
+  isScheduleModalOpen: controlledScheduleOpen,
+  onScheduleModalOpenChange,
 }: DriverComboboxFieldProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
-  const [isScheduleModalOpen, setIsScheduleModalOpen] = useState(false);
+  const [internalScheduleModalOpen, setInternalScheduleModalOpen] = useState(false);
+
+  const isScheduleOpen = controlledScheduleOpen !== undefined ? controlledScheduleOpen : internalScheduleModalOpen;
+  const setScheduleOpen = onScheduleModalOpenChange || setInternalScheduleModalOpen;
+
   const containerRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
@@ -100,31 +110,33 @@ export function DriverComboboxField({
 
   return (
     <div className="space-y-1.5 w-full">
-      <div className="flex items-center justify-between gap-2">
-        <label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-          <User className="size-3.5 text-primary" />
-          <span>{label}</span>
-        </label>
+      {!hideHeader && (
+        <div className="flex items-center justify-between gap-2">
+          <label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+            <User className="size-3.5 text-primary" />
+            <span>{label}</span>
+          </label>
 
-        {/* View Schedule & Details Button */}
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={!selectedDriver}
-          onClick={() => setIsScheduleModalOpen(true)}
-          className={cn(
-            "h-6 px-2 text-[11px] font-semibold gap-1 transition-all cursor-pointer",
-            selectedDriver
-              ? "border-primary/40 text-primary hover:bg-primary/10 shadow-2xs"
-              : "opacity-40 cursor-not-allowed"
-          )}
-          title={selectedDriver ? "View Driver Schedule & Credentials" : "Select a driver to view schedule"}
-        >
-          <Calendar className="size-3" />
-          <span>View Schedule / Details</span>
-        </Button>
-      </div>
+          {/* View Schedule & Details Button */}
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={!selectedDriver}
+            onClick={() => setScheduleOpen(true)}
+            className={cn(
+              "h-6 px-2 text-[11px] font-semibold gap-1 transition-all cursor-pointer",
+              selectedDriver
+                ? "border-primary/40 text-primary hover:bg-primary/10 shadow-2xs"
+                : "opacity-40 cursor-not-allowed"
+            )}
+            title={selectedDriver ? "View Driver Schedule & Credentials" : "Select a driver to view schedule"}
+          >
+            <Calendar className="size-3" />
+            <span>View Schedule / Details</span>
+          </Button>
+        </div>
+      )}
 
       <div ref={containerRef} className="relative w-full">
         {/* Trigger Button */}
@@ -258,7 +270,7 @@ export function DriverComboboxField({
 
       {/* Driver Schedule & Details Modal */}
       {selectedDriver && (
-        <Dialog open={isScheduleModalOpen} onOpenChange={setIsScheduleModalOpen}>
+        <Dialog open={isScheduleOpen} onOpenChange={setScheduleOpen}>
           <DialogContent className="max-w-md p-6 rounded-2xl bg-card border border-border space-y-4">
             <DialogHeader className="space-y-1">
               <div className="flex items-center justify-between">
@@ -331,7 +343,7 @@ export function DriverComboboxField({
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={() => setIsScheduleModalOpen(false)}
+                onClick={() => setScheduleOpen(false)}
                 className="text-xs h-8 px-3 cursor-pointer"
               >
                 Close

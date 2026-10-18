@@ -1,14 +1,21 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useTransition, useEffect } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { MagnifyingGlass, X, CaretLeft, CaretRight } from "@phosphor-icons/react/dist/ssr";
+import {
+  MagnifyingGlass,
+  X,
+  CaretLeft,
+  CaretRight,
+  Calendar,
+} from "@phosphor-icons/react/dist/ssr";
 import { useStoredPageSize } from "@/lib/user-preferences";
 import { DispatchHourlyTimeline } from "./dispatch-hourly-timeline";
 import { DispatchWeeklyMatrix } from "./dispatch-weekly-matrix";
 import { DispatchMonthlyOverview } from "./dispatch-monthly-overview";
+import { getDispatchScheduleAction } from "@/actions/driver.actions";
 import type {
   DispatchViewMode,
   DriverScheduleTimelineItem,
@@ -19,16 +26,34 @@ interface DispatchEventCalendarProps {
   timelineItems: DriverScheduleTimelineItem[];
   monthOverview: MonthOverviewDay[];
   initialMode?: DispatchViewMode;
+  initialDate?: string;
   className?: string;
+}
+
+function parseDateISO(isoStr: string): Date {
+  const [y, m, d] = isoStr.split("-").map(Number);
+  return new Date(y, m - 1, d, 12, 0, 0);
+}
+
+function formatDateISO(d: Date): string {
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
 }
 
 export function DispatchEventCalendar({
   timelineItems,
   monthOverview,
   initialMode = "hours",
+  initialDate = "2026-10-17",
   className = "",
 }: DispatchEventCalendarProps) {
   const [viewMode, setViewMode] = useState<DispatchViewMode>(initialMode);
+  const [currentDate, setCurrentDate] = useState<string>(initialDate);
+  const [items, setItems] = useState<DriverScheduleTimelineItem[]>(timelineItems);
+  const [isPending, startTransition] = useTransition();
+
   const [searchQuery, setSearchQuery] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setStoredPageSize] = useStoredPageSize(
@@ -37,12 +62,105 @@ export function DispatchEventCalendar({
     [5, 10, 25, 50]
   );
 
+  // Sync items when parent updates timelineItems
+  useEffect(() => {
+    setItems(timelineItems);
+  }, [timelineItems]);
+
+  // Date manipulation handlers
+  const handleDateChange = (newDateStr: string) => {
+    setCurrentDate(newDateStr);
+    setCurrentPage(1);
+    startTransition(async () => {
+      try {
+        const data = await getDispatchScheduleAction(newDateStr);
+        if (data?.timelineItems) {
+          setItems(data.timelineItems);
+        }
+      } catch (err) {
+        console.error("Failed to fetch dispatch schedule for date:", newDateStr, err);
+      }
+    });
+  };
+
+  const handlePrev = () => {
+    const d = parseDateISO(currentDate);
+    if (viewMode === "hours") {
+      d.setDate(d.getDate() - 1);
+    } else if (viewMode === "week") {
+      d.setDate(d.getDate() - 7);
+    } else {
+      d.setMonth(d.getMonth() - 1);
+    }
+    handleDateChange(formatDateISO(d));
+  };
+
+  const handleNext = () => {
+    const d = parseDateISO(currentDate);
+    if (viewMode === "hours") {
+      d.setDate(d.getDate() + 1);
+    } else if (viewMode === "week") {
+      d.setDate(d.getDate() + 7);
+    } else {
+      d.setMonth(d.getMonth() + 1);
+    }
+    handleDateChange(formatDateISO(d));
+  };
+
+  const handleToday = () => {
+    const today = new Date();
+    handleDateChange(formatDateISO(today));
+  };
+
+  const isToday = useMemo(() => {
+    const todayStr = formatDateISO(new Date());
+    return currentDate === todayStr;
+  }, [currentDate]);
+
+  const formattedDateLabel = useMemo(() => {
+    const d = parseDateISO(currentDate);
+    if (viewMode === "hours") {
+      return d.toLocaleDateString("en-US", {
+        weekday: "short",
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+      });
+    }
+    if (viewMode === "week") {
+      const dayOfWeek = d.getDay();
+      const diffToMon = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+      const mon = new Date(d);
+      mon.setDate(d.getDate() + diffToMon);
+      const fri = new Date(mon);
+      fri.setDate(mon.getDate() + 4);
+      const monStr = mon.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+      const friStr = fri.toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+      });
+      return `${monStr} – ${friStr}`;
+    }
+    return d.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+  }, [currentDate, viewMode]);
+
+  const formattedFullDate = useMemo(() => {
+    const d = parseDateISO(currentDate);
+    return d.toLocaleDateString("en-US", {
+      weekday: "long",
+      month: "long",
+      day: "numeric",
+      year: "numeric",
+    });
+  }, [currentDate]);
+
   // Filter items across driver attributes
   const filteredItems = useMemo(() => {
-    if (!searchQuery.trim()) return timelineItems;
+    if (!searchQuery.trim()) return items;
     const q = searchQuery.toLowerCase().trim();
 
-    return timelineItems.filter((item) => {
+    return items.filter((item) => {
       // Driver name
       if (item.driverName && item.driverName.toLowerCase().includes(q)) return true;
       // Driver Employee ID (e.g. "DRV-TEST-1329", "DRV-2024-001")
@@ -94,7 +212,7 @@ export function DispatchEventCalendar({
       }
       return false;
     });
-  }, [timelineItems, searchQuery]);
+  }, [items, searchQuery]);
 
   // Pagination calculation
   const totalItems = filteredItems.length;
@@ -182,13 +300,13 @@ export function DispatchEventCalendar({
           <h2 className="text-xl sm:text-2xl font-bold text-foreground tracking-tight">
             {viewMode === "hours" && "Daily Hourly Dispatch Timeline"}
             {viewMode === "week" && "Weekly Fleet Dispatch Matrix"}
-            {viewMode === "month" && "Monthly Fleet Dispatch Overview (October 2026)"}
+            {viewMode === "month" && `Monthly Fleet Dispatch Overview (${formattedDateLabel})`}
           </h2>
           <p className="text-xs text-muted-foreground mt-0.5">
             {viewMode === "hours" &&
-              "Track hourly duty readiness and mission dispatches of certified provincial drivers from 06:00 AM to 08:00 PM."}
+              `Track hourly duty readiness and mission dispatches of certified provincial drivers for ${formattedFullDate}.`}
             {viewMode === "week" &&
-              "Weekly duty and standby matrix of certified provincial chauffeurs across the Central Relief Pool."}
+              `Weekly duty and standby matrix of certified provincial chauffeurs (${formattedDateLabel}).`}
             {viewMode === "month" &&
               "Track overall provincial driver readiness, peak deployment dates, and standby availability."}
           </p>
@@ -234,9 +352,10 @@ export function DispatchEventCalendar({
         </div>
       </div>
 
-      {/* Schedule Search & Filter Toolbar (DGV-style) */}
+      {/* Schedule Search & Date Filter Toolbar (DGV-style) */}
       {viewMode !== "month" && (
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+        <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
+          {/* Driver Search Input */}
           <div className="relative flex-1 max-w-sm">
             <MagnifyingGlass className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
             <Input
@@ -261,8 +380,88 @@ export function DispatchEventCalendar({
             )}
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
-            <Badge variant="outline" className="h-8 px-3 text-xs font-semibold">
+          {/* Date Navigation & Driver Counter */}
+          <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2 shrink-0">
+            {/* Quick jump to Today */}
+            <Button
+              type="button"
+              variant={isToday ? "secondary" : "outline"}
+              size="sm"
+              onClick={handleToday}
+              disabled={isPending || isToday}
+              className="h-9 px-3 text-xs font-semibold cursor-pointer border-border hover:bg-muted/60"
+              title="Jump to today"
+            >
+              Today
+            </Button>
+
+            {/* Date Navigator: Previous / Date / Next */}
+            <div className="inline-flex items-center rounded-lg border border-border bg-card p-1 shadow-2xs">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={handlePrev}
+                disabled={isPending}
+                className="h-7 px-2 text-xs font-medium text-muted-foreground hover:text-foreground cursor-pointer gap-1"
+                title={
+                  viewMode === "hours"
+                    ? "Previous Day"
+                    : viewMode === "week"
+                    ? "Previous Week"
+                    : "Previous Month"
+                }
+                aria-label="Previous date"
+              >
+                <CaretLeft className="size-4 shrink-0" />
+                <span className="hidden sm:inline">
+                  {viewMode === "hours" ? "Previous" : "Prev"}
+                </span>
+              </Button>
+
+              {/* Interactive Date Picker Pill */}
+              <div
+                className="relative flex items-center gap-1.5 px-2.5 py-1 text-xs font-bold text-foreground cursor-pointer hover:bg-muted/40 rounded transition-colors select-none"
+                title="Click to pick a specific date"
+              >
+                <Calendar className="size-3.5 text-primary shrink-0" />
+                <span className="tabular-nums">{formattedDateLabel}</span>
+                <input
+                  type="date"
+                  value={currentDate}
+                  onChange={(e) => {
+                    if (e.target.value) handleDateChange(e.target.value);
+                  }}
+                  className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
+                  aria-label="Select date"
+                />
+              </div>
+
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={handleNext}
+                disabled={isPending}
+                className="h-7 px-2 text-xs font-medium text-muted-foreground hover:text-foreground cursor-pointer gap-1"
+                title={
+                  viewMode === "hours"
+                    ? "Next Day"
+                    : viewMode === "week"
+                    ? "Next Week"
+                    : "Next Month"
+                }
+                aria-label="Next date"
+              >
+                <span className="hidden sm:inline">
+                  {viewMode === "hours" ? "Next" : "Next"}
+                </span>
+                <CaretRight className="size-4 shrink-0" />
+              </Button>
+            </div>
+
+            {/* Driver Count Badge */}
+            <Badge variant="outline" className="h-9 px-3 text-xs font-semibold shrink-0">
               {totalItems} {totalItems === 1 ? "driver" : "drivers"}
               {searchQuery ? " found" : ""}
             </Badge>
@@ -277,6 +476,8 @@ export function DispatchEventCalendar({
           footer={paginationFooter}
           searchQuery={searchQuery}
           onClearSearch={handleClearSearch}
+          selectedDate={currentDate}
+          isPending={isPending}
         />
       )}
       {viewMode === "week" && (
@@ -285,12 +486,18 @@ export function DispatchEventCalendar({
           footer={paginationFooter}
           searchQuery={searchQuery}
           onClearSearch={handleClearSearch}
+          selectedDate={currentDate}
         />
       )}
       {viewMode === "month" && (
         <DispatchMonthlyOverview
           days={monthOverview}
-          onSwitchToDayView={() => setViewMode("hours")}
+          onSwitchToDayView={(dayNum) => {
+            const d = parseDateISO(currentDate);
+            d.setDate(dayNum);
+            handleDateChange(formatDateISO(d));
+            setViewMode("hours");
+          }}
         />
       )}
     </div>

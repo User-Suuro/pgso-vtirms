@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -29,6 +29,7 @@ interface DispatchWeeklyMatrixProps {
   footer?: React.ReactNode;
   searchQuery?: string;
   onClearSearch?: () => void;
+  selectedDate?: string;
 }
 
 export function DispatchWeeklyMatrix({
@@ -36,14 +37,48 @@ export function DispatchWeeklyMatrix({
   footer,
   searchQuery = "",
   onClearSearch,
+  selectedDate,
 }: DispatchWeeklyMatrixProps) {
-  const DAYS = [
-    { key: "mon", label: "MON (OCT 12)", fullDate: "October 12, 2026", isToday: false },
-    { key: "tue", label: "TUE (OCT 13)", fullDate: "October 13, 2026", isToday: false },
-    { key: "wed", label: "WED (OCT 14)", fullDate: "October 14, 2026", isToday: false },
-    { key: "thu", label: "THU (OCT 15)", fullDate: "October 15, 2026", isToday: false },
-    { key: "fri", label: "FRI (OCT 16)", fullDate: "October 16, 2026", isToday: true },
-  ] as const;
+  const DAYS = useMemo(() => {
+    let baseDate: Date;
+    if (selectedDate && /^\d{4}-\d{2}-\d{2}$/.test(selectedDate)) {
+      const [y, m, d] = selectedDate.split("-").map(Number);
+      baseDate = new Date(y, m - 1, d, 12, 0, 0);
+    } else {
+      baseDate = new Date(2026, 9, 17, 12, 0, 0);
+    }
+
+    const dayOfWeek = baseDate.getDay();
+    const diffToMon = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+    const monday = new Date(baseDate);
+    monday.setDate(baseDate.getDate() + diffToMon);
+
+    const now = new Date();
+    const todayISO = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+
+    const keys: Array<"mon" | "tue" | "wed" | "thu" | "fri"> = ["mon", "tue", "wed", "thu", "fri"];
+
+    return keys.map((key, idx) => {
+      const dayDate = new Date(monday);
+      dayDate.setDate(monday.getDate() + idx);
+      const iso = `${dayDate.getFullYear()}-${String(dayDate.getMonth() + 1).padStart(2, "0")}-${String(dayDate.getDate()).padStart(2, "0")}`;
+      const weekdayShort = dayDate.toLocaleDateString("en-US", { weekday: "short" }).toUpperCase();
+      const monthShort = dayDate.toLocaleDateString("en-US", { month: "short" }).toUpperCase();
+      const dayNum = dayDate.getDate();
+      const fullDate = dayDate.toLocaleDateString("en-US", {
+        month: "long",
+        day: "numeric",
+        year: "numeric",
+      });
+
+      return {
+        key,
+        label: `${weekdayShort} (${monthShort} ${dayNum})`,
+        fullDate,
+        isToday: iso === todayISO || iso === "2026-10-16",
+      };
+    });
+  }, [selectedDate]);
 
   const [selectedCell, setSelectedCell] = useState<{
     driver: DriverScheduleTimelineItem;
