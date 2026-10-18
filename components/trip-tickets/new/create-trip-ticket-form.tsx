@@ -143,7 +143,7 @@ export function CreateTripTicketForm({ options }: CreateTripTicketFormProps) {
                 <span>Mission Authorization &amp; Fleet Category</span>
               </CardTitle>
               <CardDescription className="text-xs text-muted-foreground mt-0.5">
-                Specify official fleet allocation category and travel order authorization details.
+                Specify official fleet allocation category and mission dispatch mode.
               </CardDescription>
             </CardHeader>
             <CardContent className="pt-4 space-y-4">
@@ -199,53 +199,23 @@ export function CreateTripTicketForm({ options }: CreateTripTicketFormProps) {
                 </label>
               </div>
 
-              {/* Grid: Fleet Category & Travel Order No. */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {/* Physical Fleet Category Dropdown (Emergency removed to eliminate duplication) */}
-                <div>
-                  <label className="text-xs font-semibold text-foreground mb-1 block">
-                    Fleet Request Category <span className="text-destructive">*</span>
-                  </label>
-                  <select
-                    {...form.register("requestType")}
-                    className="w-full text-xs h-9 px-3 rounded-md border border-input bg-background text-foreground shadow-2xs focus:outline-none focus:ring-1 focus:ring-ring cursor-pointer"
-                  >
-                    <option value="pgso_pool">PGSO Central Pool Asset</option>
-                    <option value="borrowed_unit">Borrowed Agency Vehicle</option>
-                    <option value="own_vehicle">Office Dedicated Unit</option>
-                    <option value="convoy">Multi-Vehicle Convoy</option>
-                  </select>
-                  <p className="text-[11px] text-muted-foreground mt-1">
-                    Select the physical vehicle ownership/allocation classification.
-                  </p>
-                </div>
-
-                {/* Travel Order Number */}
-                <FormField
-                  control={form.control}
-                  name="travelOrderNo"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="text-xs font-semibold">
-                        Travel Order / Special Order No.
-                        {isEmergency && (
-                          <span className="text-[11px] text-amber-600 font-normal ml-1">
-                            (Enter memo # or update at dispatch)
-                          </span>
-                        )}
-                      </FormLabel>
-                      <FormControl>
-                        <Input
-                          placeholder={isEmergency ? "e.g. TO-2026-03-0145 (or Memo No.)" : "e.g. TO-2026-03-0145"}
-                          {...field}
-                          value={field.value || ""}
-                          className="text-xs h-9 font-mono"
-                        />
-                      </FormControl>
-                      <FormMessage className="text-[11px]" />
-                    </FormItem>
-                  )}
-                />
+              {/* Fleet Request Category */}
+              <div className="max-w-md">
+                <label className="text-xs font-semibold text-foreground mb-1 block">
+                  Fleet Request Category <span className="text-destructive">*</span>
+                </label>
+                <select
+                  {...form.register("requestType")}
+                  className="w-full text-xs h-9 px-3 rounded-md border border-input bg-background text-foreground shadow-2xs focus:outline-none focus:ring-1 focus:ring-ring cursor-pointer"
+                >
+                  <option value="pgso_pool">PGSO Central Pool Asset</option>
+                  <option value="borrowed_unit">Borrowed Agency Vehicle</option>
+                  <option value="own_vehicle">Office Dedicated Unit</option>
+                  <option value="convoy">Multi-Vehicle Convoy</option>
+                </select>
+                <p className="text-[11px] text-muted-foreground mt-1">
+                  Select the physical vehicle ownership/allocation classification.
+                </p>
               </div>
             </CardContent>
           </Card>
