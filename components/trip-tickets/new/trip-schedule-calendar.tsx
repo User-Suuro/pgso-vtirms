@@ -3,17 +3,13 @@
 import { useState, useMemo } from "react";
 import {
   Calendar as CalendarIcon,
-  Clock,
   CaretLeft,
   CaretRight,
   Sun,
   Moon,
   ArrowRight,
-  CheckCircle,
-  CalendarCheck,
 } from "@phosphor-icons/react/dist/ssr";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { TimePicker } from "@/components/ui/time-picker";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "cn";

@@ -5,7 +5,6 @@ import { getSession } from "@/lib/auth";
 import { checkDatabaseConnection } from "@/lib/db-health";
 import { getDashboardStatsAction } from "@/actions/dashboard.actions";
 import { getVehiclesAction } from "@/actions/vehicle.actions";
-import { AppShell } from "@/components/layout/app-shell";
 import { AdminDashboardView } from "@/components/admin/dashboard/admin-dashboard-view";
 import { InsuranceDashboardView } from "@/components/insurance/dashboard/insurance-dashboard-view";
 

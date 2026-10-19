@@ -138,7 +138,18 @@ export function LiquidateModal({
     }
   }, [record, open, form]);
 
-  if (!record) return null;
+  const [calculatingLegIndex, setCalculatingLegIndex] = useState<number | null>(null);
+  const [legPendingRemoval, setLegPendingRemoval] = useState<{
+    index: number;
+    stop: {
+      fromPlace?: string;
+      toPlace?: string;
+      kmsTravelled?: number;
+      purpose?: string;
+      departureTime?: string;
+      arrivalTime?: string;
+    };
+  } | null>(null);
 
   const hasOdometerOverride = form.watch("hasOdometerOverride") || false;
   const startingOdo = form.watch("startingOdometer") || 0;
@@ -157,22 +168,11 @@ export function LiquidateModal({
     }
   }, [hasOdometerOverride, record, stopsTotalKm, form]);
 
+  if (!record) return null;
+
   const allocated = parseFloat(record.allocatedFuelLiters) || 0;
   const actualConsumed = parseFloat(form.watch("actualFuelConsumedLiters") || "0") || 0;
   const calculatedCredit = Math.max(0, allocated - actualConsumed).toFixed(1);
-
-  const [calculatingLegIndex, setCalculatingLegIndex] = useState<number | null>(null);
-  const [legPendingRemoval, setLegPendingRemoval] = useState<{
-    index: number;
-    stop: {
-      fromPlace?: string;
-      toPlace?: string;
-      kmsTravelled?: number;
-      purpose?: string;
-      departureTime?: string;
-      arrivalTime?: string;
-    };
-  } | null>(null);
 
   const calculateStopDistance = async (
     idx: number,
@@ -820,7 +820,7 @@ export function LiquidateModal({
                   </Button>
                 </div>
                 <span className="text-[10px] text-muted-foreground">
-                  Auto-fills origin from previous leg's destination
+                  Auto-fills origin from previous leg&apos;s destination
                 </span>
               </div>
             </div>

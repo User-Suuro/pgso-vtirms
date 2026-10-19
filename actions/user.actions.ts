@@ -316,11 +316,26 @@ export async function getUserWithLoggedActionsAction(codeOrId: string | number) 
   }
 }
 
+import { z } from "zod";
+
+const toggleUserStatusSchema = z.object({
+  userId: z.number().int().positive({ message: "Invalid user ID" }),
+  isActive: z.boolean(),
+});
+
 export async function toggleUserStatusAction(
   userId: number,
   isActive: boolean
 ): Promise<{ success: boolean; error?: string; isActive?: boolean }> {
   await connection();
+
+  const parseResult = toggleUserStatusSchema.safeParse({ userId, isActive });
+  if (!parseResult.success) {
+    return {
+      success: false,
+      error: parseResult.error.issues[0]?.message || "Invalid status update parameters",
+    };
+  }
 
   const session = await getSession();
   if (!session || session.role !== "admin") {

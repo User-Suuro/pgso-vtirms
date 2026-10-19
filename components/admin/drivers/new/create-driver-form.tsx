@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useForm, type FieldErrors } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowLeft, UserCheck, ShieldCheck, CreditCard, Buildings, Calendar, Truck, CircleNotch, Image as ImageIcon, Warning } from "@phosphor-icons/react/dist/ssr";
+import { ArrowLeft, UserCheck, ShieldCheck, CreditCard, Buildings, Calendar, CircleNotch, Image as ImageIcon, Warning } from "@phosphor-icons/react/dist/ssr";
 import {
   Form,
   FormField,
@@ -17,7 +17,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { DatePicker } from "@/components/ui/date-picker";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardDescription } from "@/components/ui/card";
 import { FileUpload } from "@/components/shared/file-upload";
 import { toast } from "@/lib/toast";
 import { driverSchema, type DriverFormData } from "@/schemas/driver.schema";
@@ -28,7 +28,7 @@ interface CreateDriverFormProps {
 }
 
 export function CreateDriverForm({
-  offices = [],
+  offices: _offices = [],
 }: CreateDriverFormProps) {
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -475,17 +475,17 @@ export function CreateDriverForm({
             <CardHeader className="p-5 pb-3 border-b border-border bg-muted/10">
               <div className="flex items-center gap-2 text-sm font-bold text-foreground">
                 <ImageIcon className="size-4 text-primary" />
-                <span>3. Driver's License Photographic Record (Optional)</span>
+                <span>3. Driver&apos;s License Photographic Record (Optional)</span>
               </div>
               <CardDescription className="text-xs text-muted-foreground">
-                Attach scanned or photographed front and back sides of the official LTO driver's license card.
+                Attach scanned or photographed front and back sides of the official LTO driver&apos;s license card.
               </CardDescription>
             </CardHeader>
             <CardContent className="p-5">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                 <div>
                   <p className="text-xs font-bold text-foreground mb-1.5">
-                    Front of Driver's License (Optional)
+                    Front of Driver&apos;s License (Optional)
                   </p>
                   <FileUpload
                     fileType="image"
@@ -498,7 +498,7 @@ export function CreateDriverForm({
 
                 <div>
                   <p className="text-xs font-bold text-foreground mb-1.5">
-                    Back of Driver's License (Optional)
+                    Back of Driver&apos;s License (Optional)
                   </p>
                   <FileUpload
                     fileType="image"

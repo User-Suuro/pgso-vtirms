@@ -156,6 +156,7 @@ export function DispatchPageView({ request, vehicles, drivers }: DispatchPageVie
 
   const deficiencyForm = useForm<DeficiencyNoticeInput>({
     resolver: zodResolver(deficiencyNoticeSchema),
+    mode: "onTouched",
     defaultValues: {
       requestId: request.id,
       reasonCategory: "unreadable_scan",

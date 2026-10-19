@@ -1032,7 +1032,7 @@ export function LiquidatePageView({ record }: LiquidatePageViewProps) {
                         </Button>
                       </div>
                       <span className="text-[11px] text-muted-foreground">
-                        Auto-fills origin from previous leg's destination
+                        Auto-fills origin from previous leg&apos;s destination
                       </span>
                     </div>
                   </CardContent>

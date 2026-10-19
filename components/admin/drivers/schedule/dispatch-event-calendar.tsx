@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useTransition, useEffect } from "react";
+import { useState, useMemo, useTransition } from "react";
 import { Input } from "@/components/ui/input";
 import { DatePicker } from "@/components/ui/date-picker";
 import { Button } from "@/components/ui/button";
@@ -10,7 +10,6 @@ import {
   X,
   CaretLeft,
   CaretRight,
-  Calendar,
 } from "@phosphor-icons/react/dist/ssr";
 import { useStoredPageSize } from "@/lib/user-preferences";
 import { DispatchHourlyTimeline } from "./dispatch-hourly-timeline";
@@ -53,6 +52,7 @@ export function DispatchEventCalendar({
   const [viewMode, setViewMode] = useState<DispatchViewMode>(initialMode);
   const [currentDate, setCurrentDate] = useState<string>(initialDate);
   const [items, setItems] = useState<DriverScheduleTimelineItem[]>(timelineItems);
+  const [prevTimelineItems, setPrevTimelineItems] = useState(timelineItems);
   const [isPending, startTransition] = useTransition();
 
   const [searchQuery, setSearchQuery] = useState("");
@@ -63,10 +63,11 @@ export function DispatchEventCalendar({
     [5, 10, 25, 50]
   );
 
-  // Sync items when parent updates timelineItems
-  useEffect(() => {
+  // Sync items when parent updates timelineItems without cascading render effects
+  if (prevTimelineItems !== timelineItems) {
+    setPrevTimelineItems(timelineItems);
     setItems(timelineItems);
-  }, [timelineItems]);
+  }
 
   // Date manipulation handlers
   const handleDateChange = (newDateStr: string) => {

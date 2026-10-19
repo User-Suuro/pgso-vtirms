@@ -49,16 +49,16 @@ export function LoginForm() {
     },
   });
 
-  // Ensure isRedirecting and password are reset on mount and on bfcache navigation
+  // Ensure route progress and bfcache navigation are cleanly handled
   useEffect(() => {
-    setIsRedirecting(false);
     completeRouteProgress();
-    form.setValue("password", "");
 
-    const handlePageShow = () => {
-      setIsRedirecting(false);
-      completeRouteProgress();
-      form.setValue("password", "");
+    const handlePageShow = (e: PageTransitionEvent) => {
+      if (e.persisted) {
+        setIsRedirecting(false);
+        completeRouteProgress();
+        form.setValue("password", "");
+      }
     };
 
     window.addEventListener("pageshow", handlePageShow);

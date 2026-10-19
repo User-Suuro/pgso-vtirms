@@ -67,6 +67,7 @@ export function GeoLocationInput({
   autoFocus = false,
 }: GeoLocationInputProps) {
   const [inputValue, setInputValue] = useState(value || "");
+  const [prevValue, setPrevValue] = useState(value);
   const [isOpen, setIsOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [results, setResults] = useState<GeoLocationItem[]>([]);
@@ -75,10 +76,11 @@ export function GeoLocationInput({
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // Synchronize internal input value with controlled prop
-  useEffect(() => {
+  // Synchronize internal input value with controlled prop during render
+  if (prevValue !== value) {
+    setPrevValue(value);
     setInputValue(value || "");
-  }, [value]);
+  }
 
   // Handle click outside to close dropdown
   useEffect(() => {

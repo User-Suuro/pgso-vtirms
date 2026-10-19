@@ -3,6 +3,7 @@
 import { connection } from "next/server";
 import { revalidatePath } from "next/cache";
 import { eq } from "drizzle-orm";
+import { z } from "zod";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { getSession } from "@/lib/auth";
@@ -183,23 +184,32 @@ export async function updateSystemSettingsAction(
   }
 }
 
+const userInactivityThresholdSchema = z.object({
+  days: z
+    .number({ message: "Inactivity threshold must be a valid number." })
+    .int({ message: "Inactivity threshold must be a whole number of days." })
+    .min(1, { message: "Inactivity threshold must be at least 1 day." })
+    .max(365, { message: "Inactivity threshold cannot exceed 365 days." }),
+});
+
 export async function updateUserInactivityThresholdAction(
   days: number
 ): Promise<{ success: boolean; error?: string; days?: number }> {
   await connection();
+
+  const parseResult = userInactivityThresholdSchema.safeParse({ days });
+  if (!parseResult.success) {
+    return {
+      success: false,
+      error: parseResult.error.issues[0]?.message || "Invalid inactivity threshold.",
+    };
+  }
 
   const session = await getSession();
   if (!session || session.role !== "admin") {
     return {
       success: false,
       error: "Unauthorized: Administrator privileges are required to modify system settings.",
-    };
-  }
-
-  if (isNaN(days) || days < 1 || days > 365) {
-    return {
-      success: false,
-      error: "Inactivity threshold must be a number between 1 and 365 days.",
     };
   }
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, KeyboardEvent } from "react";
+import { useState, KeyboardEvent } from "react";
 import { Users, Plus, X, User } from "@phosphor-icons/react/dist/ssr";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -25,19 +25,19 @@ export function PassengerManifestField({
       .map((s) => s.trim())
       .filter(Boolean);
   });
+  const [prevValue, setPrevValue] = useState(value);
 
-  // Sync internal state if external value changes (e.g. form reset)
-  useEffect(() => {
+  // Sync internal state if external value changes (e.g. form reset) without cascading render effects
+  if (prevValue !== value) {
+    setPrevValue(value);
     const parsed = value
       ? value
           .split(",")
           .map((s) => s.trim())
           .filter(Boolean)
       : [];
-    if (parsed.join(",") !== passengers.join(",")) {
-      setPassengers(parsed);
-    }
-  }, [value]);
+    setPassengers(parsed);
+  }
 
   const addPassenger = (nameToAdd: string) => {
     const trimmed = nameToAdd.trim();

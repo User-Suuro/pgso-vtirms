@@ -264,7 +264,11 @@ export function WalkInRequestsTable({
               className="h-7 px-2.5 text-xs font-semibold bg-primary hover:bg-primary/90 text-primary-foreground gap-1 cursor-pointer"
               onClick={(e) => {
                 e.stopPropagation();
-                router.push(`/trip-tickets/dispatch/${encodeURIComponent(r.requestNumber)}`);
+                if (onDispatch) {
+                  onDispatch(r);
+                } else {
+                  router.push(`/trip-tickets/dispatch/${encodeURIComponent(r.requestNumber)}`);
+                }
               }}
             >
               <PaperPlaneRight className="size-3.5" />
@@ -274,7 +278,7 @@ export function WalkInRequestsTable({
         },
       },
     ],
-    [router, onReturnDeficiency]
+    [router, onReturnDeficiency, onDispatch]
   );
 
   const rowActions: DataGridRowAction<TripRequestWithDetails>[] = useMemo(
@@ -284,7 +288,13 @@ export function WalkInRequestsTable({
         label: "Dispatch & Number Trip Ticket",
         description: "Review travel order, assign pool vehicle and driver, allocate RIS fuel on dedicated page",
         icon: PaperPlaneRight,
-        onClick: (r) => router.push(`/trip-tickets/dispatch/${encodeURIComponent(r.requestNumber)}`),
+        onClick: (r) => {
+          if (onDispatch) {
+            onDispatch(r);
+          } else {
+            router.push(`/trip-tickets/dispatch/${encodeURIComponent(r.requestNumber)}`);
+          }
+        },
       },
       {
         id: "view-details",

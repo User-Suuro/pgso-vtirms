@@ -1,6 +1,6 @@
 "use client";
 
-import { Speedometer, GasPump, CheckCircle, Clock, MapPin, Receipt, Money, WarningCircle, LockOpen } from "@phosphor-icons/react/dist/ssr";
+import { Speedometer, GasPump, Money, WarningCircle } from "@phosphor-icons/react/dist/ssr";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "cn";

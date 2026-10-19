@@ -9,10 +9,6 @@ import {
   CaretUpDown,
   X,
   Calendar,
-  Eye,
-  IdentificationCard,
-  Phone,
-  ShieldCheck,
   ArrowSquareOut,
 } from "@phosphor-icons/react/dist/ssr";
 import { Badge } from "@/components/ui/badge";

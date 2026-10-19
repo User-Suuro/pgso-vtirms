@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { eq, desc, or } from "drizzle-orm";
+import { z } from "zod";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { checkDatabaseConnection } from "@/lib/db-health";
@@ -587,6 +588,11 @@ async function processUploadedDocument(fileItem: unknown): Promise<number | null
   return null;
 }
 
+const saveRenewalProgressInputSchema = z.object({
+  vehicleId: z.coerce.number().int().positive({ message: "Please select a valid vehicle from the fleet." }),
+  renewalType: z.enum(["lto", "gsis", "both"]).default("lto"),
+});
+
 export async function saveRenewalProgressAction(
   formData: FormData
 ): Promise<{
@@ -602,10 +608,19 @@ export async function saveRenewalProgressAction(
       redirect("/unavailable");
     }
 
-    const vehicleId = Number(formData.get("vehicleId"));
-    if (!vehicleId || isNaN(vehicleId)) {
-      return { success: false, error: "Please select a vehicle from the fleet." };
+    const parseResult = saveRenewalProgressInputSchema.safeParse({
+      vehicleId: formData.get("vehicleId"),
+      renewalType: formData.get("renewalType") || "lto",
+    });
+
+    if (!parseResult.success) {
+      return {
+        success: false,
+        error: parseResult.error.issues[0]?.message || "Please select a vehicle from the fleet.",
+      };
     }
+
+    const { vehicleId, renewalType } = parseResult.data;
 
     const existingVehicle = await db.query.vehicles.findFirst({
       where: (vehicles, { eq }) => eq(vehicles.id, vehicleId),
@@ -614,8 +629,6 @@ export async function saveRenewalProgressAction(
     if (!existingVehicle) {
       return { success: false, error: "Selected vehicle could not be found." };
     }
-
-    const renewalType = String(formData.get("renewalType") || "lto");
 
     // Process LTO documents if renewing LTO or both
     const ltoPendingItems: string[] = [];
@@ -896,10 +909,29 @@ export async function saveRenewalProgressAction(
   }
 }
 
+const updateVehicleStatusInputSchema = z.object({
+  vehicleId: z.number().int().positive({ message: "Invalid vehicle ID" }),
+  status: z.enum([
+    "compliant_active",
+    "expiring_soon",
+    "under_repair",
+    "exempt_active",
+    "inactive",
+  ]),
+});
+
 export async function updateVehicleStatusAction(
   vehicleId: number,
   status: VehicleStatus
 ): Promise<{ success: boolean; message?: string; error?: string }> {
+  const parseResult = updateVehicleStatusInputSchema.safeParse({ vehicleId, status });
+  if (!parseResult.success) {
+    return {
+      success: false,
+      error: parseResult.error.issues[0]?.message || "Invalid vehicle status parameters",
+    };
+  }
+
   try {
     const dbStatus = await checkDatabaseConnection();
     if (!dbStatus.isConnected) {

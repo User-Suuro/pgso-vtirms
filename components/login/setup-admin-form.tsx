@@ -25,6 +25,23 @@ import {
 } from "@/schemas/setup-admin.schema";
 import { setupInitialAdminAction } from "@/actions/auth.actions";
 
+function saveSetupAdminFlashToast(fullName: string) {
+  if (typeof window !== "undefined") {
+    try {
+      sessionStorage.setItem(
+        "vtirms_flash_toast",
+        JSON.stringify({
+          type: "success",
+          message: "System Initialized!",
+          description: `Super Administrator ${fullName} has been configured.`,
+          id: "setup-admin-toast",
+          timestamp: Date.now(),
+        })
+      );
+    } catch {}
+  }
+}
+
 export function SetupAdminForm() {
   const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
@@ -36,7 +53,7 @@ export function SetupAdminForm() {
     mode: "onTouched",
     defaultValues: {
       fullName: "",
-      employeeId: "EMP-ADMIN-0001",
+      employeeId: "",
       email: "",
       contactNumber: "",
       capitolOffice: "Provincial General Services Office (PGSO)",
@@ -89,20 +106,7 @@ export function SetupAdminForm() {
       }
 
       toast.dismiss(toastId);
-      if (typeof window !== "undefined") {
-        try {
-          sessionStorage.setItem(
-            "vtirms_flash_toast",
-            JSON.stringify({
-              type: "success",
-              message: "System Initialized!",
-              description: `Super Administrator ${result.user?.fullName} has been configured.`,
-              id: "setup-admin-toast",
-              timestamp: Date.now(),
-            })
-          );
-        } catch {}
-      }
+      saveSetupAdminFlashToast(result.user?.fullName || "Administrator");
       toast.success("System Initialized!", {
         id: "setup-admin-toast",
         description: `Super Administrator ${result.user?.fullName} has been configured.`,
@@ -159,7 +163,10 @@ export function SetupAdminForm() {
 
         <Form {...form}>
           <form
-            onSubmit={form.handleSubmit(handleSubmit, onInvalid)}
+            onSubmit={(e) => {
+              e.preventDefault();
+              form.handleSubmit(handleSubmit, onInvalid)(e);
+            }}
             className="space-y-4"
             noValidate
           >

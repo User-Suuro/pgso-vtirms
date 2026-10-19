@@ -134,40 +134,65 @@ async function fetchLocationIqRoute(
   }
 }
 
+import { z } from "zod";
+
+const distanceQuerySchema = z.object({
+  destLat: z.coerce
+    .number({ message: "Destination latitude must be a valid number" })
+    .min(-90, { message: "Latitude must be between -90 and 90" })
+    .max(90, { message: "Latitude must be between -90 and 90" }),
+  destLon: z.coerce
+    .number({ message: "Destination longitude must be a valid number" })
+    .min(-180, { message: "Longitude must be between -180 and 180" })
+    .max(180, { message: "Longitude must be between -180 and 180" }),
+  destName: z.string().trim().default("Selected Destination"),
+  originLat: z.coerce
+    .number({ message: "Origin latitude must be a valid number" })
+    .min(-90)
+    .max(90)
+    .optional(),
+  originLon: z.coerce
+    .number({ message: "Origin longitude must be a valid number" })
+    .min(-180)
+    .max(180)
+    .optional(),
+  originName: z.string().trim().default(DEFAULT_ORIGIN_NAME),
+  forceProvider: z.enum(["osm_de", "terrain", "osrm"]).optional(),
+});
+
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
 
-  // Destination coordinates
-  const destLatStr = searchParams.get("destLat") || searchParams.get("lat");
-  const destLonStr = searchParams.get("destLon") || searchParams.get("lon");
-  const destName = searchParams.get("destName") || "Selected Destination";
+  const rawParams = {
+    destLat: searchParams.get("destLat") || searchParams.get("lat"),
+    destLon: searchParams.get("destLon") || searchParams.get("lon"),
+    destName: searchParams.get("destName") || undefined,
+    originLat: searchParams.get("originLat") || undefined,
+    originLon: searchParams.get("originLon") || undefined,
+    originName: searchParams.get("originName") || undefined,
+    forceProvider: searchParams.get("forceProvider")?.toLowerCase() || undefined,
+  };
 
-  // Optional customizable Origin coordinates (defaults to Daet Provincial Capitol)
-  const originLatStr = searchParams.get("originLat");
-  const originLonStr = searchParams.get("originLon");
-  const originName = searchParams.get("originName") || DEFAULT_ORIGIN_NAME;
-
-  if (!destLatStr || !destLonStr) {
+  const parseResult = distanceQuerySchema.safeParse(rawParams);
+  if (!parseResult.success) {
     return NextResponse.json(
-      { success: false, error: "Missing destination coordinates" },
+      {
+        success: false,
+        error: parseResult.error.issues[0]?.message || "Invalid distance query parameters",
+      },
       { status: 400 }
     );
   }
 
-  const destLat = parseFloat(destLatStr);
-  const destLon = parseFloat(destLonStr);
-
-  const originLat = originLatStr ? parseFloat(originLatStr) : DAET_CAPITOL_LAT;
-  const originLon = originLonStr ? parseFloat(originLonStr) : DAET_CAPITOL_LON;
-
-  if (isNaN(destLat) || isNaN(destLon) || isNaN(originLat) || isNaN(originLon)) {
-    return NextResponse.json(
-      { success: false, error: "Invalid coordinate values" },
-      { status: 400 }
-    );
-  }
-
-  const forceProvider = searchParams.get("forceProvider")?.toLowerCase();
+  const {
+    destLat,
+    destLon,
+    destName,
+    originLat = DAET_CAPITOL_LAT,
+    originLon = DAET_CAPITOL_LON,
+    originName,
+    forceProvider,
+  } = parseResult.data;
 
   // 1. Check local database cached routes first (unless forceProvider is specified)
   // Saves external network calls, tokens, and responds in <5ms

@@ -19,7 +19,6 @@ import type {
   TripTicketsPageData,
   TripRequestWithDetails,
   ActiveDispatchRecord,
-  LiquidationDueRecord,
 } from "@/types/trip-ticket.types";
 
 interface TripTicketsPageViewProps {

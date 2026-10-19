@@ -3,6 +3,7 @@
 import { connection } from "next/server";
 import { revalidatePath } from "next/cache";
 import bcrypt from "bcryptjs";
+import { z } from "zod";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { eq, or, desc } from "drizzle-orm";
@@ -659,11 +660,24 @@ export async function updateDriverDutyStatusAction(
   }
 }
 
+const toggleDriverDutySchema = z.object({
+  id: z.number().int().positive({ message: "Invalid driver ID" }),
+  newActiveState: z.boolean(),
+});
+
 export async function toggleDriverDutyAction(
   id: number,
   newActiveState: boolean
 ): Promise<{ success: boolean; error?: string }> {
   await connection();
+
+  const parseResult = toggleDriverDutySchema.safeParse({ id, newActiveState });
+  if (!parseResult.success) {
+    return {
+      success: false,
+      error: parseResult.error.issues[0]?.message || "Invalid driver duty parameters",
+    };
+  }
 
   try {
     const newStatus: DriverDutyStatus = newActiveState ? "on_duty" : "standby";

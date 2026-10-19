@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Clock, Check, ShieldWarning, CircleNotch } from "@phosphor-icons/react/dist/ssr";
 import {
   Dialog,
@@ -40,8 +40,12 @@ export function InactivityPolicyModal({
   const [customDays, setCustomDays] = useState<string>("");
   const [isCustom, setIsCustom] = useState<boolean>(false);
   const [isSaving, setIsSaving] = useState<boolean>(false);
+  const [prevThreshold, setPrevThreshold] = useState<number>(currentThreshold);
+  const [prevOpen, setPrevOpen] = useState<boolean>(isOpen);
 
-  useEffect(() => {
+  if (prevThreshold !== currentThreshold || prevOpen !== isOpen) {
+    setPrevThreshold(currentThreshold);
+    setPrevOpen(isOpen);
     setSelectedDays(currentThreshold);
     const matchingPreset = PRESET_OPTIONS.find((p) => p.days === currentThreshold);
     if (!matchingPreset) {
@@ -51,7 +55,7 @@ export function InactivityPolicyModal({
       setIsCustom(false);
       setCustomDays("");
     }
-  }, [currentThreshold, isOpen]);
+  }
 
   async function handleSave() {
     const targetDays = isCustom ? parseInt(customDays, 10) : selectedDays;
@@ -201,7 +205,7 @@ export function InactivityPolicyModal({
           <div className="p-3 rounded-lg bg-muted/40 border border-border text-[11px] text-muted-foreground flex items-start gap-2">
             <ShieldWarning className="size-3.5 text-primary shrink-0 mt-0.5" />
             <span>
-              Current Policy: <strong>{isCustom ? customDays || "—" : selectedDays} days</strong>. Users who haven't logged in for {isCustom ? customDays || "—" : selectedDays} days will automatically display as Inactive. Admins can also manually reactivate or deactivate individual accounts anytime.
+              Current Policy: <strong>{isCustom ? customDays || "—" : selectedDays} days</strong>. Users who haven&apos;t logged in for {isCustom ? customDays || "—" : selectedDays} days will automatically display as Inactive. Admins can also manually reactivate or deactivate individual accounts anytime.
             </span>
           </div>
         </div>

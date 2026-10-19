@@ -42,8 +42,6 @@ next-env.d.ts
 
 # agent
 .agents
-/scratch
 
 # certs
-godwin-1.porpoise-hadar.ts.net.crt
-godwin-1.porpoise-hadar.ts.net.key
+.certs

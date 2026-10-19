@@ -8,7 +8,6 @@ import {
   Compass,
   GasPump,
   Clock,
-  ArrowRight,
   ArrowsClockwise,
   Check,
   Sparkle,
@@ -62,6 +61,7 @@ export function DestinationSearchField({
   error = false,
 }: DestinationSearchFieldProps) {
   const [inputValue, setInputValue] = useState(value);
+  const [prevValue, setPrevValue] = useState(value);
   const [isOpen, setIsOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [results, setResults] = useState<GeoLocationResult[]>([]);
@@ -72,10 +72,11 @@ export function DestinationSearchField({
 
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // Sync external value
-  useEffect(() => {
+  // Sync external value without cascading render effect
+  if (prevValue !== value) {
+    setPrevValue(value);
     setInputValue(value);
-  }, [value]);
+  }
 
   // Click outside listener
   useEffect(() => {

@@ -92,11 +92,26 @@ function renderSecurityErrorHtml(status: 401 | 403 | 400, title: string, message
 </html>`;
 }
 
+import { z } from "zod";
+
+const fileParamsSchema = z.object({
+  id: z.string().min(1, { message: "File token or identifier is required" }),
+});
+
 export async function GET(
   request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
-  const { id: rawTokenOrId } = await context.params;
+  const rawParams = await context.params;
+  const parseResult = fileParamsSchema.safeParse(rawParams);
+  if (!parseResult.success) {
+    return NextResponse.json(
+      { success: false, error: "File token or identifier is required" },
+      { status: 400 }
+    );
+  }
+
+  const { id: rawTokenOrId } = parseResult.data;
   const searchParams = request.nextUrl.searchParams;
   const accept = request.headers.get("accept") || "";
   const requestedFormat = searchParams.get("format");

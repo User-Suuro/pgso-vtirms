@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { Plus } from "@phosphor-icons/react/dist/ssr";
-import { Button } from "@/components/ui/button";
 
 export function TripTicketsHeader() {
   return (

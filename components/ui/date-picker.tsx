@@ -206,7 +206,7 @@ export const DatePicker = React.forwardRef<HTMLInputElement, DatePickerProps>(
     }
 
     // On blur: reformat to clean MM/dd/yyyy if valid, or restore previous valid date
-    const handleInputBlur = (e: React.FocusEvent<HTMLInputElement>) => {
+    const handleInputBlur = () => {
       onBlur?.()
 
       const parsed = parseAnyDate(inputValue)

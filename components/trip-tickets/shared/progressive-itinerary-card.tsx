@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo } from "react";
 import { toast } from "@/lib/toast";
 import {
   MapPin,
@@ -76,31 +76,13 @@ export function ProgressiveItineraryCard({
   showFuelReference = false,
 }: ProgressiveItineraryCardProps) {
   const [stops, setStops] = useState<ItineraryStopRecord[]>(initialStops);
+  const [prevInitialStops, setPrevInitialStops] = useState(initialStops);
 
-  // Synchronize state when initialStops updates from parent/server without infinite loops
-  useEffect(() => {
-    if (!initialStops || initialStops.length === 0) {
-      setStops((prev) => (prev.length === 0 ? prev : EMPTY_STOPS));
-      return;
-    }
-
-    setStops((prev) => {
-      if (prev === initialStops) return prev;
-      if (prev.length !== initialStops.length) return initialStops;
-      const isIdentical = prev.every(
-        (p, i) =>
-          p.id === initialStops[i].id &&
-          p.orderIndex === initialStops[i].orderIndex &&
-          p.fromPlace === initialStops[i].fromPlace &&
-          p.toPlace === initialStops[i].toPlace &&
-          p.kmsTravelled === initialStops[i].kmsTravelled &&
-          p.departureTime === initialStops[i].departureTime &&
-          p.arrivalTime === initialStops[i].arrivalTime &&
-          p.purpose === initialStops[i].purpose
-      );
-      return isIdentical ? prev : initialStops;
-    });
-  }, [initialStops]);
+  // Synchronize state when initialStops updates from parent/server without cascading render effects
+  if (prevInitialStops !== initialStops) {
+    setPrevInitialStops(initialStops);
+    setStops(initialStops || EMPTY_STOPS);
+  }
 
   // Modal State for Adding or Editing Waypoint Legs
   const [isModalOpen, setIsModalOpen] = useState(false);

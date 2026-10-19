@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { eq } from "drizzle-orm";
+import { z } from "zod";
 import { db } from "@/db";
 import { checkDatabaseConnection } from "@/lib/db-health";
 import * as schema from "@/db/schema";
@@ -266,9 +267,21 @@ export async function createOfficeAction(
   }
 }
 
+const deleteOfficeSchema = z.object({
+  officeId: z.number().int().positive({ message: "Invalid requester office ID." }),
+});
+
 export async function deleteOfficeAction(
   officeId: number
 ): Promise<{ success: boolean; error?: string }> {
+  const parseResult = deleteOfficeSchema.safeParse({ officeId });
+  if (!parseResult.success) {
+    return {
+      success: false,
+      error: parseResult.error.issues[0]?.message || "Invalid office identifier.",
+    };
+  }
+
   try {
     const userCount = await db.query.users.findMany({
       where: (users, { eq }) => eq(users.officeId, officeId),

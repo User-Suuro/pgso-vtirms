@@ -11,6 +11,72 @@ export type GeoLocationResult = GeoLocationItem;
 const searchCache = new Map<string, { timestamp: number; data: GeoLocationResult[]; source: string }>();
 const CACHE_TTL_MS = 10 * 60 * 1000; // 10 minutes
 
+interface NominatimApiResponseItem {
+  place_id?: number | string;
+  name?: string;
+  display_name: string;
+  lat: string;
+  lon: string;
+  type?: string;
+  address?: {
+    city?: string;
+    town?: string;
+    municipality?: string;
+    village?: string;
+    suburb?: string;
+    state?: string;
+    province?: string;
+    region?: string;
+  };
+}
+
+interface PhotonApiResponseFeature {
+  geometry?: {
+    coordinates?: [number, number];
+  };
+  properties?: {
+    osm_id?: number | string;
+    name?: string;
+    city?: string;
+    town?: string;
+    district?: string;
+    county?: string;
+    locality?: string;
+    state?: string;
+    countrycode?: string;
+    country?: string;
+    street?: string;
+    type?: string;
+    osm_value?: string;
+  };
+}
+
+interface OpenMeteoApiResponseItem {
+  id?: number | string;
+  name?: string;
+  country_code?: string;
+  country?: string;
+  admin1?: string;
+  admin2?: string;
+  admin3?: string;
+  latitude: number;
+  longitude: number;
+}
+
+interface LocationIqApiResponseItem {
+  place_id?: number | string;
+  display_name: string;
+  lat: string;
+  lon: string;
+  type?: string;
+  address?: {
+    city?: string;
+    town?: string;
+    municipality?: string;
+    state?: string;
+  };
+}
+
 // Provider 1: OpenStreetMap Nominatim
 async function searchNominatim(query: string): Promise<GeoLocationResult[]> {
   try {
@@ -36,7 +102,7 @@ async function searchNominatim(query: string): Promise<GeoLocationResult[]> {
     const data = await res.json();
     if (!Array.isArray(data)) return [];
 
-    return data.map((item: any) => {
+    return (data as NominatimApiResponseItem[]).map((item) => {
       const addr = item.address || {};
       const municipality =
         addr.city || addr.town || addr.municipality || addr.village || addr.suburb || "Bicol";
@@ -83,14 +149,14 @@ async function searchPhoton(query: string): Promise<GeoLocationResult[]> {
     const data = await res.json();
     if (!data || !Array.isArray(data.features)) return [];
 
-    return data.features
-      .filter((f: any) => {
+    return (data.features as PhotonApiResponseFeature[])
+      .filter((f) => {
         const p = f.properties || {};
         const countryCode = (p.countrycode || "").toUpperCase();
         const country = (p.country || "").toLowerCase();
         return countryCode === "PH" || country.includes("philippines");
       })
-      .map((f: any) => {
+      .map((f) => {
         const p = f.properties || {};
         const coords = f.geometry?.coordinates || [122.9553, 14.1166];
         const lon = coords[0];
@@ -142,9 +208,9 @@ async function searchOpenMeteo(query: string): Promise<GeoLocationResult[]> {
     const data = await res.json();
     if (!data || !Array.isArray(data.results)) return [];
 
-    return data.results
-      .filter((r: any) => r.country_code === "PH" || (r.country || "").toLowerCase().includes("philippines"))
-      .map((r: any) => {
+    return (data.results as OpenMeteoApiResponseItem[])
+      .filter((r) => r.country_code === "PH" || (r.country || "").toLowerCase().includes("philippines"))
+      .map((r) => {
         const name = r.name || query;
         const municipality =
           r.admin3?.replace(/^Municipality of /i, "") ||
@@ -192,7 +258,7 @@ async function searchLocationIQ(query: string, apiKey: string): Promise<GeoLocat
     const data = await res.json();
     if (!Array.isArray(data)) return [];
 
-    return data.map((item: any) => {
+    return (data as LocationIqApiResponseItem[]).map((item) => {
       const addr = item.address || {};
       const municipality = addr.city || addr.town || addr.municipality || "Camarines Norte";
       const province = addr.state || "Camarines Norte";
@@ -216,9 +282,26 @@ async function searchLocationIQ(query: string, apiKey: string): Promise<GeoLocat
   }
 }
 
+import { z } from "zod";
+
+const geoSearchSchema = z.object({
+  q: z.string().default("").transform((val) => val.trim()),
+});
+
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
-  const query = (searchParams.get("q") || "").trim();
+  const parseResult = geoSearchSchema.safeParse({
+    q: searchParams.get("q") ?? "",
+  });
+
+  if (!parseResult.success) {
+    return NextResponse.json(
+      { success: false, error: "Invalid search query parameter" },
+      { status: 400 }
+    );
+  }
+
+  const query = parseResult.data.q;
   const queryLower = query.toLowerCase();
 
   // 1. Fast in-memory check (0ms)

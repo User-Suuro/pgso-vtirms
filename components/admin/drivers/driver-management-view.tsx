@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Users, Calendar } from "@phosphor-icons/react/dist/ssr";
 import { DriverHeader } from "./driver-header";
@@ -35,14 +35,14 @@ export function DriverManagementView({
   const [activeTab, setActiveTab] = useState<"directory" | "schedule">(
     tabParam === "schedule" ? "schedule" : "directory"
   );
+  const [prevTabParam, setPrevTabParam] = useState(tabParam);
 
-  useEffect(() => {
-    if (tabParam === "schedule") {
-      setActiveTab("schedule");
-    } else if (tabParam === "directory") {
-      setActiveTab("directory");
+  if (prevTabParam !== tabParam) {
+    setPrevTabParam(tabParam);
+    if (tabParam === "schedule" || tabParam === "directory") {
+      setActiveTab(tabParam);
     }
-  }, [tabParam]);
+  }
 
   return (
     <div className="space-y-6">

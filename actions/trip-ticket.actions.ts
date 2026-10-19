@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { eq, desc, and, or, inArray, sql } from "drizzle-orm";
+import { z } from "zod";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { getSession } from "@/lib/auth";
@@ -462,7 +463,7 @@ export async function createWalkInRequestAction(input: WalkInRequestInput) {
     status: data.immediateDispatch ? "dispatched" : "pending_dispatch",
   });
 
-  const requestId = (insertResult as any).insertId;
+  const requestId = (insertResult as unknown as { insertId: number }).insertId;
 
   // If user selected immediate dispatch & numbering
   if (data.immediateDispatch && requestId) {
@@ -486,7 +487,7 @@ export async function createWalkInRequestAction(input: WalkInRequestInput) {
       status: "in_transit",
     });
 
-    const ttId = (ttResult as any).insertId;
+    const ttId = (ttResult as unknown as { insertId: number }).insertId;
 
     if (ttId) {
       const risNumber = `RIS-${ttNumber.replace("TT-", "")}`;
@@ -582,7 +583,7 @@ export async function dispatchTripTicketAction(input: DispatchTripTicketInput) {
     status: "in_transit",
   });
 
-  const ttId = (ttResult as any).insertId;
+  const ttId = (ttResult as unknown as { insertId: number }).insertId;
 
   // Insert RIS issuance mapped directly from trip ticket number
   const risNumber = `RIS-${data.tripTicketNumber.replace("TT-", "")}`;
@@ -1054,10 +1055,27 @@ export async function liquidateTripTicketAction(input: LiquidateTripTicketInput)
   };
 }
 
+const completeTripInputSchema = z.object({
+  tripTicketId: z.number().int().positive({ message: "Invalid trip ticket ID." }),
+});
+
+const cancelTripTicketInputSchema = z.object({
+  tripTicketId: z.number().int().positive({ message: "Invalid trip ticket ID." }),
+  reason: z.string().trim().min(3, { message: "Cancellation reason must be at least 3 characters." }),
+});
+
 /**
  * Marks an active trip ticket completed and ready for post-trip liquidation audit.
  */
 export async function completeTripAction(tripTicketId: number) {
+  const parseResult = completeTripInputSchema.safeParse({ tripTicketId });
+  if (!parseResult.success) {
+    return {
+      success: false,
+      error: parseResult.error.issues[0]?.message || "Invalid trip ticket ID.",
+    };
+  }
+
   const session = await getSession();
   if (!session || (session.role !== "ttp" && session.role !== "admin")) {
     return { success: false, error: "Unauthorized." };
@@ -1110,6 +1128,14 @@ export async function completeTripAction(tripTicketId: number) {
  * Cancels a trip ticket (pre-issuance or post-issuance voiding) preserving audit traceability.
  */
 export async function cancelTripTicketAction(tripTicketId: number, reason: string) {
+  const parseResult = cancelTripTicketInputSchema.safeParse({ tripTicketId, reason });
+  if (!parseResult.success) {
+    return {
+      success: false,
+      error: parseResult.error.issues[0]?.message || "Invalid cancellation parameters.",
+    };
+  }
+
   const session = await getSession();
   if (!session || (session.role !== "ttp" && session.role !== "admin")) {
     return { success: false, error: "Unauthorized." };
@@ -1487,7 +1513,7 @@ export async function getTripTicketByNumberAction(
     }
 
     // Fetch initial or progressive itinerary stops for this request
-    let reqStopsRaw: any[] = [];
+    let reqStopsRaw: (typeof schema.itineraryStops.$inferSelect)[] = [];
     if (associatedTt) {
       reqStopsRaw = await db
         .select()
@@ -1676,6 +1702,19 @@ export async function getTripTicketByNumberAction(
   return null;
 }
 
+const saveTripTicketDocSchema = z.object({
+  identifier: z.string().trim().min(1, { message: "Trip ticket identifier is required." }),
+  stage: z.string().trim().min(1, { message: "Document stage is required." }),
+  documentNo: z.string().trim().optional(),
+  purpose: z.string().trim().optional(),
+  vehicleId: z.number().int().positive().nullable().optional(),
+  driverId: z.number().int().positive().nullable().optional(),
+  allocatedLiters: z.string().trim().optional(),
+  fuelType: z.string().trim().optional(),
+  tankDeductionLiters: z.string().trim().optional(),
+  remarks: z.string().trim().optional(),
+});
+
 /**
  * Saves a document and document number progressively (in any order)
  * for a trip ticket or request.
@@ -1690,28 +1729,44 @@ export async function saveTripTicketDocumentAction(formData: FormData): Promise<
     return { success: false, error: "Unauthorized." };
   }
 
-  const identifier = String(formData.get("identifier") || "").trim();
-  const stage = String(formData.get("stage") || "").trim();
-  const documentNo = String(formData.get("documentNo") || "").trim();
-  const fileItem = formData.get("documentFile");
+  const vehicleIdRaw = formData.get("vehicleId");
+  const driverIdRaw = formData.get("driverId");
 
-  // Extended Travel Order payload
-  const purpose = String(formData.get("purpose") || "").trim();
-  const allowanceOption = String(formData.get("allowanceOption") || "").trim();
+  const rawPayload = {
+    identifier: String(formData.get("identifier") || "").trim(),
+    stage: String(formData.get("stage") || "").trim(),
+    documentNo: String(formData.get("documentNo") || "").trim(),
+    purpose: String(formData.get("purpose") || "").trim(),
+    vehicleId: vehicleIdRaw ? parseInt(String(vehicleIdRaw), 10) : null,
+    driverId: driverIdRaw ? parseInt(String(driverIdRaw), 10) : null,
+    allocatedLiters: String(formData.get("allocatedLiters") || "").trim(),
+    fuelType: String(formData.get("fuelType") || "").trim(),
+    tankDeductionLiters: String(formData.get("tankDeductionLiters") || "0.0").trim(),
+    remarks: String(formData.get("remarks") || "").trim(),
+  };
 
-  // Extended RIS Payload: vehicle, driver, fuel liters
-  const vehicleIdStr = String(formData.get("vehicleId") || "").trim();
-  const vehicleId = vehicleIdStr ? parseInt(vehicleIdStr, 10) : null;
-  const driverIdStr = String(formData.get("driverId") || "").trim();
-  const driverId = driverIdStr ? parseInt(driverIdStr, 10) : null;
-  const allocatedLiters = String(formData.get("allocatedLiters") || "").trim();
-  const fuelType = String(formData.get("fuelType") || "").trim();
-  const tankDeductionLiters = String(formData.get("tankDeductionLiters") || "0.0").trim();
-  const remarks = String(formData.get("remarks") || "").trim();
-
-  if (!identifier) {
-    return { success: false, error: "Trip ticket identifier is required." };
+  const parseResult = saveTripTicketDocSchema.safeParse(rawPayload);
+  if (!parseResult.success) {
+    return {
+      success: false,
+      error: parseResult.error.issues[0]?.message || "Invalid document payload",
+    };
   }
+
+  const {
+    identifier,
+    stage,
+    documentNo,
+    purpose,
+    vehicleId,
+    driverId,
+    allocatedLiters,
+    fuelType,
+    tankDeductionLiters,
+    remarks,
+  } = parseResult.data;
+
+  const fileItem = formData.get("documentFile");
 
   // Find ticket or request
   let [tt] = await db
@@ -1761,8 +1816,8 @@ export async function saveTripTicketDocumentAction(formData: FormData): Promise<
   }
 
   if (stage === "travel_order") {
-    const reqUpdates: any = {};
-    const ttUpdates: any = {};
+    const reqUpdates: Partial<typeof schema.tripRequests.$inferInsert> = {};
+    const ttUpdates: Partial<typeof schema.tripTickets.$inferInsert> = {};
 
     if (documentNo) {
       reqUpdates.travelOrderNo = documentNo;
@@ -1837,7 +1892,7 @@ export async function saveTripTicketDocumentAction(formData: FormData): Promise<
     }
   } else if (stage === "trip_ticket") {
     if (tt) {
-      const updates: any = {};
+      const updates: Partial<typeof schema.tripTickets.$inferInsert> = {};
       if (documentNo && documentNo !== tt.tripTicketNumber) {
         updates.tripTicketNumber = documentNo;
       }
@@ -1855,7 +1910,7 @@ export async function saveTripTicketDocumentAction(formData: FormData): Promise<
       }
     }
     if (req) {
-      const reqUpdates: any = {};
+      const reqUpdates: Partial<typeof schema.tripRequests.$inferInsert> = {};
       if (vehicleId) reqUpdates.requestedVehicleId = vehicleId;
       if (driverId) reqUpdates.requestedDriverId = driverId;
       if (Object.keys(reqUpdates).length > 0) {
@@ -1873,7 +1928,7 @@ export async function saveTripTicketDocumentAction(formData: FormData): Promise<
     }
   } else if (stage === "utilization_report") {
     if (tt) {
-      const updates: any = {};
+      const updates: Partial<typeof schema.tripTickets.$inferInsert> = {};
       if (documentNo) updates.utilizationReportNo = documentNo;
       if (uploadedFileId) updates.utilizationReportFileId = uploadedFileId;
       if (Object.keys(updates).length > 0) {

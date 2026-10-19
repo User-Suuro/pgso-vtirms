@@ -1,8 +1,6 @@
 import "server-only";
 import crypto from "crypto";
 import { db } from "@/db";
-import * as schema from "@/db/schema";
-import { eq, or } from "drizzle-orm";
 import type { AuthSessionUser } from "@/lib/auth";
 
 const FILE_ENCRYPTION_SECRET =
