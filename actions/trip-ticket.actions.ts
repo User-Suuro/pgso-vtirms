@@ -458,7 +458,7 @@ export async function createWalkInRequestAction(input: WalkInRequestInput) {
     travelOrderNo: data.travelOrderNo || null,
     estimatedFuelLiters: data.allocatedFuelLiters || data.estimatedFuelLiters,
     fuelType: data.fuelType,
-    isWalkIn: Boolean(data.isWalkIn),
+    isWalkIn: true,
     isEmergency: data.isEmergency,
     status: data.immediateDispatch ? "dispatched" : "pending_dispatch",
   });

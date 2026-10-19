@@ -2,7 +2,6 @@
 
 import { useMemo } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
 import {
   CalendarBlank,
   Clock,
@@ -10,7 +9,6 @@ import {
   CheckCircle,
   Eye,
   PaperPlaneRight,
-  Plus,
   ClipboardText,
 } from "@phosphor-icons/react/dist/ssr";
 import {
@@ -318,27 +316,18 @@ export function WalkInRequestsTable({
   return (
     <div className="space-y-4">
       {/* Information Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-xl border border-border bg-muted/20">
-        <div className="flex items-center gap-2.5">
-          <span className="p-1.5 rounded-lg bg-amber-500/10 text-amber-600 border border-amber-500/20 shrink-0">
-            <ClipboardText className="size-4" />
-          </span>
-          <div>
-            <p className="text-xs font-bold text-foreground">
-              PGSO Motorpool Counter Walk-In Queue
-            </p>
-            <p className="text-[11px] text-muted-foreground">
-              Physical hardcopy requests presented directly at the general services counter for immediate processing.
-            </p>
-          </div>
+      <div className="flex items-center gap-2.5 p-3 rounded-xl border border-border bg-muted/20">
+        <span className="p-1.5 rounded-lg bg-amber-500/10 text-amber-600 border border-amber-500/20 shrink-0">
+          <ClipboardText className="size-4" />
+        </span>
+        <div>
+          <p className="text-xs font-bold text-foreground">
+            PGSO Motorpool Counter Walk-In Queue
+          </p>
+          <p className="text-[11px] text-muted-foreground">
+            Physical hardcopy requests presented directly at the general services counter for immediate processing.
+          </p>
         </div>
-        <Link
-          href="/trip-tickets/new"
-          className="inline-flex items-center justify-center gap-1.5 h-8 px-3 text-xs font-semibold rounded-md bg-primary hover:bg-primary/90 text-primary-foreground transition-colors shrink-0 shadow-2xs"
-        >
-          <Plus className="size-3.5" />
-          <span>New Walk-In Request</span>
-        </Link>
       </div>
 
       <DataGrid

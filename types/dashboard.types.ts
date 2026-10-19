@@ -60,14 +60,13 @@ export const IRP_NAV_LINKS: NavLinkItem[] = [
 /**
  * Navigation links for Trip Ticket Officer (TTP) module.
  * Fully equips the officer with Trip Tickets, Dispatch, Fleet Vehicles (view-only),
- * Driver Management, and Driver Schedule.
+ * and Driver Management.
  */
 export const TTP_NAV_LINKS: NavLinkItem[] = [
   { label: "Trip Tickets", href: "/trip-tickets" },
   { label: "Dispatch", href: "/dispatch" },
   { label: "Fleet Vehicles", href: "/vehicles" },
   { label: "Driver Management", href: "/drivers" },
-  { label: "Driver Schedule", href: "/drivers?tab=schedule" },
 ];
 
 /**
@@ -97,7 +96,7 @@ export function isLinkActive(link: NavLinkItem, currentHref?: string): boolean {
   if (!currentHref) return false;
   if (currentHref === link.href) return true;
 
-  // Exact match for links with query parameters (e.g. /drivers?tab=schedule)
+  // Exact match for links with query parameters
   if (link.href.includes("?")) {
     return currentHref === link.href;
   }
@@ -105,8 +104,7 @@ export function isLinkActive(link: NavLinkItem, currentHref?: string): boolean {
   // If currentHref has query parameters, extract base path for comparison
   const currentBase = currentHref.split("?")[0];
   if (currentBase === link.href) {
-    // Only active if link is not a more specific query
-    return !currentHref.includes("tab=schedule");
+    return true;
   }
 
   if (

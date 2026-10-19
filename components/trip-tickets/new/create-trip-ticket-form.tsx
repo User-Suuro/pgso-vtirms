@@ -52,7 +52,7 @@ export function CreateTripTicketForm({ options }: CreateTripTicketFormProps) {
   const form = useForm<WalkInRequestInput>({
     resolver: zodResolver(walkInRequestSchema),
     defaultValues: {
-      isWalkIn: false,
+      isWalkIn: true,
       officeId: options.offices[0]?.id || 1,
       requesterName: "",
       travelOrderNo: "",
@@ -87,10 +87,10 @@ export function CreateTripTicketForm({ options }: CreateTripTicketFormProps) {
   const onSubmit = async (values: WalkInRequestInput) => {
     setIsSubmitting(true);
     try {
-      const res = await createWalkInRequestAction(values);
+      const res = await createWalkInRequestAction({ ...values, isWalkIn: true });
       if (res.success) {
-        toast.success("Trip Ticket Request Created", {
-          description: res.message || "New travel authorization recorded in provincial registry.",
+        toast.success("Walk-In Request Recorded", {
+          description: res.message || "New walk-in travel request recorded in processing queue.",
         });
         // If tagged as emergency, take officer straight to dedicated dispatch page!
         if (values.isEmergency && res.requestNumber) {
@@ -127,11 +127,11 @@ export function CreateTripTicketForm({ options }: CreateTripTicketFormProps) {
               <ArrowLeft className="size-4" />
             </Link>
             <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
-              New Trip Ticket &amp; Travel Request
+              New Walk-In Travel Request
             </h1>
           </div>
           <p className="text-xs sm:text-sm text-muted-foreground mt-1 ml-10">
-            Encode provincial travel orders, specify destination route, authorize passenger manifest, and submit for document processing.
+            Encode physical walk-in travel orders presented by provincial offices for PGSO review, asset assignment, and dispatch.
           </p>
         </div>
       </div>

@@ -27,7 +27,7 @@ interface TripTicketsPageViewProps {
 
 export function TripTicketsPageView({ initialData }: TripTicketsPageViewProps) {
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState<TripTicketsTab>("pending");
+  const [activeTab, setActiveTab] = useState<TripTicketsTab>("walkin");
 
   // Action modals state
   const [deficiencyRequest, setDeficiencyRequest] = useState<TripRequestWithDetails | null>(null);
