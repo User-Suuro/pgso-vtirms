@@ -47,3 +47,6 @@ next-env.d.ts
 .certs
 godwin-1.porpoise-hadar.ts.net.crt
 godwin-1.porpoise-hadar.ts.net.key
+
+# worktrees
+.worktrees/
