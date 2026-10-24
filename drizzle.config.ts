@@ -7,7 +7,7 @@ const password = process.env.SQL_PASS || "";
 const database = process.env.SQL_DB || "pgso_vtirms";
 
 export default defineConfig({
-  schema: "./db/schema.ts",
+  schema: "./db/schema/index.ts",
   out: "./drizzle",
   dialect: "mysql",
   dbCredentials: {

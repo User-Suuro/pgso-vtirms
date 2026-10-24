@@ -45,3 +45,5 @@ next-env.d.ts
 
 # certs
 .certs
+godwin-1.porpoise-hadar.ts.net.crt
+godwin-1.porpoise-hadar.ts.net.key

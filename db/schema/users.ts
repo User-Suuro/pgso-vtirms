@@ -1,0 +1,47 @@
+import {
+  mysqlTable,
+  int,
+  varchar,
+  text,
+  timestamp,
+  date,
+  boolean,
+  mysqlEnum,
+} from "drizzle-orm/mysql-core";
+import { offices } from "./offices";
+import { files } from "./files";
+import { vehicles } from "./vehicles";
+
+export const users = mysqlTable("users", {
+  id: int("id").autoincrement().primaryKey(),
+  employeeId: varchar("employee_id", { length: 50 }).notNull().unique(),
+  fullName: varchar("full_name", { length: 255 }).notNull(),
+  email: varchar("email", { length: 255 }).notNull().unique(),
+  passwordHash: varchar("password_hash", { length: 255 }).notNull(),
+  contactNumber: varchar("contact_number", { length: 50 }),
+  officeId: int("office_id").references(() => offices.id, { onDelete: "set null" }),
+  capitolOffice: varchar("capitol_office", { length: 255 }).notNull(),
+  position: varchar("position", { length: 100 }),
+  role: mysqlEnum("role", ["admin", "ro", "ttp", "irp", "driver"])
+    .notNull()
+    .default("ro"),
+  licenseNo: varchar("license_no", { length: 50 }),
+  licenseType: varchar("license_type", { length: 50 }),
+  licenseExpiry: date("license_expiry"),
+  licenseFrontImageId: int("license_front_image_id").references(() => files.id, { onDelete: "set null" }),
+  licenseBackImageId: int("license_back_image_id").references(() => files.id, { onDelete: "set null" }),
+  dutyStatus: mysqlEnum("duty_status", ["on_duty", "standby", "on_leave"])
+    .notNull()
+    .default("standby"),
+  leavePurpose: text("leave_purpose"),
+  leaveStartDate: date("leave_start_date"),
+  leaveReturnDate: date("leave_return_date"),
+  employmentType: varchar("employment_type", { length: 100 }).default("Regular / Plantilla"),
+  yearsOfService: varchar("years_of_service", { length: 50 }),
+  assignedVehicleId: int("assigned_vehicle_id").references(() => vehicles.id, { onDelete: "set null" }),
+  medicalStatus: varchar("medical_status", { length: 100 }).default("Annual Physical Passed"),
+  isActive: boolean("is_active").notNull().default(true),
+  lastActiveAt: timestamp("last_active_at"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+});
