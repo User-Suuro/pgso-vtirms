@@ -107,7 +107,7 @@ export function ProgressiveLoadingBar() {
   const autoTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const finishTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const holdCountRef = useRef(0);
-  const startTimeRef = useRef<number>(Date.now());
+  const startTimeRef = useRef<number>(0);
 
   const clearAllTimers = useCallback(() => {
     if (timerRef.current) {
@@ -149,8 +149,8 @@ export function ProgressiveLoadingBar() {
     }
 
     // Guarantee minimum visible duration so fast navigations and reloads are clearly registered
-    const elapsed = Date.now() - startTimeRef.current;
     const minDisplayTime = 500;
+    const elapsed = startTimeRef.current > 0 ? Date.now() - startTimeRef.current : minDisplayTime;
     const remainingDelay = Math.max(0, minDisplayTime - elapsed);
 
     finishTimeoutRef.current = setTimeout(() => {
