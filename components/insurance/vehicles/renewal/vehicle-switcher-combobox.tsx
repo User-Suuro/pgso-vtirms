@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
+import { startRouteProgress } from "@/components/layout/progressive-loading-bar";
 import { MagnifyingGlass, Car, Check, CaretUpDown, X, ArrowsDownUp, ArrowUp, ArrowDown, SlidersHorizontal } from "@phosphor-icons/react/dist/ssr";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
@@ -336,6 +337,7 @@ export function VehicleSwitcherCombobox({
     setIsOpen(false);
     setSearchQuery("");
     if (vehicle.chassisNo !== currentVehicle.chassisNo) {
+      startRouteProgress();
       router.push(`/vehicles/${encodeURIComponent(vehicle.chassisNo)}/renewal`);
     }
   };
@@ -417,7 +419,7 @@ export function VehicleSwitcherCombobox({
               className={cn(
                 "px-2 py-0.5 rounded-md text-[11px] font-medium transition-colors shrink-0 cursor-pointer",
                 filterCategory === "all"
-                  ? "bg-foreground text-background font-semibold"
+                  ? "bg-primary text-primary-foreground font-semibold"
                   : "text-muted-foreground hover:bg-muted hover:text-foreground"
               )}
             >

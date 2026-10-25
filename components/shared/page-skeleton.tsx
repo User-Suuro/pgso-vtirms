@@ -3,6 +3,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardHeader, CardContent } from "@/components/ui/card";
 import { KpiGridSkeleton } from "@/components/shared/kpi-grid";
 import { DataGridSkeleton } from "@/components/shared/data-grid";
+import { RouteProgressIndicator } from "@/components/shared/route-progress-indicator";
 
 export function PageHeaderSkeleton({
   hasButton = true,
@@ -12,13 +13,16 @@ export function PageHeaderSkeleton({
   buttonWidth?: string;
 }) {
   return (
-    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2">
-      <div className="space-y-2">
-        <Skeleton className="h-7 w-48 sm:w-64" />
-        <Skeleton className="h-4 w-64 sm:w-96" />
+    <>
+      <RouteProgressIndicator />
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2">
+        <div className="space-y-2">
+          <Skeleton className="h-7 w-48 sm:w-64" />
+          <Skeleton className="h-4 w-64 sm:w-96" />
+        </div>
+        {hasButton && <Skeleton className={`h-9 ${buttonWidth} rounded-lg shrink-0`} />}
       </div>
-      {hasButton && <Skeleton className={`h-9 ${buttonWidth} rounded-lg shrink-0`} />}
-    </div>
+    </>
   );
 }
 
@@ -53,21 +57,24 @@ export function TwoColumnCardsSkeleton() {
 
 export function ProfileHeaderSkeleton() {
   return (
-    <div className="rounded-xl border border-border bg-card shadow-2xs p-4 sm:p-6 space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-3.5">
-          <Skeleton className="size-12 rounded-xl" />
-          <div className="space-y-1.5">
-            <Skeleton className="h-6 w-48" />
-            <Skeleton className="h-4 w-32" />
+    <>
+      <RouteProgressIndicator />
+      <div className="rounded-xl border border-border bg-card shadow-2xs p-4 sm:p-6 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-3.5">
+            <Skeleton className="size-12 rounded-xl" />
+            <div className="space-y-1.5">
+              <Skeleton className="h-6 w-48" />
+              <Skeleton className="h-4 w-32" />
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <Skeleton className="h-8 w-24 rounded-lg" />
+            <Skeleton className="h-8 w-28 rounded-lg" />
           </div>
         </div>
-        <div className="flex items-center gap-2">
-          <Skeleton className="h-8 w-24 rounded-lg" />
-          <Skeleton className="h-8 w-28 rounded-lg" />
-        </div>
       </div>
-    </div>
+    </>
   );
 }
 

@@ -2,6 +2,7 @@
 
 import { useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
+import { startRouteProgress } from "@/components/layout/progressive-loading-bar";
 import { VehicleHeader } from "./vehicle-header";
 import { VehicleFilters } from "./vehicle-filters";
 import { VehicleTableSection } from "./vehicle-table-section";
@@ -89,8 +90,14 @@ export function VehicleManagementView({
         vehicles={filteredVehicles}
         isLoading={isLoading}
         isReadOnly={isReadOnly}
-        onViewProfile={(v) => router.push(`/vehicles/${encodeURIComponent(v.chassisNo)}`)}
-        onRenewVehicle={(v) => router.push(`/vehicles/${encodeURIComponent(v.chassisNo)}/renewal`)}
+        onViewProfile={(v) => {
+          startRouteProgress();
+          router.push(`/vehicles/${encodeURIComponent(v.chassisNo)}`);
+        }}
+        onRenewVehicle={(v) => {
+          startRouteProgress();
+          router.push(`/vehicles/${encodeURIComponent(v.chassisNo)}/renewal`);
+        }}
       />
     </div>
   );

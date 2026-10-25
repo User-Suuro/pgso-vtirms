@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { startRouteProgress } from "@/components/layout/progressive-loading-bar";
 import { ScheduleHeader } from "./schedule-header";
 import { LtoCycleMatrix } from "./lto-cycle-matrix";
 import { GsisPolicyTable } from "./gsis-policy-table";
@@ -18,14 +19,17 @@ export function RegistrationScheduleView({
   const router = useRouter();
 
   function handleRenew(vehicle: VehicleWithDetails) {
+    startRouteProgress();
     router.push(`/vehicles/${encodeURIComponent(vehicle.chassisNo)}/renewal`);
   }
 
   function handleViewProfile(vehicle: VehicleWithDetails) {
+    startRouteProgress();
     router.push(`/vehicles/${encodeURIComponent(vehicle.chassisNo)}`);
   }
 
   function handleOpenRenewal() {
+    startRouteProgress();
     if (vehicles[0]) {
       router.push(`/vehicles/${encodeURIComponent(vehicles[0].chassisNo)}/renewal`);
     } else {

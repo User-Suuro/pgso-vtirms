@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import { useRouter } from "next/navigation";
+import { startRouteProgress } from "@/components/layout/progressive-loading-bar";
 import { Car, ShieldCheck, Clock, WarningOctagon } from "@phosphor-icons/react/dist/ssr";
 import { InsuranceDashboardHeader } from "./insurance-dashboard-header";
 import { KpiGrid, type KpiItem } from "@/components/shared/kpi-grid";
@@ -139,10 +140,12 @@ export function InsuranceDashboardView({
   );
 
   const handleRenewVehicle = (vehicle: VehicleWithDetails) => {
+    startRouteProgress();
     router.push(`/vehicles/${encodeURIComponent(vehicle.chassisNo)}/renewal`);
   };
 
   const handleViewProfile = (vehicle: VehicleWithDetails) => {
+    startRouteProgress();
     router.push(`/vehicles/${encodeURIComponent(vehicle.chassisNo)}`);
   };
 

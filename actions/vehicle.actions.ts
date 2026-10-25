@@ -80,6 +80,11 @@ function formatRegistrationInfo(
     emissionFileId: reg.emissionFileId,
     emissionFileUrl: getEncryptedFileUrl(reg.emissionFileId),
     emissionFileName: reg.emissionFileId ? fileMap.get(reg.emissionFileId)?.originalFilename : null,
+    mvisrNo: reg.mvisrNo,
+    mvisrDateInspected: toIsoDateString(reg.mvisrDateInspected),
+    mvisrFileId: reg.mvisrFileId,
+    mvisrFileUrl: getEncryptedFileUrl(reg.mvisrFileId),
+    mvisrFileName: reg.mvisrFileId ? fileMap.get(reg.mvisrFileId)?.originalFilename : null,
     documentStatus: (reg.documentStatus || "complete") as DocumentStatus,
     status: reg.status as RegistrationStatus,
     remarks: reg.remarks,
@@ -334,10 +339,12 @@ export async function getVehicleByChassisOrIdAction(
     if (latestReg?.crFileId) fileIds.push(latestReg.crFileId);
     if (latestReg?.voucherFileId) fileIds.push(latestReg.voucherFileId);
     if (latestReg?.emissionFileId) fileIds.push(latestReg.emissionFileId);
+    if (latestReg?.mvisrFileId) fileIds.push(latestReg.mvisrFileId);
     if (expiringReg?.receiptFileId) fileIds.push(expiringReg.receiptFileId);
     if (expiringReg?.crFileId) fileIds.push(expiringReg.crFileId);
     if (expiringReg?.voucherFileId) fileIds.push(expiringReg.voucherFileId);
     if (expiringReg?.emissionFileId) fileIds.push(expiringReg.emissionFileId);
+    if (expiringReg?.mvisrFileId) fileIds.push(expiringReg.mvisrFileId);
     if (latestIns?.policyFileId) fileIds.push(latestIns.policyFileId);
     if (latestIns?.receiptFileId) fileIds.push(latestIns.receiptFileId);
     if (latestIns?.voucherFileId) fileIds.push(latestIns.voucherFileId);
@@ -459,6 +466,8 @@ export async function logRenewalAction(
       ltoExpiryDate,
       ltoCheckNo,
       ltoRemarks,
+      ltoMvisrNo,
+      ltoMvisrDateInspected,
       gsisPolicyNo,
       gsisCocNo,
       gsisAmount,
@@ -486,6 +495,8 @@ export async function logRenewalAction(
         crNo: ltoCrNo || null,
         emissionOrNo: ltoEmissionOrNo || null,
         checkNo: ltoCheckNo || null,
+        mvisrNo: ltoMvisrNo || null,
+        mvisrDateInspected: ltoMvisrDateInspected ? (ltoMvisrDateInspected as unknown as Date) : null,
         ltoAmount: ltoAmount!,
         dateRegistered: ltoDateRegistered as unknown as Date,
         expiryDate: ltoExpiryDate as unknown as Date,
@@ -639,6 +650,8 @@ export async function saveRenewalProgressAction(
       const ltoEmissionOrNo = String(formData.get("ltoEmissionOrNo") || "").trim() || null;
       const ltoDisbursementVoucherNo = String(formData.get("ltoDisbursementVoucherNo") || "").trim() || null;
       const ltoCheckNo = String(formData.get("ltoCheckNo") || "").trim() || null;
+      const ltoMvisrNo = String(formData.get("ltoMvisrNo") || "").trim() || null;
+      const ltoMvisrDateInspected = String(formData.get("ltoMvisrDateInspected") || "").trim() || null;
       const ltoAmount = String(formData.get("ltoAmount") || "").trim() || null;
       const ltoDateRegistered = String(formData.get("ltoDateRegistered") || "").trim() || null;
       const ltoExpiryDate = String(formData.get("ltoExpiryDate") || "").trim() || null;
@@ -648,16 +661,19 @@ export async function saveRenewalProgressAction(
       const existingCrFileId = Number(formData.get("ltoCrExistingFileId") || 0) || null;
       const existingVoucherFileId = Number(formData.get("ltoVoucherExistingFileId") || 0) || null;
       const existingEmissionFileId = Number(formData.get("ltoEmissionExistingFileId") || 0) || null;
+      const existingMvisrFileId = Number(formData.get("ltoMvisrExistingFileId") || 0) || null;
 
       const newReceiptFileId = await processUploadedDocument(formData.get("ltoReceiptFile"));
       const newCrFileId = await processUploadedDocument(formData.get("ltoCrFile"));
       const newVoucherFileId = await processUploadedDocument(formData.get("ltoVoucherFile"));
       const newEmissionFileId = await processUploadedDocument(formData.get("ltoEmissionFile"));
+      const newMvisrFileId = await processUploadedDocument(formData.get("ltoMvisrFile"));
 
       const receiptFileId = newReceiptFileId || existingReceiptFileId;
       const crFileId = newCrFileId || existingCrFileId;
       const voucherFileId = newVoucherFileId || existingVoucherFileId;
       const emissionFileId = newEmissionFileId || existingEmissionFileId;
+      const mvisrFileId = newMvisrFileId || existingMvisrFileId;
 
       // Verification of completeness (CR, Emission, and DV are mandatory per user requirement):
       if (!ltoDisbursementVoucherNo) ltoPendingItems.push("Disbursement Voucher (DV) No.");
@@ -717,6 +733,9 @@ export async function saveRenewalProgressAction(
           crFileId,
           voucherFileId,
           emissionFileId,
+          mvisrNo: ltoMvisrNo,
+          mvisrDateInspected: ltoMvisrDateInspected ? (ltoMvisrDateInspected as unknown as Date) : null,
+          mvisrFileId,
           documentStatus,
           status: ltoStatus,
           remarks: generatedRemarks,
@@ -737,6 +756,9 @@ export async function saveRenewalProgressAction(
             crFileId,
             voucherFileId,
             emissionFileId,
+            mvisrNo: ltoMvisrNo,
+            mvisrDateInspected: ltoMvisrDateInspected ? (ltoMvisrDateInspected as unknown as Date) : null,
+            mvisrFileId,
             documentStatus,
             status: ltoStatus,
             remarks: generatedRemarks,

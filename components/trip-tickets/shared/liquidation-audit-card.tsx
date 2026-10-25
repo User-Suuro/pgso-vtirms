@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { cn } from "cn";
 import { formatDate } from "@/lib/format-date";
+import { PesoAmount } from "@/components/shared/peso-amount";
 
 interface LiquidationAuditCardProps {
   liquidation?: {
@@ -125,7 +126,7 @@ export function LiquidationAuditCard({
                 Total Fuel Cost
               </span>
               <span className="text-base font-bold font-mono text-foreground mt-0.5 block">
-                {liquidation.fuelCost ? `₱${liquidation.fuelCost}` : "Chargeable to Provincial Fund"}
+                <PesoAmount amount={liquidation.fuelCost} fallback="Chargeable to Provincial Fund" iconClassName="size-4 shrink-0" />
               </span>
             </div>
             <Money className="size-6 text-muted-foreground/60" />

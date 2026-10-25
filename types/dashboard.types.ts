@@ -49,11 +49,18 @@ export const DEFAULT_ADMIN_NAV_LINKS: NavLinkItem[] = [
 
 /**
  * Navigation links for Registration & Insurance module.
+ * Note: Incident Report is retained in the codebase as a limited feature, but hidden from the primary navigation tabs.
  */
 export const IRP_NAV_LINKS: NavLinkItem[] = [
   { label: "Dashboard", href: "/dashboard" },
   { label: "Vehicle Management", href: "/vehicles" },
   { label: "Registration & Insurance", href: "/event-calendar" },
+];
+
+/**
+ * Limited feature navigation items (preserved in codebase for direct access or future enablement).
+ */
+export const LIMITED_FEATURE_NAV_LINKS: NavLinkItem[] = [
   { label: "Incident Report", href: "/incident-reports" },
 ];
 

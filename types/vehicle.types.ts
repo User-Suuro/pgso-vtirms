@@ -44,6 +44,11 @@ export interface VehicleRegistrationInfo {
   emissionFileId: number | null;
   emissionFileUrl?: string | null;
   emissionFileName?: string | null;
+  mvisrNo?: string | null;
+  mvisrDateInspected?: string | null;
+  mvisrFileId?: number | null;
+  mvisrFileUrl?: string | null;
+  mvisrFileName?: string | null;
   documentStatus: DocumentStatus;
   status: RegistrationStatus;
   remarks: string | null;

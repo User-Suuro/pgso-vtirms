@@ -72,6 +72,9 @@ export const registrations = mysqlTable("registrations", {
   crFileId: int("cr_file_id").references(() => files.id, { onDelete: "set null" }),
   voucherFileId: int("voucher_file_id").references(() => files.id, { onDelete: "set null" }),
   emissionFileId: int("emission_file_id").references(() => files.id, { onDelete: "set null" }),
+  mvisrNo: varchar("mvisr_no", { length: 100 }),
+  mvisrDateInspected: date("mvisr_date_inspected"),
+  mvisrFileId: int("mvisr_file_id").references(() => files.id, { onDelete: "set null" }),
   documentStatus: mysqlEnum("document_status", ["pending_documents", "complete"])
     .notNull()
     .default("complete"),

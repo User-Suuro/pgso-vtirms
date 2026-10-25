@@ -19,6 +19,8 @@ export const renewalSchema = z
     ltoDateRegistered: z.string().optional(),
     ltoExpiryDate: z.string().optional(),
     ltoCheckNo: z.string().max(100).optional(),
+    ltoMvisrNo: z.string().max(100).optional(),
+    ltoMvisrDateInspected: z.string().optional(),
     ltoRemarks: z.string().max(500).optional(),
 
     // GSIS Insurance Fields

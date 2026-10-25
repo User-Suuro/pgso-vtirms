@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { startRouteProgress } from "@/components/layout/progressive-loading-bar";
 import { CaretLeft, FilePlus } from "@phosphor-icons/react/dist/ssr";
 import { Button } from "@/components/ui/button";
 import type { VehicleWithDetails } from "@/types/vehicle.types";
@@ -99,6 +100,7 @@ export function VehicleProfileHeader({
         <div className="flex items-center flex-wrap gap-2">
           <Link
             href="/vehicles"
+            onClick={() => startRouteProgress()}
             className="inline-flex items-center gap-2 px-3 py-1 rounded-lg border border-border bg-card hover:bg-muted text-xs font-semibold text-foreground transition-colors cursor-pointer shadow-2xs h-8"
           >
             <CaretLeft className="size-4" />
@@ -128,7 +130,10 @@ export function VehicleProfileHeader({
 
         {/* Right: Log New Renewal Button (Hidden in Read-Only Mode) */}
         {!isReadOnly && (
-          <Link href={`/vehicles/${encodeURIComponent(vehicle.chassisNo)}/renewal`}>
+          <Link
+            href={`/vehicles/${encodeURIComponent(vehicle.chassisNo)}/renewal`}
+            onClick={() => startRouteProgress()}
+          >
             <Button className="h-8 px-4 text-xs font-semibold gap-2 bg-primary hover:bg-primary/90 text-primary-foreground cursor-pointer shadow-xs rounded-lg self-start sm:self-auto">
               <FilePlus className="size-4" />
               <span>Log New Renewal</span>

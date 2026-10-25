@@ -1,6 +1,6 @@
 "use client";
 
-import { Car, X, Printer, Building, Gauge, Stack, Copy, Check } from "@phosphor-icons/react/dist/ssr";
+import { Car, Printer, Building, Gauge, Stack, Copy, Check } from "@phosphor-icons/react/dist/ssr";
 import { useState } from "react";
 import {
   Dialog,
@@ -101,11 +101,10 @@ export function VehicleSpecsDialog({
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <DialogContent
-        showCloseButton={false}
-        className="max-w-3xl max-h-[92vh] overflow-y-auto bg-card border-border p-0"
+        className="max-w-3xl max-h-[90vh] overflow-hidden bg-card border-border p-0 flex flex-col gap-0"
       >
-        {/* Dialog Header with Red Exit Button (Semantic Red for immediate exit) */}
-        <DialogHeader className="p-4 border-b border-border bg-muted/20 flex flex-row items-center justify-between gap-3">
+        {/* Dialog Header */}
+        <DialogHeader className="p-4 pr-12 border-b border-border bg-muted/20 flex flex-row items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
             <div className="size-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
               <Car className="size-4" />
@@ -119,23 +118,10 @@ export function VehicleSpecsDialog({
               </p>
             </div>
           </div>
-
-          {/* Dedicated Red Exit Button */}
-          <Button
-            type="button"
-            variant="destructive"
-            size="sm"
-            onClick={onClose}
-            className="h-8 px-3 text-xs font-semibold rounded-lg gap-1 cursor-pointer shrink-0 shadow-2xs hover:bg-destructive/90"
-            aria-label="Exit vehicle specifications dialog"
-          >
-            <X className="size-4" />
-            <span>Exit</span>
-          </Button>
         </DialogHeader>
 
         {/* Content Body */}
-        <div className="p-4 sm:p-6 space-y-4 bg-muted/10">
+        <div className="p-4 sm:p-6 space-y-4 bg-muted/10 overflow-y-auto flex-1">
           <div className="p-4 sm:p-6 rounded-xl border border-border bg-card shadow-2xs space-y-4">
             {/* Top Quick Status Pill Bar */}
             <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-border">
@@ -436,13 +422,13 @@ export function VehicleSpecsDialog({
         </div>
 
         {/* Dialog Footer */}
-        <DialogFooter className="p-4 border-t border-border bg-card flex flex-row items-center justify-between gap-2">
+        <DialogFooter className="p-4 border-t border-border bg-card flex flex-row items-center justify-between gap-2 shrink-0">
           <Button
             type="button"
             variant="outline"
             size="sm"
             onClick={onClose}
-            className="text-xs font-semibold text-destructive border-destructive/30 hover:bg-destructive/10 hover:text-destructive cursor-pointer h-8"
+            className="text-xs font-semibold cursor-pointer border-border h-8"
           >
             Close
           </Button>

@@ -1,9 +1,11 @@
 import { Skeleton } from "@/components/ui/skeleton";
 import { PageHeaderSkeleton, DataGridSkeleton } from "@/components/shared/page-skeleton";
+import { RouteProgressIndicator } from "@/components/shared/route-progress-indicator";
 
 export default function VehiclesLoading() {
   return (
     <div className="space-y-6">
+      <RouteProgressIndicator />
       {/* Header Skeleton */}
       <PageHeaderSkeleton hasButton={true} buttonWidth="w-36" />
 

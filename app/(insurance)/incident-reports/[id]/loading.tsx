@@ -1,9 +1,11 @@
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card } from "@/components/ui/card";
+import { RouteProgressIndicator } from "@/components/shared/route-progress-indicator";
 
 export default function IncidentDetailsLoading() {
   return (
     <div className="space-y-6">
+      <RouteProgressIndicator />
       {/* Breadcrumb Skeleton */}
       <div className="flex items-center gap-2">
         <Skeleton className="h-4 w-24" />

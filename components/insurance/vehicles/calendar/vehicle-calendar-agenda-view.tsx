@@ -2,6 +2,7 @@
 
 import { useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
+import { startRouteProgress } from "@/components/layout/progressive-loading-bar";
 import { FileText, ShieldCheck, Calendar, Buildings, Car, Warning, CheckCircle, XCircle, ArrowSquareOut, ArrowsClockwise, CaretLeft, CaretRight, Stack } from "@phosphor-icons/react/dist/ssr";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -340,7 +341,10 @@ function AgendaEventRow({ event: ev, onSelectEvent, router }: AgendaEventRowProp
           variant="outline"
           size="sm"
           className="h-8 px-3 text-xs font-semibold gap-1.5 cursor-pointer border-border"
-          onClick={() => router.push(`/vehicles/${encodeURIComponent(ev.chassisNo)}`)}
+          onClick={() => {
+            startRouteProgress();
+            router.push(`/vehicles/${encodeURIComponent(ev.chassisNo)}`);
+          }}
         >
           <ArrowSquareOut className="size-3.5" />
           <span>Profile</span>
@@ -350,7 +354,10 @@ function AgendaEventRow({ event: ev, onSelectEvent, router }: AgendaEventRowProp
           type="button"
           size="sm"
           className="h-8 px-3 text-xs font-semibold gap-1.5 bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer"
-          onClick={() => router.push(`/vehicles/${encodeURIComponent(ev.chassisNo)}/renewal`)}
+          onClick={() => {
+            startRouteProgress();
+            router.push(`/vehicles/${encodeURIComponent(ev.chassisNo)}/renewal`);
+          }}
         >
           <ArrowsClockwise className="size-3.5" />
           <span>Renew</span>

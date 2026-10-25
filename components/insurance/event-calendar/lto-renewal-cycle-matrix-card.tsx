@@ -2,6 +2,7 @@
 
 import { useState, useMemo } from "react";
 import Link from "next/link";
+import { startRouteProgress } from "@/components/layout/progressive-loading-bar";
 import { Calendar, CaretDown, CaretRight } from "@phosphor-icons/react/dist/ssr";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -295,7 +296,10 @@ export function LtoRenewalCycleMatrixCard({
                                     Done
                                   </Badge>
                                 ) : (
-                                  <Link href={`/vehicles/${encodeURIComponent(v.chassisNo)}/renewal`}>
+                                  <Link
+                                    href={`/vehicles/${encodeURIComponent(v.chassisNo)}/renewal`}
+                                    onClick={() => startRouteProgress()}
+                                  >
                                     <Button
                                       size="sm"
                                       className="h-8 px-3 text-xs font-semibold bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer shadow-xs"

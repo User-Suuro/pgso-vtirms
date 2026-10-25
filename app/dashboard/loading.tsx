@@ -1,10 +1,12 @@
 import { Skeleton } from "@/components/ui/skeleton";
 import { KpiGridSkeleton } from "@/components/shared/kpi-grid";
 import { DataGridSkeleton } from "@/components/shared/data-grid";
+import { RouteProgressIndicator } from "@/components/shared/route-progress-indicator";
 
 export default function DashboardLoading() {
   return (
     <div className="space-y-6">
+      <RouteProgressIndicator />
       {/* Header Skeleton */}
       <div className="rounded-xl border border-border bg-card/80 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-2">

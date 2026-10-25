@@ -1,10 +1,12 @@
 import { Skeleton } from "@/components/ui/skeleton";
 import { PageHeaderSkeleton, TwoColumnCardsSkeleton } from "@/components/shared/page-skeleton";
 import { DataGridSkeleton } from "@/components/shared/data-grid";
+import { RouteProgressIndicator } from "@/components/shared/route-progress-indicator";
 
 export default function EventCalendarLoading() {
   return (
     <div className="space-y-6">
+      <RouteProgressIndicator />
       {/* Header Skeleton */}
       <PageHeaderSkeleton hasButton={false} />
 

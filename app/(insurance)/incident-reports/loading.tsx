@@ -1,10 +1,12 @@
 import { Skeleton } from "@/components/ui/skeleton";
 import { PageHeaderSkeleton, DataGridSkeleton } from "@/components/shared/page-skeleton";
 import { KpiGridSkeleton } from "@/components/shared/kpi-grid";
+import { RouteProgressIndicator } from "@/components/shared/route-progress-indicator";
 
 export default function IncidentReportsLoading() {
   return (
     <div className="space-y-6">
+      <RouteProgressIndicator />
       {/* Header Skeleton */}
       <PageHeaderSkeleton hasButton={true} buttonWidth="w-36" />
 

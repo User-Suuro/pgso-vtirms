@@ -13,6 +13,7 @@ import { Switch } from "@/components/ui/switch";
 import { cn } from "cn";
 import { toast } from "@/lib/toast";
 import { FileUpload } from "@/components/shared/file-upload";
+import { PesoAmount } from "@/components/shared/peso-amount";
 import { saveRenewalProgressAction } from "@/actions/vehicle.actions";
 import { VehicleSwitcherCombobox } from "./vehicle-switcher-combobox";
 import { VehicleRenewalLockedCard } from "./vehicle-renewal-locked-card";
@@ -160,6 +161,19 @@ export function VehicleRenewalView({
   const [ltoCrFile, setLtoCrFile] = useState<File | null>(null);
   const [ltoEmissionFile, setLtoEmissionFile] = useState<File | null>(null);
 
+  // MVISR (Optional per Office of the President policy)
+  const [ltoMvisrNo, setLtoMvisrNo] = useState(
+    isLtoRenewable ? "" : reg?.mvisrNo || ""
+  );
+  const [ltoMvisrDateInspected, setLtoMvisrDateInspected] = useState(
+    isLtoRenewable
+      ? ""
+      : reg?.mvisrDateInspected
+      ? reg.mvisrDateInspected.split("T")[0]
+      : ""
+  );
+  const [ltoMvisrFile, setLtoMvisrFile] = useState<File | null>(null);
+
   // GSIS Form State - if renewable, clear previous expired information for a fresh renewal
   const [gsisDisbursementVoucherNo, setGsisDisbursementVoucherNo] = useState(
     isGsisRenewable ? "" : ins?.disbursementVoucherNo || ""
@@ -219,9 +233,16 @@ export function VehicleRenewalView({
       (ltoCrFile || (!isLtoRenewable && reg?.crFileId)) &&
       ltoExpiryDate.trim()
   );
+  const hasLtoMvisr = Boolean(
+    ltoMvisrNo.trim() ||
+      ltoMvisrDateInspected.trim() ||
+      ltoMvisrFile ||
+      (!isLtoRenewable && reg?.mvisrFileId)
+  );
 
-  const ltoCompletedStages = [hasLtoDv, hasLtoEmission, hasLtoOr, hasLtoCr].filter(Boolean).length;
-  const isLtoFullyComplete = ltoCompletedStages === 4;
+  const ltoMandatoryCompleted = [hasLtoDv, hasLtoEmission, hasLtoOr, hasLtoCr].filter(Boolean).length;
+  const isLtoFullyComplete = ltoMandatoryCompleted === 4;
+  const ltoCompletedStages = [hasLtoDv, hasLtoEmission, hasLtoOr, hasLtoCr, hasLtoMvisr].filter(Boolean).length;
 
   // Live Progressive Status for GSIS - only count files belonging to THIS renewal session
   const hasGsisDv = Boolean(
@@ -261,6 +282,8 @@ export function VehicleRenewalView({
         formData.set("ltoRegistrationOrNo", ltoRegistrationOrNo.trim());
         formData.set("ltoCrNo", ltoCrNo.trim());
         formData.set("ltoEmissionOrNo", ltoEmissionOrNo.trim());
+        formData.set("ltoMvisrNo", ltoMvisrNo.trim());
+        formData.set("ltoMvisrDateInspected", ltoMvisrDateInspected.trim());
         formData.set("ltoExpiryDate", ltoExpiryDate);
         formData.set("ltoRemarks", ltoRemarks.trim());
 
@@ -276,11 +299,15 @@ export function VehicleRenewalView({
         if (reg?.emissionFileId && !isLtoRenewable) {
           formData.set("ltoEmissionExistingFileId", String(reg.emissionFileId));
         }
+        if (reg?.mvisrFileId && !isLtoRenewable) {
+          formData.set("ltoMvisrExistingFileId", String(reg.mvisrFileId));
+        }
 
         if (ltoVoucherFile) formData.set("ltoVoucherFile", ltoVoucherFile);
         if (ltoReceiptFile) formData.set("ltoReceiptFile", ltoReceiptFile);
         if (ltoCrFile) formData.set("ltoCrFile", ltoCrFile);
         if (ltoEmissionFile) formData.set("ltoEmissionFile", ltoEmissionFile);
+        if (ltoMvisrFile) formData.set("ltoMvisrFile", ltoMvisrFile);
       } else {
         formData.set("gsisDisbursementVoucherNo", gsisDisbursementVoucherNo.trim());
         formData.set("gsisCheckNo", gsisCheckNo.trim());
@@ -609,31 +636,7 @@ export function VehicleRenewalView({
 
       {/* PROGRESSIVE MILESTONES: LTO REGISTRATION */}
       {renewalType === "lto" && (
-        <div className="space-y-2.5">
-          {/* Outside Urgency Badge */}
-          {(isLtoExpired || isLtoInDeadline) && (
-            <div className="flex items-center justify-end px-1">
-              {isLtoExpired ? (
-                <Badge
-                  variant="outline"
-                  className="text-[11px] font-bold text-destructive border-destructive/30 bg-destructive/10 gap-1.5 py-1 px-2.5 shadow-2xs"
-                >
-                  <Warning className="size-3.5" />
-                  ⚠️ Registration Expired ({ltoDays !== undefined ? `${Math.abs(ltoDays)}d overdue` : "Overdue"})
-                </Badge>
-              ) : isLtoInDeadline ? (
-                <Badge
-                  variant="outline"
-                  className="text-[11px] font-bold text-amber-600 dark:text-amber-400 border-amber-500/30 bg-amber-500/10 gap-1.5 py-1 px-2.5 shadow-2xs"
-                >
-                  <Clock className="size-3.5" />
-                  ⏳ In Deadline ({ltoDays} Days Left)
-                </Badge>
-              ) : null}
-            </div>
-          )}
-
-          <Card className="p-4 sm:p-5 rounded-2xl border border-border bg-card space-y-5 shadow-xs">
+        <Card className="p-4 sm:p-5 rounded-2xl border border-border bg-card space-y-5 shadow-xs">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border pb-3.5">
               <div>
                 <h3 className="font-bold text-xs uppercase tracking-wider text-foreground flex items-center gap-1.5">
@@ -664,33 +667,6 @@ export function VehicleRenewalView({
               )}
             </div>
 
-            {/* Urgency Status Banner */}
-            {expiringReg && (isLtoExpired || isLtoInDeadline) && (
-              <div
-                className={cn(
-                  "p-4 rounded-xl border flex items-start gap-3 shadow-2xs",
-                  isLtoExpired
-                    ? "bg-destructive/5 border-destructive/25 text-foreground"
-                    : "bg-amber-500/10 border-amber-500/25 text-foreground"
-                )}
-              >
-                {isLtoExpired ? (
-                  <Warning className="size-5 text-destructive shrink-0 mt-0.5" />
-                ) : (
-                  <Clock className="size-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-                )}
-                <div className="space-y-0.5 text-xs">
-                  <p className="font-bold">
-                    {isLtoExpired
-                      ? `LTO Registration is Expired (Expired on ${expiringReg.expiryDate ? new Date(expiringReg.expiryDate).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) : "record"})`
-                      : `LTO Registration is In Deadline / Due for Renewal (Expires on ${expiringReg.expiryDate ? new Date(expiringReg.expiryDate).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) : "record"} — ${ltoDays} days left)`}
-                  </p>
-                  <p className="text-muted-foreground leading-relaxed">
-                    Previous credentials have been cleared from this form so you can enter the new renewal details. Use the switch above to inspect previous expiring documents.
-                  </p>
-                </div>
-              </div>
-            )}
 
           {/* Previous Expiring / Expired LTO Record Viewer */}
           {showPreviousRecord && expiringReg && (
@@ -754,14 +730,24 @@ export function VehicleRenewalView({
                 </div>
                 <div className="p-2.5 rounded-lg bg-card border border-border/60">
                   <span className="text-[11px] text-muted-foreground block">Fee Amount:</span>
-                  <span className="font-mono font-bold text-foreground">
-                    {expiringReg.ltoAmount ? `₱${expiringReg.ltoAmount}` : "None"}
-                  </span>
+                  <PesoAmount amount={expiringReg.ltoAmount} />
                 </div>
                 <div className="p-2.5 rounded-lg bg-card border border-border/60">
                   <span className="text-[11px] text-muted-foreground block">Date Registered:</span>
                   <span className="font-mono font-bold text-foreground">
                     {expiringReg.dateRegistered ? new Date(expiringReg.dateRegistered).toLocaleDateString() : "None"}
+                  </span>
+                </div>
+                <div className="p-2.5 rounded-lg bg-card border border-border/60">
+                  <span className="text-[11px] text-muted-foreground block">Previous MVISR No:</span>
+                  <span className="font-mono font-bold text-foreground truncate block" title={expiringReg.mvisrNo || "None"}>
+                    {expiringReg.mvisrNo || "None (Optional)"}
+                  </span>
+                </div>
+                <div className="p-2.5 rounded-lg bg-card border border-border/60">
+                  <span className="text-[11px] text-muted-foreground block">MVISR Inspected:</span>
+                  <span className="font-mono font-bold text-foreground">
+                    {expiringReg.mvisrDateInspected ? new Date(expiringReg.mvisrDateInspected).toLocaleDateString() : "None"}
                   </span>
                 </div>
               </div>
@@ -771,7 +757,7 @@ export function VehicleRenewalView({
                 <span className="text-xs font-semibold text-foreground block">
                   Attached Scanned Documents from Previous Cycle:
                 </span>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
                   {expiringReg.voucherFileUrl ? (
                     <a
                       href={expiringReg.voucherFileUrl}
@@ -851,6 +837,26 @@ export function VehicleRenewalView({
                       <span>No CR attached</span>
                     </div>
                   )}
+
+                  {expiringReg.mvisrFileUrl ? (
+                    <a
+                      href={expiringReg.mvisrFileUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="p-2.5 rounded-lg border border-border bg-card hover:bg-muted text-xs font-medium flex items-center justify-between gap-2 transition-colors group text-foreground"
+                    >
+                      <div className="flex items-center gap-2 truncate">
+                        <FileText className="size-4 text-primary shrink-0" />
+                        <span className="truncate">{expiringReg.mvisrFileName || "MVISR Report.pdf"}</span>
+                      </div>
+                      <ArrowSquareOut className="size-3.5 text-muted-foreground group-hover:text-foreground shrink-0" />
+                    </a>
+                  ) : (
+                    <div className="p-2.5 rounded-lg border border-dashed border-border bg-card/50 text-xs text-muted-foreground flex items-center gap-2">
+                      <FileText className="size-4 shrink-0" />
+                      <span>No MVISR attached</span>
+                    </div>
+                  )}
                 </div>
 
                 <div className="pt-1 flex flex-wrap items-center justify-end gap-2">
@@ -882,6 +888,23 @@ export function VehicleRenewalView({
                       Copy Previous CR No. ({expiringReg.crNo})
                     </Button>
                   )}
+                  {expiringReg.mvisrNo && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        setLtoMvisrNo(expiringReg.mvisrNo || "");
+                        if (expiringReg.mvisrDateInspected) {
+                          setLtoMvisrDateInspected(expiringReg.mvisrDateInspected.split("T")[0]);
+                        }
+                        toast.info("Copied MVISR details to renewal form");
+                      }}
+                      className="h-7 text-[11px] font-semibold text-primary hover:text-primary/90 cursor-pointer"
+                    >
+                      Copy Previous MVISR No. ({expiringReg.mvisrNo})
+                    </Button>
+                  )}
                 </div>
               </div>
             </Card>
@@ -898,17 +921,17 @@ export function VehicleRenewalView({
                 "text-[11px] font-bold w-fit",
                 isLtoFullyComplete
                   ? "text-emerald-600 dark:text-emerald-400 border-emerald-500/30 bg-emerald-500/10"
+                  : ltoCompletedStages > 0
+                  ? "text-primary border-primary/30 bg-primary/10"
                   : "text-muted-foreground border-border bg-muted/20"
               )}
             >
-              {isLtoFullyComplete
-                ? "✅ All 4 Renewal Documents Ready"
-                : `New Uploads: ${ltoCompletedStages} of 4 Attached`}
+              {ltoCompletedStages} of 5 Attached
             </Badge>
           </div>
 
           {/* Document Selection Tabs */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 sm:gap-3">
             <button
               type="button"
               onClick={() => setActiveStage(1)}
@@ -1006,6 +1029,35 @@ export function VehicleRenewalView({
                 {hasLtoCr
                   ? formatReceivedDate(reg?.dateRegistered || today)
                   : "Awaiting New LTO CR"}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveStage(5)}
+              className={cn(
+                "p-3 rounded-xl border text-left flex flex-col gap-1 transition-all cursor-pointer col-span-2 sm:col-span-1",
+                activeStage === 5
+                  ? "border-primary bg-primary/10 text-primary font-bold shadow-xs"
+                  : "border-border bg-muted/20 text-muted-foreground hover:bg-muted/40"
+              )}
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold">MVISR</span>
+                {hasLtoMvisr ? (
+                  <CheckCircle className="size-4 text-emerald-600 shrink-0" />
+                ) : (
+                  <span className="text-[10px] text-muted-foreground font-semibold px-1.5 py-0.5 rounded bg-muted">
+                    Optional
+                  </span>
+                )}
+              </div>
+              <span className="text-[11px] opacity-80 truncate">
+                {hasLtoMvisr
+                  ? ltoMvisrDateInspected
+                    ? `Inspected: ${new Date(ltoMvisrDateInspected).toLocaleDateString("en-US", { month: "short", day: "numeric" })}`
+                    : "MVISR Attached"
+                  : "Not Required (OP)"}
               </span>
             </button>
           </div>
@@ -1346,7 +1398,7 @@ export function VehicleRenewalView({
                 )}
               </div>
 
-              <div className="flex justify-start pt-2">
+              <div className="flex items-center justify-between pt-2">
                 <Button
                   type="button"
                   variant="outline"
@@ -1356,6 +1408,104 @@ export function VehicleRenewalView({
                 >
                   <CaretLeft className="size-3.5" />
                   <span>Previous: Official Receipt</span>
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setActiveStage(5)}
+                  className="gap-1.5 text-xs font-semibold"
+                >
+                  <span>Next: MVISR (Optional)</span>
+                  <CaretRight className="size-3.5" />
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {/* Motor Vehicle Inspection System Report (MVISR) - Optional */}
+          {activeStage === 5 && (
+            <div className="p-4 rounded-xl border border-border bg-muted/20 space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <h4 className="font-bold text-xs sm:text-sm text-foreground flex items-center gap-1.5">
+                  <Gauge className="size-4 text-primary" />
+                  Motor Vehicle Inspection System Report (MVISR) Details & Upload
+                </h4>
+                <Badge
+                  variant="outline"
+                  className="text-[10px] font-semibold text-primary border-primary/30 bg-primary/10 w-fit"
+                >
+                  Optional Document (Office of the President)
+                </Badge>
+              </div>
+
+              <div className="p-3 rounded-lg bg-primary/10 border border-primary/20 text-xs text-foreground">
+                <p className="font-medium">
+                  <strong>Policy Guidance:</strong> The Motor Vehicle Inspection System Report (MVISR) is strictly optional and not mandatory for vehicle registration renewal under Office of the President directives. If an inspection was completed at an authorized PMVIC, you may record the inspection details and scan below.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-foreground">
+                    MVISR Number (Optional)
+                  </label>
+                  <Input
+                    value={ltoMvisrNo}
+                    onChange={(e) => setLtoMvisrNo(e.target.value)}
+                    placeholder="e.g. 260901P01R005003V000290"
+                    className="h-10 text-xs sm:text-sm font-mono"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-foreground">
+                    Date Inspected (Optional)
+                  </label>
+                  <DatePicker
+                    value={ltoMvisrDateInspected}
+                    onChange={setLtoMvisrDateInspected}
+                    placeholder="Select date inspected"
+                    className="h-10 text-xs sm:text-sm bg-background"
+                  />
+                </div>
+              </div>
+
+              <div className="pt-2">
+                <FileUpload
+                  label="Upload MVISR Document (PDF or Scan) (Optional)"
+                  helperText="Official Private Motor Vehicle Inspection Center (PMVIC) report (Max 25MB)"
+                  fileType="document"
+                  accept=".pdf,application/pdf,image/*"
+                  value={ltoMvisrFile}
+                  onChange={setLtoMvisrFile}
+                  existingUrl={isLtoRenewable ? undefined : reg?.mvisrFileUrl}
+                />
+                {!isLtoRenewable && reg?.mvisrFileUrl && (
+                  <div className="pt-1.5 flex items-center gap-1.5 text-[11px] text-primary">
+                    <ArrowSquareOut className="size-3" />
+                    <a
+                      href={reg.mvisrFileUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="hover:underline font-medium"
+                    >
+                      View Currently Attached MVISR: {reg.mvisrFileName || "mvisr.pdf"}
+                    </a>
+                  </div>
+                )}
+              </div>
+
+              <div className="flex justify-start pt-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setActiveStage(4)}
+                  className="gap-1.5 text-xs font-semibold"
+                >
+                  <CaretLeft className="size-3.5" />
+                  <span>Previous: Certificate of Reg.</span>
                 </Button>
               </div>
             </div>
@@ -1398,36 +1548,11 @@ export function VehicleRenewalView({
             </div>
           </div>
         </Card>
-      </div>
-    )}
+      )}
 
       {/* PROGRESSIVE MILESTONES: GSIS INSURANCE */}
       {renewalType === "gsis" && (
-        <div className="space-y-2.5">
-          {/* Outside Urgency Badge */}
-          {(isGsisExpired || isGsisInDeadline) && (
-            <div className="flex items-center justify-end px-1">
-              {isGsisExpired ? (
-                <Badge
-                  variant="outline"
-                  className="text-[11px] font-bold text-destructive border-destructive/30 bg-destructive/10 gap-1.5 py-1 px-2.5 shadow-2xs"
-                >
-                  <Warning className="size-3.5" />
-                  ⚠️ Policy Expired ({gsisDays !== undefined ? `${Math.abs(gsisDays)}d overdue` : "Overdue"})
-                </Badge>
-              ) : isGsisInDeadline ? (
-                <Badge
-                  variant="outline"
-                  className="text-[11px] font-bold text-amber-600 dark:text-amber-400 border-amber-500/30 bg-amber-500/10 gap-1.5 py-1 px-2.5 shadow-2xs"
-                >
-                  <Clock className="size-3.5" />
-                  ⏳ In Deadline ({gsisDays} Days Left)
-                </Badge>
-              ) : null}
-            </div>
-          )}
-
-          <Card className="p-4 sm:p-5 rounded-2xl border border-border bg-card space-y-5 shadow-xs">
+        <Card className="p-4 sm:p-5 rounded-2xl border border-border bg-card space-y-5 shadow-xs">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border pb-3.5">
               <div>
                 <h3 className="font-bold text-xs uppercase tracking-wider text-foreground flex items-center gap-1.5">
@@ -1458,33 +1583,6 @@ export function VehicleRenewalView({
               )}
             </div>
 
-            {/* Urgency Status Banner */}
-            {expiringIns && (isGsisExpired || isGsisInDeadline) && (
-              <div
-                className={cn(
-                  "p-4 rounded-xl border flex items-start gap-3 shadow-2xs",
-                  isGsisExpired
-                    ? "bg-destructive/5 border-destructive/25 text-foreground"
-                    : "bg-amber-500/10 border-amber-500/25 text-foreground"
-                )}
-              >
-                {isGsisExpired ? (
-                  <Warning className="size-5 text-destructive shrink-0 mt-0.5" />
-                ) : (
-                  <Clock className="size-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-                )}
-                <div className="space-y-0.5 text-xs">
-                  <p className="font-bold">
-                    {isGsisExpired
-                      ? `GSIS Insurance Policy is Expired (Expired on ${expiringIns.expiryDate ? new Date(expiringIns.expiryDate).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) : "record"})`
-                      : `GSIS Insurance Policy is In Deadline / Due for Renewal (Expires on ${expiringIns.expiryDate ? new Date(expiringIns.expiryDate).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) : "record"} — ${gsisDays} days left)`}
-                  </p>
-                  <p className="text-muted-foreground leading-relaxed">
-                    Previous policy credentials have been cleared from this form so you can enter the new renewal details. Use the switch above to inspect previous expiring documents.
-                  </p>
-                </div>
-              </div>
-            )}
 
           {/* Previous Expiring / Expired GSIS Record Viewer */}
           {showPreviousRecord && expiringIns && (
@@ -1542,9 +1640,7 @@ export function VehicleRenewalView({
                 </div>
                 <div className="p-2.5 rounded-lg bg-card border border-border/60">
                   <span className="text-[11px] text-muted-foreground block">Premium Amount:</span>
-                  <span className="font-mono font-bold text-foreground">
-                    {expiringIns.gsisAmount ? `₱${expiringIns.gsisAmount}` : "None"}
-                  </span>
+                  <PesoAmount amount={expiringIns.gsisAmount} />
                 </div>
                 <div className="p-2.5 rounded-lg bg-card border border-border/60">
                   <span className="text-[11px] text-muted-foreground block">Date Insured:</span>
@@ -1658,12 +1754,12 @@ export function VehicleRenewalView({
                 "text-[11px] font-bold w-fit",
                 isGsisFullyComplete
                   ? "text-emerald-600 dark:text-emerald-400 border-emerald-500/30 bg-emerald-500/10"
+                  : gsisCompletedStages > 0
+                  ? "text-primary border-primary/30 bg-primary/10"
                   : "text-muted-foreground border-border bg-muted/20"
               )}
             >
-              {isGsisFullyComplete
-                ? "✅ All 3 Renewal Documents Ready"
-                : `New Uploads: ${gsisCompletedStages} of 3 Attached`}
+              {gsisCompletedStages} of 3 Attached
             </Badge>
           </div>
 
@@ -2077,8 +2173,7 @@ export function VehicleRenewalView({
             </div>
           </div>
         </Card>
-      </div>
-    )}
+      )}
 
       {/* Action Footer */}
       <div className="flex items-center justify-between gap-4 p-4 rounded-xl bg-card border border-border shadow-xs">

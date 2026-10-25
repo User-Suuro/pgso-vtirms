@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { startRouteProgress } from "@/components/layout/progressive-loading-bar";
 import { ArrowsClockwise } from "@phosphor-icons/react/dist/ssr";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -146,6 +147,7 @@ export function VehicleGsisPolicyCard({ vehicle, onViewCertificate }: VehicleGsi
           {canRenew && (
             <Link
               href={`/vehicles/${encodeURIComponent(vehicle.chassisNo)}/renewal?type=gsis`}
+              onClick={() => startRouteProgress()}
               className={cn(
                 buttonVariants({ variant: "default", size: "sm" }),
                 "w-full h-8 text-xs font-semibold gap-1.5 cursor-pointer shadow-xs"

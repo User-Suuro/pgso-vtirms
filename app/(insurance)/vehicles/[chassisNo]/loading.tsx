@@ -1,10 +1,12 @@
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardHeader, CardContent } from "@/components/ui/card";
 import { KpiGridSkeleton } from "@/components/shared/kpi-grid";
+import { RouteProgressIndicator } from "@/components/shared/route-progress-indicator";
 
 export default function VehicleProfileLoading() {
   return (
     <div className="space-y-6">
+      <RouteProgressIndicator />
       {/* Breadcrumb Skeleton */}
       <div className="flex items-center gap-2">
         <Skeleton className="h-4 w-20" />

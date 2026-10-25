@@ -49,6 +49,7 @@ export const filesRelations = relations(files, ({ many }) => ({
   registrationsAsCr: many(registrations, { relationName: "regCr" }),
   registrationsAsVoucher: many(registrations, { relationName: "regVoucher" }),
   registrationsAsEmission: many(registrations, { relationName: "regEmission" }),
+  registrationsAsMvisr: many(registrations, { relationName: "regMvisr" }),
   insurancesAsPolicy: many(insurances, { relationName: "insPolicy" }),
   insurancesAsReceipt: many(insurances, { relationName: "insReceipt" }),
   insurancesAsVoucher: many(insurances, { relationName: "insVoucher" }),
@@ -133,6 +134,11 @@ export const registrationsRelations = relations(registrations, ({ one }) => ({
     fields: [registrations.emissionFileId],
     references: [files.id],
     relationName: "regEmission",
+  }),
+  mvisrFile: one(files, {
+    fields: [registrations.mvisrFileId],
+    references: [files.id],
+    relationName: "regMvisr",
   }),
 }));
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { startRouteProgress } from "@/components/layout/progressive-loading-bar";
 import { Calendar, Car, FileText, ShieldCheck, Warning, CheckCircle, XCircle, Buildings, ArrowSquareOut, ArrowsClockwise } from "@phosphor-icons/react/dist/ssr";
 import {
   Dialog,
@@ -35,12 +36,14 @@ export function VehicleEventDetailsDialog({
   function handleProcessRenewal() {
     if (!event) return;
     onOpenChange(false);
+    startRouteProgress();
     router.push(`/vehicles/${encodeURIComponent(event.chassisNo)}/renewal`);
   }
 
   function handleViewProfile() {
     if (!event) return;
     onOpenChange(false);
+    startRouteProgress();
     router.push(`/vehicles/${encodeURIComponent(event.chassisNo)}`);
   }
 

@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { PesoAmount } from "@/components/shared/peso-amount";
 import type { VehicleWithDetails } from "@/types/vehicle.types";
 
 interface VehicleProfileModalProps {
@@ -268,10 +269,8 @@ export function VehicleProfileModal({
 
                   {vehicle.latestRegistration.ltoAmount && (
                     <div>
-                      <span className="text-muted-foreground">LTO Registration Fee:</span>
-                      <p className="font-semibold text-foreground">
-                        ₱{parseFloat(vehicle.latestRegistration.ltoAmount).toLocaleString("en-US", { minimumFractionDigits: 2 })}
-                      </p>
+                      <span className="text-muted-foreground block text-xs">LTO Registration Fee:</span>
+                      <PesoAmount amount={vehicle.latestRegistration.ltoAmount} className="font-semibold text-foreground text-sm" />
                     </div>
                   )}
 
@@ -312,14 +311,32 @@ export function VehicleProfileModal({
                       {vehicle.latestRegistration.documentStatus.replace("_", " ")}
                     </p>
                   </div>
+
+                  {vehicle.latestRegistration.mvisrNo && (
+                    <div>
+                      <span className="text-muted-foreground">MVISR No (Optional):</span>
+                      <p className="font-semibold text-foreground font-mono">
+                        {vehicle.latestRegistration.mvisrNo}
+                      </p>
+                    </div>
+                  )}
+
+                  {vehicle.latestRegistration.mvisrDateInspected && (
+                    <div>
+                      <span className="text-muted-foreground">MVISR Inspected:</span>
+                      <p className="font-semibold text-foreground font-mono">
+                        {vehicle.latestRegistration.mvisrDateInspected}
+                      </p>
+                    </div>
+                  )}
                 </div>
 
                 {/* Uploaded PDF Documents for LTO */}
                 <div className="pt-2 border-t border-border space-y-2">
                   <span className="font-bold text-[11px] uppercase tracking-wider text-muted-foreground block">
-                    Mandatory Uploaded PDF Documents:
+                    Uploaded Registration Documents:
                   </span>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
                     {/* DV Document */}
                     <div className="p-3 rounded-lg border border-border bg-muted/20 flex flex-col justify-between gap-2">
                       <div>
@@ -435,6 +452,37 @@ export function VehicleProfileModal({
                         </span>
                       )}
                     </div>
+
+                    {/* MVISR Document (Optional) */}
+                    <div className="p-3 rounded-lg border border-border bg-muted/20 flex flex-col justify-between gap-2">
+                      <div>
+                        <p className="text-[11px] font-semibold text-foreground flex items-center justify-between gap-1.5">
+                          <span className="flex items-center gap-1.5">
+                            <Gauge className="size-3.5 text-primary" />
+                            MVISR
+                          </span>
+                          <span className="text-[9px] text-muted-foreground font-normal">Optional</span>
+                        </p>
+                        <p className="text-[10px] text-muted-foreground truncate" title={vehicle.latestRegistration.mvisrFileName || (vehicle.latestRegistration.mvisrNo ? `No: ${vehicle.latestRegistration.mvisrNo}` : "Not required (OP)")}>
+                          {vehicle.latestRegistration.mvisrFileName || (vehicle.latestRegistration.mvisrNo ? `No: ${vehicle.latestRegistration.mvisrNo}` : "Not required (OP)")}
+                        </p>
+                      </div>
+                      {vehicle.latestRegistration.mvisrFileUrl ? (
+                        <a
+                          href={vehicle.latestRegistration.mvisrFileUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center justify-center gap-1.5 min-h-10 sm:min-h-8 sm:h-8 px-3 rounded-md bg-primary/10 hover:bg-primary/20 text-primary text-xs font-semibold transition-colors cursor-pointer"
+                        >
+                          <span>View MVISR</span>
+                          <ArrowSquareOut className="size-3" />
+                        </a>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground py-1">
+                          {vehicle.latestRegistration.mvisrNo ? `No: ${vehicle.latestRegistration.mvisrNo}` : "Optional (Not Uploaded)"}
+                        </span>
+                      )}
+                    </div>
                   </div>
                 </div>
 
@@ -533,10 +581,8 @@ export function VehicleProfileModal({
 
                   {vehicle.latestInsurance.gsisAmount && (
                     <div>
-                      <span className="text-muted-foreground">Premium Paid:</span>
-                      <p className="font-semibold text-foreground">
-                        ₱{parseFloat(vehicle.latestInsurance.gsisAmount).toLocaleString("en-US", { minimumFractionDigits: 2 })}
-                      </p>
+                      <span className="text-muted-foreground block text-xs">Premium Paid:</span>
+                      <PesoAmount amount={vehicle.latestInsurance.gsisAmount} className="font-semibold text-foreground text-sm" />
                     </div>
                   )}
 

@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { FileText, ShieldCheck, Download, Printer, Building, ArrowSquareOut, X, CreditCard, Eye, WarningCircle, CheckCircle, Gauge, Certificate } from "@phosphor-icons/react/dist/ssr";
+import { FileText, ShieldCheck, Download, Printer, Building, ArrowSquareOut, CreditCard, Eye, WarningCircle, CheckCircle, Gauge, Certificate } from "@phosphor-icons/react/dist/ssr";
 import {
   Dialog,
   DialogContent,
@@ -121,6 +121,19 @@ export function VehicleDocumentDialog({
       url: reg?.voucherFileUrl,
       icon: FileText,
     },
+    {
+      id: "mvisr",
+      title: "Motor Vehicle Inspection System Report (MVISR)",
+      numberPrefix: "MVISR No",
+      number: reg?.mvisrNo || "None recorded (Optional)",
+      secondaryPrefix: reg?.mvisrDateInspected ? "Inspected" : null,
+      secondaryNumber: reg?.mvisrDateInspected
+        ? new Date(reg.mvisrDateInspected).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
+        : null,
+      fileName: reg?.mvisrFileName || (reg?.mvisrFileUrl ? "MVISR-Report.pdf" : "Not attached (Optional)"),
+      url: reg?.mvisrFileUrl,
+      icon: Gauge,
+    },
   ];
 
   // GSIS Insurance Documents: Unified White & Blue palette
@@ -165,11 +178,10 @@ export function VehicleDocumentDialog({
   return (
     <Dialog open={!!dialogType} onOpenChange={(open) => !open && onClose()}>
       <DialogContent
-        showCloseButton={false}
-        className="max-w-3xl max-h-[92vh] overflow-y-auto bg-card border-border p-0"
+        className="max-w-3xl max-h-[90vh] overflow-hidden bg-card border-border p-0 flex flex-col gap-0"
       >
-        {/* Dialog Header with Red Exit Button (Semantic Red for immediate exit) */}
-        <DialogHeader className="p-4 border-b border-border bg-muted/20 flex flex-row items-center justify-between gap-3">
+        {/* Dialog Header */}
+        <DialogHeader className="p-4 pr-12 border-b border-border bg-muted/20 flex flex-row items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
             <div className="size-8 rounded-lg bg-white border border-border p-0.5 flex items-center justify-center shrink-0 shadow-2xs overflow-hidden">
               <Image
@@ -191,23 +203,10 @@ export function VehicleDocumentDialog({
               </p>
             </div>
           </div>
-
-          {/* Dedicated Red Exit Button */}
-          <Button
-            type="button"
-            variant="destructive"
-            size="sm"
-            onClick={onClose}
-            className="h-8 px-3 text-xs font-semibold rounded-lg gap-1 cursor-pointer shrink-0 shadow-2xs hover:bg-destructive/90"
-            aria-label="Exit document viewer"
-          >
-            <X className="size-4" />
-            <span>Exit</span>
-          </Button>
         </DialogHeader>
 
         {/* Certificate Inspection Sheet Preview */}
-        <div className="p-4 sm:p-6 space-y-4 bg-muted/10">
+        <div className="p-4 sm:p-6 space-y-4 bg-muted/10 overflow-y-auto flex-1">
           <div className="p-4 sm:p-6 rounded-xl border border-border bg-card shadow-2xs space-y-4">
             {/* Certificate Header Banner */}
             <div className="text-center pb-3 border-b border-border space-y-1">
@@ -544,13 +543,13 @@ export function VehicleDocumentDialog({
         </div>
 
         {/* Dialog Footer with Action Controls */}
-        <DialogFooter className="p-4 border-t border-border bg-card flex flex-row items-center justify-between gap-2">
+        <DialogFooter className="p-4 border-t border-border bg-card flex flex-row items-center justify-between gap-2 shrink-0">
           <Button
             type="button"
             variant="outline"
             size="sm"
             onClick={onClose}
-            className="text-xs font-semibold text-destructive border-destructive/30 hover:bg-destructive/10 hover:text-destructive cursor-pointer h-8"
+            className="text-xs font-semibold cursor-pointer border-border h-8"
           >
             Close
           </Button>
