@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Insurance &amp; Registration Dashboard | PGSO-VTIRMS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: {
+              DEFAULT: '#1b3fa1',
+              foreground: '#ffffff',
+              hover: '#153282'
+            },
+            background: '#f8fafc',
+            foreground: '#0f172a',
+            card: {
+              DEFAULT: '#ffffff',
+              foreground: '#0f172a'
+            },
+            muted: {
+              DEFAULT: '#f1f5f9',
+              foreground: '#64748b'
+            },
+            border: '#e2e8f0',
+            input: '#cbd5e1',
+            destructive: {
+              DEFAULT: '#dc2626',
+              foreground: '#ffffff'
+            },
+            success: {
+              DEFAULT: '#15803d',
+              foreground: '#ffffff'
+            },
+            warning: {
+              DEFAULT: '#b45309',
+              foreground: '#ffffff'
+            },
+            secondary: {
+              DEFAULT: '#f1f5f9',
+              foreground: '#1e293b'
+            },
+            accent: {
+              DEFAULT: '#dbeafe',
+              foreground: '#1b3fa1'
+            }
+          },
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace']
+          },
+          boxShadow: {
+            '2xs': '0 1px 2px 0 rgba(0, 0, 0, 0.05)',
+            'xs': '0 1px 3px 0 rgba(0, 0, 0, 0.08), 0 1px 2px -1px rgba(0, 0, 0, 0.08)'
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="min-h-screen bg-background font-sans text-foreground antialiased flex flex-col">
+
+  <!-- Top Header (matches admin 01-admin-dashboard.html & live TopHeader exactly) -->
+  <header class="h-14 bg-primary text-primary-foreground px-4 sm:px-6 flex items-center justify-between gap-2 shadow-xs shrink-0">
+    <!-- Brand / Logo -->
+    <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+      <div class="size-8 rounded-full bg-white flex items-center justify-center p-1 shadow-xs shrink-0 overflow-hidden">
+        <img src="../../public/logo.svg" alt="PGSO Provincial Seal" class="size-full object-contain" onerror="this.onerror=null; this.src='/logo.svg';" />
+      </div>
+      <span class="font-bold text-xs sm:text-base tracking-wider text-primary-foreground">
+        PGSO-VTIRMS
+      </span>
+    </div>
+
+    <!-- Center Search Bar -->
+    <div class="flex-1 max-w-xs sm:max-w-xl mx-2 sm:mx-4 md:mx-8">
+      <div class="relative flex items-center">
+        <svg class="absolute left-3.5 size-4 text-muted-foreground pointer-events-none z-10" viewBox="0 0 256 256" fill="currentColor">
+          <path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"></path>
+        </svg>
+        <input
+          type="search"
+          placeholder="Search tickets, vehicles, registrations..."
+          class="h-10 pl-10 pr-4 rounded-full bg-card text-foreground placeholder:text-muted-foreground text-xs sm:text-sm border-transparent focus:outline-none focus:ring-2 focus:ring-primary/40 shadow-xs w-full"
+        />
+      </div>
+    </div>
+
+    <!-- Right Controls: Notification, User Profile, Sign Out -->
+    <div class="flex items-center gap-1.5 sm:gap-3 shrink-0">
+      <!-- Notification Button with badge 3 -->
+      <button
+        type="button"
+        aria-label="Notifications"
+        class="relative size-10 flex items-center justify-center text-primary-foreground/90 hover:text-primary-foreground transition-all duration-150 ease-out cursor-pointer shrink-0 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-foreground rounded-lg"
+      >
+        <svg class="size-5" viewBox="0 0 256 256" fill="currentColor">
+          <path d="M221.8,175.94C216.25,166.38,208,139.33,208,104a80,80,0,1,0-160,0c0,35.34-8.26,62.38-13.81,71.94A16,16,0,0,0,48,200H88.81a40,40,0,0,0,78.38,0H208a16,16,0,0,0,13.8-24.06ZM128,216a24,24,0,0,1-22.62-16h45.24A24,24,0,0,1,128,216ZM48,184c7.7-13.24,16-43.92,16-80a64,64,0,1,1,128,0c0,36.05,8.28,66.73,16,80Z"></path>
+        </svg>
+        <span class="absolute top-2.5 right-2.5 size-2 rounded-full bg-amber-400 ring-2 ring-primary"></span>
+      </button>
+
+      <!-- User Profile (M. Cruz - IRP) -->
+      <div class="flex items-center gap-2.5 pl-2.5 border-l border-primary-foreground/20">
+        <div class="size-8 rounded-full bg-primary-foreground text-primary font-bold text-xs flex items-center justify-center shadow-xs">
+          MC
+        </div>
+        <div class="text-left hidden sm:block">
+          <p class="text-xs font-bold text-primary-foreground leading-tight">M. Cruz</p>
+          <p class="text-xs text-primary-foreground/80 leading-tight mt-0.5">Insurance &amp; Registration</p>
+        </div>
+      </div>
+
+      <!-- Sign Out Button -->
+      <button
+        type="button"
+        aria-label="Sign out"
+        title="Sign out"
+        class="relative size-10 flex items-center justify-center text-primary-foreground/80 hover:text-primary-foreground hover:bg-primary-foreground/10 transition-all duration-150 ease-out cursor-pointer shrink-0 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-foreground rounded-lg"
+      >
+        <svg class="size-4" viewBox="0 0 256 256" fill="currentColor">
+          <path d="M112,216a8,8,0,0,1-8,8H48a16,16,0,0,1-16-16V48A16,16,0,0,1,48,32h56a8,8,0,0,1,0,16H48V208h56A8,8,0,0,1,112,216Zm109.66-93.66-40-40a8,8,0,0,0-11.32,11.32L196.69,120H104a8,8,0,0,0,0,16h92.69l-26.35,26.34a8,8,0,0,0,11.32,11.32l40-40A8,8,0,0,0,221.66,122.34Z"></path>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Module Navigation (Navbar) -->
+  <nav class="hidden md:flex bg-card border-b border-border px-6 items-center gap-8 text-sm font-semibold overflow-x-auto shadow-2xs" aria-label="Desktop Module Navigation">
+    <a href="01-irp-dashboard.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-primary font-bold">
+      <span>Dashboard</span>
+      <span class="absolute bottom-0 left-0 right-0 h-0.5 bg-primary" aria-hidden="true"></span>
+    </a>
+    <a href="02-irp-vehicle-management.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground">
+      <span>Vehicle Management</span>
+    </a>
+    <a href="04-irp-registration-insurance.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground">
+      <span>Registration &amp; Insurance</span>
+    </a>
+    <a href="05-irp-audit-reports.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground">
+      <span>Reports</span>
+    </a>
+  </nav>
+
+  <!-- Main Content Container with clean spacing matching live system -->
+  <main class="flex-1 p-4 sm:p-6 space-y-6 max-w-7xl w-full mx-auto">
+
+    <!-- 1. Executive Header (Matches live InsuranceDashboardHeader exactly) -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div>
+        <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
+          Provincial Fleet Insurance &amp; Registration Dashboard
+        </h1>
+        <p class="text-xs sm:text-sm text-muted-foreground mt-1">
+          Comprehensive compliance monitoring and renewal tracking for all 120 provincial fleet units.
+        </p>
+      </div>
+
+      <!-- Quick Action Buttons -->
+      <div class="flex items-center gap-2.5 shrink-0">
+        <a
+          href="03-irp-vehicle-renewal.html"
+          class="bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-xs sm:text-sm h-9 px-3.5 rounded-lg shadow-2xs flex items-center justify-center gap-1.5 cursor-pointer transition-all active:scale-[0.98]"
+        >
+          <svg class="size-4" viewBox="0 0 256 256" fill="currentColor">
+            <path d="M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z"></path>
+          </svg>
+          <span>Log New Renewal</span>
+        </a>
+        <a
+          href="02-irp-vehicle-management.html"
+          class="border border-input bg-card text-foreground hover:bg-muted font-semibold text-xs sm:text-sm h-9 px-3.5 rounded-lg shadow-2xs flex items-center justify-center gap-1.5 cursor-pointer transition-all active:scale-[0.98]"
+        >
+          <svg class="size-4 text-muted-foreground" viewBox="0 0 256 256" fill="currentColor">
+            <path d="M240,112H226.75l-19.14-47.85A24,24,0,0,0,185.34,48H70.66a24,24,0,0,0-22.27,16.15L29.25,112H16a8,8,0,0,0,0,16h8v64a16,16,0,0,0,16,16H56a16,16,0,0,0,16-16V176H184v16a16,16,0,0,0,16,16h16a16,16,0,0,0,16-16V128h8a8,8,0,0,0,0-16Z"></path>
+          </svg>
+          <span>Manage Vehicles</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- 2. THE TWO PARENT CARDS (Structured with standard CardHeader & CardContent matching live system) -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6 items-stretch">
+      
+      <!-- PARENT CARD 1: LTO Registration Status Summary -->
+      <div class="border border-border bg-card shadow-2xs rounded-xl flex flex-col justify-between overflow-hidden transition-all duration-150 hover:shadow-xs">
+        <!-- Header with generous top padding pt-6 sm:pt-8 -->
+        <div class="flex items-center justify-between px-4 sm:px-6 pt-6 sm:pt-8 pb-4 sm:pb-5 border-b border-border gap-3">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <svg class="size-4.5 shrink-0 text-muted-foreground" width="18" height="18" viewBox="0 0 256 256" fill="currentColor">
+              <path d="M213.66,82.34l-56-56A8,8,0,0,0,152,24H56A16,16,0,0,0,40,40V216a16,16,0,0,0,16,16H200a16,16,0,0,0,16-16V88A8,8,0,0,0,213.66,82.34ZM152,43.31,196.69,88H152ZM200,216H56V40h80V88a16,16,0,0,0,16,16h48V216Z"></path>
+            </svg>
+            <h2 class="text-base font-bold text-foreground truncate">LTO Registration Status Summary</h2>
+          </div>
+          <span class="text-xs font-medium px-2.5 py-0.5 rounded-full bg-secondary text-secondary-foreground border border-border shrink-0">
+            120 Total Units
+          </span>
+        </div>
+
+        <!-- 3 Metric Columns with standard live padding p-4 sm:p-6 -->
+        <div class="p-4 sm:p-6 grid grid-cols-3 divide-x divide-border">
+          <!-- Metric 1: Valid & Active -->
+          <div class="pr-3 sm:pr-4 space-y-1 text-left">
+            <span class="text-[10px] sm:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block">Valid &amp; Active</span>
+            <div class="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground font-mono tabular-nums leading-none py-1">104</div>
+            <p class="text-[11px] sm:text-xs text-muted-foreground truncate">Cleared for Travel</p>
+          </div>
+
+          <!-- Metric 2: Expiring (30/60d) -->
+          <div class="px-3 sm:px-4 space-y-1 text-left">
+            <span class="text-[10px] sm:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block">Expiring (30/60d)</span>
+            <div class="text-2xl sm:text-3xl font-extrabold tracking-tight text-amber-600 font-mono tabular-nums leading-none py-1">11</div>
+            <p class="text-[11px] sm:text-xs text-muted-foreground truncate">Renewal in progress</p>
+          </div>
+
+          <!-- Metric 3: Expired (Grounded) -->
+          <div class="pl-3 sm:pl-4 space-y-1 text-left">
+            <span class="text-[10px] sm:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block">Expired (Grounded)</span>
+            <div class="text-2xl sm:text-3xl font-extrabold tracking-tight text-destructive font-mono tabular-nums leading-none py-1">5</div>
+            <p class="text-[11px] sm:text-xs text-muted-foreground truncate">Blocked from dispatch</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- PARENT CARD 2: GSIS Insurance Coverage Summary -->
+      <div class="border border-border bg-card shadow-2xs rounded-xl flex flex-col justify-between overflow-hidden transition-all duration-150 hover:shadow-xs">
+        <!-- Header with generous top padding pt-6 sm:pt-8 -->
+        <div class="flex items-center justify-between px-4 sm:px-6 pt-6 sm:pt-8 pb-4 sm:pb-5 border-b border-border gap-3">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <svg class="size-4.5 shrink-0 text-muted-foreground" width="18" height="18" viewBox="0 0 256 256" fill="currentColor">
+              <path d="M208,40H48A16,16,0,0,0,32,56v58.78c0,89.61,75.82,119.34,91,124.39a15.54,15.54,0,0,0,10,0c15.19-5.05,91-34.78,91-124.39V56A16,16,0,0,0,208,40Zm-34.34,69.66-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35a8,8,0,0,1,11.32,11.32Z"></path>
+            </svg>
+            <h2 class="text-base font-bold text-foreground truncate">GSIS Insurance Coverage Summary</h2>
+          </div>
+          <span class="text-xs font-medium px-2.5 py-0.5 rounded-full bg-secondary text-secondary-foreground border border-border shrink-0">
+            Comprehensive
+          </span>
+        </div>
+
+        <!-- 3 Metric Columns with standard live padding p-4 sm:p-6 -->
+        <div class="p-4 sm:p-6 grid grid-cols-3 divide-x divide-border">
+          <!-- Metric 1: Active Coverage -->
+          <div class="pr-3 sm:pr-4 space-y-1 text-left">
+            <span class="text-[10px] sm:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block">Active Coverage</span>
+            <div class="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground font-mono tabular-nums leading-none py-1">112</div>
+            <p class="text-[11px] sm:text-xs text-muted-foreground truncate">Full GSIS protection</p>
+          </div>
+
+          <!-- Metric 2: Donated (One-Time) -->
+          <div class="px-3 sm:px-4 space-y-1 text-left">
+            <span class="text-[10px] sm:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block">Donated (One-Time)</span>
+            <div class="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground font-mono tabular-nums leading-none py-1">6</div>
+            <p class="text-[11px] sm:text-xs text-muted-foreground truncate">Special category</p>
+          </div>
+
+          <!-- Metric 3: Under Repair / Claim -->
+          <div class="pl-3 sm:pl-4 space-y-1 text-left">
+            <span class="text-[10px] sm:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block">Under Repair / Claim</span>
+            <div class="text-2xl sm:text-3xl font-extrabold tracking-tight text-amber-600 font-mono tabular-nums leading-none py-1">2</div>
+            <p class="text-[11px] sm:text-xs text-muted-foreground truncate">Temporary inactive</p>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- 3. FULL-WIDTH PRIMARY COMPLIANCE TABLE (Generous top padding pt-6 sm:pt-8, live title size, exact grey car icons) -->
+    <div class="border border-border bg-card shadow-2xs rounded-xl overflow-hidden w-full">
+      <!-- Card Header with generous top padding matching live system -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between px-4 sm:px-6 pt-8 sm:pt-10 pb-5 sm:pb-6 border-b border-border gap-2">
+        <div>
+          <h2 class="text-lg sm:text-xl font-bold text-foreground">
+            Vehicles Requiring Compliance Action
+          </h2>
+          <p class="text-xs sm:text-sm text-muted-foreground mt-1">
+            Fleet units with expiring or lapsed LTO registration and GSIS insurance policies requiring renewal.
+          </p>
+        </div>
+        <div>
+          <a
+            href="02-irp-vehicle-management.html"
+            class="border border-input bg-card text-foreground hover:bg-muted font-semibold text-xs h-8 px-3 rounded-lg shadow-2xs cursor-pointer inline-flex items-center gap-1.5 transition-colors"
+          >
+            <span>View All Vehicles</span>
+            <span aria-hidden="true">&rarr;</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- DataGrid Table (4 Columns matching live system ComplianceActionTable) -->
+      <div class="relative w-full overflow-x-auto">
+        <table class="w-full text-left table-fixed">
+          <thead class="bg-muted/40 border-b border-border">
+            <tr>
+              <!-- Col 1: Vehicle & Plate -->
+              <th scope="col" class="h-10 px-4 text-xs font-semibold text-muted-foreground w-[42%] sm:w-[34%] select-none">
+                <div class="inline-flex items-center gap-1">
+                  <span>Vehicle &amp; Plate</span>
+                  <svg class="size-3 text-muted-foreground/60" viewBox="0 0 256 256" fill="currentColor"><path d="M128,128a8,8,0,0,1-8-8V51.31L101.66,69.66a8,8,0,0,1-11.32-11.32l32-32a8,8,0,0,1,11.32,0l32,32a8,8,0,0,1-11.32,11.32L136,51.31V120A8,8,0,0,1,128,128Zm0,8a8,8,0,0,0-8,8v68.69l-18.34-18.35a8,8,0,0,0-11.32,11.32l32,32a8,8,0,0,0,11.32,0l32-32a8,8,0,0,0-11.32-11.32L136,204.69V136A8,8,0,0,0,128,136Z"></path></svg>
+                </div>
+              </th>
+              <!-- Col 2: LTO Status -->
+              <th scope="col" class="h-10 px-4 text-xs font-semibold text-muted-foreground w-[28%] sm:w-[24%] select-none">
+                <div class="inline-flex items-center gap-1.5">
+                  <div class="size-4 rounded bg-white p-0.5 border border-border shadow-2xs flex items-center justify-center shrink-0 overflow-hidden">
+                    <img src="../../public/images/logos/lto-logo.svg" alt="LTO" class="size-full object-contain" onerror="this.onerror=null; this.src='/images/logos/lto-logo.png';" />
+                  </div>
+                  <span>LTO Status</span>
+                  <svg class="size-3 text-muted-foreground/60" viewBox="0 0 256 256" fill="currentColor"><path d="M128,128a8,8,0,0,1-8-8V51.31L101.66,69.66a8,8,0,0,1-11.32-11.32l32-32a8,8,0,0,1,11.32,0l32,32a8,8,0,0,1-11.32,11.32L136,51.31V120A8,8,0,0,1,128,128Zm0,8a8,8,0,0,0-8,8v68.69l-18.34-18.35a8,8,0,0,0-11.32,11.32l32,32a8,8,0,0,0,11.32,0l32-32a8,8,0,0,0-11.32-11.32L136,204.69V136A8,8,0,0,0,128,136Z"></path></svg>
+                </div>
+              </th>
+              <!-- Col 3: GSIS Status -->
+              <th scope="col" class="hidden sm:table-cell h-10 px-4 text-xs font-semibold text-muted-foreground w-[22%] select-none">
+                <div class="inline-flex items-center gap-1.5">
+                  <div class="size-4 rounded bg-white p-0.5 border border-border shadow-2xs flex items-center justify-center shrink-0 overflow-hidden">
+                    <img src="../../public/images/logos/gsis-logo.svg" alt="GSIS" class="size-full object-contain" onerror="this.onerror=null; this.src='/images/logos/gsis-logo.png';" />
+                  </div>
+                  <span>GSIS Status</span>
+                  <svg class="size-3 text-muted-foreground/60" viewBox="0 0 256 256" fill="currentColor"><path d="M128,128a8,8,0,0,1-8-8V51.31L101.66,69.66a8,8,0,0,1-11.32-11.32l32-32a8,8,0,0,1,11.32,0l32,32a8,8,0,0,1-11.32,11.32L136,51.31V120A8,8,0,0,1,128,128Zm0,8a8,8,0,0,0-8,8v68.69l-18.34-18.35a8,8,0,0,0-11.32,11.32l32,32a8,8,0,0,0,11.32,0l32-32a8,8,0,0,0-11.32-11.32L136,204.69V136A8,8,0,0,0,128,136Z"></path></svg>
+                </div>
+              </th>
+              <!-- Col 4: Action -->
+              <th scope="col" class="h-10 px-4 text-xs font-semibold text-muted-foreground text-right w-[30%] sm:w-[20%] select-none">
+                Action
+              </th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-border">
+            
+            <!-- Row 1: SLR-4019 (Isuzu D-Max) - Expired / Under Repair -->
+            <tr class="transition-colors border-b border-border cursor-pointer hover:bg-muted/30" onclick="openProfileModal('SLR-4019', 'Isuzu D-Max LS-A 4×4', 'Office of the Provincial Agriculturist (OPAg)', 'Expired (Aug 15)', 'Aug 15, 2026', 'GSIS-CLAIM-2026-081')">
+              <td class="px-4 py-3 align-middle">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <!-- Grey Car Icon matching live system -->
+                  <div class="size-10 rounded-lg bg-muted border border-border flex items-center justify-center shrink-0 text-muted-foreground overflow-hidden">
+                    <svg class="size-5 text-muted-foreground" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="m21 8-2 2-1.5-3.7A2 2 0 0 0 15.646 5H8.4a2 2 0 0 0-1.903 1.257L5 10 3 8"></path>
+                      <path d="M7 14h.01"></path>
+                      <path d="M17 14h.01"></path>
+                      <rect width="18" height="8" x="3" y="10" rx="2"></rect>
+                      <path d="M5 18v2"></path>
+                      <path d="M19 18v2"></path>
+                    </svg>
+                  </div>
+                  <div class="flex flex-col min-w-0">
+                    <span class="font-bold text-xs sm:text-sm text-primary hover:underline font-mono truncate">SLR-4019</span>
+                    <span class="text-[11px] text-muted-foreground font-medium truncate">Isuzu D-Max LS-A 4×4</span>
+                    <span class="text-[10px] text-muted-foreground/80 truncate">Office of the Provincial Agriculturist (OPAg)</span>
+                  </div>
+                </div>
+              </td>
+              <td class="px-4 py-3 align-middle">
+                <span class="text-xs whitespace-nowrap font-semibold text-rose-600">
+                  ● Expired (Aug 15)
+                </span>
+              </td>
+              <td class="hidden sm:table-cell px-4 py-3 align-middle">
+                <span class="text-xs whitespace-nowrap font-semibold text-amber-600">
+                  ● Under Repair
+                </span>
+              </td>
+              <td class="px-4 py-3 align-middle text-right">
+                <div class="flex items-center justify-end" onclick="event.stopPropagation()">
+                  <a
+                    href="03-irp-vehicle-renewal.html?plate=SLR-4019"
+                    class="h-7 px-2.5 text-xs font-bold bg-destructive hover:bg-destructive/90 text-white rounded-md shadow-2xs inline-flex items-center transition-colors"
+                  >
+                    Renew LTO
+                  </a>
+                </div>
+              </td>
+            </tr>
+
+            <!-- Row 2: SAA-1021 (Nissan Navara EL 4x4) - Expiring Soon -->
+            <tr class="transition-colors border-b border-border cursor-pointer hover:bg-muted/30" onclick="openProfileModal('SAA-1021', 'Nissan Navara EL 4×4', 'Provincial Disaster Risk Reduction and Management Office (PDRRMO)', 'Exp: Nov 2 (14d)', 'Nov 2, 2026', 'GSIS-MV-2025-0104')">
+              <td class="px-4 py-3 align-middle">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <!-- Grey Car Icon matching live system -->
+                  <div class="size-10 rounded-lg bg-muted border border-border flex items-center justify-center shrink-0 text-muted-foreground overflow-hidden">
+                    <svg class="size-5 text-muted-foreground" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="m21 8-2 2-1.5-3.7A2 2 0 0 0 15.646 5H8.4a2 2 0 0 0-1.903 1.257L5 10 3 8"></path>
+                      <path d="M7 14h.01"></path>
+                      <path d="M17 14h.01"></path>
+                      <rect width="18" height="8" x="3" y="10" rx="2"></rect>
+                      <path d="M5 18v2"></path>
+                      <path d="M19 18v2"></path>
+                    </svg>
+                  </div>
+                  <div class="flex flex-col min-w-0">
+                    <span class="font-bold text-xs sm:text-sm text-primary hover:underline font-mono truncate">SAA-1021</span>
+                    <span class="text-[11px] text-muted-foreground font-medium truncate">Nissan Navara EL 4×4</span>
+                    <span class="text-[10px] text-muted-foreground/80 truncate">Provincial Disaster Risk Reduction and Management Office (PDRRMO)</span>
+                  </div>
+                </div>
+              </td>
+              <td class="px-4 py-3 align-middle">
+                <span class="text-xs whitespace-nowrap font-semibold text-amber-600">
+                  ● Exp: Nov 2 (14d)
+                </span>
+              </td>
+              <td class="hidden sm:table-cell px-4 py-3 align-middle">
+                <span class="text-xs whitespace-nowrap font-semibold text-amber-600">
+                  ● Expiring Soon
+                </span>
+              </td>
+              <td class="px-4 py-3 align-middle text-right">
+                <div class="flex items-center justify-end" onclick="event.stopPropagation()">
+                  <a
+                    href="03-irp-vehicle-renewal.html?plate=SAA-1021"
+                    class="h-7 px-2.5 text-xs font-semibold border border-amber-500/40 text-amber-600 hover:bg-amber-500/10 rounded-md shadow-2xs inline-flex items-center transition-colors"
+                  >
+                    Renew
+                  </a>
+                </div>
+              </td>
+            </tr>
+
+            <!-- Row 3: SJA-1092 (Toyota Innova 2.8E) - Expiring Soon -->
+            <tr class="transition-colors border-b border-border cursor-pointer hover:bg-muted/30" onclick="openProfileModal('SJA-1092', 'Toyota Innova 2.8E', 'Provincial Health Office (PHO)', 'Exp: Oct 25 (6d)', 'Oct 25, 2026', 'GSIS-MV-2025-0792')">
+              <td class="px-4 py-3 align-middle">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <!-- Grey Car Icon matching live system -->
+                  <div class="size-10 rounded-lg bg-muted border border-border flex items-center justify-center shrink-0 text-muted-foreground overflow-hidden">
+                    <svg class="size-5 text-muted-foreground" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="m21 8-2 2-1.5-3.7A2 2 0 0 0 15.646 5H8.4a2 2 0 0 0-1.903 1.257L5 10 3 8"></path>
+                      <path d="M7 14h.01"></path>
+                      <path d="M17 14h.01"></path>
+                      <rect width="18" height="8" x="3" y="10" rx="2"></rect>
+                      <path d="M5 18v2"></path>
+                      <path d="M19 18v2"></path>
+                    </svg>
+                  </div>
+                  <div class="flex flex-col min-w-0">
+                    <span class="font-bold text-xs sm:text-sm text-primary hover:underline font-mono truncate">SJA-1092</span>
+                    <span class="text-[11px] text-muted-foreground font-medium truncate">Toyota Innova 2.8E</span>
+                    <span class="text-[10px] text-muted-foreground/80 truncate">Provincial Health Office (PHO)</span>
+                  </div>
+                </div>
+              </td>
+              <td class="px-4 py-3 align-middle">
+                <span class="text-xs whitespace-nowrap font-semibold text-amber-600">
+                  ● Exp: Oct 25 (6d)
+                </span>
+              </td>
+              <td class="hidden sm:table-cell px-4 py-3 align-middle">
+                <span class="text-xs whitespace-nowrap font-semibold text-amber-600">
+                  ● Expiring Soon
+                </span>
+              </td>
+              <td class="px-4 py-3 align-middle text-right">
+                <div class="flex items-center justify-end" onclick="event.stopPropagation()">
+                  <a
+                    href="03-irp-vehicle-renewal.html?plate=SJA-1092"
+                    class="h-7 px-2.5 text-xs font-semibold border border-amber-500/40 text-amber-600 hover:bg-amber-500/10 rounded-md shadow-2xs inline-flex items-center transition-colors"
+                  >
+                    Renew
+                  </a>
+                </div>
+              </td>
+            </tr>
+
+            <!-- Row 4: SFN-2019 (Nissan Navara 4x4) - Expired / Active Coverage -->
+            <tr class="transition-colors border-b border-border cursor-pointer hover:bg-muted/30" onclick="openProfileModal('SFN-2019', 'Nissan Navara 4×4', 'Provincial Engineering Office (PEO)', 'Expired (Mar 15)', 'Mar 15, 2026', 'GSIS-MV-2025-0104')">
+              <td class="px-4 py-3 align-middle">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <!-- Grey Car Icon matching live system -->
+                  <div class="size-10 rounded-lg bg-muted border border-border flex items-center justify-center shrink-0 text-muted-foreground overflow-hidden">
+                    <svg class="size-5 text-muted-foreground" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="m21 8-2 2-1.5-3.7A2 2 0 0 0 15.646 5H8.4a2 2 0 0 0-1.903 1.257L5 10 3 8"></path>
+                      <path d="M7 14h.01"></path>
+                      <path d="M17 14h.01"></path>
+                      <rect width="18" height="8" x="3" y="10" rx="2"></rect>
+                      <path d="M5 18v2"></path>
+                      <path d="M19 18v2"></path>
+                    </svg>
+                  </div>
+                  <div class="flex flex-col min-w-0">
+                    <span class="font-bold text-xs sm:text-sm text-primary hover:underline font-mono truncate">SFN-2019</span>
+                    <span class="text-[11px] text-muted-foreground font-medium truncate">Nissan Navara 4×4</span>
+                    <span class="text-[10px] text-muted-foreground/80 truncate">Provincial Engineering Office (PEO)</span>
+                  </div>
+                </div>
+              </td>
+              <td class="px-4 py-3 align-middle">
+                <span class="text-xs whitespace-nowrap font-semibold text-rose-600">
+                  ● Expired (Mar 15)
+                </span>
+              </td>
+              <td class="hidden sm:table-cell px-4 py-3 align-middle">
+                <span class="text-xs whitespace-nowrap font-medium text-emerald-600">
+                  Active
+                </span>
+              </td>
+              <td class="px-4 py-3 align-middle text-right">
+                <div class="flex items-center justify-end" onclick="event.stopPropagation()">
+                  <a
+                    href="03-irp-vehicle-renewal.html?plate=SFN-2019"
+                    class="h-7 px-2.5 text-xs font-bold bg-destructive hover:bg-destructive/90 text-white rounded-md shadow-2xs inline-flex items-center transition-colors"
+                  >
+                    Renew LTO
+                  </a>
+                </div>
+              </td>
+            </tr>
+
+            <!-- Row 5: SAA-9102 (Toyota Innova 2.8) - Valid / Under Repair -->
+            <tr class="transition-colors border-b border-border cursor-pointer hover:bg-muted/30" onclick="openProfileModal('SAA-9102', 'Toyota Innova 2.8', 'Central Dispatch Pool', 'Valid (Aug 2026)', 'Aug 2026', 'GSIS-CLAIM-2026-01')">
+              <td class="px-4 py-3 align-middle">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <!-- Grey Car Icon matching live system -->
+                  <div class="size-10 rounded-lg bg-muted border border-border flex items-center justify-center shrink-0 text-muted-foreground overflow-hidden">
+                    <svg class="size-5 text-muted-foreground" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="m21 8-2 2-1.5-3.7A2 2 0 0 0 15.646 5H8.4a2 2 0 0 0-1.903 1.257L5 10 3 8"></path>
+                      <path d="M7 14h.01"></path>
+                      <path d="M17 14h.01"></path>
+                      <rect width="18" height="8" x="3" y="10" rx="2"></rect>
+                      <path d="M5 18v2"></path>
+                      <path d="M19 18v2"></path>
+                    </svg>
+                  </div>
+                  <div class="flex flex-col min-w-0">
+                    <span class="font-bold text-xs sm:text-sm text-primary hover:underline font-mono truncate">SAA-9102</span>
+                    <span class="text-[11px] text-muted-foreground font-medium truncate">Toyota Innova 2.8</span>
+                    <span class="text-[10px] text-muted-foreground/80 truncate">Central Dispatch Pool</span>
+                  </div>
+                </div>
+              </td>
+              <td class="px-4 py-3 align-middle">
+                <span class="text-xs whitespace-nowrap font-medium text-emerald-600">
+                  Valid (Aug 2026)
+                </span>
+              </td>
+              <td class="hidden sm:table-cell px-4 py-3 align-middle">
+                <span class="text-xs whitespace-nowrap font-semibold text-amber-600">
+                  ● Under Repair
+                </span>
+              </td>
+              <td class="px-4 py-3 align-middle text-right">
+                <div class="flex items-center justify-end" onclick="event.stopPropagation()">
+                  <button
+                    type="button"
+                    onclick="openProfileModal('SAA-9102', 'Toyota Innova 2.8', 'Central Dispatch Pool', 'Valid (Aug 2026)', 'Aug 2026', 'GSIS-CLAIM-2026-01')"
+                    class="h-7 px-2.5 text-xs font-medium border border-border hover:bg-muted text-foreground rounded-md shadow-2xs inline-flex items-center transition-colors"
+                  >
+                    Profile
+                  </button>
+                </div>
+              </td>
+            </tr>
+
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Table Footer matching live system DataGrid exactly -->
+      <div class="px-4 py-3 bg-card border-t border-border flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted-foreground">
+        <div>
+          Showing <span class="font-semibold text-foreground">1</span> to <span class="font-semibold text-foreground">5</span> of <span class="font-semibold text-foreground">5</span> entries
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" disabled class="px-2.5 py-1 rounded border border-border bg-card text-muted-foreground hover:bg-muted text-xs cursor-not-allowed opacity-50">
+            &lt; Previous
+          </button>
+          <span class="text-xs font-medium text-foreground px-1">Page 1 of 1</span>
+          <button type="button" disabled class="px-2.5 py-1 rounded border border-border bg-card text-muted-foreground hover:bg-muted text-xs cursor-not-allowed opacity-50">
+            Next &gt;
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. LTO Monthly Schedule + GSIS Insurance Breakdown (Structured with generous top padding pt-6 sm:pt-8) -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6 items-stretch">
+      
+      <!-- Card 1: LTO Monthly Renewal Schedule (matches live lto-monthly-schedule-card.tsx with generous top padding) -->
+      <div class="border border-border bg-card shadow-2xs rounded-xl flex flex-col overflow-hidden transition-all duration-150 hover:shadow-xs">
+        <!-- Header with generous top padding matching live system -->
+        <div class="px-4 sm:px-6 pt-8 sm:pt-10 pb-5 sm:pb-6 border-b border-border flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="size-8 rounded-lg bg-white p-0.5 border border-border shadow-2xs flex items-center justify-center shrink-0 overflow-hidden">
+              <img
+                src="../../public/images/logos/lto-logo.svg"
+                alt="LTO"
+                class="size-full object-contain"
+                onerror="this.onerror=null; this.src='/images/logos/lto-logo.png';"
+              />
+            </div>
+            <div class="min-w-0">
+              <h3 class="text-base sm:text-lg font-bold text-foreground truncate">
+                LTO Monthly Renewal Schedule
+              </h3>
+              <p class="text-xs text-muted-foreground mt-1 truncate">
+                Philippine Land Transportation Office plate ending system
+              </p>
+            </div>
+          </div>
+          <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full border border-primary/20 text-primary bg-primary/5 shrink-0">
+            LTO Schedule
+          </span>
+        </div>
+
+        <!-- Content with generous live padding pt-6 pb-6 -->
+        <div class="px-4 sm:px-6 pt-6 pb-6 space-y-4 flex-1 flex flex-col justify-between">
+          <div class="space-y-3">
+            <!-- Active Month Row Card -->
+            <div class="flex items-center justify-between p-3 rounded-lg border border-primary/20 bg-primary/5 transition-colors">
+              <div class="space-y-0.5">
+                <p class="text-xs font-semibold text-primary">
+                  Current Active Month (March)
+                </p>
+                <p class="text-[11px] text-muted-foreground">Mandatory renewal deadline</p>
+              </div>
+              <span class="px-2.5 py-0.5 rounded-md bg-primary text-primary-foreground font-mono font-bold text-xs tracking-wide shrink-0">
+                Plate Ending in 3
+              </span>
+            </div>
+
+            <!-- Next Month Row Card -->
+            <div class="flex items-center justify-between p-3 rounded-lg border border-border bg-muted/40 transition-colors">
+              <div class="space-y-0.5">
+                <p class="text-xs font-semibold text-foreground">
+                  Upcoming Target Month (April)
+                </p>
+                <p class="text-[11px] text-muted-foreground">Prepare renewal documents</p>
+              </div>
+              <span class="px-2.5 py-0.5 rounded-md bg-secondary text-secondary-foreground font-mono font-bold text-xs border border-border shrink-0">
+                Plate Ending in 4
+              </span>
+            </div>
+
+            <!-- Dispatch Lockout Notice Box -->
+            <div class="p-3 sm:p-4 rounded-lg bg-amber-500/10 border border-amber-500/20 text-xs leading-relaxed flex items-start gap-3">
+              <svg class="size-4 shrink-0 text-amber-600 mt-0.5" width="16" height="16" style="width: 16px; height: 16px; min-width: 16px; min-height: 16px;" viewBox="0 0 256 256" fill="currentColor">
+                <path d="M236.8,188.09,149.35,36.22h0a24.76,24.76,0,0,0-42.7,0L19.2,188.09a23.51,23.51,0,0,0,0,23.72A24.35,24.35,0,0,0,40.55,224h174.9a24.35,24.35,0,0,0,21.33-12.19A23.51,23.51,0,0,0,236.8,188.09ZM222.93,203.8a8.5,8.5,0,0,1-7.48,4.2H40.55a8.5,8.5,0,0,1-7.48-4.2,7.59,7.59,0,0,1,0-7.72L120.52,44.21a8.75,8.75,0,0,1,15,0l87.45,151.87A7.59,7.59,0,0,1,222.93,203.8ZM120,144V104a8,8,0,0,1,16,0v40a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,180Z"></path>
+              </svg>
+              <div class="flex-1 min-w-0 text-amber-800">
+                <strong class="font-bold text-amber-700">Dispatch Lockout Policy: </strong>
+                <span>Vehicles with expired LTO registration or unrenewed GSIS insurance are automatically locked from dispatch queues until a renewed Official Receipt is recorded.</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="pt-1">
+            <a
+              href="04-irp-registration-insurance.html"
+              class="text-xs font-semibold text-primary hover:underline inline-flex items-center gap-1.5"
+            >
+              <span>Check fleet compliance in Vehicle Inventory</span>
+              <span aria-hidden="true">&rarr;</span>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 2: GSIS Insurance Quick Overview (matches live gsis-quick-overview-card.tsx with generous top padding) -->
+      <div class="border border-border bg-card shadow-2xs rounded-xl flex flex-col overflow-hidden transition-all duration-150 hover:shadow-xs">
+        <!-- Header with generous top padding matching live system -->
+        <div class="px-4 sm:px-6 pt-8 sm:pt-10 pb-5 sm:pb-6 border-b border-border flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="size-8 rounded-lg bg-white p-0.5 border border-border shadow-2xs flex items-center justify-center shrink-0 overflow-hidden">
+              <img
+                src="../../public/images/logos/gsis-logo.svg"
+                alt="GSIS"
+                class="size-full object-contain"
+                onerror="this.onerror=null; this.src='/images/logos/gsis-logo.png';"
+              />
+            </div>
+            <div class="min-w-0">
+              <h3 class="text-base sm:text-lg font-bold text-foreground truncate">
+                GSIS Policy Coverage Breakdown
+              </h3>
+              <p class="text-xs text-muted-foreground mt-1 truncate">
+                Provincial comprehensive insurance and special category allocation
+              </p>
+            </div>
+          </div>
+          <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full text-emerald-600 border border-emerald-500/20 bg-emerald-500/10 shrink-0">
+            Active Fleet Policy
+          </span>
+        </div>
+
+        <!-- Content with generous live padding pt-6 pb-6 -->
+        <div class="px-4 sm:px-6 pt-6 pb-6 space-y-4 flex-1 flex flex-col justify-between">
+          <div class="space-y-3">
+            <!-- Row Card 1: Full Comprehensive with GSIS Logo -->
+            <div class="flex items-center justify-between p-3 rounded-lg border border-border bg-muted/40 transition-colors">
+              <div class="flex items-center gap-2.5">
+                <div class="size-6 rounded-md bg-white p-0.5 border border-border/80 shadow-2xs flex items-center justify-center shrink-0 overflow-hidden">
+                  <img src="../../public/images/logos/gsis-logo.svg" alt="GSIS" class="size-full object-contain" onerror="this.onerror=null; this.src='/images/logos/gsis-logo.png';" />
+                </div>
+                <div>
+                  <p class="text-xs font-semibold text-foreground">Full Comprehensive Coverage</p>
+                  <p class="text-[11px] text-muted-foreground">Active provincial GSIS policy on file</p>
+                </div>
+              </div>
+              <span class="font-mono font-bold text-xs sm:text-sm text-foreground shrink-0">112 Units</span>
+            </div>
+
+            <!-- Row Card 2: Donated Units with LTO Logo -->
+            <div class="flex items-center justify-between p-3 rounded-lg border border-border bg-muted/40 transition-colors">
+              <div class="flex items-center gap-2.5">
+                <div class="size-6 rounded-md bg-white p-0.5 border border-border/80 shadow-2xs flex items-center justify-center shrink-0 overflow-hidden">
+                  <img src="../../public/images/logos/lto-logo.svg" alt="LTO" class="size-full object-contain" onerror="this.onerror=null; this.src='/images/logos/lto-logo.png';" />
+                </div>
+                <div>
+                  <p class="text-xs font-semibold text-foreground">Donated Fleet Units</p>
+                  <p class="text-[11px] text-muted-foreground">One-time initial provincial registration (LTO)</p>
+                </div>
+              </div>
+              <span class="font-mono font-bold text-xs sm:text-sm text-foreground shrink-0">6 Units</span>
+            </div>
+
+            <!-- Row Card 3: Under Repair -->
+            <div class="flex items-center justify-between p-3 rounded-lg border border-border bg-muted/40 transition-colors">
+              <div class="flex items-center gap-2.5">
+                <div class="size-6 rounded-md bg-amber-500/10 border border-amber-500/20 flex items-center justify-center shrink-0">
+                  <svg class="size-3.5 text-amber-600" viewBox="0 0 256 256" fill="currentColor">
+                    <path d="M227.31,73.37a8,8,0,0,0-10.68,0l-37.49,37.5-24-24,37.5-37.49a8,8,0,0,0,0-10.68,56,56,0,0,0-79.2,0,55.51,55.51,0,0,0-14.77,28.4L44.69,121.37a16,16,0,0,0,0,22.63l67.31,67.31a16,16,0,0,0,22.63,0l54.27-54a55.51,55.51,0,0,0,28.4-14.77A56,56,0,0,0,227.31,73.37ZM123.31,200,56,132.69l48-48a8,8,0,0,0,2.15-4.14,40.1,40.1,0,0,1,10.66-20.47,40,40,0,0,1,50.72-4.8l-30.86,30.86a8,8,0,0,0,0,11.31l35.31,35.32a8,8,0,0,0,11.32,0l30.86-30.86a40,40,0,0,1-4.8,50.72,40.1,40.1,0,0,1-20.47,10.66,8,8,0,0,0-4.14,2.15Z"></path>
+                  </svg>
+                </div>
+                <div>
+                  <p class="text-xs font-semibold text-foreground">Under Repair / In Claim</p>
+                  <p class="text-[11px] text-muted-foreground">Maintenance or insurance claim in progress</p>
+                </div>
+              </div>
+              <span class="font-mono font-bold text-xs sm:text-sm text-amber-600 shrink-0">2 Units</span>
+            </div>
+          </div>
+
+          <div class="pt-1">
+            <a
+              href="02-irp-vehicle-management.html"
+              class="text-xs font-semibold text-primary hover:underline inline-flex items-center gap-1.5"
+            >
+              <span>View all insured units in Vehicle Inventory</span>
+              <span aria-hidden="true">&rarr;</span>
+            </a>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+  </main>
+
+  <!-- Interactive Profile Modal -->
+  <div id="profile-modal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-card border border-border rounded-xl max-w-lg w-full p-6 shadow-xl space-y-4 animate-in fade-in zoom-in-95 duration-150">
+      <div class="flex items-center justify-between pb-3 border-b border-border">
+        <div class="flex items-center gap-2.5">
+          <div class="size-8 rounded-lg bg-muted border border-border flex items-center justify-center text-muted-foreground shrink-0 overflow-hidden">
+            <svg class="size-4 text-muted-foreground" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m21 8-2 2-1.5-3.7A2 2 0 0 0 15.646 5H8.4a2 2 0 0 0-1.903 1.257L5 10 3 8"></path>
+              <path d="M7 14h.01"></path>
+              <path d="M17 14h.01"></path>
+              <rect width="18" height="8" x="3" y="10" rx="2"></rect>
+              <path d="M5 18v2"></path>
+              <path d="M19 18v2"></path>
+            </svg>
+          </div>
+          <div>
+            <h3 id="modal-plate" class="text-base font-bold text-foreground">SAA-9102</h3>
+            <p id="modal-model" class="text-xs text-muted-foreground">Toyota Innova 2.8</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeProfileModal()" class="size-8 rounded-lg text-muted-foreground hover:text-foreground flex items-center justify-center hover:bg-muted">
+          ✕
+        </button>
+      </div>
+
+      <div class="space-y-3.5 text-xs sm:text-sm">
+        <div class="flex justify-between items-center py-2.5 border-b border-border">
+          <span class="text-muted-foreground font-medium">Assigned Allocation:</span>
+          <span id="modal-office" class="font-bold text-foreground">Central Pool</span>
+        </div>
+        <div class="flex justify-between items-center py-2.5 border-b border-border">
+          <span class="text-muted-foreground font-medium">Status:</span>
+          <span id="modal-status" class="font-bold text-amber-600">Under Repair</span>
+        </div>
+        <div class="flex justify-between items-center py-2.5 border-b border-border">
+          <span class="text-muted-foreground font-medium">Registration Validity:</span>
+          <span id="modal-lto" class="font-mono font-semibold text-foreground">Valid (Aug 2026)</span>
+        </div>
+        <div class="flex justify-between items-center py-2.5 border-b border-border">
+          <span class="text-muted-foreground font-medium">GSIS Policy Reference:</span>
+          <span id="modal-gsis" class="font-mono font-semibold text-foreground">GSIS-CLAIM-2026-01</span>
+        </div>
+      </div>
+
+      <div class="pt-4 border-t border-border flex items-center justify-between gap-2.5">
+        <a id="modal-profile-link" href="03-irp-vehicle-profile.html?plate=SAA-9102" class="h-9 px-3.5 rounded-lg border border-border text-xs sm:text-sm font-semibold hover:bg-muted text-foreground flex items-center gap-1.5 transition-colors">
+          <span>View Profile</span> ↗
+        </a>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="closeProfileModal()" class="h-9 px-4 rounded-lg border border-border text-xs sm:text-sm font-semibold hover:bg-muted text-foreground cursor-pointer">
+            Close
+          </button>
+          <a id="modal-renew-link" href="03-irp-vehicle-renewal.html?plate=SAA-9102" class="h-9 px-4 rounded-lg bg-primary text-primary-foreground text-xs sm:text-sm font-bold hover:bg-primary/90 flex items-center gap-2">
+            <span>Process Document Renewal</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function openProfileModal(plate, model, office, status, lto, gsis) {
+      document.getElementById('modal-plate').textContent = plate;
+      document.getElementById('modal-model').textContent = model;
+      document.getElementById('modal-office').textContent = office;
+      document.getElementById('modal-status').textContent = status;
+      document.getElementById('modal-lto').textContent = lto;
+      document.getElementById('modal-gsis').textContent = gsis;
+      document.getElementById('modal-renew-link').href = '03-irp-vehicle-renewal.html?plate=' + encodeURIComponent(plate);
+      document.getElementById('modal-profile-link').href = '03-irp-vehicle-profile.html?plate=' + encodeURIComponent(plate);
+      document.getElementById('profile-modal').classList.remove('hidden');
+    }
+
+    function closeProfileModal() {
+      document.getElementById('profile-modal').classList.add('hidden');
+    }
+  </script>
+</body>
+</html>

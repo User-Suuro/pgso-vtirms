@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Register Certified Provincial Driver | PGSO-VTIRMS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: {
+              DEFAULT: '#1b3fa1',
+              foreground: '#ffffff',
+              hover: '#153282'
+            },
+            background: '#f8fafc',
+            foreground: '#0f172a',
+            card: {
+              DEFAULT: '#ffffff',
+              foreground: '#0f172a'
+            },
+            muted: {
+              DEFAULT: '#f1f5f9',
+              foreground: '#64748b'
+            },
+            border: '#e2e8f0',
+            input: '#cbd5e1',
+            destructive: {
+              DEFAULT: '#dc2626',
+              foreground: '#ffffff'
+            },
+            success: {
+              DEFAULT: '#15803d',
+              foreground: '#ffffff'
+            },
+            warning: {
+              DEFAULT: '#b45309',
+              foreground: '#ffffff'
+            },
+            secondary: {
+              DEFAULT: '#f1f5f9',
+              foreground: '#1e293b'
+            },
+            accent: {
+              DEFAULT: '#dbeafe',
+              foreground: '#1b3fa1'
+            }
+          },
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace']
+          },
+          boxShadow: {
+            '2xs': '0 1px 2px 0 rgba(0, 0, 0, 0.05)',
+            'xs': '0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1)',
+            'xl': '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)'
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="min-h-screen bg-background font-sans text-foreground antialiased flex flex-col">
+
+  <!-- Top Header (matches components/layout/top-header.tsx exactly) -->
+  <header class="h-14 bg-primary text-primary-foreground px-3 sm:px-6 flex items-center justify-between gap-2 shadow-xs shrink-0">
+    <!-- Brand / Logo -->
+    <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+      <div class="size-8 rounded-full bg-white flex items-center justify-center p-1 shadow-xs shrink-0 overflow-hidden">
+        <img src="../../public/logo.svg" alt="PGSO Provincial Seal" class="size-full object-contain" onerror="this.onerror=null; this.src='/logo.svg';" />
+      </div>
+      <span class="font-bold text-xs sm:text-base tracking-wider text-primary-foreground">
+        PGSO-VTIRMS
+      </span>
+    </div>
+
+    <!-- Center Search Bar -->
+    <div class="flex-1 max-w-xs sm:max-w-xl mx-1 sm:mx-4 md:mx-8">
+      <div class="relative flex items-center">
+        <svg class="absolute left-3 size-4 text-muted-foreground pointer-events-none z-10" viewBox="0 0 256 256" fill="currentColor">
+          <path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"></path>
+        </svg>
+        <input
+          type="search"
+          placeholder="Search tickets, vehicles, drivers..."
+          class="h-10 pl-9 pr-3 sm:pr-4 rounded-full bg-card text-foreground placeholder:text-muted-foreground text-xs sm:text-sm border-transparent focus:outline-none focus:ring-2 focus:ring-primary/40 shadow-xs w-full"
+        />
+      </div>
+    </div>
+
+    <!-- Right Controls: Notification, User Profile, Sign Out -->
+    <div class="flex items-center gap-1 sm:gap-3 shrink-0">
+      <!-- Notification Button -->
+      <button
+        type="button"
+        aria-label="Notifications"
+        class="size-9 rounded-full flex items-center justify-center hover:bg-white/10 text-primary-foreground transition-colors relative cursor-pointer"
+      >
+        <svg class="size-5" viewBox="0 0 256 256" fill="currentColor">
+          <path d="M221.8,175.94C216.25,166.38,208,139.33,208,104a80,80,0,1,0-160,0c0,35.34-8.26,62.38-13.81,71.94A16,16,0,0,0,48,200H88.81a40,40,0,0,0,78.38,0H208a16,16,0,0,0,13.8-24.06ZM128,216a24,24,0,0,1-22.62-16h45.24A24,24,0,0,1,128,216ZM48,184c7.7-13.24,16-43.92,16-80a64,64,0,1,1,128,0c0,36.05,8.28,66.73,16,80Z"></path>
+        </svg>
+        <span class="absolute top-1.5 right-1.5 size-2 rounded-full bg-amber-400"></span>
+      </button>
+
+      <!-- User Profile Dropdown Pill -->
+      <div class="flex items-center gap-2 pl-2 sm:pl-3 border-l border-white/20">
+        <div class="size-8 rounded-full bg-white/20 text-primary-foreground flex items-center justify-center font-bold text-xs uppercase shadow-xs">
+          AD
+        </div>
+        <div class="hidden md:flex flex-col text-left">
+          <span class="text-xs font-semibold leading-tight text-white">System Admin</span>
+          <span class="text-[10px] text-white/75 leading-tight">Provincial Administrator</span>
+        </div>
+      </div>
+
+      <!-- Sign Out Button -->
+      <button
+        type="button"
+        title="Sign Out"
+        class="size-9 rounded-full flex items-center justify-center hover:bg-white/10 text-primary-foreground transition-colors ml-1 cursor-pointer"
+      >
+        <svg class="size-5" viewBox="0 0 256 256" fill="currentColor">
+          <path d="M120,216a8,8,0,0,1-8,8H48a16,16,0,0,1-16-16V48A16,16,0,0,1,48,32h64a8,8,0,0,1,0,16H48V208h64A8,8,0,0,1,120,216Zm109.66-93.66-40-40a8,8,0,0,0-11.32,11.32L204.69,120H112a8,8,0,0,0,0,16h92.69l-26.35,26.34a8,8,0,0,0,11.32,11.32l40-40A8,8,0,0,0,229.66,122.34Z"></path>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Navbar (matches components/layout/navbar.tsx for Admin) -->
+  <nav class="hidden md:flex bg-card border-b border-border px-6 items-center gap-8 text-sm font-semibold overflow-x-auto shadow-2xs" aria-label="Desktop Module Navigation">
+    <a href="01-admin-dashboard.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground">
+      <span>Dashboard</span>
+    </a>
+    <a href="02-admin-user-management.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground">
+      <span>User Management</span>
+    </a>
+    <a href="07-admin-vehicle-management.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground">
+      <span>Vehicle Management</span>
+    </a>
+    <a href="09-admin-driver-management.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-primary font-bold">
+      <span>Driver Management</span>
+      <span class="absolute bottom-0 left-0 right-0 h-0.5 bg-primary" aria-hidden="true"></span>
+    </a>
+    <a href="05-admin-audit-reports.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground">
+      <span>Audit Reports</span>
+    </a>
+    <a href="12-admin-settings.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground">
+      <span>Settings</span>
+    </a>
+  </nav>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 p-4 sm:p-6 lg:p-8 space-y-6 max-w-5xl w-full mx-auto pb-12">
+
+    <!-- Top Navigation & Breadcrumbs -->
+    <div class="space-y-3">
+      <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-xs text-muted-foreground">
+        <a href="01-admin-dashboard.html" class="hover:text-foreground transition-colors">Dashboard</a>
+        <span>/</span>
+        <a href="09-admin-driver-management.html" class="hover:text-foreground transition-colors">Driver Management</a>
+        <span>/</span>
+        <span class="font-bold text-foreground">Register Driver</span>
+      </nav>
+
+      <!-- Header Title Banner -->
+      <div class="p-5 sm:p-6 rounded-2xl bg-card border border-border shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="flex items-center gap-3.5">
+          <div class="size-11 sm:size-12 rounded-xl bg-primary/10 text-primary border border-primary/20 flex items-center justify-center shrink-0">
+            <!-- Phosphor UserCheck Icon -->
+            <svg class="size-6" viewBox="0 0 256 256" fill="currentColor">
+              <path d="M213.66,122.34a8,8,0,0,1,0,11.32l-40,40a8,8,0,0,1-11.32-11.32L188.69,136H152a8,8,0,0,1,0-16h36.69l-26.35-26.34a8,8,0,0,1,11.32-11.32ZM112,40a44,44,0,1,0,44,44A44.05,44.05,0,0,0,112,40Zm0,72a28,28,0,1,1,28-28A28,28,0,0,1,112,112Zm16,24a8,8,0,0,0-8,8,48.05,48.05,0,0,0-48,48,8,8,0,0,0,16,0,32,32,0,0,1,32-32,8,8,0,0,0,8-8Zm-16,80H40a8,8,0,0,1-8-8,56.06,56.06,0,0,1,56-56,8,8,0,0,1,0,16,40,40,0,0,0-40,40H112a8,8,0,0,1,0,16Z"></path>
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-lg sm:text-xl font-bold text-foreground tracking-tight">
+              Register Certified Provincial Driver
+            </h1>
+            <p class="text-xs text-muted-foreground mt-0.5">
+              Enroll provincial chauffeurs, LTO professional qualifications, station assignment, and operational readiness.
+            </p>
+          </div>
+        </div>
+
+        <a
+          href="09-admin-driver-management.html"
+          class="inline-flex items-center gap-2 h-10 px-4 text-xs font-semibold rounded-lg border border-border bg-card hover:bg-muted/40 transition-colors shrink-0"
+        >
+          <!-- Phosphor ArrowLeft Icon -->
+          <svg class="size-4 text-muted-foreground" viewBox="0 0 256 256" fill="currentColor">
+            <path d="M224,128a8,8,0,0,1-8,8H59.31l58.35,58.34a8,8,0,0,1-11.32,11.32l-72-72a8,8,0,0,1,0-11.32l72-72a8,8,0,0,1,11.32,11.32L59.31,120H216A8,8,0,0,1,224,128Z"></path>
+          </svg>
+          <span>Back to Drivers Directory</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- Registration Form Container -->
+    <form class="space-y-6">
+
+      <!-- SECTION 1: Driver Personnel & Station Assignment -->
+      <div class="bg-card border border-border rounded-2xl shadow-xs overflow-hidden">
+        <div class="p-5 border-b border-border bg-muted/15 flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <div class="size-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+              <!-- Phosphor Buildings Icon -->
+              <svg class="size-4" viewBox="0 0 256 256" fill="currentColor">
+                <path d="M240,208H224V96a16,16,0,0,0-16-16H144V40a16,16,0,0,0-16-16H40A16,16,0,0,0,24,40V208H16a8,8,0,0,0,0,16H240a8,8,0,0,0,0-16ZM40,40h88V208H40ZM208,208H144V96h64V208Z"></path>
+              </svg>
+            </div>
+            <div>
+              <h2 class="text-sm sm:text-base font-bold text-foreground leading-tight">
+                1. Driver Personnel &amp; Station Assignment
+              </h2>
+              <p class="text-xs text-muted-foreground mt-0.5">
+                Official employee identification, contact details, and capitol department assignment
+              </p>
+            </div>
+          </div>
+          <span class="text-[11px] font-bold text-primary bg-primary/10 border border-primary/20 px-2.5 py-0.5 rounded-full hidden sm:inline-block">
+            Required Credentials
+          </span>
+        </div>
+
+        <div class="p-6 sm:p-7 space-y-5">
+          <!-- Row 1: Legal Name + Employee ID -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+            <div class="space-y-2">
+              <label class="text-xs font-semibold text-foreground tracking-tight flex items-center justify-between">
+                <span>Full Legal Name <span class="text-destructive font-bold">*</span></span>
+              </label>
+              <input
+                type="text"
+                placeholder="e.g. Danilo C. Navarro"
+                value="Danilo C. Navarro"
+                class="w-full h-11 px-3.5 rounded-xl text-xs sm:text-sm bg-card border border-input text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all shadow-2xs"
+              />
+              <p class="text-[11px] text-muted-foreground">Complete civil name as reflected on government identification.</p>
+            </div>
+
+            <div class="space-y-2">
+              <label class="text-xs font-semibold text-foreground tracking-tight flex items-center justify-between">
+                <span>Employee ID Code <span class="text-destructive font-bold">*</span></span>
+              </label>
+              <input
+                type="text"
+                placeholder="e.g. PGSO-DRV-011"
+                value="PGSO-DRV-011"
+                class="w-full h-11 px-3.5 rounded-xl text-xs sm:text-sm font-mono bg-card border border-input text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all shadow-2xs"
+              />
+              <p class="text-[11px] text-muted-foreground">Assigned provincial motorpool employee reference code.</p>
+            </div>
+          </div>
+
+          <!-- Row 2: Official Email + Contact Number -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+            <div class="space-y-2">
+              <label class="text-xs font-semibold text-foreground tracking-tight flex items-center justify-between">
+                <span>Official Capitol Email <span class="text-destructive font-bold">*</span></span>
+              </label>
+              <input
+                type="email"
+                placeholder="e.g. danilo.navarro@camarinesnorte.gov.ph"
+                value="danilo.navarro@camarinesnorte.gov.ph"
+                class="w-full h-11 px-3.5 rounded-xl text-xs sm:text-sm bg-card border border-input text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all shadow-2xs"
+              />
+              <p class="text-[11px] text-muted-foreground">Used for official dispatch notices and itinerary confirmations.</p>
+            </div>
+
+            <div class="space-y-2">
+              <label class="text-xs font-semibold text-foreground tracking-tight flex items-center justify-between">
+                <span>Official Mobile Contact Number <span class="text-destructive font-bold">*</span></span>
+              </label>
+              <input
+                type="text"
+                placeholder="e.g. +63 917 842 1980"
+                value="+63 917 842 1980"
+                class="w-full h-11 px-3.5 rounded-xl text-xs sm:text-sm font-mono bg-card border border-input text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all shadow-2xs"
+              />
+              <p class="text-[11px] text-muted-foreground">Active mobile hotline for live dispatch coordination.</p>
+            </div>
+          </div>
+
+          <!-- Row 3: Department Station + Position + Employment Type -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-5 pt-1">
+            <div class="space-y-2">
+              <label class="text-xs font-semibold text-foreground tracking-tight flex items-center justify-between">
+                <span>Assigned Station / Department <span class="text-destructive font-bold">*</span></span>
+              </label>
+              <select
+                class="w-full h-11 px-3.5 rounded-xl text-xs sm:text-sm bg-card border border-input text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all shadow-2xs"
+              >
+                <option value="PGSO" selected>Provincial General Services Office (PGSO)</option>
+                <option value="PGO">Provincial Governor's Office (PGO)</option>
+                <option value="PEO">Provincial Engineering Office (PEO)</option>
+                <option value="PHO">Provincial Health Office (PHO)</option>
+                <option value="PDRRMO">Provincial Disaster Risk Reduction &amp; Mgmt</option>
+                <option value="PSWDO">Provincial Social Welfare &amp; Dev Office</option>
+                <option value="PAGRO">Provincial Agriculture Office (PAGRO)</option>
+                <option value="PTO">Provincial Treasury Office (PTO)</option>
+              </select>
+              <p class="text-[11px] text-muted-foreground">Primary administrative department home.</p>
+            </div>
+
+            <div class="space-y-2">
+              <label class="text-xs font-semibold text-foreground tracking-tight flex items-center justify-between">
+                <span>Designation / Official Rank <span class="text-destructive font-bold">*</span></span>
+              </label>
+              <input
+                type="text"
+                placeholder="e.g. Driver II"
+                value="Driver II"
+                class="w-full h-11 px-3.5 rounded-xl text-xs sm:text-sm bg-card border border-input text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all shadow-2xs"
+              />
+              <p class="text-[11px] text-muted-foreground">Official civil service appointment position.</p>
+            </div>
+
+            <div class="space-y-2">
+              <label class="text-xs font-semibold text-foreground tracking-tight flex items-center justify-between">
+                <span>Appointment Status <span class="text-destructive font-bold">*</span></span>
+              </label>
+              <select
+                class="w-full h-11 px-3.5 rounded-xl text-xs sm:text-sm bg-card border border-input text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all shadow-2xs"
+              >
+                <option value="Regular" selected>Regular / Plantilla</option>
+                <option value="COS">Contract of Service (COS)</option>
+                <option value="Casual">Casual / Job Order</option>
+              </select>
+              <p class="text-[11px] text-muted-foreground">Civil service appointment tenure.</p>
+            </div>
+          </div>
+
+          <!-- Row 4: Years of Service + Medical Status -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 pt-1">
+            <div class="space-y-2">
+              <label class="text-xs font-semibold text-foreground tracking-tight flex items-center justify-between">
+                <span>Years in Provincial Service</span>
+              </label>
+              <input
+                type="text"
+                placeholder="e.g. 6 Yrs Service"
+                value="6 Yrs Service"
+                class="w-full h-11 px-3.5 rounded-xl text-xs sm:text-sm bg-card border border-input text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all shadow-2xs"
+              />
+              <p class="text-[11px] text-muted-foreground">Cumulative service tenure within Provincial Capitol.</p>
+            </div>
+
+            <div class="space-y-2">
+              <label class="text-xs font-semibold text-foreground tracking-tight flex items-center justify-between">
+                <span>Medical Fitness &amp; Clearance <span class="text-destructive font-bold">*</span></span>
+              </label>
+              <input
+                type="text"
+                placeholder="e.g. Annual Physical Examination Passed"
+                value="Annual Physical Examination Passed"
+                class="w-full h-11 px-3.5 rounded-xl text-xs sm:text-sm bg-card border border-input text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all shadow-2xs"
+              />
+              <p class="text-[11px] text-muted-foreground">Certified fit for provincial motor vehicle operations.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SECTION 2: LTO Professional License Credentials -->
+      <div class="bg-card border border-border rounded-2xl shadow-xs overflow-hidden">
+        <div class="p-5 border-b border-border bg-muted/15 flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <div class="size-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+              <!-- Phosphor CreditCard Icon -->
+              <svg class="size-4" viewBox="0 0 256 256" fill="currentColor">
+                <path d="M224,48H32A16,16,0,0,0,16,64V192a16,16,0,0,0,16,16H224a16,16,0,0,0,16-16V64A16,16,0,0,0,224,48Zm0,16V88H32V64Zm0,128H32V120H224v72Zm-16-32a8,8,0,0,1-8,8H168a8,8,0,0,1,0-16h32A8,8,0,0,1,208,160Zm-64,0a8,8,0,0,1-8,8H120a8,8,0,0,1,0-16h16A8,8,0,0,1,144,160Z"></path>
+              </svg>
+            </div>
+            <div>
+              <h2 class="text-sm sm:text-base font-bold text-foreground leading-tight">
+                2. Land Transportation Office (LTO) Professional License Credentials
+              </h2>
+              <p class="text-xs text-muted-foreground mt-0.5">
+                Official driver's license identification, heavy vehicle restriction codes, and validity period
+              </p>
+            </div>
+          </div>
+          <span class="text-[11px] font-bold text-emerald-700 bg-emerald-500/10 border border-emerald-500/30 px-2.5 py-0.5 rounded-full hidden sm:inline-block">
+            LTO Verified
+          </span>
+        </div>
+
+        <div class="p-6 sm:p-7 space-y-5">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
+            <!-- LTO License No -->
+            <div class="space-y-2">
+              <label class="text-xs font-semibold text-foreground tracking-tight flex items-center justify-between">
+                <span>LTO License Number <span class="text-destructive font-bold">*</span></span>
+              </label>
+              <input
+                type="text"
+                placeholder="e.g. D02-14-089123"
+                value="D02-14-089123"
+                class="w-full h-11 px-3.5 rounded-xl text-xs sm:text-sm font-mono font-bold bg-card border border-input text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all shadow-2xs"
+              />
+              <p class="text-[11px] text-muted-foreground">Standard 11-character LTO license ID.</p>
+            </div>
+
+            <!-- DL Restriction Codes -->
+            <div class="space-y-2">
+              <label class="text-xs font-semibold text-foreground tracking-tight flex items-center justify-between">
+                <span>Restriction / DL Codes <span class="text-destructive font-bold">*</span></span>
+              </label>
+              <input
+                type="text"
+                placeholder="e.g. Codes 1, 2, 3 (Heavy Vehicles)"
+                value="Codes 1, 2, 3 (Heavy Vehicles)"
+                class="w-full h-11 px-3.5 rounded-xl text-xs sm:text-sm bg-card border border-input text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all shadow-2xs"
+              />
+              <p class="text-[11px] text-muted-foreground">Permitted vehicle classification categories.</p>
+            </div>
+
+            <!-- Expiry Date -->
+            <div class="space-y-2">
+              <label class="text-xs font-semibold text-foreground tracking-tight flex items-center justify-between">
+                <span>License Expiry Date <span class="text-destructive font-bold">*</span></span>
+              </label>
+              <input
+                type="date"
+                value="2027-05-18"
+                class="w-full h-11 px-3.5 rounded-xl text-xs sm:text-sm font-mono bg-card border border-input text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all shadow-2xs"
+              />
+              <p class="text-[11px] text-muted-foreground">System tracks automated 30-day renewal notices.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SECTION 3: Driver's License Photographic Record (Optional) -->
+      <div class="bg-card border border-border rounded-2xl shadow-xs overflow-hidden">
+        <div class="p-5 border-b border-border bg-muted/15 flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <div class="size-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+              <!-- Phosphor Image Icon -->
+              <svg class="size-4" viewBox="0 0 256 256" fill="currentColor">
+                <path d="M216,40H40A16,16,0,0,0,24,56V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40Zm0,16V158.75l-26.07-26.07a16,16,0,0,0-22.63,0l-20,20-44-44a16,16,0,0,0-22.62,0L40,149.37V56ZM40,172l48-48,44,44,20-20L216,200H40ZM96,96a16,16,0,1,1,16,16A16,16,0,0,1,96,96Z"></path>
+              </svg>
+            </div>
+            <div>
+              <h2 class="text-sm sm:text-base font-bold text-foreground leading-tight">
+                3. Driver's License Photographic Record (Optional)
+              </h2>
+              <p class="text-xs text-muted-foreground mt-0.5">
+                Attach scanned or photographed front and back sides of the official LTO driver's license card
+              </p>
+            </div>
+          </div>
+          <span class="text-[11px] font-semibold text-muted-foreground bg-muted border border-border px-2.5 py-0.5 rounded-full hidden sm:inline-block">
+            Optional
+          </span>
+        </div>
+
+        <div class="p-6 sm:p-7">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+            <!-- Front Card Dropzone -->
+            <div class="space-y-2">
+              <label class="text-xs font-semibold text-foreground tracking-tight flex items-center justify-between">
+                <span>Front Side of Driver's License</span>
+              </label>
+              <div class="border-2 border-dashed border-border hover:border-primary/50 bg-muted/10 hover:bg-muted/20 rounded-2xl p-6 flex flex-col items-center justify-center text-center transition-all cursor-pointer group">
+                <div class="size-11 rounded-xl bg-card border border-border shadow-2xs flex items-center justify-center text-muted-foreground group-hover:text-primary transition-colors mb-3">
+                  <svg class="size-5" viewBox="0 0 256 256" fill="currentColor">
+                    <path d="M224,144v64a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V144a8,8,0,0,1,16,0v56H208V144a8,8,0,0,1,16,0Zm-101.66-90.34a8,8,0,0,1,11.32,0l40,40a8,8,0,0,1-11.32,11.32L136,79.31V160a8,8,0,0,1-16,0V79.31L93.66,104.98A8,8,0,0,1,82.34,93.66Z"></path>
+                  </svg>
+                </div>
+                <p class="text-xs font-bold text-foreground group-hover:text-primary transition-colors">
+                  Upload License Front
+                </p>
+                <p class="text-[11px] text-muted-foreground mt-1 max-w-xs">
+                  Drag and drop image here or click to browse (PNG, JPG up to 10MB)
+                </p>
+              </div>
+            </div>
+
+            <!-- Back Card Dropzone -->
+            <div class="space-y-2">
+              <label class="text-xs font-semibold text-foreground tracking-tight flex items-center justify-between">
+                <span>Back Side of Driver's License (Restrictions)</span>
+              </label>
+              <div class="border-2 border-dashed border-border hover:border-primary/50 bg-muted/10 hover:bg-muted/20 rounded-2xl p-6 flex flex-col items-center justify-center text-center transition-all cursor-pointer group">
+                <div class="size-11 rounded-xl bg-card border border-border shadow-2xs flex items-center justify-center text-muted-foreground group-hover:text-primary transition-colors mb-3">
+                  <svg class="size-5" viewBox="0 0 256 256" fill="currentColor">
+                    <path d="M224,144v64a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V144a8,8,0,0,1,16,0v56H208V144a8,8,0,0,1,16,0Zm-101.66-90.34a8,8,0,0,1,11.32,0l40,40a8,8,0,0,1-11.32,11.32L136,79.31V160a8,8,0,0,1-16,0V79.31L93.66,104.98A8,8,0,0,1,82.34,93.66Z"></path>
+                  </svg>
+                </div>
+                <p class="text-xs font-bold text-foreground group-hover:text-primary transition-colors">
+                  Upload License Back
+                </p>
+                <p class="text-[11px] text-muted-foreground mt-1 max-w-xs">
+                  Clear photograph of back side displaying DL restriction codes &amp; conditions
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SECTION 4: Operational Readiness & Initial Duty Status -->
+      <div class="bg-card border border-border rounded-2xl shadow-xs overflow-hidden">
+        <div class="p-5 border-b border-border bg-muted/15 flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <div class="size-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+              <!-- Phosphor Calendar Icon -->
+              <svg class="size-4" viewBox="0 0 256 256" fill="currentColor">
+                <path d="M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM72,48v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80H48V48ZM208,208H48V96H208V208Z"></path>
+              </svg>
+            </div>
+            <div>
+              <h2 class="text-sm sm:text-base font-bold text-foreground leading-tight">
+                4. Operational Readiness &amp; Initial Duty Status
+              </h2>
+              <p class="text-xs text-muted-foreground mt-0.5">
+                Designate immediate dispatch readiness within the motorpool pool
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="p-6 sm:p-7 space-y-6">
+          <div class="space-y-3">
+            <label class="text-xs font-semibold text-foreground tracking-tight">
+              Select Initial Readiness State <span class="text-destructive font-bold">*</span>
+            </label>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              
+              <!-- Option 1: Standby Ready Pool (Selected) -->
+              <label class="p-4 rounded-xl border-2 border-primary bg-primary/5 text-left flex items-start gap-3 cursor-pointer shadow-xs transition-all">
+                <input type="radio" name="dutyStatus" value="standby" checked class="mt-1 size-4 accent-primary" />
+                <div class="space-y-1">
+                  <div class="flex items-center gap-2">
+                    <span class="text-xs font-bold text-foreground">Standby Pool</span>
+                    <span class="size-2 rounded-full bg-blue-500"></span>
+                  </div>
+                  <p class="text-[11px] text-muted-foreground leading-relaxed">
+                    Available immediately at Motorpool for upcoming mission assignments.
+                  </p>
+                </div>
+              </label>
+
+              <!-- Option 2: Active On-Duty -->
+              <label class="p-4 rounded-xl border border-border bg-card hover:bg-muted/30 text-left flex items-start gap-3 cursor-pointer transition-all">
+                <input type="radio" name="dutyStatus" value="on_duty" class="mt-1 size-4 accent-primary" />
+                <div class="space-y-1">
+                  <div class="flex items-center gap-2">
+                    <span class="text-xs font-bold text-foreground">Active On-Duty</span>
+                    <span class="size-2 rounded-full bg-emerald-500"></span>
+                  </div>
+                  <p class="text-[11px] text-muted-foreground leading-relaxed">
+                    Immediately dispatched or assigned to an active provincial road mission.
+                  </p>
+                </div>
+              </label>
+
+              <!-- Option 3: On Official Leave -->
+              <label class="p-4 rounded-xl border border-border bg-card hover:bg-muted/30 text-left flex items-start gap-3 cursor-pointer transition-all">
+                <input type="radio" name="dutyStatus" value="on_leave" class="mt-1 size-4 accent-primary" />
+                <div class="space-y-1">
+                  <div class="flex items-center gap-2">
+                    <span class="text-xs font-bold text-foreground">On Official Leave</span>
+                    <span class="size-2 rounded-full bg-amber-500"></span>
+                  </div>
+                  <p class="text-[11px] text-muted-foreground leading-relaxed">
+                    Temporarily unavailable. Requires stated leave purpose &amp; expected return date.
+                  </p>
+                </div>
+              </label>
+
+            </div>
+          </div>
+
+          <!-- Official Leave Authorization Parameters (Preview) -->
+          <div class="p-5 rounded-xl border border-amber-500/30 bg-amber-500/5 space-y-4">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2 text-xs font-bold text-amber-800">
+                <svg class="size-4 text-amber-600" viewBox="0 0 256 256" fill="currentColor">
+                  <path d="M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM72,48v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80H48V48ZM208,208H48V96H208V208Z"></path>
+                </svg>
+                <span>Leave Parameters (Applies when 'On Official Leave' is toggled)</span>
+              </div>
+              <span class="text-[10px] font-bold text-amber-700 bg-amber-500/20 px-2 py-0.5 rounded-md">
+                Conditional Fields
+              </span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div class="space-y-2">
+                <label class="text-xs font-semibold text-foreground tracking-tight">
+                  Purpose / Category of Leave
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g. Annual Medical Leave, Vacation Leave"
+                  class="w-full h-11 px-3.5 rounded-xl text-xs sm:text-sm bg-card border border-input text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all shadow-2xs"
+                />
+              </div>
+
+              <div class="space-y-2">
+                <label class="text-xs font-semibold text-foreground tracking-tight">
+                  Leave Start Date
+                </label>
+                <input
+                  type="date"
+                  class="w-full h-11 px-3.5 rounded-xl text-xs sm:text-sm font-mono bg-card border border-input text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all shadow-2xs"
+                />
+              </div>
+
+              <div class="space-y-2">
+                <label class="text-xs font-semibold text-foreground tracking-tight">
+                  Expected Return to Duty
+                </label>
+                <input
+                  type="date"
+                  class="w-full h-11 px-3.5 rounded-xl text-xs sm:text-sm font-mono bg-card border border-input text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all shadow-2xs"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Form Action Controls -->
+      <div class="flex items-center justify-end gap-3 pt-4 border-t border-border">
+        <a
+          href="09-admin-driver-management.html"
+          class="h-11 px-6 text-xs font-bold rounded-xl border border-border bg-card text-foreground hover:bg-muted/40 transition-colors inline-flex items-center justify-center cursor-pointer shadow-2xs"
+        >
+          Cancel
+        </a>
+        <button
+          type="button"
+          class="h-11 px-7 text-xs font-bold rounded-xl bg-primary hover:bg-primary-hover text-primary-foreground shadow-xs inline-flex items-center gap-2 cursor-pointer transition-all"
+        >
+          <!-- Phosphor UserCheck Icon -->
+          <svg class="size-4" viewBox="0 0 256 256" fill="currentColor">
+            <path d="M213.66,122.34a8,8,0,0,1,0,11.32l-40,40a8,8,0,0,1-11.32-11.32L188.69,136H152a8,8,0,0,1,0-16h36.69l-26.35-26.34a8,8,0,0,1,11.32-11.32ZM112,40a44,44,0,1,0,44,44A44.05,44.05,0,0,0,112,40Zm0,72a28,28,0,1,1,28-28A28,28,0,0,1,112,112Zm16,24a8,8,0,0,0-8,8,48.05,48.05,0,0,0-48,48,8,8,0,0,0,16,0,32,32,0,0,1,32-32,8,8,0,0,0,8-8Zm-16,80H40a8,8,0,0,1-8-8,56.06,56.06,0,0,1,56-56,8,8,0,0,1,0,16,40,40,0,0,0-40,40H112a8,8,0,0,1,0,16Z"></path>
+          </svg>
+          <span>Register Certified Driver</span>
+        </button>
+      </div>
+
+    </form>
+
+  </main>
+
+</body>
+</html>

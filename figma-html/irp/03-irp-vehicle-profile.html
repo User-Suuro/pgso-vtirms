@@ -1,0 +1,1469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SEB-7712 Vehicle Profile | PGSO-VTIRMS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: {
+              DEFAULT: '#1b3fa1',
+              foreground: '#ffffff',
+              hover: '#153282'
+            },
+            background: '#f8fafc',
+            foreground: '#0f172a',
+            card: {
+              DEFAULT: '#ffffff',
+              foreground: '#0f172a'
+            },
+            muted: {
+              DEFAULT: '#f1f5f9',
+              foreground: '#64748b'
+            },
+            border: '#e2e8f0',
+            input: '#cbd5e1',
+            destructive: {
+              DEFAULT: '#dc2626',
+              foreground: '#ffffff'
+            },
+            success: {
+              DEFAULT: '#15803d',
+              foreground: '#ffffff'
+            },
+            warning: {
+              DEFAULT: '#b45309',
+              foreground: '#ffffff'
+            },
+            secondary: {
+              DEFAULT: '#f1f5f9',
+              foreground: '#1e293b'
+            },
+            accent: {
+              DEFAULT: '#dbeafe',
+              foreground: '#1b3fa1'
+            }
+          },
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace']
+          },
+          boxShadow: {
+            '2xs': '0 1px 2px 0 rgba(0, 0, 0, 0.05)',
+            'xs': '0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1)'
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="min-h-screen bg-background font-sans text-foreground antialiased flex flex-col">
+
+  <!-- Top System Header -->
+  <header class="h-14 bg-primary text-primary-foreground px-3 sm:px-6 flex items-center justify-between gap-2 shadow-xs shrink-0">
+    <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+      <div class="size-8 rounded-full bg-white flex items-center justify-center p-1 shadow-xs shrink-0 overflow-hidden">
+        <img src="../../public/logo.svg" alt="PGSO Provincial Seal" class="size-full object-contain" onerror="this.onerror=null; this.src='/logo.svg';" />
+      </div>
+      <span class="font-bold text-xs sm:text-base tracking-wider text-primary-foreground">
+        PGSO-VTIRMS
+      </span>
+    </div>
+
+    <div class="flex-1 max-w-xs sm:max-w-xl mx-1 sm:mx-4 md:mx-8">
+      <div class="relative flex items-center">
+        <svg class="absolute left-3 size-4 text-muted-foreground pointer-events-none z-10" viewBox="0 0 256 256" fill="currentColor">
+          <path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"></path>
+        </svg>
+        <input
+          type="search"
+          placeholder="Search tickets, vehicles, registrations..."
+          class="h-10 pl-9 pr-3 sm:pr-4 rounded-full bg-card text-foreground placeholder:text-muted-foreground text-xs sm:text-sm border-transparent focus:outline-none focus:ring-2 focus:ring-primary/40 shadow-xs w-full"
+        />
+      </div>
+    </div>
+
+    <div class="flex items-center gap-1 sm:gap-3 shrink-0">
+      <button
+        type="button"
+        aria-label="Notifications"
+        class="relative size-10 flex items-center justify-center text-primary-foreground/90 hover:text-primary-foreground transition-all duration-150 ease-out cursor-pointer shrink-0 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-foreground rounded-lg"
+      >
+        <svg class="size-5" viewBox="0 0 256 256" fill="currentColor">
+          <path d="M221.8,175.94C216.25,166.38,208,139.33,208,104a80,80,0,1,0-160,0c0,35.34-8.26,62.38-13.81,71.94A16,16,0,0,0,48,200H88.81a40,40,0,0,0,78.38,0H208a16,16,0,0,0,13.8-24.06ZM128,216a24,24,0,0,1-22.62-16h45.24A24,24,0,0,1,128,216ZM48,184c7.7-13.24,16-43.92,16-80a64,64,0,1,1,128,0c0,36.05,8.28,66.73,16,80Z"></path>
+        </svg>
+        <span class="absolute top-2 right-2 size-2 bg-amber-400 rounded-full ring-2 ring-primary"></span>
+      </button>
+
+      <div class="h-6 w-px bg-white/20"></div>
+
+      <!-- User Profile Badge -->
+      <div class="flex items-center gap-2 pl-1">
+        <div class="size-8 rounded-full bg-white text-primary font-bold text-xs flex items-center justify-center shadow-xs">
+          JC
+        </div>
+        <div class="hidden sm:flex flex-col text-left">
+          <span class="text-xs font-bold leading-tight">Juan Dela Cruz</span>
+          <span class="text-[10px] text-primary-foreground/80 leading-tight">IRP - Insurance Personnel</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Desktop Module Navigation Bar -->
+  <nav class="hidden md:flex bg-card border-b border-border px-6 items-center gap-8 text-sm font-semibold overflow-x-auto shadow-2xs shrink-0">
+    <a href="01-irp-dashboard.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground">
+      <span>Dashboard</span>
+    </a>
+    <a href="02-irp-vehicle-management.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-primary font-bold">
+      <span>Vehicle Management</span>
+      <span class="absolute bottom-0 left-0 right-0 h-0.5 bg-primary"></span>
+    </a>
+    <a href="04-irp-registration-insurance.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground">
+      <span>Registration &amp; Insurance</span>
+    </a>
+    <a href="05-irp-audit-reports.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground">
+      <span>Reports</span>
+    </a>
+  </nav>
+
+  <!-- Main Content Container: Vehicle Profile View -->
+  <main class="flex-1 p-4 sm:p-6 lg:p-8 space-y-6 max-w-7xl w-full mx-auto pb-12">
+
+    <!-- 1. Header with Back Button, Badges, Title, and Log New Renewal (vehicle-profile-header.tsx) -->
+    <div class="space-y-4">
+      <!-- Top Bar: Back Link, Badges, and Action Button -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <!-- Left: Back Link and Status Badges -->
+        <div class="flex items-center flex-wrap gap-2">
+          <a
+            href="02-irp-vehicle-management.html"
+            class="inline-flex items-center gap-2 px-3 py-1 rounded-lg border border-border bg-card hover:bg-muted text-xs font-semibold text-foreground transition-colors cursor-pointer shadow-2xs h-8"
+          >
+            <svg class="size-4" viewBox="0 0 256 256" fill="currentColor">
+              <path d="M165.66,202.34a8,8,0,0,1-11.32,11.32l-80-80a8,8,0,0,1,0-11.32l80-80a8,8,0,0,1,11.32,11.32L91.31,128Z"></path>
+            </svg>
+            <span>Back to Vehicle Management</span>
+          </a>
+
+          <!-- LTO Status Badge with bullet -->
+          <span id="prof-lto-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border bg-emerald-500/10 text-emerald-700 border-emerald-500/20">
+            <span id="prof-lto-dot" class="size-2 rounded-full bg-emerald-500"></span>
+            <span id="prof-lto-text">LTO Compliant</span>
+          </span>
+
+          <!-- GSIS Status Badge -->
+          <span id="prof-gsis-badge" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold border bg-emerald-500/10 text-emerald-600 border-emerald-500/20">
+            <span id="prof-gsis-text">GSIS Insured</span>
+          </span>
+
+          <!-- Office Allocation Badge -->
+          <span id="prof-office-badge" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-muted text-foreground border border-border">
+            <span id="prof-office-text">ProVet Allocation</span>
+          </span>
+        </div>
+
+        <!-- Right: Log New Renewal Button -->
+        <div>
+          <button
+            type="button"
+            onclick="openRenewalAction()"
+            class="h-8 px-4 text-xs font-semibold gap-2 bg-primary hover:bg-primary-hover text-primary-foreground cursor-pointer shadow-xs rounded-lg inline-flex items-center transition-colors"
+          >
+            <svg class="size-4" viewBox="0 0 256 256" fill="currentColor">
+              <path d="M213.66,82.34l-56-56A8,8,0,0,0,152,24H56A16,16,0,0,0,40,40V216a16,16,0,0,0,16,16H200a16,16,0,0,0,16-16V88A8,8,0,0,0,213.66,82.34ZM152,43.31,196.69,88H152ZM200,216H56V40h80V88a8,8,0,0,0,8,8h48V216Zm-40-64a8,8,0,0,1-8,8H136v16a8,8,0,0,1-16,0V160H104a8,8,0,0,1,0-16h16V128a8,8,0,0,1,16,0v16h16A8,8,0,0,1,160,152Z"></path>
+            </svg>
+            <span>Log New Renewal</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Vehicle Heading & Assignment Subtext -->
+      <div>
+        <h1 id="prof-title" class="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
+          SEB-7712 — Mitsubishi L300 FB Exceed
+        </h1>
+        <p class="text-xs sm:text-sm text-muted-foreground mt-1">
+          Category: <span id="prof-category" class="font-semibold text-foreground">PGCN Owned</span> •
+          Permanent Assignment: <span id="prof-office-full" class="font-semibold text-foreground">Provincial Veterinary Office (ProVet)</span>
+        </p>
+      </div>
+    </div>
+
+    <!-- 2. Vehicle Photographic Record (4 Exterior Angles) (vehicle-photographic-record.tsx) -->
+    <div class="border border-border bg-card rounded-xl shadow-xs overflow-hidden">
+      <!-- Card Header -->
+      <div class="p-4 sm:p-6 border-b border-border bg-muted/20 flex flex-row items-center justify-between">
+        <div class="flex items-center gap-2">
+          <svg class="size-4 text-primary shrink-0" viewBox="0 0 256 256" fill="currentColor">
+            <path d="M208,56H180.28L166.65,35.56A8,8,0,0,0,160,32H96a8,8,0,0,0-6.65,3.56L75.71,56H48A24,24,0,0,0,24,80V192a24,24,0,0,0,24,24H208a24,24,0,0,0,24-24V80A24,24,0,0,0,208,56Zm8,136a8,8,0,0,1-8,8H48a8,8,0,0,1-8-8V80a8,8,0,0,1,8-8H80a8,8,0,0,0,6.66-3.56L100.28,48h55.43l13.63,20.44A8,8,0,0,0,176,72h32a8,8,0,0,1,8,8ZM128,88a44,44,0,1,0,44,44A44.05,44.05,0,0,0,128,88Zm0,72a28,28,0,1,1,28-28A28,28,0,0,1,128,160Z"></path>
+          </svg>
+          <h2 class="text-sm sm:text-base font-bold text-foreground">
+            Vehicle Photographic Record (4 Exterior Angles)
+          </h2>
+        </div>
+
+        <!-- Dynamic Status Badge -->
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border border-emerald-500/30 bg-emerald-500/10 text-emerald-600">
+          <svg class="size-3.5" viewBox="0 0 256 256" fill="currentColor">
+            <path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm45.66,85.66-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35a8,8,0,0,1,11.32,11.32Z"></path>
+          </svg>
+          <span>4/4 Angles on File</span>
+        </span>
+      </div>
+
+      <!-- 4 Photos Grid -->
+      <div class="p-4 sm:p-6">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          
+          <!-- Photo 1: Front View -->
+          <div
+            onclick="openPhotoLightbox('front')"
+            class="group relative flex flex-col rounded-xl overflow-hidden border border-border bg-card hover:border-primary/50 transition-all cursor-pointer shadow-2xs hover:shadow-xs"
+          >
+            <div class="relative w-full h-40 sm:h-44 bg-muted/30 overflow-hidden">
+              <img
+                id="photo-front-img"
+                src="../../public/images/vehicles/hilux/front.jpg"
+                alt="Front View"
+                class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                onerror="this.onerror=null; this.src='/images/vehicles/hilux/front.jpg';"
+              />
+              <div class="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white">
+                <div class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/60 backdrop-blur-xs text-xs font-semibold">
+                  <svg class="size-4" viewBox="0 0 256 256" fill="currentColor">
+                    <path d="M216,48V88a8,8,0,0,1-16,0V64H168a8,8,0,0,1,0-16h40A8,8,0,0,1,216,48ZM88,192H56V168a8,8,0,0,0-16,0v40a8,8,0,0,0,8,8H88a8,8,0,0,0,0-16Zm120-32a8,8,0,0,0-8,8v24H168a8,8,0,0,0,0,16h40a8,8,0,0,0,8-8V168A8,8,0,0,0,208,160ZM48,96a8,8,0,0,0,8-8V64H88a8,8,0,0,0,0-16H48a8,8,0,0,0-8,8V88A8,8,0,0,0,48,96Z"></path>
+                  </svg>
+                  <span>Expand</span>
+                </div>
+              </div>
+            </div>
+            <div class="p-3 bg-card border-t border-border text-center space-y-0.5">
+              <span class="text-xs font-semibold text-foreground block">Front View</span>
+              <span class="text-[11px] text-emerald-600 font-medium flex items-center justify-center gap-1">
+                <svg class="size-3" viewBox="0 0 256 256" fill="currentColor"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm45.66,85.66-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35a8,8,0,0,1,11.32,11.32Z"></path></svg>
+                <span>On File</span>
+              </span>
+            </div>
+          </div>
+
+          <!-- Photo 2: Front 3/4 Angle -->
+          <div
+            onclick="openPhotoLightbox('angle')"
+            class="group relative flex flex-col rounded-xl overflow-hidden border border-border bg-card hover:border-primary/50 transition-all cursor-pointer shadow-2xs hover:shadow-xs"
+          >
+            <div class="relative w-full h-40 sm:h-44 bg-muted/30 overflow-hidden">
+              <img
+                id="photo-angle-img"
+                src="../../public/images/vehicles/hilux/angle.jpg"
+                alt="Front 3/4 Angle"
+                class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                onerror="this.onerror=null; this.src='/images/vehicles/hilux/angle.jpg';"
+              />
+              <div class="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white">
+                <div class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/60 backdrop-blur-xs text-xs font-semibold">
+                  <svg class="size-4" viewBox="0 0 256 256" fill="currentColor">
+                    <path d="M216,48V88a8,8,0,0,1-16,0V64H168a8,8,0,0,1,0-16h40A8,8,0,0,1,216,48ZM88,192H56V168a8,8,0,0,0-16,0v40a8,8,0,0,0,8,8H88a8,8,0,0,0,0-16Zm120-32a8,8,0,0,0-8,8v24H168a8,8,0,0,0,0,16h40a8,8,0,0,0,8-8V168A8,8,0,0,0,208,160ZM48,96a8,8,0,0,0,8-8V64H88a8,8,0,0,0,0-16H48a8,8,0,0,0-8,8V88A8,8,0,0,0,48,96Z"></path>
+                  </svg>
+                  <span>Expand</span>
+                </div>
+              </div>
+            </div>
+            <div class="p-3 bg-card border-t border-border text-center space-y-0.5">
+              <span class="text-xs font-semibold text-foreground block">Front 3/4 Angle</span>
+              <span class="text-[11px] text-emerald-600 font-medium flex items-center justify-center gap-1">
+                <svg class="size-3" viewBox="0 0 256 256" fill="currentColor"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm45.66,85.66-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35a8,8,0,0,1,11.32,11.32Z"></path></svg>
+                <span>On File</span>
+              </span>
+            </div>
+          </div>
+
+          <!-- Photo 3: Side Profile -->
+          <div
+            onclick="openPhotoLightbox('side')"
+            class="group relative flex flex-col rounded-xl overflow-hidden border border-border bg-card hover:border-primary/50 transition-all cursor-pointer shadow-2xs hover:shadow-xs"
+          >
+            <div class="relative w-full h-40 sm:h-44 bg-muted/30 overflow-hidden">
+              <img
+                id="photo-side-img"
+                src="../../public/images/vehicles/hilux/side.jpg"
+                alt="Side Profile"
+                class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                onerror="this.onerror=null; this.src='/images/vehicles/hilux/side.jpg';"
+              />
+              <div class="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white">
+                <div class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/60 backdrop-blur-xs text-xs font-semibold">
+                  <svg class="size-4" viewBox="0 0 256 256" fill="currentColor">
+                    <path d="M216,48V88a8,8,0,0,1-16,0V64H168a8,8,0,0,1,0-16h40A8,8,0,0,1,216,48ZM88,192H56V168a8,8,0,0,0-16,0v40a8,8,0,0,0,8,8H88a8,8,0,0,0,0-16Zm120-32a8,8,0,0,0-8,8v24H168a8,8,0,0,0,0,16h40a8,8,0,0,0,8-8V168A8,8,0,0,0,208,160ZM48,96a8,8,0,0,0,8-8V64H88a8,8,0,0,0,0-16H48a8,8,0,0,0-8,8V88A8,8,0,0,0,48,96Z"></path>
+                  </svg>
+                  <span>Expand</span>
+                </div>
+              </div>
+            </div>
+            <div class="p-3 bg-card border-t border-border text-center space-y-0.5">
+              <span class="text-xs font-semibold text-foreground block">Side Profile</span>
+              <span class="text-[11px] text-emerald-600 font-medium flex items-center justify-center gap-1">
+                <svg class="size-3" viewBox="0 0 256 256" fill="currentColor"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm45.66,85.66-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35a8,8,0,0,1,11.32,11.32Z"></path></svg>
+                <span>On File</span>
+              </span>
+            </div>
+          </div>
+
+          <!-- Photo 4: Rear / Cargo Bed -->
+          <div
+            onclick="openPhotoLightbox('rear')"
+            class="group relative flex flex-col rounded-xl overflow-hidden border border-border bg-card hover:border-primary/50 transition-all cursor-pointer shadow-2xs hover:shadow-xs"
+          >
+            <div class="relative w-full h-40 sm:h-44 bg-muted/30 overflow-hidden">
+              <img
+                id="photo-rear-img"
+                src="../../public/images/vehicles/hilux/rear.jpg"
+                alt="Rear / Cargo Bed"
+                class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                onerror="this.onerror=null; this.src='/images/vehicles/hilux/rear.jpg';"
+              />
+              <div class="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white">
+                <div class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/60 backdrop-blur-xs text-xs font-semibold">
+                  <svg class="size-4" viewBox="0 0 256 256" fill="currentColor">
+                    <path d="M216,48V88a8,8,0,0,1-16,0V64H168a8,8,0,0,1,0-16h40A8,8,0,0,1,216,48ZM88,192H56V168a8,8,0,0,0-16,0v40a8,8,0,0,0,8,8H88a8,8,0,0,0,0-16Zm120-32a8,8,0,0,0-8,8v24H168a8,8,0,0,0,0,16h40a8,8,0,0,0,8-8V168A8,8,0,0,0,208,160ZM48,96a8,8,0,0,0,8-8V64H88a8,8,0,0,0,0-16H48a8,8,0,0,0-8,8V88A8,8,0,0,0,48,96Z"></path>
+                  </svg>
+                  <span>Expand</span>
+                </div>
+              </div>
+            </div>
+            <div class="p-3 bg-card border-t border-border text-center space-y-0.5">
+              <span class="text-xs font-semibold text-foreground block">Rear / Cargo Bed</span>
+              <span class="text-[11px] text-emerald-600 font-medium flex items-center justify-center gap-1">
+                <svg class="size-3" viewBox="0 0 256 256" fill="currentColor"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm45.66,85.66-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35a8,8,0,0,1,11.32,11.32Z"></path></svg>
+                <span>On File</span>
+              </span>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. Three-Column Specs, LTO Registration, and GSIS Policy Cards (matching exact layout) -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
+
+      <!-- Card 1: Vehicle Specifications (vehicle-specs-card.tsx) -->
+      <div class="border border-border bg-card rounded-xl shadow-xs overflow-hidden flex flex-col h-full">
+        <!-- Card Header -->
+        <div class="p-4 sm:p-6 border-b border-border bg-muted/20 flex flex-row items-center justify-between">
+          <div class="flex items-center gap-2">
+            <svg class="size-4 text-primary shrink-0" viewBox="0 0 256 256" fill="currentColor">
+              <path d="M240,112H229.2l-18.4-46A24,24,0,0,0,188.54,52H67.46A24,24,0,0,0,45.2,66L26.8,112H16a8,8,0,0,0,0,16h8v72a16,16,0,0,0,16,16H64a16,16,0,0,0,16-16V184h96v16a16,16,0,0,0,16,16h24a16,16,0,0,0,16-16V128h8a8,8,0,0,0,0-16ZM60,71.93A8,8,0,0,1,67.46,68H188.54A8,8,0,0,1,196,71.93L212,112H44ZM64,184H40V128H216v56H192a16,16,0,0,0-16-16H80A16,16,0,0,0,64,184Zm0-32a12,12,0,1,1,12-12A12,12,0,0,1,64,152Zm128,0a12,12,0,1,1,12-12A12,12,0,0,1,192,152Z"></path>
+            </svg>
+            <h3 class="text-sm sm:text-base font-bold text-foreground">
+              Vehicle Specifications
+            </h3>
+          </div>
+          <span id="card-specs-year" class="px-2 py-0.5 rounded-full text-xs font-semibold border border-border bg-background text-muted-foreground">
+            2022 Model
+          </span>
+        </div>
+
+        <!-- Card Body -->
+        <div class="p-4 sm:p-6 flex-1 flex flex-col justify-between text-xs divide-y divide-border/60">
+          <div class="space-y-0 divide-y divide-border/60">
+            <div class="flex items-center justify-between py-2 first:pt-0">
+              <span class="text-muted-foreground font-medium">Engine Number:</span>
+              <span id="spec-engine" class="font-mono font-bold text-foreground">4N14-T-881920</span>
+            </div>
+            <div class="flex items-center justify-between py-2">
+              <span class="text-muted-foreground font-medium">Chassis / VIN:</span>
+              <span id="spec-chassis" class="font-mono font-bold text-foreground">PABLS40019283719</span>
+            </div>
+            <div class="flex items-center justify-between py-2">
+              <span class="text-muted-foreground font-medium">Fuel Classification:</span>
+              <span id="spec-fuel" class="font-bold text-foreground">Diesel (Euro 4)</span>
+            </div>
+            <div class="flex items-center justify-between py-2">
+              <span class="text-muted-foreground font-medium">Current Odometer:</span>
+              <span id="spec-odo" class="font-bold font-mono text-foreground text-sm">31,200 km</span>
+            </div>
+            <div class="flex items-center justify-between py-2">
+              <span class="text-muted-foreground font-medium">Persistent Balance:</span>
+              <span id="spec-balance" class="font-bold font-mono text-foreground">30.0 Liters Diesel</span>
+            </div>
+          </div>
+
+          <!-- Bottom Button -->
+          <div class="pt-4 mt-2">
+            <button
+              type="button"
+              onclick="openSpecsDialog()"
+              class="w-full h-8 text-xs font-semibold cursor-pointer border border-border rounded-lg bg-card hover:bg-muted/60 text-foreground transition-colors shadow-2xs"
+            >
+              View More Details
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 2: LTO Registration Record (vehicle-lto-record-card.tsx) -->
+      <div class="border border-border bg-card rounded-xl shadow-xs overflow-hidden flex flex-col h-full">
+        <!-- Card Header -->
+        <div class="p-4 sm:p-6 border-b border-border bg-muted/20 flex flex-row items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <div class="size-6 sm:size-7 rounded-md bg-white p-0.5 border border-border shadow-2xs flex items-center justify-center shrink-0 overflow-hidden">
+              <img
+                src="../../public/images/logos/lto-logo.png"
+                alt="Land Transportation Office"
+                class="size-full object-contain"
+                onerror="this.onerror=null; this.src='/images/logos/lto-logo.png';"
+              />
+            </div>
+            <h3 class="text-sm sm:text-base font-bold text-foreground">
+              LTO Registration Record
+            </h3>
+          </div>
+
+          <span id="card-lto-status-badge" class="bg-emerald-500/10 text-emerald-600 border border-emerald-500/20 text-xs font-semibold px-2 py-0.5 rounded-full">
+            Valid
+          </span>
+        </div>
+
+        <!-- Card Body -->
+        <div class="p-4 sm:p-6 flex-1 flex flex-col justify-between text-xs divide-y divide-border/60">
+          <div class="space-y-0 divide-y divide-border/60">
+            <div class="flex items-center justify-between py-2 first:pt-0">
+              <span class="text-muted-foreground font-medium">Official Receipt (OR) #:</span>
+              <span id="lto-or" class="font-mono font-bold text-foreground">OR-2026-LTO-007712</span>
+            </div>
+            <div class="flex items-center justify-between py-2">
+              <span class="text-muted-foreground font-medium">Certificate (CR) #:</span>
+              <span id="lto-cr" class="font-mono font-bold text-foreground">CR-0921-2024-881</span>
+            </div>
+            <div class="flex items-center justify-between py-2">
+              <span class="text-muted-foreground font-medium">Emission OR #:</span>
+              <span id="lto-emission" class="font-mono font-bold text-foreground">EM-2026-004419</span>
+            </div>
+            <div class="flex items-center justify-between py-2">
+              <span class="text-muted-foreground font-medium">Registration Expiry:</span>
+              <span id="lto-expiry" class="font-bold font-mono text-emerald-600">February 28, 2027</span>
+            </div>
+            <div class="flex items-center justify-between py-2">
+              <span class="text-muted-foreground font-medium">Deadline Duration:</span>
+              <span id="lto-duration" class="font-bold font-mono text-emerald-600">131 days remaining</span>
+            </div>
+            <div class="flex items-center justify-between py-2">
+              <span class="text-muted-foreground font-medium">LTO District Office:</span>
+              <span class="font-bold text-foreground">Daet District Office (RO5)</span>
+            </div>
+          </div>
+
+          <!-- Bottom Action Buttons -->
+          <div class="pt-4 mt-2 flex flex-col gap-2">
+            <button
+              type="button"
+              onclick="openDocumentDialog('lto')"
+              class="w-full h-8 text-xs font-semibold cursor-pointer border border-border rounded-lg bg-card hover:bg-muted/60 text-foreground transition-colors shadow-2xs"
+            >
+              View Scanned LTO OR/CR
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 3: GSIS Insurance Policy (vehicle-gsis-policy-card.tsx) -->
+      <div class="border border-border bg-card rounded-xl shadow-xs overflow-hidden flex flex-col h-full">
+        <!-- Card Header -->
+        <div class="p-4 sm:p-6 border-b border-border bg-muted/20 flex flex-row items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <div class="size-6 sm:size-7 rounded-md bg-white p-0.5 border border-border shadow-2xs flex items-center justify-center shrink-0 overflow-hidden">
+              <img
+                src="../../public/images/logos/gsis-logo.png"
+                alt="Government Service Insurance System"
+                class="size-full object-contain"
+                onerror="this.onerror=null; this.src='/images/logos/gsis-logo.png';"
+              />
+            </div>
+            <h3 class="text-sm sm:text-base font-bold text-foreground">
+              GSIS Insurance Policy
+            </h3>
+          </div>
+
+          <span id="card-gsis-status-badge" class="bg-emerald-500/10 text-emerald-600 border border-emerald-500/20 text-xs font-semibold px-2 py-0.5 rounded-full">
+            Active Policy
+          </span>
+        </div>
+
+        <!-- Card Body -->
+        <div class="p-4 sm:p-6 flex-1 flex flex-col justify-between text-xs divide-y divide-border/60">
+          <div class="space-y-0 divide-y divide-border/60">
+            <div class="flex items-center justify-between py-2 first:pt-0">
+              <span class="text-muted-foreground font-medium">Policy Number:</span>
+              <span id="gsis-policy" class="font-mono font-bold text-foreground">GSIS-MV-2026-007712</span>
+            </div>
+            <div class="flex items-center justify-between py-2">
+              <span class="text-muted-foreground font-medium">Coverage Type:</span>
+              <span class="font-bold text-foreground">Comprehensive + CTPL</span>
+            </div>
+            <div class="flex items-center justify-between py-2">
+              <span class="text-muted-foreground font-medium">Policy Expiry:</span>
+              <span id="gsis-expiry" class="font-bold font-mono text-emerald-600">February 28, 2027</span>
+            </div>
+            <div class="flex items-center justify-between py-2">
+              <span class="text-muted-foreground font-medium">Deadline Duration:</span>
+              <span id="gsis-duration" class="font-bold font-mono text-emerald-600">131 days remaining</span>
+            </div>
+            <div class="flex items-center justify-between py-2">
+              <span class="text-muted-foreground font-medium">Insured Sum:</span>
+              <span id="gsis-sum" class="font-mono font-bold text-foreground">PHP 1,450,000.00</span>
+            </div>
+          </div>
+
+          <!-- Bottom Action Buttons -->
+          <div class="pt-4 mt-2 flex flex-col gap-2">
+            <button
+              type="button"
+              onclick="openDocumentDialog('gsis')"
+              class="w-full h-8 text-xs font-semibold cursor-pointer border border-border rounded-lg bg-card hover:bg-muted/60 text-foreground transition-colors shadow-2xs"
+            >
+              View GSIS Policy Certificate
+            </button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+  </main>
+
+  <!-- ========================================================================= -->
+  <!-- MODAL 1: Vehicle Specifications & Fleet Allocation (vehicle-specs-dialog) -->
+  <!-- ========================================================================= -->
+  <div id="specs-modal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-card border border-border rounded-2xl max-w-3xl w-full max-h-[92vh] flex flex-col shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+      
+      <!-- Dialog Header with Semantic Red Exit Button -->
+      <div class="p-4 border-b border-border bg-muted/20 flex flex-row items-center justify-between gap-3 shrink-0">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="size-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+            <svg class="size-4" viewBox="0 0 256 256" fill="currentColor">
+              <path d="M240,112H229.2l-18.4-46A24,24,0,0,0,188.54,52H67.46A24,24,0,0,0,45.2,66L26.8,112H16a8,8,0,0,0,0,16h8v72a16,16,0,0,0,16,16H64a16,16,0,0,0,16-16V184h96v16a16,16,0,0,0,16,16h24a16,16,0,0,0,16-16V128h8a8,8,0,0,0,0-16ZM60,71.93A8,8,0,0,1,67.46,68H188.54A8,8,0,0,1,196,71.93L212,112H44ZM64,184H40V128H216v56H192a16,16,0,0,0-16-16H80A16,16,0,0,0,64,184Zm0-32a12,12,0,1,1,12-12A12,12,0,0,1,64,152Zm128,0a12,12,0,1,1,12-12A12,12,0,0,1,192,152Z"></path>
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <h3 class="text-sm sm:text-base font-bold text-foreground truncate">
+              Vehicle Specifications &amp; Fleet Assignment
+            </h3>
+            <p id="specs-modal-sub" class="text-xs text-muted-foreground mt-0.5 truncate">
+              SEB-7712 — Mitsubishi L300 FB Exceed (2022)
+            </p>
+          </div>
+        </div>
+
+        <!-- Dedicated Red Exit Button -->
+        <button
+          type="button"
+          onclick="closeSpecsDialog()"
+          class="h-8 px-3 text-xs font-semibold rounded-lg gap-1 cursor-pointer shrink-0 shadow-2xs bg-destructive text-destructive-foreground hover:bg-destructive/90 inline-flex items-center"
+        >
+          <svg class="size-4" viewBox="0 0 256 256" fill="currentColor">
+            <path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"></path>
+          </svg>
+          <span>Exit</span>
+        </button>
+      </div>
+
+      <!-- Modal Content Body -->
+      <div class="p-4 sm:p-6 space-y-4 bg-muted/10 overflow-y-auto flex-1">
+        <div class="p-4 sm:p-6 rounded-xl border border-border bg-card shadow-2xs space-y-4">
+          
+          <!-- Top Quick Status Pill Bar -->
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-border">
+            <div class="flex items-center flex-wrap gap-2">
+              <span id="specs-pill-plate" class="font-mono font-bold text-xs px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20">
+                SEB-7712
+              </span>
+              <span id="specs-pill-category" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-muted text-foreground border border-border">
+                PGCN Owned
+              </span>
+              <span id="specs-pill-office" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-muted text-foreground border border-border">
+                ProVet Allocation
+              </span>
+            </div>
+
+            <div class="text-xs text-muted-foreground">
+              Fleet ID: <span class="font-mono font-bold text-foreground">#1</span>
+            </div>
+          </div>
+
+          <!-- Section 1: Vehicle Identification & Core Registry -->
+          <div class="space-y-2">
+            <div class="flex items-center gap-2">
+              <svg class="size-4 text-primary" viewBox="0 0 256 256" fill="currentColor">
+                <path d="M224,120H32a8,8,0,0,1,0-16H224a8,8,0,0,1,0,16Zm0,48H32a8,8,0,0,1,0-16H224a8,8,0,0,1,0,16Zm0-96H32a8,8,0,0,1,0-16H224a8,8,0,0,1,0,16Z"></path>
+              </svg>
+              <h4 class="text-xs font-bold text-muted-foreground uppercase tracking-wider">
+                Vehicle Identification &amp; Core Registry
+              </h4>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 p-3 rounded-xl bg-muted/20 border border-border text-xs">
+              <div>
+                <span class="text-muted-foreground font-medium block">Plate Number:</span>
+                <p id="specs-det-plate" class="font-mono font-bold text-foreground mt-0.5">SEB-7712</p>
+              </div>
+
+              <div>
+                <span class="text-muted-foreground font-medium block">Chassis / VIN:</span>
+                <div class="flex items-center gap-1 mt-0.5">
+                  <p id="specs-det-chassis" class="font-mono font-bold text-foreground truncate">PABLS40019283719</p>
+                  <button type="button" onclick="copyText(document.getElementById('specs-det-chassis').textContent, 'Chassis / VIN')" class="text-muted-foreground hover:text-foreground cursor-pointer p-1">
+                    📋
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <span class="text-muted-foreground font-medium block">Engine Number:</span>
+                <div class="flex items-center gap-1 mt-0.5">
+                  <p id="specs-det-engine" class="font-mono font-bold text-foreground truncate">4N14-T-881920</p>
+                  <button type="button" onclick="copyText(document.getElementById('specs-det-engine').textContent, 'Engine Number')" class="text-muted-foreground hover:text-foreground cursor-pointer p-1">
+                    📋
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <span class="text-muted-foreground font-medium block">Make &amp; Brand:</span>
+                <p id="specs-det-brand" class="font-bold text-foreground mt-0.5">Mitsubishi</p>
+              </div>
+
+              <div>
+                <span class="text-muted-foreground font-medium block">Model:</span>
+                <p id="specs-det-model" class="font-bold text-foreground mt-0.5">L300 FB Exceed</p>
+              </div>
+
+              <div>
+                <span class="text-muted-foreground font-medium block">Model Year:</span>
+                <p id="specs-det-year" class="font-bold text-foreground mt-0.5">2022 Model</p>
+              </div>
+
+              <div>
+                <span class="text-muted-foreground font-medium block">Vehicle Type:</span>
+                <p id="specs-det-type" class="font-bold text-foreground mt-0.5">Utility Van / FB Body</p>
+              </div>
+
+              <div>
+                <span class="text-muted-foreground font-medium block">Exterior Color:</span>
+                <p id="specs-det-color" class="font-bold text-foreground mt-0.5">Polar White</p>
+              </div>
+
+              <div>
+                <span class="text-muted-foreground font-medium block">Date Acquired:</span>
+                <p id="specs-det-date" class="font-bold text-foreground mt-0.5">March 15, 2022</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Section 2: Fleet Assignment & Operating Allocation -->
+          <div class="space-y-2">
+            <div class="flex items-center gap-2">
+              <svg class="size-4 text-primary" viewBox="0 0 256 256" fill="currentColor">
+                <path d="M216,40H40A16,16,0,0,0,24,56V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40ZM40,56H216V88H40ZM216,200H40V104H216v96Z"></path>
+              </svg>
+              <h4 class="text-xs font-bold text-muted-foreground uppercase tracking-wider">
+                Fleet Assignment &amp; Operating Allocation
+              </h4>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-xl bg-muted/20 border border-border text-xs">
+              <div>
+                <span class="text-muted-foreground font-medium block">Assigned Operating Office:</span>
+                <p id="specs-det-office-long" class="font-bold text-foreground mt-0.5">Provincial Veterinary Office (ProVet)</p>
+              </div>
+
+              <div>
+                <span class="text-muted-foreground font-medium block">Office Acronym / Department Code:</span>
+                <p id="specs-det-office-abbr" class="font-bold text-foreground mt-0.5">ProVet</p>
+              </div>
+
+              <div>
+                <span class="text-muted-foreground font-medium block">Fleet Ownership Classification:</span>
+                <p id="specs-det-ownership" class="font-bold text-foreground mt-0.5">PGCN Owned (Provincial Government of Camarines Norte)</p>
+              </div>
+
+              <div>
+                <span class="text-muted-foreground font-medium block">Fleet Operational Readiness:</span>
+                <div class="flex items-center gap-2 mt-0.5">
+                  <span class="size-2 rounded-full bg-emerald-500"></span>
+                  <span class="font-bold text-emerald-600">Compliant &amp; Active in Service</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Section 3: Operational Telemetry & Fuel Specifications -->
+          <div class="space-y-2">
+            <div class="flex items-center gap-2">
+              <svg class="size-4 text-primary" viewBox="0 0 256 256" fill="currentColor">
+                <path d="M200,48H56A16,16,0,0,0,40,64V192a16,16,0,0,0,16,16H200a16,16,0,0,0,16-16V64A16,16,0,0,0,200,48Zm0,144H56V64H200V192Z"></path>
+              </svg>
+              <h4 class="text-xs font-bold text-muted-foreground uppercase tracking-wider">
+                Operational Telemetry &amp; Fuel Specifications
+              </h4>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 p-3 rounded-xl bg-muted/20 border border-border text-xs">
+              <div>
+                <span class="text-muted-foreground font-medium block">Current Odometer Reading:</span>
+                <p id="specs-det-odo" class="font-mono font-bold text-sm text-foreground mt-0.5">31,200 km</p>
+              </div>
+
+              <div>
+                <span class="text-muted-foreground font-medium block">Fuel Classification:</span>
+                <p id="specs-det-fuel-type" class="font-bold text-foreground mt-0.5">Diesel (Euro 4)</p>
+              </div>
+
+              <div>
+                <span class="text-muted-foreground font-medium block">Current Fuel Balance:</span>
+                <p id="specs-det-fuel-bal" class="font-mono font-bold text-foreground mt-0.5">30.0 Liters Diesel</p>
+              </div>
+
+              <div>
+                <span class="text-muted-foreground font-medium block">Record Enrolled:</span>
+                <p class="font-medium text-foreground mt-0.5">March 15, 2022</p>
+              </div>
+
+              <div>
+                <span class="text-muted-foreground font-medium block">Last Telemetry Sync:</span>
+                <p class="font-medium text-foreground mt-0.5">October 19, 2026</p>
+              </div>
+
+              <div>
+                <span class="text-muted-foreground font-medium block">Telemetry Source:</span>
+                <p class="font-medium text-foreground mt-0.5">PGSO Fleet Trip Ticket Verification</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Document Digital Verification Bar -->
+          <div class="pt-3 border-t border-border flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-muted-foreground">
+            <span>Provincial General Services Office (PGSO) Motorpool Archive</span>
+            <span class="font-mono">Fleet Record ID: PGSO-VTR-1</span>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Dialog Footer -->
+      <div class="p-4 border-t border-border bg-card flex flex-row items-center justify-between gap-2 shrink-0">
+        <button
+          type="button"
+          onclick="closeSpecsDialog()"
+          class="text-xs font-semibold text-destructive border border-destructive/30 hover:bg-destructive/10 hover:text-destructive cursor-pointer h-8 px-3 rounded-lg"
+        >
+          Close
+        </button>
+
+        <button
+          type="button"
+          onclick="window.print()"
+          class="text-xs font-semibold gap-1.5 cursor-pointer border border-border h-8 px-3 rounded-lg bg-card hover:bg-muted text-foreground inline-flex items-center shadow-2xs"
+        >
+          <svg class="size-4" viewBox="0 0 256 256" fill="currentColor">
+            <path d="M216,80H184V40a16,16,0,0,0-16-16H88A16,16,0,0,0,72,40V80H40A24,24,0,0,0,16,104v72a24,24,0,0,0,24,24H72v16a16,16,0,0,0,16,16h80a16,16,0,0,0,16-16V200h32a24,24,0,0,0,24-24V104A24,24,0,0,0,216,80ZM88,40h80V80H88ZM168,216H88V168h80Zm48-40a8,8,0,0,1-8,8H184V160a8,8,0,0,0-8-8H80a8,8,0,0,0-8,8v24H40a8,8,0,0,1-8-8V104a8,8,0,0,1,8-8H216a8,8,0,0,1,8,8Z"></path>
+          </svg>
+          <span>Print Specifications</span>
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- MODAL 2: Scanned Document Inspection Dialog (vehicle-document-dialog.tsx) -->
+  <!-- ========================================================================= -->
+  <div id="doc-modal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-card border border-border rounded-2xl max-w-3xl w-full max-h-[92vh] flex flex-col shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+      
+      <!-- Dialog Header with Red Exit Button -->
+      <div class="p-4 border-b border-border bg-muted/20 flex flex-row items-center justify-between gap-3 shrink-0">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="size-8 rounded-lg bg-white border border-border p-0.5 flex items-center justify-center shrink-0 shadow-2xs overflow-hidden">
+            <img
+              id="doc-modal-logo"
+              src="../../public/images/logos/lto-logo.png"
+              alt="Logo"
+              class="size-full object-contain"
+              onerror="this.onerror=null; this.src='/images/logos/lto-logo.png';"
+            />
+          </div>
+          <div class="min-w-0">
+            <h3 id="doc-modal-title" class="text-sm sm:text-base font-bold text-foreground truncate">
+              Official LTO Registration Records (OR / CR)
+            </h3>
+            <p id="doc-modal-sub" class="text-xs text-muted-foreground mt-0.5 truncate">
+              SEB-7712 — Mitsubishi L300 FB Exceed (2022)
+            </p>
+          </div>
+        </div>
+
+        <!-- Dedicated Red Exit Button -->
+        <button
+          type="button"
+          onclick="closeDocumentDialog()"
+          class="h-8 px-3 text-xs font-semibold rounded-lg gap-1 cursor-pointer shrink-0 shadow-2xs bg-destructive text-destructive-foreground hover:bg-destructive/90 inline-flex items-center"
+        >
+          <svg class="size-4" viewBox="0 0 256 256" fill="currentColor">
+            <path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"></path>
+          </svg>
+          <span>Exit</span>
+        </button>
+      </div>
+
+      <!-- Certificate Inspection Sheet Preview -->
+      <div class="p-4 sm:p-6 space-y-4 bg-muted/10 overflow-y-auto flex-1">
+        <div class="p-4 sm:p-6 rounded-xl border border-border bg-card shadow-2xs space-y-4">
+          
+          <!-- Certificate Header Banner -->
+          <div class="text-center pb-3 border-b border-border space-y-1">
+            <div class="flex items-center justify-center gap-2 text-primary font-bold text-xs uppercase tracking-wider">
+              <svg class="size-4" viewBox="0 0 256 256" fill="currentColor">
+                <path d="M216,40H40A16,16,0,0,0,24,56V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40ZM40,56H216V88H40ZM216,200H40V104H216v96Z"></path>
+              </svg>
+              <span>Republic of the Philippines</span>
+            </div>
+            <h4 id="doc-banner-heading" class="font-bold text-sm sm:text-base text-foreground">
+              LAND TRANSPORTATION OFFICE (RO5)
+            </h4>
+            <p id="doc-banner-sub" class="text-xs text-muted-foreground">
+              Daet District Office • Provincial Fleet Motor Vehicle Registration
+            </p>
+          </div>
+
+          <!-- Section 1: Official Documents & Scans List -->
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <h5 id="doc-section-heading" class="text-xs font-bold text-muted-foreground uppercase tracking-wider">
+                Official Registration Documents &amp; Scans
+              </h5>
+              <span class="text-xs text-muted-foreground">
+                Official Records &amp; Scanned Copies
+              </span>
+            </div>
+
+            <div id="doc-items-container" class="space-y-3">
+              <!-- Dynamically populated per LTO or GSIS view -->
+            </div>
+          </div>
+
+          <!-- Section 2: Summary Details Grid -->
+          <div class="space-y-2">
+            <h5 id="doc-summary-heading" class="text-xs font-bold text-muted-foreground uppercase tracking-wider">
+              Registration &amp; Disbursement Details
+            </h5>
+
+            <div id="doc-summary-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3 p-3 rounded-xl bg-muted/20 border border-border text-xs">
+              <!-- Dynamically populated -->
+            </div>
+          </div>
+
+          <!-- Document Digital Verification Bar -->
+          <div class="pt-3 border-t border-border flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-muted-foreground">
+            <span>Provincial General Services Office (PGSO) Archive</span>
+            <span class="font-mono">SHA256: 7f8a9e2d3c4b...archive</span>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Dialog Footer -->
+      <div class="p-4 border-t border-border bg-card flex flex-row items-center justify-between gap-2 shrink-0">
+        <button
+          type="button"
+          onclick="closeDocumentDialog()"
+          class="text-xs font-semibold text-destructive border border-destructive/30 hover:bg-destructive/10 hover:text-destructive cursor-pointer h-8 px-3 rounded-lg"
+        >
+          Close
+        </button>
+
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            onclick="window.print()"
+            class="text-xs font-semibold gap-1.5 cursor-pointer border border-border h-8 px-3 rounded-lg bg-card hover:bg-muted text-foreground inline-flex items-center shadow-2xs"
+          >
+            <svg class="size-4" viewBox="0 0 256 256" fill="currentColor">
+              <path d="M216,80H184V40a16,16,0,0,0-16-16H88A16,16,0,0,0,72,40V80H40A24,24,0,0,0,16,104v72a24,24,0,0,0,24,24H72v16a16,16,0,0,0,16,16h80a16,16,0,0,0,16-16V200h32a24,24,0,0,0,24-24V104A24,24,0,0,0,216,80ZM88,40h80V80H88ZM168,216H88V168h80Zm48-40a8,8,0,0,1-8,8H184V160a8,8,0,0,0-8-8H80a8,8,0,0,0-8,8v24H40a8,8,0,0,1-8-8V104a8,8,0,0,1,8-8H216a8,8,0,0,1,8,8Z"></path>
+            </svg>
+            <span>Print</span>
+          </button>
+
+          <button
+            type="button"
+            onclick="simulateDownloadScan()"
+            class="text-xs font-semibold gap-1.5 bg-primary text-primary-foreground hover:bg-primary-hover cursor-pointer h-8 px-3 rounded-lg inline-flex items-center shadow-xs"
+          >
+            <svg class="size-4" viewBox="0 0 256 256" fill="currentColor">
+              <path d="M224,152v56a16,16,0,0,1-16,16H48a16,16,0,0,1-16-16V152a8,8,0,0,1,16,0v56H208V152a8,8,0,0,1,16,0Zm-101.66,5.66a8,8,0,0,0,11.32,0l40-40a8,8,0,0,0-11.32-11.32L136,132.69V40a8,8,0,0,0-16,0v92.69L93.66,106.34a8,8,0,0,0-11.32,11.32Z"></path>
+            </svg>
+            <span>Download Scanned Copy</span>
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- MODAL 3: Full Size Photographic Record Lightbox (vehicle-photographic-record) -->
+  <!-- ========================================================================= -->
+  <div id="lightbox-modal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-card border border-border rounded-2xl max-w-3xl w-full overflow-hidden shadow-2xl animate-in fade-in zoom-in-95 duration-150">
+      <div class="p-4 border-b border-border bg-muted/20 flex flex-row items-center justify-between">
+        <div>
+          <h3 id="lightbox-title" class="text-base font-bold text-foreground">
+            SEB-7712 — Front View
+          </h3>
+          <p id="lightbox-desc" class="text-xs text-muted-foreground mt-0.5">
+            Front fascia, headlights, radiator grille, and front registration plate
+          </p>
+        </div>
+        <button
+          type="button"
+          onclick="closePhotoLightbox()"
+          class="size-8 rounded-lg text-muted-foreground hover:text-foreground flex items-center justify-center hover:bg-muted cursor-pointer"
+        >
+          ✕
+        </button>
+      </div>
+
+      <div class="relative w-full h-[420px] sm:h-[480px] bg-black/95 flex items-center justify-center overflow-hidden">
+        <img
+          id="lightbox-img"
+          src=""
+          alt="Enlarged angle"
+          class="w-full h-full object-contain"
+        />
+      </div>
+
+      <div class="p-3 bg-muted/30 border-t border-border flex items-center justify-between text-xs text-muted-foreground">
+        <span>Exterior Photographic Record</span>
+        <span id="lightbox-chassis" class="font-mono">PABLS40019283719</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Interactive JavaScript logic matching the Live System Component architecture -->
+  <script>
+    // Database of vehicles matching 02-irp-vehicle-management.html and live Next.js records
+    const VEHICLE_DATA = {
+      'SEB-7712': {
+        plate: 'SEB-7712',
+        brand: 'Mitsubishi',
+        model: 'L300 FB Exceed',
+        yearModel: '2022',
+        color: 'Polar White',
+        vehicleType: 'Utility Van / FB Body',
+        office: 'Provincial Veterinary Office (ProVet)',
+        officeAbbr: 'ProVet',
+        category: 'pgcn_owned',
+        categoryLabel: 'PGCN Owned',
+        status: 'compliant_active',
+        ltoStatus: 'LTO Compliant',
+        gsisStatus: 'GSIS Insured',
+        engine: '4N14-T-881920',
+        chassis: 'PABLS40019283719',
+        fuel: 'Diesel (Euro 4)',
+        fuelTypeShort: 'Diesel',
+        odometer: '31,200',
+        fuelBalance: '30.0 Liters Diesel',
+        dateAcquired: 'March 15, 2022',
+        lto: {
+          orNo: 'OR-2026-LTO-007712',
+          crNo: 'CR-0921-2024-881',
+          emissionOr: 'EM-2026-004419',
+          expiry: 'February 28, 2027',
+          daysRemaining: '131 days remaining',
+          dateRegistered: 'February 10, 2026',
+          fee: 'PHP 4,520.00',
+          checkNo: 'CHK-991204',
+          mvFileNo: 'MV-1301-0092182',
+          status: 'Valid'
+        },
+        gsis: {
+          policyNo: 'GSIS-MV-2026-007712',
+          cocNo: 'COC-991823',
+          coverage: 'Comprehensive + CTPL',
+          expiry: 'February 28, 2027',
+          daysRemaining: '131 days remaining',
+          dateInsured: 'February 05, 2026',
+          premium: 'PHP 18,450.00',
+          insuredSum: 'PHP 1,450,000.00',
+          checkNo: 'CHK-991205',
+          status: 'Active Policy'
+        },
+        photos: {
+          front: {
+            title: 'Front View',
+            desc: 'Front fascia, headlights, radiator grille, and front registration plate',
+            src: '../../public/images/vehicles/hilux/front.jpg'
+          },
+          angle: {
+            title: 'Front 3/4 Angle',
+            desc: 'Three-quarter perspective view showing front bumper and driver side cabin',
+            src: '../../public/images/vehicles/hilux/angle.jpg'
+          },
+          side: {
+            title: 'Side Profile',
+            desc: 'Complete lateral wheelbase, passenger doors, side mirrors, and cargo bed',
+            src: '../../public/images/vehicles/hilux/side.jpg'
+          },
+          rear: {
+            title: 'Rear / Cargo Bed',
+            desc: 'Rear tailgate, cargo tub, tail lamps, and rear bumper assembly',
+            src: '../../public/images/vehicles/hilux/rear.jpg'
+          }
+        }
+      },
+      'SHK-5104': {
+        plate: 'SHK-5104',
+        brand: 'Hino',
+        model: '300 Series Heavy Dump Truck',
+        yearModel: '2021',
+        color: 'Industrial Blue',
+        vehicleType: 'Heavy Dump Truck / 6-Wheeler',
+        office: 'Provincial Engineering Office (PEO)',
+        officeAbbr: 'PEO',
+        category: 'pgcn_owned',
+        categoryLabel: 'PGCN Owned',
+        status: 'compliant_active',
+        ltoStatus: 'LTO Compliant',
+        gsisStatus: 'GSIS Insured',
+        engine: 'N04C-VT-992140',
+        chassis: 'HIN300XZU7100918',
+        fuel: 'Diesel (Euro 4)',
+        fuelTypeShort: 'Diesel',
+        odometer: '42,100',
+        fuelBalance: '85.0 Liters Diesel',
+        dateAcquired: 'August 12, 2021',
+        lto: {
+          orNo: 'OR-2026-LTO-005104',
+          crNo: 'CR-0811-2023-510',
+          emissionOr: 'EM-2026-003310',
+          expiry: 'April 12, 2027',
+          daysRemaining: '174 days remaining',
+          dateRegistered: 'April 02, 2026',
+          fee: 'PHP 8,950.00',
+          checkNo: 'CHK-881920',
+          mvFileNo: 'MV-1301-0081920',
+          status: 'Valid'
+        },
+        gsis: {
+          policyNo: 'GSIS-MV-2026-005104',
+          cocNo: 'COC-881290',
+          coverage: 'Comprehensive + CTPL',
+          expiry: 'April 12, 2027',
+          daysRemaining: '174 days remaining',
+          dateInsured: 'March 28, 2026',
+          premium: 'PHP 32,800.00',
+          insuredSum: 'PHP 2,850,000.00',
+          checkNo: 'CHK-881921',
+          status: 'Active Policy'
+        },
+        photos: {
+          front: { title: 'Front View', desc: 'Front grille and heavy bumper assembly', src: '../../public/images/vehicles/hilux/front.jpg' },
+          angle: { title: 'Front 3/4 Angle', desc: 'High cabin perspective and driver side steps', src: '../../public/images/vehicles/hilux/angle.jpg' },
+          side: { title: 'Side Profile', desc: 'Full chassis wheelbase and hydraulic tipping box', src: '../../public/images/vehicles/hilux/side.jpg' },
+          rear: { title: 'Rear / Cargo Bed', desc: 'Hydraulic steel dump bed and dual rear wheel assembly', src: '../../public/images/vehicles/hilux/rear.jpg' }
+        }
+      },
+      'SLR-4019': {
+        plate: 'SLR-4019',
+        brand: 'Isuzu',
+        model: 'D-Max LS-A 4x4',
+        yearModel: '2020',
+        color: 'Splash White',
+        vehicleType: 'Pickup Truck 4x4',
+        office: 'Office of the Provincial Agriculturist (OPAg)',
+        officeAbbr: 'OPAg',
+        category: 'donated',
+        categoryLabel: 'Donated Unit',
+        status: 'under_repair',
+        ltoStatus: 'Perpetual Deed (Exempt)',
+        gsisStatus: 'Perpetual / Donated',
+        engine: '4JJ1-TC-552918',
+        chassis: 'MPATFS85J40091823',
+        fuel: 'Diesel (Euro 4)',
+        fuelTypeShort: 'Diesel',
+        odometer: '81,200',
+        fuelBalance: '25.0 Liters Diesel',
+        dateAcquired: 'January 20, 2020',
+        lto: {
+          orNo: 'Exempt / Perpetual Deed',
+          crNo: 'CR-DON-2020-004019',
+          emissionOr: 'EM-2025-001092',
+          expiry: 'Perpetual Validity',
+          daysRemaining: 'Exempt from Annual LTO',
+          dateRegistered: 'January 22, 2020',
+          fee: 'PHP 0.00',
+          checkNo: '—',
+          mvFileNo: 'MV-1301-DON-4019',
+          status: 'Exempt'
+        },
+        gsis: {
+          policyNo: 'GSIS-MV-2025-004019',
+          cocNo: 'COC-771920',
+          coverage: 'Comprehensive + CTPL',
+          expiry: 'December 31, 2026',
+          daysRemaining: '72 days remaining',
+          dateInsured: 'January 02, 2025',
+          premium: 'PHP 14,200.00',
+          insuredSum: 'PHP 1,100,000.00',
+          checkNo: 'CHK-771920',
+          status: 'Active Policy'
+        },
+        photos: {
+          front: { title: 'Front View', desc: 'Front grille, LED headlights, and bullbar', src: '../../public/images/vehicles/hilux/front.jpg' },
+          angle: { title: 'Front 3/4 Angle', desc: 'Driver side cabin and flared wheel arches', src: '../../public/images/vehicles/hilux/angle.jpg' },
+          side: { title: 'Side Profile', desc: 'Dual-cab wheelbase and bed liner', src: '../../public/images/vehicles/hilux/side.jpg' },
+          rear: { title: 'Rear / Cargo Bed', desc: 'Rear tailgate and tow hitch receiver', src: '../../public/images/vehicles/hilux/rear.jpg' }
+        }
+      }
+    };
+
+    // Parse URL parameter to support ?plate=...
+    const urlParams = new URLSearchParams(window.location.search);
+    const selectedPlate = urlParams.get('plate') || 'SEB-7712';
+    const vehicle = VEHICLE_DATA[selectedPlate] || VEHICLE_DATA['SEB-7712'];
+
+    // Hydrate Page with Selected Vehicle Data
+    function populateVehicleData() {
+      document.title = `${vehicle.plate} (${vehicle.chassis}) Profile | PGSO-VTIRMS`;
+      document.getElementById('prof-title').textContent = `${vehicle.plate} — ${vehicle.brand} ${vehicle.model}`;
+      document.getElementById('prof-category').textContent = vehicle.categoryLabel;
+      document.getElementById('prof-office-full').textContent = vehicle.office;
+      document.getElementById('prof-office-badge').textContent = `${vehicle.officeAbbr} Allocation`;
+      
+      document.getElementById('prof-lto-text').textContent = vehicle.ltoStatus;
+      document.getElementById('prof-gsis-text').textContent = vehicle.gsisStatus;
+
+      // Status pill styling
+      if (vehicle.status === 'under_repair') {
+        const ltoBadge = document.getElementById('prof-lto-badge');
+        ltoBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border bg-amber-500/10 text-amber-700 border-amber-500/20';
+        document.getElementById('prof-lto-dot').className = 'size-2 rounded-full bg-amber-500';
+      }
+
+      // Specs card
+      document.getElementById('card-specs-year').textContent = `${vehicle.yearModel} Model`;
+      document.getElementById('spec-engine').textContent = vehicle.engine;
+      document.getElementById('spec-chassis').textContent = vehicle.chassis;
+      document.getElementById('spec-fuel').textContent = vehicle.fuel;
+      document.getElementById('spec-odo').textContent = `${vehicle.odometer} km`;
+      document.getElementById('spec-balance').textContent = vehicle.fuelBalance;
+
+      // LTO card
+      document.getElementById('lto-or').textContent = vehicle.lto.orNo;
+      document.getElementById('lto-cr').textContent = vehicle.lto.crNo;
+      document.getElementById('lto-emission').textContent = vehicle.lto.emissionOr;
+      document.getElementById('lto-expiry').textContent = vehicle.lto.expiry;
+      document.getElementById('lto-duration').textContent = vehicle.lto.daysRemaining;
+
+      // GSIS card
+      document.getElementById('gsis-policy').textContent = vehicle.gsis.policyNo;
+      document.getElementById('gsis-expiry').textContent = vehicle.gsis.expiry;
+      document.getElementById('gsis-duration').textContent = vehicle.gsis.daysRemaining;
+      document.getElementById('gsis-sum').textContent = vehicle.gsis.insuredSum;
+
+      // Specs modal fields
+      document.getElementById('specs-modal-sub').textContent = `${vehicle.plate} — ${vehicle.brand} ${vehicle.model} (${vehicle.yearModel})`;
+      document.getElementById('specs-pill-plate').textContent = vehicle.plate;
+      document.getElementById('specs-pill-category').textContent = vehicle.categoryLabel;
+      document.getElementById('specs-pill-office').textContent = `${vehicle.officeAbbr} Allocation`;
+      document.getElementById('specs-det-plate').textContent = vehicle.plate;
+      document.getElementById('specs-det-chassis').textContent = vehicle.chassis;
+      document.getElementById('specs-det-engine').textContent = vehicle.engine;
+      document.getElementById('specs-det-brand').textContent = vehicle.brand;
+      document.getElementById('specs-det-model').textContent = vehicle.model;
+      document.getElementById('specs-det-year').textContent = `${vehicle.yearModel} Model`;
+      document.getElementById('specs-det-type').textContent = vehicle.vehicleType;
+      document.getElementById('specs-det-color').textContent = vehicle.color;
+      document.getElementById('specs-det-date').textContent = vehicle.dateAcquired;
+      document.getElementById('specs-det-office-long').textContent = vehicle.office;
+      document.getElementById('specs-det-office-abbr').textContent = vehicle.officeAbbr;
+      document.getElementById('specs-det-ownership').textContent = `${vehicle.categoryLabel} (Provincial Government of Camarines Norte)`;
+      document.getElementById('specs-det-odo').textContent = `${vehicle.odometer} km`;
+      document.getElementById('specs-det-fuel-type').textContent = vehicle.fuel;
+      document.getElementById('specs-det-fuel-bal').textContent = vehicle.fuelBalance;
+
+      // Lightbox chassis
+      document.getElementById('lightbox-chassis').textContent = vehicle.chassis;
+    }
+
+    // Modal Control: Specs
+    function openSpecsDialog() {
+      document.getElementById('specs-modal').classList.remove('hidden');
+    }
+    function closeSpecsDialog() {
+      document.getElementById('specs-modal').classList.add('hidden');
+    }
+
+    // Modal Control: Document (LTO vs GSIS)
+    let currentDocType = 'lto';
+
+    function openDocumentDialog(type) {
+      currentDocType = type;
+      const isLto = type === 'lto';
+      
+      const logoEl = document.getElementById('doc-modal-logo');
+      const titleEl = document.getElementById('doc-modal-title');
+      const bannerHead = document.getElementById('doc-banner-heading');
+      const bannerSub = document.getElementById('doc-banner-sub');
+      const sectionHead = document.getElementById('doc-section-heading');
+      const summaryHead = document.getElementById('doc-summary-heading');
+      const container = document.getElementById('doc-items-container');
+      const summaryGrid = document.getElementById('doc-summary-grid');
+
+      document.getElementById('doc-modal-sub').textContent = `${vehicle.plate} — ${vehicle.brand} ${vehicle.model} (${vehicle.yearModel})`;
+
+      if (isLto) {
+        logoEl.src = '../../public/images/logos/lto-logo.png';
+        titleEl.textContent = 'Official LTO Registration Records (OR / CR)';
+        bannerHead.textContent = 'LAND TRANSPORTATION OFFICE (RO5)';
+        bannerSub.textContent = 'Daet District Office • Provincial Fleet Motor Vehicle Registration';
+        sectionHead.textContent = 'Official Registration Documents & Scans';
+        summaryHead.textContent = 'Registration & Disbursement Details';
+
+        container.innerHTML = `
+          <!-- Doc 1: CR -->
+          <div class="p-4 rounded-xl border bg-card border-border hover:border-primary/50 shadow-2xs space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="flex items-start sm:items-center gap-3 min-w-0">
+                <div class="size-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                  <svg class="size-4" viewBox="0 0 256 256" fill="currentColor"><path d="M216,40H40A16,16,0,0,0,24,56V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40ZM40,56H216V88H40ZM216,200H40V104H216v96Z"></path></svg>
+                </div>
+                <div class="min-w-0 space-y-1">
+                  <span class="font-bold text-sm text-foreground block">Certificate of Registration (CR)</span>
+                  <div class="flex items-center flex-wrap gap-2">
+                    <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md font-mono text-xs font-bold bg-muted text-foreground border border-border">
+                      <span class="text-muted-foreground font-medium">CR No:</span>
+                      <span>${vehicle.lto.crNo}</span>
+                    </span>
+                  </div>
+                </div>
+              </div>
+              <button type="button" onclick="openSimulatedPdf('Certificate of Registration (CR)')" class="h-8 px-3 text-xs font-semibold gap-1.5 border border-border rounded-lg hover:border-primary/60 hover:bg-primary/5 text-foreground hover:text-primary transition-colors cursor-pointer inline-flex items-center">
+                <span>View Scan</span> ↗
+              </button>
+            </div>
+            <div class="pt-2 border-t border-border flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+              <div class="flex items-center gap-2">
+                <span class="font-medium text-muted-foreground">Digital File:</span>
+                <span class="font-mono text-foreground font-medium">LTO-CR-${vehicle.plate}.pdf</span>
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
+                  ✓ Verified Scan
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Doc 2: OR -->
+          <div class="p-4 rounded-xl border bg-card border-border hover:border-primary/50 shadow-2xs space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="flex items-start sm:items-center gap-3 min-w-0">
+                <div class="size-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                  <svg class="size-4" viewBox="0 0 256 256" fill="currentColor"><path d="M224,48H32a8,8,0,0,0-8,8V192a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A8,8,0,0,0,224,48ZM40,64H216V88H40ZM216,192H40V104H216v88Z"></path></svg>
+                </div>
+                <div class="min-w-0 space-y-1">
+                  <span class="font-bold text-sm text-foreground block">Official Receipt of LTO (OR)</span>
+                  <div class="flex items-center flex-wrap gap-2">
+                    <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md font-mono text-xs font-bold bg-muted text-foreground border border-border">
+                      <span class="text-muted-foreground font-medium">OR No:</span>
+                      <span>${vehicle.lto.orNo}</span>
+                    </span>
+                  </div>
+                </div>
+              </div>
+              <button type="button" onclick="openSimulatedPdf('Official Receipt (OR)')" class="h-8 px-3 text-xs font-semibold gap-1.5 border border-border rounded-lg hover:border-primary/60 hover:bg-primary/5 text-foreground hover:text-primary transition-colors cursor-pointer inline-flex items-center">
+                <span>View Scan</span> ↗
+              </button>
+            </div>
+            <div class="pt-2 border-t border-border flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+              <div class="flex items-center gap-2">
+                <span class="font-medium text-muted-foreground">Digital File:</span>
+                <span class="font-mono text-foreground font-medium">LTO-OR-${vehicle.plate}.pdf</span>
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
+                  ✓ Verified Scan
+                </span>
+              </div>
+            </div>
+          </div>
+        `;
+
+        summaryGrid.innerHTML = `
+          <div>
+            <span class="text-muted-foreground font-medium block">Date Registered:</span>
+            <p class="font-bold text-foreground mt-0.5">${vehicle.lto.dateRegistered}</p>
+          </div>
+          <div>
+            <span class="text-muted-foreground font-medium block">Validity Expiration:</span>
+            <div class="flex items-center gap-2 mt-0.5">
+              <p class="font-bold font-mono text-emerald-600">${vehicle.lto.expiry}</p>
+              <span class="text-xs px-2 py-0.5 font-semibold rounded-full bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">${vehicle.lto.status}</span>
+            </div>
+          </div>
+          <div>
+            <span class="text-muted-foreground font-medium block">LTO Registration Fee:</span>
+            <p class="font-mono font-bold text-foreground mt-0.5">${vehicle.lto.fee}</p>
+          </div>
+          <div>
+            <span class="text-muted-foreground font-medium block">Check / Warrant #:</span>
+            <p class="font-mono font-bold text-foreground mt-0.5">${vehicle.lto.checkNo}</p>
+          </div>
+          <div>
+            <span class="text-muted-foreground font-medium block">MV File Number:</span>
+            <p class="font-mono font-bold text-foreground mt-0.5">${vehicle.lto.mvFileNo}</p>
+          </div>
+          <div>
+            <span class="text-muted-foreground font-medium block">Emission OR #:</span>
+            <p class="font-mono font-bold text-foreground mt-0.5">${vehicle.lto.emissionOr}</p>
+          </div>
+        `;
+      } else {
+        // GSIS View
+        logoEl.src = '../../public/images/logos/gsis-logo.png';
+        titleEl.textContent = 'GSIS Comprehensive Policy Certificate';
+        bannerHead.textContent = 'GOVERNMENT SERVICE INSURANCE SYSTEM';
+        bannerSub.textContent = 'General Insurance Group • Provincial Government Comprehensive Policy';
+        sectionHead.textContent = 'Official Insurance Policy Documents & Scans';
+        summaryHead.textContent = 'Policy Coverage & Premium Details';
+
+        container.innerHTML = `
+          <!-- Doc 1: GSIS Policy -->
+          <div class="p-4 rounded-xl border bg-card border-border hover:border-primary/50 shadow-2xs space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="flex items-start sm:items-center gap-3 min-w-0">
+                <div class="size-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                  <svg class="size-4" viewBox="0 0 256 256" fill="currentColor"><path d="M208,32H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32Zm-80,136H88a8,8,0,0,1,0-16h40a8,8,0,0,1,0,16Zm48-32H88a8,8,0,0,1,0-16h88a8,8,0,0,1,0,16Zm0-32H88a8,8,0,0,1,0-16h88a8,8,0,0,1,0,16Z"></path></svg>
+                </div>
+                <div class="min-w-0 space-y-1">
+                  <span class="font-bold text-sm text-foreground block">GSIS Policy &amp; Certificate of Cover</span>
+                  <div class="flex items-center flex-wrap gap-2">
+                    <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md font-mono text-xs font-bold bg-muted text-foreground border border-border">
+                      <span class="text-muted-foreground font-medium">Policy No:</span>
+                      <span>${vehicle.gsis.policyNo}</span>
+                    </span>
+                    <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md font-mono text-xs font-medium bg-muted text-muted-foreground border border-border">
+                      <span>COC No:</span>
+                      <span>${vehicle.gsis.cocNo}</span>
+                    </span>
+                  </div>
+                </div>
+              </div>
+              <button type="button" onclick="openSimulatedPdf('GSIS Policy Certificate')" class="h-8 px-3 text-xs font-semibold gap-1.5 border border-border rounded-lg hover:border-primary/60 hover:bg-primary/5 text-foreground hover:text-primary transition-colors cursor-pointer inline-flex items-center">
+                <span>View Scan</span> ↗
+              </button>
+            </div>
+            <div class="pt-2 border-t border-border flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+              <div class="flex items-center gap-2">
+                <span class="font-medium text-muted-foreground">Digital File:</span>
+                <span class="font-mono text-foreground font-medium">GSIS-Policy-${vehicle.plate}.pdf</span>
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
+                  ✓ Verified Scan
+                </span>
+              </div>
+            </div>
+          </div>
+        `;
+
+        summaryGrid.innerHTML = `
+          <div>
+            <span class="text-muted-foreground font-medium block">Coverage Inception:</span>
+            <p class="font-bold text-foreground mt-0.5">${vehicle.gsis.dateInsured}</p>
+          </div>
+          <div>
+            <span class="text-muted-foreground font-medium block">Policy Expiry:</span>
+            <div class="flex items-center gap-2 mt-0.5">
+              <p class="font-bold font-mono text-emerald-600">${vehicle.gsis.expiry}</p>
+              <span class="text-xs px-2 py-0.5 font-semibold rounded-full bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">${vehicle.gsis.status}</span>
+            </div>
+          </div>
+          <div>
+            <span class="text-muted-foreground font-medium block">Insurance Premium:</span>
+            <p class="font-mono font-bold text-foreground mt-0.5">${vehicle.gsis.premium}</p>
+          </div>
+          <div>
+            <span class="text-muted-foreground font-medium block">Total Sum Insured:</span>
+            <p class="font-mono font-bold text-foreground mt-0.5">${vehicle.gsis.insuredSum}</p>
+          </div>
+          <div>
+            <span class="text-muted-foreground font-medium block">Check / Warrant #:</span>
+            <p class="font-mono font-bold text-foreground mt-0.5">${vehicle.gsis.checkNo}</p>
+          </div>
+          <div>
+            <span class="text-muted-foreground font-medium block">Coverage Classification:</span>
+            <p class="font-bold text-foreground mt-0.5">${vehicle.gsis.coverage}</p>
+          </div>
+        `;
+      }
+
+      document.getElementById('doc-modal').classList.remove('hidden');
+    }
+
+    function closeDocumentDialog() {
+      document.getElementById('doc-modal').classList.add('hidden');
+    }
+
+    // Modal Control: Lightbox
+    function openPhotoLightbox(angleKey) {
+      const angle = vehicle.photos[angleKey];
+      if (!angle) return;
+
+      document.getElementById('lightbox-title').textContent = `${vehicle.plate} — ${angle.title}`;
+      document.getElementById('lightbox-desc').textContent = angle.desc;
+      document.getElementById('lightbox-img').src = angle.src;
+      document.getElementById('lightbox-modal').classList.remove('hidden');
+    }
+
+    function closePhotoLightbox() {
+      document.getElementById('lightbox-modal').classList.add('hidden');
+    }
+
+    // Helper Actions
+    function copyText(val, label) {
+      if (!val) return;
+      navigator.clipboard.writeText(val);
+      alert(`${label} (${val}) copied to clipboard.`);
+    }
+
+    function openSimulatedPdf(docName) {
+      alert(`Opening verified digital scan for "${docName}" (Vehicle: ${vehicle.plate}).`);
+    }
+
+    function simulateDownloadScan() {
+      alert(`Preparing downloadable certified PDF archive package for ${vehicle.plate}.`);
+    }
+
+    function openRenewalAction() {
+      alert(`Proceeding to Log New Renewal workflow for ${vehicle.plate} (${vehicle.brand} ${vehicle.model}).`);
+    }
+
+    // Keyboard dismissal
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeSpecsDialog();
+        closeDocumentDialog();
+        closePhotoLightbox();
+      }
+    });
+
+    // Run on load
+    populateVehicleData();
+  </script>
+
+</body>
+</html>

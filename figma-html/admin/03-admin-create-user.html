@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Create New User Account | PGSO-VTIRMS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: {
+              DEFAULT: '#1b3fa1',
+              foreground: '#ffffff',
+              hover: '#153282'
+            },
+            background: '#f8fafc',
+            foreground: '#0f172a',
+            card: {
+              DEFAULT: '#ffffff',
+              foreground: '#0f172a'
+            },
+            muted: {
+              DEFAULT: '#f1f5f9',
+              foreground: '#64748b'
+            },
+            border: '#e2e8f0',
+            input: '#cbd5e1',
+            destructive: {
+              DEFAULT: '#dc2626',
+              foreground: '#ffffff'
+            },
+            success: {
+              DEFAULT: '#15803d',
+              foreground: '#ffffff'
+            },
+            warning: {
+              DEFAULT: '#b45309',
+              foreground: '#ffffff'
+            },
+            secondary: {
+              DEFAULT: '#f1f5f9',
+              foreground: '#1e293b'
+            },
+            accent: {
+              DEFAULT: '#dbeafe',
+              foreground: '#1b3fa1'
+            }
+          },
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace']
+          },
+          boxShadow: {
+            '2xs': '0 1px 2px 0 rgba(0, 0, 0, 0.05)',
+            'xs': '0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1)'
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="min-h-screen bg-background font-sans text-foreground antialiased flex flex-col">
+
+  <!-- Top Header (matches components/layout/top-header.tsx exactly) -->
+  <header class="h-14 bg-primary text-primary-foreground px-3 sm:px-6 flex items-center justify-between gap-2 shadow-xs shrink-0">
+    <!-- Brand / Logo -->
+    <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+      <div class="size-8 rounded-full bg-white flex items-center justify-center p-1 shadow-xs shrink-0 overflow-hidden">
+        <img src="../../public/logo.svg" alt="PGSO Provincial Seal" class="size-full object-contain" onerror="this.onerror=null; this.src='/logo.svg';" />
+      </div>
+      <span class="font-bold text-xs sm:text-base tracking-wider text-primary-foreground">
+        PGSO-VTIRMS
+      </span>
+    </div>
+
+    <!-- Center Search Bar -->
+    <div class="flex-1 max-w-xs sm:max-w-xl mx-1 sm:mx-4 md:mx-8">
+      <div class="relative flex items-center">
+        <svg class="absolute left-3 size-4 text-muted-foreground pointer-events-none z-10" viewBox="0 0 256 256" fill="currentColor">
+          <path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"></path>
+        </svg>
+        <input
+          type="search"
+          placeholder="Search tickets, vehicles, drivers..."
+          class="h-10 pl-9 pr-3 sm:pr-4 rounded-full bg-card text-foreground placeholder:text-muted-foreground text-xs sm:text-sm border-transparent focus:outline-none focus:ring-2 focus:ring-primary/40 shadow-xs w-full"
+        />
+      </div>
+    </div>
+
+    <!-- Right Controls: Notification, User Profile, Sign Out -->
+    <div class="flex items-center gap-1 sm:gap-3 shrink-0">
+      <!-- Notification Button -->
+      <button
+        type="button"
+        aria-label="Notifications"
+        class="relative size-10 flex items-center justify-center text-primary-foreground/90 hover:text-primary-foreground transition-all duration-150 ease-out cursor-pointer shrink-0 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-foreground rounded-lg"
+      >
+        <svg class="size-5" viewBox="0 0 256 256" fill="currentColor">
+          <path d="M221.8,175.94C216.25,166.38,208,139.33,208,104a80,80,0,1,0-160,0c0,35.34-8.26,62.38-13.81,71.94A16,16,0,0,0,48,200H88.81a40,40,0,0,0,78.38,0H208a16,16,0,0,0,13.8-24.06ZM128,216a24,24,0,0,1-22.62-16h45.24A24,24,0,0,1,128,216ZM48,184c7.7-13.24,16-43.92,16-80a64,64,0,1,1,128,0c0,36.05,8.28,66.73,16,80Z"></path>
+        </svg>
+      </button>
+
+      <!-- User Profile (AD - Admin) -->
+      <div class="flex items-center gap-2 pl-2 border-l border-primary-foreground/20">
+        <div class="size-8 rounded-full bg-primary-foreground text-primary font-bold text-xs flex items-center justify-center shadow-xs">
+          AD
+        </div>
+        <div class="text-left hidden sm:block">
+          <p class="text-xs font-bold text-primary-foreground leading-tight">Admin</p>
+          <p class="text-xs text-primary-foreground/80 leading-tight">Administrator</p>
+        </div>
+      </div>
+
+      <!-- Sign Out Button -->
+      <button
+        type="button"
+        aria-label="Sign out"
+        title="Sign out of PGSO-VTIRMS"
+        class="relative size-10 flex items-center justify-center text-primary-foreground/80 hover:text-primary-foreground hover:bg-primary-foreground/10 transition-all duration-150 ease-out cursor-pointer shrink-0 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-foreground rounded-lg"
+      >
+        <svg class="size-4" viewBox="0 0 256 256" fill="currentColor">
+          <path d="M112,216a8,8,0,0,1-8,8H48a16,16,0,0,1-16-16V48A16,16,0,0,1,48,32h56a8,8,0,0,1,0,16H48V208h56A8,8,0,0,1,112,216Zm109.66-93.66-40-40a8,8,0,0,0-11.32,11.32L196.69,120H104a8,8,0,0,0,0,16h92.69l-26.35,26.34a8,8,0,0,0,11.32,11.32l40-40A8,8,0,0,0,221.66,122.34Z"></path>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Navbar (matches components/layout/navbar.tsx with User Management active) -->
+  <nav class="hidden md:flex bg-card border-b border-border px-6 items-center gap-8 text-sm font-semibold overflow-x-auto shadow-2xs" aria-label="Desktop Module Navigation">
+    <a href="01-admin-dashboard.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground">
+      <span>Dashboard</span>
+    </a>
+    <a href="02-admin-user-management.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-primary font-bold">
+      <span>User Management</span>
+      <span class="absolute bottom-0 left-0 right-0 h-0.5 bg-primary" aria-hidden="true"></span>
+    </a>
+    <a href="07-admin-vehicle-management.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground">
+      <span>Vehicle Management</span>
+    </a>
+    <a href="09-admin-driver-management.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground">
+      <span>Driver Management</span>
+    </a>
+    <a href="05-admin-audit-reports.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground">
+      <span>Audit Reports</span>
+    </a>
+    <a href="12-admin-settings.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground">
+      <span>Settings</span>
+    </a>
+  </nav>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 p-4 sm:p-6 lg:p-8 space-y-4 sm:space-y-6 max-w-5xl w-full mx-auto">
+
+    <!-- Breadcrumb (matches components/admin/users/user-management-breadcrumb.tsx) -->
+    <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-xs sm:text-sm">
+      <a href="02-admin-user-management.html" class="font-bold text-primary hover:underline transition-colors">
+        User Management
+      </a>
+      <svg class="size-4 text-muted-foreground" viewBox="0 0 256 256" fill="currentColor">
+        <path d="M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z"></path>
+      </svg>
+      <span class="font-bold text-foreground">
+        Create New User Account
+      </span>
+    </nav>
+
+    <!-- User Provisioning Form Card (matches components/admin/users/user-provisioning-form.tsx) -->
+    <div class="border border-border bg-card shadow-xs rounded-xl overflow-hidden">
+      
+      <!-- Card Header -->
+      <div class="flex flex-row items-center justify-between border-b border-border/80 p-4 sm:p-6 bg-muted/20">
+        <div class="flex items-center gap-3">
+          <div class="size-10 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+            <svg class="size-5" viewBox="0 0 256 256" fill="currentColor">
+              <path d="M256,136a8,8,0,0,1-8,8H232v16a8,8,0,0,1-16,0V144H200a8,8,0,0,1,0-16h16V112a8,8,0,0,1,16,0v16h16A8,8,0,0,1,256,136ZM144,149.92a60,60,0,1,0-64,0A95.83,95.83,0,0,0,30.53,187.63a8,8,0,1,0,13.4,8.74,80,80,0,0,1,134.14,0,8,8,0,0,0,13.4-8.74A95.83,95.83,0,0,0,144,149.92ZM68,100a44,44,0,1,1,44,44A44.05,44.05,0,0,1,68,100Z"></path>
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-base sm:text-lg font-bold text-foreground leading-tight">
+              New User Provisioning &amp; Role Assignment
+            </h1>
+            <p class="text-xs text-muted-foreground mt-0.5">
+              Enroll authorized provincial personnel, configure Capitol office mapping, and assign system permissions.
+            </p>
+          </div>
+        </div>
+
+        <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-primary/10 text-primary border border-transparent shrink-0">
+          User Provisioning
+        </span>
+      </div>
+
+      <!-- Form Body (matches exact sub-sections in live system) -->
+      <form class="p-4 sm:p-6 lg:p-8 space-y-8" onsubmit="event.preventDefault();">
+
+        <!-- Section 1: Employee Credentials (components/admin/users/employee-credentials-section.tsx) -->
+        <section class="space-y-4">
+          <h2 class="text-xs font-bold text-primary uppercase tracking-wider">
+            Government employee credentials
+          </h2>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
+            <!-- Field 1: Employee ID -->
+            <div class="space-y-2 text-left">
+              <label class="text-xs font-semibold text-foreground flex items-center gap-1">
+                <span>Employee ID</span>
+                <span class="text-destructive font-bold">*</span>
+              </label>
+              <input
+                type="text"
+                placeholder="EMP-PHO-0192"
+                value="EMP-PHO-0192"
+                class="h-10 px-3 text-xs sm:text-sm bg-card border border-input rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/30 w-full font-mono"
+              />
+            </div>
+
+            <!-- Field 2: Full Name -->
+            <div class="space-y-2 text-left">
+              <label class="text-xs font-semibold text-foreground flex items-center gap-1">
+                <span>Full Name with Title / Suffix</span>
+                <span class="text-destructive font-bold">*</span>
+              </label>
+              <input
+                type="text"
+                placeholder="Dr. Arlene G. Mendoza, MD"
+                value="Dr. Arlene G. Mendoza, MD"
+                class="h-10 px-3 text-xs sm:text-sm bg-card border border-input rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/30 w-full font-medium"
+              />
+            </div>
+
+            <!-- Field 3: Official Email -->
+            <div class="space-y-2 text-left">
+              <label class="text-xs font-semibold text-foreground flex items-center gap-1">
+                <span>Official Provincial Email (Username)</span>
+                <span class="text-destructive font-bold">*</span>
+              </label>
+              <input
+                type="email"
+                placeholder="arlene.mendoza@camarinesnorte.gov.ph"
+                value="arlene.mendoza@camarinesnorte.gov.ph"
+                class="h-10 px-3 text-xs sm:text-sm bg-card border border-input rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/30 w-full"
+              />
+              <p class="text-xs text-muted-foreground">
+                Official email or Employee ID acts as the login username.
+              </p>
+            </div>
+
+            <!-- Field 4: Contact Number -->
+            <div class="space-y-2 text-left">
+              <label class="text-xs font-semibold text-foreground flex items-center gap-1">
+                <span>Official Contact Number</span>
+                <span class="text-destructive font-bold">*</span>
+              </label>
+              <input
+                type="tel"
+                placeholder="0919-552-3341"
+                value="0919-552-3341"
+                class="h-10 px-3 text-xs sm:text-sm bg-card border border-input rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/30 w-full font-mono"
+              />
+            </div>
+          </div>
+        </section>
+
+        <!-- Section 2: Assigned Provincial Department (components/admin/users/capitol-office-section.tsx) -->
+        <section class="space-y-4 pt-4 border-t border-border">
+          <h2 class="text-xs font-bold text-primary uppercase tracking-wider">
+            Assigned provincial department
+          </h2>
+
+          <div class="space-y-2 text-left max-w-2xl">
+            <label class="text-xs font-semibold text-foreground flex items-center gap-1">
+              <span>Assigned Capitol Office</span>
+              <span class="text-destructive font-bold">*</span>
+            </label>
+            <div class="relative">
+              <select
+                id="capitolOffice"
+                class="h-10 px-3 pr-10 text-xs sm:text-sm bg-card border border-input rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/30 w-full font-medium text-foreground cursor-pointer appearance-none"
+              >
+                <option selected>Provincial Health Office (PHO)</option>
+                <option>Provincial Governor's Office (PGO)</option>
+                <option>Provincial Administrator's Office (PAO)</option>
+                <option>Provincial General Services Office (PGSO)</option>
+                <option>Provincial Planning and Development Office (PPDO)</option>
+                <option>Provincial Engineering Office (PEO)</option>
+                <option>Office of the Provincial Agriculturist (OPAg)</option>
+                <option>Provincial Disaster Risk Reduction and Management Office (PDRRMO)</option>
+                <option>Provincial Social Welfare and Development Office (PSWDO)</option>
+                <option>Provincial Treasurer's Office (PTO)</option>
+                <option>Provincial Accounting Office (PACCO)</option>
+                <option>Provincial Budget Office (PBO)</option>
+                <option>Provincial Assessor's Office (PASSO)</option>
+                <option>Provincial Legal Office (PLO)</option>
+                <option>Provincial Veterinary Office (ProVet)</option>
+              </select>
+              <div class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground">
+                <svg class="size-4" viewBox="0 0 256 256" fill="currentColor">
+                  <path d="M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z"></path>
+                </svg>
+              </div>
+            </div>
+            <p class="text-xs text-muted-foreground">
+              This office association strictly partitions trip requests, department fleets, and approvals.
+            </p>
+          </div>
+        </section>
+
+        <!-- Section 3: System Role & Permissions (components/admin/users/role-selection-section.tsx & role-card.tsx) -->
+        <section class="space-y-4 pt-4 border-t border-border">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+            <h2 class="text-xs font-bold text-primary uppercase tracking-wider">
+              System role &amp; permissions
+            </h2>
+            <span class="text-[11px] font-semibold text-muted-foreground flex items-center gap-1">
+              <svg class="size-3.5 text-primary" viewBox="0 0 256 256" fill="currentColor">
+                <path d="M208,40H48A16,16,0,0,0,32,56v58.78c0,89.61,75.82,119.34,91,124.39a15.54,15.54,0,0,0,10,0c15.2-5.05,91-34.78,91-124.39V56A16,16,0,0,0,208,40Zm0,74.79c0,78.42-66.35,105.44-80,110.16C114.34,220.22,48,193.2,48,114.79V56h160ZM82.34,133.66,112,163.31l61.66-61.65a8,8,0,0,1,11.31,11.32l-67.31,67.31a8,8,0,0,1-11.32,0L71,145a8,8,0,0,1,11.32-11.32Z"></path>
+              </svg>
+              <span>Showing Internal PGSO Operational Roles</span>
+            </span>
+          </div>
+
+          <!-- Role Cards Grid (matches RoleCard component exactly) -->
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            
+            <!-- Role 1: Requesting Office (Selected State) -->
+            <div
+              class="rounded-xl p-4 text-left transition-all duration-150 ease-out cursor-pointer flex flex-col justify-between active:scale-[0.98] border-2 border-primary bg-primary/5 ring-1 ring-primary/20 shadow-xs"
+            >
+              <div class="space-y-3">
+                <div class="flex items-start justify-between gap-2">
+                  <h3 class="font-bold text-sm text-foreground leading-tight">
+                    Requesting Office
+                  </h3>
+                  <span class="text-xs font-bold px-2 py-0 shrink-0 rounded border bg-primary text-primary-foreground border-transparent">
+                    RO Role
+                  </span>
+                </div>
+                <ul class="space-y-1 text-xs text-muted-foreground">
+                  <li class="flex items-start gap-2 leading-relaxed">
+                    <span class="text-primary font-bold">•</span>
+                    <span>Submit Official Trip Ticket Requests</span>
+                  </li>
+                  <li class="flex items-start gap-2 leading-relaxed">
+                    <span class="text-primary font-bold">•</span>
+                    <span>Borrow Available Office Vehicles</span>
+                  </li>
+                  <li class="flex items-start gap-2 leading-relaxed">
+                    <span class="text-primary font-bold">•</span>
+                    <span>Track Department Fleet Status</span>
+                  </li>
+                  <li class="flex items-start gap-2 leading-relaxed">
+                    <span class="text-primary font-bold">•</span>
+                    <span>Submit Type A Post-Trip Liquidation</span>
+                  </li>
+                </ul>
+              </div>
+            </div>
+
+            <!-- Role 2: Trip Ticket Personnel -->
+            <div
+              class="rounded-xl p-4 text-left transition-all duration-150 ease-out cursor-pointer flex flex-col justify-between active:scale-[0.98] border-2 border-border bg-card hover:border-primary/50 hover:bg-muted/30 shadow-2xs"
+            >
+              <div class="space-y-3">
+                <div class="flex items-start justify-between gap-2">
+                  <h3 class="font-bold text-sm text-foreground leading-tight">
+                    Trip Ticket Personnel
+                  </h3>
+                  <span class="text-xs font-bold px-2 py-0 shrink-0 rounded border bg-muted text-muted-foreground border-border">
+                    TTP Role
+                  </span>
+                </div>
+                <ul class="space-y-1 text-xs text-muted-foreground">
+                  <li class="flex items-start gap-2 leading-relaxed">
+                    <span class="text-primary font-bold">•</span>
+                    <span>Process Central Queue &amp; Assign Trip Numbers</span>
+                  </li>
+                  <li class="flex items-start gap-2 leading-relaxed">
+                    <span class="text-primary font-bold">•</span>
+                    <span>Dispatch PGSO Pool Fleet &amp; Plantilla Drivers</span>
+                  </li>
+                  <li class="flex items-start gap-2 leading-relaxed">
+                    <span class="text-primary font-bold">•</span>
+                    <span>Reject Requests with Deficiency Remarks</span>
+                  </li>
+                  <li class="flex items-start gap-2 leading-relaxed">
+                    <span class="text-primary font-bold">•</span>
+                    <span>Review &amp; Close Post-Trip Audits</span>
+                  </li>
+                </ul>
+              </div>
+            </div>
+
+            <!-- Role 3: Insurance & Registration -->
+            <div
+              class="rounded-xl p-4 text-left transition-all duration-150 ease-out cursor-pointer flex flex-col justify-between active:scale-[0.98] border-2 border-border bg-card hover:border-primary/50 hover:bg-muted/30 shadow-2xs"
+            >
+              <div class="space-y-3">
+                <div class="flex items-start justify-between gap-2">
+                  <h3 class="font-bold text-sm text-foreground leading-tight">
+                    Insurance &amp; Registration
+                  </h3>
+                  <span class="text-xs font-bold px-2 py-0 shrink-0 rounded border bg-muted text-muted-foreground border-border">
+                    IRP Role
+                  </span>
+                </div>
+                <ul class="space-y-1 text-xs text-muted-foreground">
+                  <li class="flex items-start gap-2 leading-relaxed">
+                    <span class="text-primary font-bold">•</span>
+                    <span>Vehicle Registry &amp; Heavy Equipment (UR)</span>
+                  </li>
+                  <li class="flex items-start gap-2 leading-relaxed">
+                    <span class="text-primary font-bold">•</span>
+                    <span>LTO Registration Validity &amp; Renewal Alerts</span>
+                  </li>
+                  <li class="flex items-start gap-2 leading-relaxed">
+                    <span class="text-primary font-bold">•</span>
+                    <span>GSIS Comprehensive Insurance Policies</span>
+                  </li>
+                  <li class="flex items-start gap-2 leading-relaxed">
+                    <span class="text-primary font-bold">•</span>
+                    <span>Fleet Maintenance &amp; Inspection Records</span>
+                  </li>
+                </ul>
+              </div>
+            </div>
+
+            <!-- Role 4: Motorpool Driver -->
+            <div
+              class="rounded-xl p-4 text-left transition-all duration-150 ease-out cursor-pointer flex flex-col justify-between active:scale-[0.98] border-2 border-border bg-card hover:border-primary/50 hover:bg-muted/30 shadow-2xs"
+            >
+              <div class="space-y-3">
+                <div class="flex items-start justify-between gap-2">
+                  <h3 class="font-bold text-sm text-foreground leading-tight">
+                    Motorpool Driver
+                  </h3>
+                  <span class="text-xs font-bold px-2 py-0 shrink-0 rounded border bg-muted text-muted-foreground border-border">
+                    Driver Role
+                  </span>
+                </div>
+                <ul class="space-y-1 text-xs text-muted-foreground">
+                  <li class="flex items-start gap-2 leading-relaxed">
+                    <span class="text-primary font-bold">•</span>
+                    <span>Mobile Web Responsive Interface</span>
+                  </li>
+                  <li class="flex items-start gap-2 leading-relaxed">
+                    <span class="text-primary font-bold">•</span>
+                    <span>View Assigned Missions &amp; Passenger Manifest</span>
+                  </li>
+                  <li class="flex items-start gap-2 leading-relaxed">
+                    <span class="text-primary font-bold">•</span>
+                    <span>Log Intermediate Field Itinerary Stops</span>
+                  </li>
+                </ul>
+              </div>
+            </div>
+
+            <!-- Role 5: System Administrator -->
+            <div
+              class="rounded-xl p-4 text-left transition-all duration-150 ease-out cursor-pointer flex flex-col justify-between active:scale-[0.98] border-2 border-border bg-card hover:border-primary/50 hover:bg-muted/30 shadow-2xs"
+            >
+              <div class="space-y-3">
+                <div class="flex items-start justify-between gap-2">
+                  <h3 class="font-bold text-sm text-foreground leading-tight">
+                    System Administrator
+                  </h3>
+                  <span class="text-xs font-bold px-2 py-0 shrink-0 rounded border bg-muted text-muted-foreground border-border">
+                    Admin Role
+                  </span>
+                </div>
+                <ul class="space-y-1 text-xs text-muted-foreground">
+                  <li class="flex items-start gap-2 leading-relaxed">
+                    <span class="text-primary font-bold">•</span>
+                    <span>User Management &amp; Account Provisioning</span>
+                  </li>
+                  <li class="flex items-start gap-2 leading-relaxed">
+                    <span class="text-primary font-bold">•</span>
+                    <span>Provincial Fleet &amp; Dispatch Oversight</span>
+                  </li>
+                  <li class="flex items-start gap-2 leading-relaxed">
+                    <span class="text-primary font-bold">•</span>
+                    <span>Fuel Benchmark Rate Configuration</span>
+                  </li>
+                </ul>
+              </div>
+            </div>
+
+          </div>
+
+          <p class="text-xs text-muted-foreground flex items-center gap-1.5 pt-1">
+            <svg class="size-3.5 text-primary shrink-0" viewBox="0 0 256 256" fill="currentColor">
+              <path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm16-40a8,8,0,0,1-8,8,16,16,0,0,1-16-16V120a8,8,0,0,1,0-16,16,16,0,0,1,16,16v40A8,8,0,0,1,144,176ZM112,84a12,12,0,1,1,12,12A12,12,0,0,1,112,84Z"></path>
+            </svg>
+            <span>
+              Select the operational responsibility for this internal PGSO employee (Dispatch, LTO/Insurance, Driver, or Administration).
+            </span>
+          </p>
+        </section>
+
+        <!-- Form Actions Footer (matches components/admin/users/user-provisioning-form.tsx) -->
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-3 pt-4 border-t border-border">
+          <a
+            href="02-admin-user-management.html"
+            class="h-10 px-4 font-semibold text-xs sm:text-sm cursor-pointer order-2 sm:order-1 border border-border rounded-lg bg-card hover:bg-muted text-foreground flex items-center justify-center transition-all active:scale-[0.98]"
+          >
+            Reset Form
+          </a>
+
+          <button
+            type="button"
+            class="h-10 px-6 bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs sm:text-sm rounded-lg shadow-sm cursor-pointer order-1 sm:order-2 active:scale-[0.98] transition-all duration-150 ease-out focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+          >
+            Provision User Account
+          </button>
+        </div>
+
+      </form>
+
+    </div>
+
+  </main>
+
+</body>
+</html>

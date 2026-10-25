@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Add New Renewal | PGSO-VTIRMS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: {
+              DEFAULT: '#1b3fa1',
+              foreground: '#ffffff',
+              hover: '#153282'
+            },
+            background: '#f8fafc',
+            foreground: '#0f172a',
+            card: {
+              DEFAULT: '#ffffff',
+              foreground: '#0f172a'
+            },
+            muted: {
+              DEFAULT: '#f1f5f9',
+              foreground: '#64748b'
+            },
+            border: '#e2e8f0',
+            input: '#cbd5e1',
+            destructive: {
+              DEFAULT: '#dc2626',
+              foreground: '#ffffff'
+            },
+            success: {
+              DEFAULT: '#15803d',
+              foreground: '#ffffff'
+            },
+            warning: {
+              DEFAULT: '#b45309',
+              foreground: '#ffffff'
+            },
+            secondary: {
+              DEFAULT: '#f1f5f9',
+              foreground: '#1e293b'
+            },
+            accent: {
+              DEFAULT: '#dbeafe',
+              foreground: '#1b3fa1'
+            }
+          },
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace']
+          },
+          boxShadow: {
+            '2xs': '0 1px 2px 0 rgba(0, 0, 0, 0.05)',
+            'xs': '0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1)'
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="min-h-screen bg-background font-sans text-foreground antialiased flex flex-col">
+
+  <!-- Top Header -->
+  <header class="h-14 bg-primary text-primary-foreground px-3 sm:px-6 flex items-center justify-between gap-2 shadow-xs shrink-0">
+    <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+      <div class="size-8 rounded-full bg-white flex items-center justify-center p-1 shadow-xs shrink-0 overflow-hidden">
+        <img src="../../public/logo.svg" alt="PGSO Provincial Seal" class="size-full object-contain" onerror="this.onerror=null; this.src='/logo.svg';" />
+      </div>
+      <span class="font-bold text-xs sm:text-base tracking-wider text-primary-foreground">
+        PGSO-VTIRMS
+      </span>
+    </div>
+
+    <div class="flex-1 max-w-xs sm:max-w-xl mx-1 sm:mx-4 md:mx-8">
+      <div class="relative flex items-center">
+        <svg class="absolute left-3 size-4 text-muted-foreground pointer-events-none z-10" viewBox="0 0 256 256" fill="currentColor">
+          <path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"></path>
+        </svg>
+        <input
+          type="search"
+          placeholder="Search tickets, vehicles, registrations..."
+          class="h-10 pl-9 pr-3 sm:pr-4 rounded-full bg-card text-foreground placeholder:text-muted-foreground text-xs sm:text-sm border-transparent focus:outline-none focus:ring-2 focus:ring-primary/40 shadow-xs w-full"
+        />
+      </div>
+    </div>
+
+    <div class="flex items-center gap-1 sm:gap-3 shrink-0">
+      <button
+        type="button"
+        aria-label="Notifications"
+        class="relative size-10 flex items-center justify-center text-primary-foreground/90 hover:text-primary-foreground transition-all duration-150 ease-out cursor-pointer shrink-0 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-foreground rounded-lg"
+      >
+        <svg class="size-5" viewBox="0 0 256 256" fill="currentColor">
+          <path d="M221.8,175.94C216.25,166.38,208,139.33,208,104a80,80,0,1,0-160,0c0,35.34-8.26,62.38-13.81,71.94A16,16,0,0,0,48,200H88.81a40,40,0,0,0,78.38,0H208a16,16,0,0,0,13.8-24.06ZM128,216a24,24,0,0,1-22.62-16h45.24A24,24,0,0,1,128,216ZM48,184c7.7-13.24,16-43.92,16-80a64,64,0,1,1,128,0c0,36.05,8.28,66.73,16,80Z"></path>
+        </svg>
+        <span class="absolute top-2 right-2 size-2 rounded-full bg-amber-400 ring-2 ring-primary"></span>
+      </button>
+
+      <div class="flex items-center gap-2 pl-2 border-l border-primary-foreground/20">
+        <div class="size-8 rounded-full bg-primary-foreground text-primary font-bold text-xs flex items-center justify-center shadow-xs">
+          IR
+        </div>
+        <div class="text-left hidden sm:block">
+          <p class="text-xs font-bold text-primary-foreground leading-tight">Maria Santos</p>
+          <p class="text-xs text-primary-foreground/80 leading-tight">Insurance &amp; Registration</p>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        aria-label="Sign out"
+        class="relative size-10 flex items-center justify-center text-primary-foreground/80 hover:text-primary-foreground hover:bg-primary-foreground/10 transition-all duration-150 ease-out cursor-pointer shrink-0 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-foreground rounded-lg"
+      >
+        <svg class="size-4" viewBox="0 0 256 256" fill="currentColor">
+          <path d="M112,216a8,8,0,0,1-8,8H48a16,16,0,0,1-16-16V48A16,16,0,0,1,48,32h56a8,8,0,0,1,0,16H48V208h56A8,8,0,0,1,112,216Zm109.66-93.66-40-40a8,8,0,0,0-11.32,11.32L196.69,120H104a8,8,0,0,0,0,16h92.69l-26.35,26.34a8,8,0,0,0,11.32,11.32l40-40A8,8,0,0,0,221.66,122.34Z"></path>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Module Navigation (Navbar) -->
+  <nav class="hidden md:flex bg-card border-b border-border px-6 items-center gap-8 text-sm font-semibold overflow-x-auto shadow-2xs" aria-label="Desktop Module Navigation">
+    <a href="01-irp-dashboard.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground">
+      <span>Dashboard</span>
+    </a>
+    <a href="02-irp-vehicle-management.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-primary font-bold">
+      <span>Vehicle Management</span>
+      <span class="absolute bottom-0 left-0 right-0 h-0.5 bg-primary" aria-hidden="true"></span>
+    </a>
+    <a href="04-irp-registration-insurance.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground">
+      <span>Registration &amp; Insurance</span>
+    </a>
+    <a href="05-irp-audit-reports.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground">
+      <span>Audit Reports</span>
+    </a>
+  </nav>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 p-4 sm:p-6 lg:p-8 space-y-4 sm:space-y-6 max-w-5xl w-full mx-auto">
+
+    <!-- Breadcrumb -->
+    <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-xs text-muted-foreground">
+      <a href="01-irp-dashboard.html" class="hover:text-foreground transition-colors">Dashboard</a>
+      <span>/</span>
+      <a href="02-irp-vehicle-management.html" class="hover:text-foreground transition-colors">Vehicle Management</a>
+      <span>/</span>
+      <span class="font-bold text-foreground">Add New Renewal</span>
+    </nav>
+
+    <!-- Page Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-1">
+      <div>
+        <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
+          Process Document Renewal
+        </h1>
+        <p class="text-xs sm:text-sm text-muted-foreground mt-0.5">
+          Record newly issued LTO Official Receipts (OR) and GSIS Insurance Policy endorsements to maintain active dispatch clearance.
+        </p>
+      </div>
+
+      <a
+        href="02-irp-vehicle-management.html"
+        class="h-9 px-4 text-xs font-semibold rounded-lg border border-border bg-card hover:bg-muted text-foreground inline-flex items-center gap-1.5 shadow-2xs self-start sm:self-auto"
+      >
+        <svg class="size-4" viewBox="0 0 256 256" fill="currentColor">
+          <path d="M224,128a8,8,0,0,1-8,8H59.31l58.35,58.34a8,8,0,0,1-11.32,11.32l-72-72a8,8,0,0,1,0-11.32l72-72a8,8,0,0,1,11.32,11.32L59.31,120H216A8,8,0,0,1,224,128Z"></path>
+        </svg>
+        <span>Back to Vehicles</span>
+      </a>
+    </div>
+
+    <!-- Vehicle Selector Combobox Card -->
+    <div class="p-4 sm:p-5 rounded-xl border border-border bg-card shadow-xs space-y-3">
+      <label class="block font-bold text-xs uppercase tracking-wider text-muted-foreground">
+        Select Target Vehicle to Renew <span class="text-destructive">*</span>
+      </label>
+      <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+        <div class="relative flex-1">
+          <select
+            id="vehicle-switcher"
+            onchange="onSelectVehicleChange(this.value)"
+            class="w-full h-11 px-4 text-xs sm:text-sm font-semibold rounded-lg border border-input bg-card text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary shadow-2xs cursor-pointer font-mono"
+          >
+            <option value="SAA-1004" selected>SAA-1004 — Toyota Hilux 4x4 (PEO - Engineering) [EXPIRED &amp; GROUNDED]</option>
+            <option value="SKC-2931">SKC-2931 — Isuzu D-Max 3.0 (PHO - Health Office) [LTO EXPIRED]</option>
+            <option value="SGV-9012">SGV-9012 — Mitsubishi Pajero V6 (GO - Governor's Office) [EXPIRED]</option>
+            <option value="SHY-8422">SHY-8422 — Nissan Urvan NV350 (GO - Governor's Office) [DUE IN 12 DAYS]</option>
+            <option value="SJB-7719">SJB-7719 — Mitsubishi Strada GLS (PGSO - General Services) [DUE IN 27 DAYS]</option>
+            <option value="SDF-5501">SDF-5501 — Hino 500 Dump Truck (PEO - Heavy Equipment) [EXPIRED]</option>
+          </select>
+        </div>
+        <span class="inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-bold bg-destructive/10 text-destructive border border-destructive/20 shrink-0" id="selected-badge">
+          Dispatch Lockout Active
+        </span>
+      </div>
+
+      <!-- Vehicle Quick Info Strip -->
+      <div class="p-3 rounded-lg bg-muted/40 border border-border flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div>
+          <span class="text-muted-foreground">Assigned Office:</span>
+          <span id="veh-office" class="font-bold text-foreground ml-1">PEO - Engineering</span>
+        </div>
+        <div>
+          <span class="text-muted-foreground">Current Odometer:</span>
+          <span id="veh-odo" class="font-mono font-bold text-foreground ml-1">64,210 km</span>
+        </div>
+        <div>
+          <span class="text-muted-foreground">Engine No:</span>
+          <span id="veh-engine" class="font-mono text-foreground ml-1">2KD-FTV-882103</span>
+        </div>
+        <div>
+          <span class="text-muted-foreground">Chassis No:</span>
+          <span id="veh-chassis" class="font-mono text-foreground ml-1">MROFR22G9810042</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Renewal Form (Dual Tabs: LTO & GSIS) -->
+    <form onsubmit="handleSaveRenewal(event)" class="space-y-6">
+      
+      <!-- Section 1: LTO Registration Renewal -->
+      <div class="rounded-xl border border-border bg-card shadow-xs overflow-hidden">
+        <div class="p-4 sm:p-5 border-b border-border bg-muted/20 flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="size-8 rounded-lg bg-white p-0.5 border border-border shadow-2xs flex items-center justify-center shrink-0">
+              <img
+                src="../../public/images/logos/lto-logo.svg"
+                alt="LTO"
+                class="size-full object-contain"
+                onerror="this.onerror=null; this.src='/images/logos/lto-logo.png';"
+              />
+            </div>
+            <div>
+              <h2 class="text-base font-bold text-foreground">Land Transportation Office (LTO) Renewal</h2>
+              <p class="text-xs text-muted-foreground">Annual registration official receipt and inspection certificates.</p>
+            </div>
+          </div>
+          <span class="text-xs font-semibold px-2 py-0.5 rounded bg-primary/10 text-primary border border-primary/20">
+            Annual Filing
+          </span>
+        </div>
+
+        <div class="p-4 sm:p-6 space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block font-semibold text-xs text-foreground mb-1">
+                Official Receipt (OR) Number <span class="text-destructive">*</span>
+              </label>
+              <input
+                type="text"
+                required
+                placeholder="e.g. 984120334"
+                class="w-full h-10 px-3 rounded-lg border border-input bg-card text-xs font-mono"
+              />
+            </div>
+
+            <div>
+              <label class="block font-semibold text-xs text-foreground mb-1">
+                Payment Amount Paid (₱) <span class="text-destructive">*</span>
+              </label>
+              <input
+                type="number"
+                required
+                placeholder="3,450.00"
+                class="w-full h-10 px-3 rounded-lg border border-input bg-card text-xs font-mono"
+              />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block font-semibold text-xs text-foreground mb-1">
+                Payment Date / Registration Date <span class="text-destructive">*</span>
+              </label>
+              <input
+                type="date"
+                required
+                value="2026-10-19"
+                class="w-full h-10 px-3 rounded-lg border border-input bg-card text-xs"
+              />
+            </div>
+
+            <div>
+              <label class="block font-semibold text-xs text-foreground mb-1">
+                New Valid Expiration Date <span class="text-destructive">*</span>
+              </label>
+              <input
+                type="date"
+                required
+                value="2027-10-19"
+                class="w-full h-10 px-3 rounded-lg border border-input bg-card text-xs font-bold text-primary"
+              />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block font-semibold text-xs text-foreground mb-1">
+                Emission Test Certificate Number
+              </label>
+              <input
+                type="text"
+                placeholder="e.g. ETC-2026-0049182"
+                class="w-full h-10 px-3 rounded-lg border border-input bg-card text-xs font-mono"
+              />
+            </div>
+
+            <div>
+              <label class="block font-semibold text-xs text-foreground mb-1">
+                Motor Vehicle Inspection Report (MVISR) #
+              </label>
+              <input
+                type="text"
+                placeholder="e.g. MVISR-CN-2026-8812"
+                class="w-full h-10 px-3 rounded-lg border border-input bg-card text-xs font-mono"
+              />
+            </div>
+          </div>
+
+          <!-- Document Upload Field -->
+          <div class="pt-2">
+            <label class="block font-semibold text-xs text-foreground mb-1">
+              Upload Scanned Official Receipt (PDF or Image)
+            </label>
+            <div class="border-2 border-dashed border-input rounded-xl p-4 text-center hover:bg-muted/30 transition-colors cursor-pointer">
+              <svg class="size-8 mx-auto text-muted-foreground/60 mb-1" viewBox="0 0 256 256" fill="currentColor">
+                <path d="M213.66,82.34l-56-56A8,8,0,0,0,152,24H56A16,16,0,0,0,40,40V216a16,16,0,0,0,16,16H200a16,16,0,0,0,16-16V88A8,8,0,0,0,213.66,82.34ZM152,40l48,48H152ZM200,216H56V40h80V96a8,8,0,0,0,8,8h56V216Z"></path>
+              </svg>
+              <p class="text-xs font-semibold text-foreground">Click to upload scanned LTO OR document</p>
+              <p class="text-[11px] text-muted-foreground">PDF, PNG, JPG up to 10MB</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Section 2: GSIS Insurance Policy Endorsement -->
+      <div class="rounded-xl border border-border bg-card shadow-xs overflow-hidden">
+        <div class="p-4 sm:p-5 border-b border-border bg-muted/20 flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="size-8 rounded-lg bg-white p-0.5 border border-border shadow-2xs flex items-center justify-center shrink-0">
+              <img
+                src="../../public/images/logos/gsis-logo.svg"
+                alt="GSIS"
+                class="size-full object-contain"
+                onerror="this.onerror=null; this.src='/images/logos/gsis-logo.png';"
+              />
+            </div>
+            <div>
+              <h2 class="text-base font-bold text-foreground">GSIS Vehicle Insurance Endorsement</h2>
+              <p class="text-xs text-muted-foreground">Comprehensive coverage policy and certificate of cover.</p>
+            </div>
+          </div>
+          <span class="text-xs font-semibold px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-700 border border-emerald-500/20">
+            Provincial Comprehensive
+          </span>
+        </div>
+
+        <div class="p-4 sm:p-6 space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block font-semibold text-xs text-foreground mb-1">
+                GSIS Policy Number <span class="text-destructive">*</span>
+              </label>
+              <input
+                type="text"
+                required
+                placeholder="e.g. GSIS-MV-2026-0041"
+                class="w-full h-10 px-3 rounded-lg border border-input bg-card text-xs font-mono"
+              />
+            </div>
+
+            <div>
+              <label class="block font-semibold text-xs text-foreground mb-1">
+                Certificate of Cover (COC) Number <span class="text-destructive">*</span>
+              </label>
+              <input
+                type="text"
+                required
+                placeholder="e.g. COC-2026-991204"
+                class="w-full h-10 px-3 rounded-lg border border-input bg-card text-xs font-mono"
+              />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block font-semibold text-xs text-foreground mb-1">
+                Sum Insured / Total Coverage (₱) <span class="text-destructive">*</span>
+              </label>
+              <input
+                type="number"
+                required
+                placeholder="1,850,000.00"
+                class="w-full h-10 px-3 rounded-lg border border-input bg-card text-xs font-mono"
+              />
+            </div>
+
+            <div>
+              <label class="block font-semibold text-xs text-foreground mb-1">
+                Annual Premium Amount (₱) <span class="text-destructive">*</span>
+              </label>
+              <input
+                type="number"
+                required
+                placeholder="18,450.00"
+                class="w-full h-10 px-3 rounded-lg border border-input bg-card text-xs font-mono"
+              />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block font-semibold text-xs text-foreground mb-1">
+                Policy Coverage Start Date <span class="text-destructive">*</span>
+              </label>
+              <input
+                type="date"
+                required
+                value="2026-10-19"
+                class="w-full h-10 px-3 rounded-lg border border-input bg-card text-xs"
+              />
+            </div>
+
+            <div>
+              <label class="block font-semibold text-xs text-foreground mb-1">
+                Policy Coverage Expiry Date <span class="text-destructive">*</span>
+              </label>
+              <input
+                type="date"
+                required
+                value="2027-10-19"
+                class="w-full h-10 px-3 rounded-lg border border-input bg-card text-xs font-bold text-primary"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label class="block font-semibold text-xs text-foreground mb-1">
+              Endorsement Remarks / Policy Notes
+            </label>
+            <textarea
+              rows="2"
+              placeholder="e.g. Annual renewal endorsed under Provincial General Policy. Verified with GSIS Naga/Daet branch."
+              class="w-full p-3 rounded-lg border border-input bg-card text-xs resize-none"
+            ></textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="p-4 sm:p-5 rounded-xl border border-border bg-card shadow-xs flex flex-col sm:flex-row items-center justify-between gap-3">
+        <p class="text-xs text-muted-foreground">
+          Recording renewal automatically removes the vehicle from the grounded list and restores dispatch eligibility.
+        </p>
+
+        <div class="flex items-center gap-3 w-full sm:w-auto">
+          <a
+            href="02-irp-vehicle-management.html"
+            class="h-10 px-4 text-xs font-semibold rounded-lg border border-border bg-card hover:bg-muted text-foreground flex items-center justify-center w-full sm:w-auto"
+          >
+            Cancel
+          </a>
+          <button
+            type="submit"
+            class="h-10 px-5 text-xs font-bold rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground shadow-xs flex items-center justify-center gap-2 cursor-pointer w-full sm:w-auto transition-all active:scale-[0.98]"
+          >
+            <svg class="size-4" viewBox="0 0 256 256" fill="currentColor">
+              <path d="M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z"></path>
+            </svg>
+            <span>Save Renewal &amp; Restore Clearance</span>
+          </button>
+        </div>
+      </div>
+
+    </form>
+
+  </main>
+
+  <script>
+    const VEHICLE_DATA = {
+      'SAA-1004': { office: 'PEO - Engineering', odo: '64,210 km', engine: '2KD-FTV-882103', chassis: 'MROFR22G9810042', status: 'Grounded' },
+      'SKC-2931': { office: 'PHO - Health Office', odo: '48,150 km', engine: '4JJ1-TCX-99120', chassis: 'MP1TFR850912', status: 'Grounded' },
+      'SGV-9012': { office: 'GO - Governor\'s Office', odo: '112,400 km', engine: '6G74-290192', chassis: 'JMYON981120', status: 'Grounded' },
+      'SHY-8422': { office: 'GO - Governor\'s Office', odo: '52,100 km', engine: 'YD25DDTi-44102', chassis: 'JN6CS48911', status: 'Due Soon' },
+      'SJB-7719': { office: 'PGSO - General Services', odo: '38,400 km', engine: '4N15-881920', chassis: 'MMBNKL4811', status: 'Due Soon' },
+      'SDF-5501': { office: 'PEO - Heavy Equipment', odo: '95,300 km', engine: 'J08E-UN-90128', chassis: 'JHMR128911', status: 'Grounded' },
+    };
+
+    function onSelectVehicleChange(plate) {
+      const data = VEHICLE_DATA[plate];
+      if (!data) return;
+
+      document.getElementById('veh-office').textContent = data.office;
+      document.getElementById('veh-odo').textContent = data.odo;
+      document.getElementById('veh-engine').textContent = data.engine;
+      document.getElementById('veh-chassis').textContent = data.chassis;
+
+      const badge = document.getElementById('selected-badge');
+      if (data.status === 'Grounded') {
+        badge.textContent = 'Dispatch Lockout Active';
+        badge.className = 'inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-bold bg-destructive/10 text-destructive border border-destructive/20 shrink-0';
+      } else {
+        badge.textContent = 'Expiring Soon (30–60d)';
+        badge.className = 'inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500/10 text-amber-700 border border-amber-500/20 shrink-0';
+      }
+    }
+
+    // Check URL params for plate pre-selection
+    window.addEventListener('DOMContentLoaded', () => {
+      const params = new URLSearchParams(window.location.search);
+      const plate = params.get('plate');
+      if (plate && VEHICLE_DATA[plate]) {
+        document.getElementById('vehicle-switcher').value = plate;
+        onSelectVehicleChange(plate);
+      }
+    });
+
+    function handleSaveRenewal(e) {
+      e.preventDefault();
+      alert('Official Receipt and GSIS Policy Endorsement successfully recorded!\n\nVehicle clearance has been restored for travel orders.');
+      window.location.href = '01-irp-dashboard.html';
+    }
+  </script>
+</body>
+</html>

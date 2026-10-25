@@ -1,0 +1,1027 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Driver Management | PGSO-VTIRMS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: {
+              DEFAULT: '#1b3fa1',
+              foreground: '#ffffff',
+              hover: '#153282'
+            },
+            background: '#f8fafc',
+            foreground: '#0f172a',
+            card: {
+              DEFAULT: '#ffffff',
+              foreground: '#0f172a'
+            },
+            muted: {
+              DEFAULT: '#f1f5f9',
+              foreground: '#64748b'
+            },
+            border: '#e2e8f0',
+            input: '#cbd5e1',
+            destructive: {
+              DEFAULT: '#dc2626',
+              foreground: '#ffffff'
+            },
+            success: {
+              DEFAULT: '#15803d',
+              foreground: '#ffffff'
+            },
+            warning: {
+              DEFAULT: '#b45309',
+              foreground: '#ffffff'
+            },
+            secondary: {
+              DEFAULT: '#f1f5f9',
+              foreground: '#1e293b'
+            },
+            accent: {
+              DEFAULT: '#dbeafe',
+              foreground: '#1b3fa1'
+            }
+          },
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace']
+          },
+          boxShadow: {
+            '2xs': '0 1px 2px 0 rgba(0, 0, 0, 0.05)',
+            'xs': '0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1)'
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="min-h-screen bg-background font-sans text-foreground antialiased flex flex-col">
+
+  <!-- Top Header (matches components/layout/top-header.tsx exactly) -->
+  <header class="h-14 bg-primary text-primary-foreground px-3 sm:px-6 flex items-center justify-between gap-2 shadow-xs shrink-0">
+    <!-- Brand / Logo -->
+    <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+      <div class="size-8 rounded-full bg-white flex items-center justify-center p-1 shadow-xs shrink-0 overflow-hidden">
+        <img src="../../public/logo.svg" alt="PGSO Provincial Seal" class="size-full object-contain" onerror="this.onerror=null; this.src='/logo.svg';" />
+      </div>
+      <span class="font-bold text-xs sm:text-base tracking-wider text-primary-foreground">
+        PGSO-VTIRMS
+      </span>
+    </div>
+
+    <!-- Center Search Bar -->
+    <div class="flex-1 max-w-xs sm:max-w-xl mx-1 sm:mx-4 md:mx-8">
+      <div class="relative flex items-center">
+        <svg class="absolute left-3 size-4 text-muted-foreground pointer-events-none z-10" viewBox="0 0 256 256" fill="currentColor">
+          <path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"></path>
+        </svg>
+        <input
+          type="search"
+          placeholder="Search tickets, vehicles, drivers..."
+          class="h-10 pl-9 pr-3 sm:pr-4 rounded-full bg-card text-foreground placeholder:text-muted-foreground text-xs sm:text-sm border-transparent focus:outline-none focus:ring-2 focus:ring-primary/40 shadow-xs w-full"
+        />
+      </div>
+    </div>
+
+    <!-- Right Controls: Notification, User Profile, Sign Out -->
+    <div class="flex items-center gap-1 sm:gap-3 shrink-0">
+      <!-- Notification Button -->
+      <button
+        type="button"
+        aria-label="Notifications"
+        class="size-9 rounded-full flex items-center justify-center hover:bg-white/10 text-primary-foreground transition-colors relative cursor-pointer"
+      >
+        <svg class="size-5" viewBox="0 0 256 256" fill="currentColor">
+          <path d="M221.8,175.94C216.25,166.38,208,139.33,208,104a80,80,0,1,0-160,0c0,35.34-8.26,62.38-13.81,71.94A16,16,0,0,0,48,200H88.81a40,40,0,0,0,78.38,0H208a16,16,0,0,0,13.8-24.06ZM128,216a24,24,0,0,1-22.62-16h45.24A24,24,0,0,1,128,216ZM48,184c7.7-13.24,16-43.92,16-80a64,64,0,1,1,128,0c0,36.05,8.28,66.73,16,80Z"></path>
+        </svg>
+        <span class="absolute top-1.5 right-1.5 size-2 rounded-full bg-amber-400"></span>
+      </button>
+
+      <!-- User Profile Dropdown Pill -->
+      <div class="flex items-center gap-2 pl-2 sm:pl-3 border-l border-white/20">
+        <div class="size-8 rounded-full bg-white/20 text-primary-foreground flex items-center justify-center font-bold text-xs uppercase shadow-xs">
+          AD
+        </div>
+        <div class="hidden md:flex flex-col text-left">
+          <span class="text-xs font-semibold leading-tight text-white">System Admin</span>
+          <span class="text-[10px] text-white/75 leading-tight">Provincial Administrator</span>
+        </div>
+      </div>
+
+      <!-- Sign Out Button -->
+      <button
+        type="button"
+        title="Sign Out"
+        class="size-9 rounded-full flex items-center justify-center hover:bg-white/10 text-primary-foreground transition-colors ml-1 cursor-pointer"
+      >
+        <svg class="size-5" viewBox="0 0 256 256" fill="currentColor">
+          <path d="M120,216a8,8,0,0,1-8,8H48a16,16,0,0,1-16-16V48A16,16,0,0,1,48,32h64a8,8,0,0,1,0,16H48V208h64A8,8,0,0,1,120,216Zm109.66-93.66-40-40a8,8,0,0,0-11.32,11.32L204.69,120H112a8,8,0,0,0,0,16h92.69l-26.35,26.34a8,8,0,0,0,11.32,11.32l40-40A8,8,0,0,0,229.66,122.34Z"></path>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Navbar (matches components/layout/navbar.tsx for Admin) -->
+  <nav class="hidden md:flex bg-card border-b border-border px-6 items-center gap-8 text-sm font-semibold overflow-x-auto shadow-2xs" aria-label="Desktop Module Navigation">
+    <a href="01-admin-dashboard.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground">
+      <span>Dashboard</span>
+    </a>
+    <a href="02-admin-user-management.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground">
+      <span>User Management</span>
+    </a>
+    <a href="07-admin-vehicle-management.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground">
+      <span>Vehicle Management</span>
+    </a>
+    <a href="09-admin-driver-management.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-primary font-bold">
+      <span>Driver Management</span>
+      <span class="absolute bottom-0 left-0 right-0 h-0.5 bg-primary" aria-hidden="true"></span>
+    </a>
+    <a href="05-admin-audit-reports.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground">
+      <span>Audit Reports</span>
+    </a>
+    <a href="12-admin-settings.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground">
+      <span>Settings</span>
+    </a>
+  </nav>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 p-4 sm:p-6 lg:p-8 space-y-4 sm:space-y-6 max-w-7xl w-full mx-auto">
+
+    <!-- 1. Breadcrumb & Title Banner (matches components/admin/drivers/driver-header.tsx) -->
+    <div class="space-y-3">
+      <!-- Breadcrumb -->
+      <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-xs text-muted-foreground">
+        <a href="01-admin-dashboard.html" class="hover:text-foreground transition-colors">Dashboard</a>
+        <span>/</span>
+        <span class="font-bold text-foreground">Driver Management</span>
+      </nav>
+
+      <!-- Title & Action Banner -->
+      <div class="p-4 sm:p-5 rounded-xl border border-border bg-card shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="flex items-center gap-3.5 min-w-0">
+          <div class="size-11 sm:size-12 rounded-xl bg-primary/10 text-primary border border-primary/20 flex items-center justify-center shrink-0">
+            <!-- Phosphor UserCheck Icon -->
+            <svg class="size-5" viewBox="0 0 256 256" fill="currentColor">
+              <path d="M213.66,122.34a8,8,0,0,1,0,11.32l-40,40a8,8,0,0,1-11.32-11.32L188.69,136H152a8,8,0,0,1,0-16h36.69l-26.35-26.34a8,8,0,0,1,11.32-11.32ZM112,40a44,44,0,1,0,44,44A44.05,44.05,0,0,0,112,40Zm0,72a28,28,0,1,1,28-28A28,28,0,0,1,112,112Zm16,24a8,8,0,0,0-8,8,48.05,48.05,0,0,0-48,48,8,8,0,0,0,16,0,32,32,0,0,1,32-32,8,8,0,0,0,8-8Zm-16,80H40a8,8,0,0,1-8-8,56.06,56.06,0,0,1,56-56,8,8,0,0,1,0,16,40,40,0,0,0-40,40H112a8,8,0,0,1,0,16Z"></path>
+            </svg>
+          </div>
+          <div class="space-y-1 min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <h1 class="text-base sm:text-xl font-bold text-foreground tracking-tight truncate">
+                Driver Management
+              </h1>
+              <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-primary/10 text-primary border border-primary/20 whitespace-nowrap shrink-0">
+                14 Certified Drivers
+              </span>
+            </div>
+            <p class="text-xs text-muted-foreground truncate sm:whitespace-normal">
+              Certified PGSO motorpool and provincial department chauffeurs authorized for trip dispatches.
+            </p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 self-start sm:self-auto shrink-0 flex-wrap">
+          <!-- Register Certified Driver Button -->
+          <a
+            href="11-admin-driver-profile.html"
+            class="inline-flex items-center gap-2 h-10 px-5 text-xs font-bold rounded-lg bg-primary text-primary-foreground hover:bg-primary-hover shadow-xs transition-all cursor-pointer"
+          >
+            <!-- Phosphor Plus Icon -->
+            <svg class="size-4" viewBox="0 0 256 256" fill="currentColor">
+              <path d="M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z"></path>
+            </svg>
+            <span>Register Certified Driver</span>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. Sub-tab View Switcher (matches components/admin/drivers/driver-management-view.tsx) -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border pb-3">
+      <div class="inline-flex items-center rounded-xl border border-border bg-muted/40 p-1 shadow-2xs">
+        <button
+          type="button"
+          class="px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-2 bg-card text-foreground shadow-xs border border-border"
+        >
+          <!-- Phosphor Users Icon -->
+          <svg class="size-4 text-primary" viewBox="0 0 256 256" fill="currentColor">
+            <path d="M117.25,157.92a60,60,0,1,0-66.5,0A95.83,95.83,0,0,0,3.53,195.63a8,8,0,1,0,13.4,8.74,80,80,0,0,1,134.14,0,8,8,0,0,0,13.4-8.74A95.83,95.83,0,0,0,117.25,157.92ZM40,108a44,44,0,1,1,44,44A44.05,44.05,0,0,1,40,108Zm210.47,87.63a8,8,0,0,1-11.32,2.15A80,80,0,0,0,168,160a8,8,0,0,1,0-16,95.89,95.89,0,0,1,69.15,31.78A8,8,0,0,1,250.47,195.63ZM168,144a44,44,0,1,1,44-44A44.05,44.05,0,0,1,168,144Z"></path>
+          </svg>
+          <span>Driver Directory</span>
+          <span class="ml-1 text-[10px] font-mono py-0.5 px-2 rounded-full bg-muted text-muted-foreground font-bold">
+            14
+          </span>
+        </button>
+
+        <button
+          type="button"
+          class="px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-2 text-muted-foreground hover:text-foreground"
+        >
+          <!-- Phosphor Calendar Icon -->
+          <svg class="size-4 text-primary" viewBox="0 0 256 256" fill="currentColor">
+            <path d="M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM72,48v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80H48V48ZM208,208H48V96H208V208Z"></path>
+          </svg>
+          <span>Driver Schedule (Event Calendar)</span>
+        </button>
+      </div>
+
+      <p class="text-xs text-muted-foreground font-medium hidden md:block">
+        Provincial motorpool chauffeurs &amp; certified heavy equipment operators
+      </p>
+    </div>
+
+    <!-- 3. Five Summary KPI Cards (Standardized KpiCard layout matching dashboard and user management) -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+      <!-- KPI 1: Total Certified Drivers -->
+      <div class="border border-border bg-card shadow-2xs rounded-xl flex flex-col justify-between p-4 sm:p-5 transition-all duration-150 hover:shadow-xs">
+        <div class="p-0 flex flex-row items-center justify-between pb-2">
+          <span class="text-xs font-semibold text-muted-foreground">Certified Drivers</span>
+          <div class="flex items-center gap-2 shrink-0">
+            <svg class="size-4 text-muted-foreground" viewBox="0 0 256 256" fill="currentColor">
+              <path d="M213.66,122.34a8,8,0,0,1,0,11.32l-40,40a8,8,0,0,1-11.32-11.32L188.69,136H152a8,8,0,0,1,0-16h36.69l-26.35-26.34a8,8,0,0,1,11.32-11.32ZM112,40a44,44,0,1,0,44,44A44.05,44.05,0,0,0,112,40Zm0,72a28,28,0,1,1,28-28A28,28,0,0,1,112,112Z"></path>
+            </svg>
+          </div>
+        </div>
+        <div class="p-0 space-y-1 pt-1">
+          <div class="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground font-mono tabular-nums">14</div>
+          <p class="text-[11px] text-muted-foreground">Registered provincial chauffeurs</p>
+        </div>
+      </div>
+
+      <!-- KPI 2: Standby Ready Pool -->
+      <div class="border border-border bg-card shadow-2xs rounded-xl flex flex-col justify-between p-4 sm:p-5 transition-all duration-150 hover:shadow-xs">
+        <div class="p-0 flex flex-row items-center justify-between pb-2">
+          <span class="text-xs font-semibold text-muted-foreground">Standby Pool</span>
+          <div class="flex items-center gap-2 shrink-0">
+            <svg class="size-4 text-muted-foreground" viewBox="0 0 256 256" fill="currentColor">
+              <path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm64-88a8,8,0,0,1-8,8H128a8,8,0,0,1-8-8V72a8,8,0,0,1,16,0v48h48A8,8,0,0,1,192,128Z"></path>
+            </svg>
+          </div>
+        </div>
+        <div class="p-0 space-y-1 pt-1">
+          <div class="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground font-mono tabular-nums">9</div>
+          <p class="text-[11px] text-muted-foreground">Available for mission dispatch</p>
+        </div>
+      </div>
+
+      <!-- KPI 3: Active On-Duty -->
+      <div class="border border-border bg-card shadow-2xs rounded-xl flex flex-col justify-between p-4 sm:p-5 transition-all duration-150 hover:shadow-xs">
+        <div class="p-0 flex flex-row items-center justify-between pb-2">
+          <span class="text-xs font-semibold text-muted-foreground">Active On-Duty</span>
+          <div class="flex items-center gap-2 shrink-0">
+            <svg class="size-4 text-muted-foreground" viewBox="0 0 256 256" fill="currentColor">
+              <path d="M208,40H48A16,16,0,0,0,32,56v58.78c0,89.61,75.82,119.34,91,124.39a15.54,15.54,0,0,0,10,0c15.2-5.05,91-34.78,91-124.39V56A16,16,0,0,0,208,40Zm-95.66,128.34a8,8,0,0,1-11.32,0L71,138.34a8,8,0,0,1,11.32-11.32L107,151.69l61.66-61.65a8,8,0,0,1,11.32,11.32Z"></path>
+            </svg>
+          </div>
+        </div>
+        <div class="p-0 space-y-1 pt-1">
+          <div class="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground font-mono tabular-nums text-emerald-600">4</div>
+          <p class="text-[11px] text-muted-foreground">Dispatched or actively on road</p>
+        </div>
+      </div>
+
+      <!-- KPI 4: On Official Leave -->
+      <div class="border border-border bg-card shadow-2xs rounded-xl flex flex-col justify-between p-4 sm:p-5 transition-all duration-150 hover:shadow-xs">
+        <div class="p-0 flex flex-row items-center justify-between pb-2">
+          <span class="text-xs font-semibold text-muted-foreground">On Official Leave</span>
+          <div class="flex items-center gap-2 shrink-0">
+            <svg class="size-4 text-muted-foreground" viewBox="0 0 256 256" fill="currentColor">
+              <path d="M236.8,188.09,149.35,36.22h0a24.76,24.76,0,0,0-42.7,0L19.2,188.09a23.51,23.51,0,0,0,0,23.72A24.35,24.35,0,0,0,40.55,224h174.9a24.35,24.35,0,0,0,21.33-12.19A23.51,23.51,0,0,0,236.8,188.09ZM120,104a8,8,0,0,1,16,0v40a8,8,0,0,1-16,0Zm8,88a12,12,0,1,1,12-12A12,12,0,0,1,128,192Z"></path>
+            </svg>
+          </div>
+        </div>
+        <div class="p-0 space-y-1 pt-1">
+          <div class="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground font-mono tabular-nums text-amber-600">1</div>
+          <p class="text-[11px] text-muted-foreground">Approved leave downtime</p>
+        </div>
+      </div>
+
+      <!-- KPI 5: License Alerts (< 30 days) -->
+      <div class="border border-border bg-card shadow-2xs rounded-xl flex flex-col justify-between p-4 sm:p-5 transition-all duration-150 hover:shadow-xs">
+        <div class="p-0 flex flex-row items-center justify-between pb-2">
+          <span class="text-xs font-semibold text-muted-foreground">License Alerts (&lt; 30d)</span>
+          <div class="flex items-center gap-2 shrink-0">
+            <svg class="size-4 text-muted-foreground" viewBox="0 0 256 256" fill="currentColor">
+              <path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm-8-80V80a8,8,0,0,1,16,0v56a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,172Z"></path>
+            </svg>
+          </div>
+        </div>
+        <div class="p-0 space-y-1 pt-1">
+          <div class="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground font-mono tabular-nums text-amber-600">1</div>
+          <p class="text-[11px] text-muted-foreground">1 renewal nearing deadline</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. DataGrid Card: Certified Drivers Directory Table -->
+    <div class="bg-card border border-border rounded-xl shadow-xs overflow-hidden">
+      
+      <!-- Card Header -->
+      <div class="p-4 sm:p-5 border-b border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-muted/15">
+        <div class="flex items-center gap-2.5">
+          <div class="size-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+            <!-- Phosphor Users Icon -->
+            <svg class="size-4" viewBox="0 0 256 256" fill="currentColor">
+              <path d="M117.25,157.92a60,60,0,1,0-66.5,0A95.83,95.83,0,0,0,3.53,195.63a8,8,0,1,0,13.4,8.74,80,80,0,0,1,134.14,0,8,8,0,0,0,13.4-8.74A95.83,95.83,0,0,0,117.25,157.92ZM40,108a44,44,0,1,1,44,44A44.05,44.05,0,0,1,40,108Z"></path>
+            </svg>
+          </div>
+          <div>
+            <h2 class="text-sm sm:text-base font-bold text-foreground leading-tight">
+              Certified Drivers Directory
+            </h2>
+            <p class="text-xs text-muted-foreground">
+              Official roster of 14 certified provincial drivers with active LTO qualifications &amp; duty readiness
+            </p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <span class="inline-flex items-center text-xs font-semibold px-2.5 h-7 rounded-lg border border-border bg-card text-foreground">
+            14 Certified Drivers
+          </span>
+        </div>
+      </div>
+
+      <!-- DataGrid Toolbar: Extended Longer Search Bar per user feedback -->
+      <div class="px-4 sm:px-5 pt-3.5 pb-3 border-b border-border bg-card flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+        <!-- Expanded Longer Search Bar (max-w-lg sm:max-w-xl) -->
+        <div class="relative flex-1 max-w-lg sm:max-w-xl">
+          <svg class="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" viewBox="0 0 256 256" fill="currentColor">
+            <path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"></path>
+          </svg>
+          <input
+            type="text"
+            placeholder="Search drivers by name, employee ID, license number, or status..."
+            class="h-9 sm:h-10 pl-9 pr-4 text-xs sm:text-sm bg-card border border-input rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/30 w-full"
+          />
+        </div>
+
+        <!-- Filter Pills for Quick Scanning -->
+        <div class="flex items-center gap-1.5 overflow-x-auto text-xs shrink-0">
+          <button type="button" class="px-3 py-1.5 rounded-lg font-bold bg-primary text-primary-foreground shadow-2xs">All (14)</button>
+          <button type="button" class="px-3 py-1.5 rounded-lg font-semibold border border-border bg-card text-muted-foreground hover:text-foreground">Standby (9)</button>
+          <button type="button" class="px-3 py-1.5 rounded-lg font-semibold border border-border bg-card text-muted-foreground hover:text-foreground">On Duty (4)</button>
+          <button type="button" class="px-3 py-1.5 rounded-lg font-semibold border border-border bg-card text-muted-foreground hover:text-foreground">On Leave (1)</button>
+        </div>
+      </div>
+
+      <!-- DataGrid Table: Clean, Deduplicated, 4-Column Layout without Repetitive Info -->
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs table-fixed">
+          <thead>
+            <tr class="bg-muted/40 text-foreground font-bold border-b border-border select-none">
+              <th class="h-11 px-4 text-xs font-bold text-foreground w-[32%] sm:w-[28%] truncate">
+                <span>Driver Personnel</span>
+              </th>
+              <th class="h-11 px-4 text-xs font-bold text-foreground w-[28%] sm:w-[26%] truncate">
+                <span>Assigned Station &amp; Contact</span>
+              </th>
+              <th class="hidden sm:table-cell h-11 px-4 text-xs font-bold text-foreground w-[22%] sm:w-[26%] truncate">
+                <span>LTO Professional License</span>
+              </th>
+              <th class="h-11 px-4 text-xs font-bold text-foreground text-right w-[18%] sm:w-[20%] truncate">
+                <span>Duty Readiness</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-border">
+
+            <!-- Row 1: Danilo C. Navarro (Standby) -->
+            <tr class="hover:bg-muted/30 cursor-pointer transition-colors" onclick="openDriverModal('Danilo C. Navarro', 'PGSO-DRV-001', 'Standby', 'D02-14-089123', 'PGSO • Provincial Motorpool')">
+              <td class="p-4 align-middle">
+                <div class="flex items-center gap-3 min-w-0">
+                  <div class="relative shrink-0">
+                    <div class="size-9 rounded-xl bg-blue-500/10 text-primary border border-primary/20 flex items-center justify-center font-bold text-xs">
+                      DN
+                    </div>
+                    <span class="absolute -bottom-0.5 -right-0.5 size-2.5 rounded-full bg-blue-500 ring-2 ring-card" title="Standby"></span>
+                  </div>
+                  <div class="min-w-0 space-y-0.5">
+                    <p class="font-bold text-foreground text-xs sm:text-sm truncate">Danilo C. Navarro</p>
+                    <p class="text-[11px] text-muted-foreground font-mono truncate">PGSO-DRV-001</p>
+                  </div>
+                </div>
+              </td>
+              <td class="p-4 align-middle">
+                <div class="min-w-0 space-y-1">
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-muted text-foreground border border-border truncate">
+                    PGSO • Motorpool
+                  </span>
+                  <div class="flex items-center gap-1.5 text-xs font-mono text-muted-foreground">
+                    <svg class="size-3 text-muted-foreground/70 shrink-0" viewBox="0 0 256 256" fill="currentColor">
+                      <path d="M222.37,158.46l-47.11-21.11-.13-.06a16,16,0,0,0-15.17,1.4,8.12,8.12,0,0,0-.75.56L134.87,160c-15.42-7.49-31.34-23.29-38.83-38.51l20.78-24.71c.2-.25.39-.5.57-.77a16,16,0,0,0,1.32-15.06l0-.12L97.54,33.64a16,16,0,0,0-16.62-9.52A56.26,56.26,0,0,0,32,80c0,79.4,64.6,144,144,144a56.26,56.26,0,0,0,55.88-48.92A16,16,0,0,0,222.37,158.46Z"></path>
+                    </svg>
+                    <span>+63 917 842 1980</span>
+                  </div>
+                </div>
+              </td>
+              <td class="hidden sm:table-cell p-4 align-middle">
+                <div class="min-w-0 space-y-1">
+                  <p class="text-xs font-bold font-mono text-foreground truncate">D02-14-089123</p>
+                  <div class="flex items-center gap-1.5">
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-500/10 text-emerald-700 border border-emerald-500/30">
+                      <svg class="size-3" viewBox="0 0 256 256" fill="currentColor"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm45.66,85.66-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35a8,8,0,0,1,11.32,11.32Z"></path></svg>
+                      <span>Valid (May 18, 2027)</span>
+                    </span>
+                    <span class="text-[10px] text-muted-foreground font-mono">Codes 1, 2, 3</span>
+                  </div>
+                </div>
+              </td>
+              <td class="p-4 align-middle text-right">
+                <div class="inline-flex items-center justify-end">
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-500/10 text-blue-700 border border-blue-500/20">
+                    <svg class="size-3 text-blue-600" viewBox="0 0 256 256" fill="currentColor"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm64-88a8,8,0,0,1-8,8H128a8,8,0,0,1-8-8V72a8,8,0,0,1,16,0v48h48A8,8,0,0,1,192,128Z"></path></svg>
+                    <span>Standby</span>
+                  </span>
+                </div>
+              </td>
+            </tr>
+
+            <!-- Row 2: Rodrigo M. Ramos (Active On-Duty) -->
+            <tr class="hover:bg-muted/30 cursor-pointer transition-colors" onclick="openDriverModal('Rodrigo M. Ramos', 'PGSO-DRV-002', 'On Duty', 'N01-18-045621', 'PEO • Provincial Engineering')">
+              <td class="p-4 align-middle">
+                <div class="flex items-center gap-3 min-w-0">
+                  <div class="relative shrink-0">
+                    <div class="size-9 rounded-xl bg-emerald-500/10 text-emerald-700 border border-emerald-500/20 flex items-center justify-center font-bold text-xs">
+                      RR
+                    </div>
+                    <span class="absolute -bottom-0.5 -right-0.5 size-2.5 rounded-full bg-emerald-500 ring-2 ring-card" title="Active On-Duty"></span>
+                  </div>
+                  <div class="min-w-0 space-y-0.5">
+                    <p class="font-bold text-foreground text-xs sm:text-sm truncate">Rodrigo M. Ramos</p>
+                    <p class="text-[11px] text-muted-foreground font-mono truncate">PGSO-DRV-002</p>
+                  </div>
+                </div>
+              </td>
+              <td class="p-4 align-middle">
+                <div class="min-w-0 space-y-1">
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-muted text-foreground border border-border truncate">
+                    PEO • Engineering
+                  </span>
+                  <div class="flex items-center gap-1.5 text-xs font-mono text-muted-foreground">
+                    <svg class="size-3 text-muted-foreground/70 shrink-0" viewBox="0 0 256 256" fill="currentColor">
+                      <path d="M222.37,158.46l-47.11-21.11-.13-.06a16,16,0,0,0-15.17,1.4,8.12,8.12,0,0,0-.75.56L134.87,160c-15.42-7.49-31.34-23.29-38.83-38.51l20.78-24.71c.2-.25.39-.5.57-.77a16,16,0,0,0,1.32-15.06l0-.12L97.54,33.64a16,16,0,0,0-16.62-9.52A56.26,56.26,0,0,0,32,80c0,79.4,64.6,144,144,144a56.26,56.26,0,0,0,55.88-48.92A16,16,0,0,0,222.37,158.46Z"></path>
+                    </svg>
+                    <span>+63 920 412 8841</span>
+                  </div>
+                </div>
+              </td>
+              <td class="hidden sm:table-cell p-4 align-middle">
+                <div class="min-w-0 space-y-1">
+                  <p class="text-xs font-bold font-mono text-foreground truncate">N01-18-045621</p>
+                  <div class="flex items-center gap-1.5">
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-500/10 text-emerald-700 border border-emerald-500/30">
+                      <svg class="size-3" viewBox="0 0 256 256" fill="currentColor"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm45.66,85.66-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35a8,8,0,0,1,11.32,11.32Z"></path></svg>
+                      <span>Valid (Aug 14, 2028)</span>
+                    </span>
+                    <span class="text-[10px] text-muted-foreground font-mono">Codes 1, 2, 3</span>
+                  </div>
+                </div>
+              </td>
+              <td class="p-4 align-middle text-right">
+                <div class="inline-flex items-center justify-end">
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-600 text-white shadow-2xs">
+                    <span class="size-1.5 rounded-full bg-white animate-pulse"></span>
+                    <span>On Duty</span>
+                  </span>
+                </div>
+              </td>
+            </tr>
+
+            <!-- Row 3: Eduardo T. Santos (Expiring License Alert) -->
+            <tr class="hover:bg-muted/30 cursor-pointer transition-colors" onclick="openDriverModal('Eduardo T. Santos', 'PGSO-DRV-003', 'Standby', 'D04-12-078234', 'PGO • Governor\'s Office')">
+              <td class="p-4 align-middle">
+                <div class="flex items-center gap-3 min-w-0">
+                  <div class="relative shrink-0">
+                    <div class="size-9 rounded-xl bg-amber-500/10 text-amber-700 border border-amber-500/20 flex items-center justify-center font-bold text-xs">
+                      ES
+                    </div>
+                    <span class="absolute -bottom-0.5 -right-0.5 size-2.5 rounded-full bg-blue-500 ring-2 ring-card" title="Standby"></span>
+                  </div>
+                  <div class="min-w-0 space-y-0.5">
+                    <p class="font-bold text-foreground text-xs sm:text-sm truncate">Eduardo T. Santos</p>
+                    <p class="text-[11px] text-muted-foreground font-mono truncate">PGSO-DRV-003</p>
+                  </div>
+                </div>
+              </td>
+              <td class="p-4 align-middle">
+                <div class="min-w-0 space-y-1">
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-muted text-foreground border border-border truncate">
+                    PGO • Executive
+                  </span>
+                  <div class="flex items-center gap-1.5 text-xs font-mono text-muted-foreground">
+                    <svg class="size-3 text-muted-foreground/70 shrink-0" viewBox="0 0 256 256" fill="currentColor">
+                      <path d="M222.37,158.46l-47.11-21.11-.13-.06a16,16,0,0,0-15.17,1.4,8.12,8.12,0,0,0-.75.56L134.87,160c-15.42-7.49-31.34-23.29-38.83-38.51l20.78-24.71c.2-.25.39-.5.57-.77a16,16,0,0,0,1.32-15.06l0-.12L97.54,33.64a16,16,0,0,0-16.62-9.52A56.26,56.26,0,0,0,32,80c0,79.4,64.6,144,144,144a56.26,56.26,0,0,0,55.88-48.92A16,16,0,0,0,222.37,158.46Z"></path>
+                    </svg>
+                    <span>+63 918 553 9012</span>
+                  </div>
+                </div>
+              </td>
+              <td class="hidden sm:table-cell p-4 align-middle">
+                <div class="min-w-0 space-y-1">
+                  <p class="text-xs font-bold font-mono text-foreground truncate">D04-12-078234</p>
+                  <div class="flex items-center gap-1.5">
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-amber-500/10 text-amber-700 border border-amber-500/30">
+                      <svg class="size-3 text-amber-600" viewBox="0 0 256 256" fill="currentColor"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm-8-80V80a8,8,0,0,1,16,0v56a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,172Z"></path></svg>
+                      <span>Expires Nov 20, 2026</span>
+                    </span>
+                    <span class="text-[10px] text-muted-foreground font-mono">Codes 1, 2</span>
+                  </div>
+                </div>
+              </td>
+              <td class="p-4 align-middle text-right">
+                <div class="inline-flex items-center justify-end">
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-500/10 text-blue-700 border border-blue-500/20">
+                    <svg class="size-3 text-blue-600" viewBox="0 0 256 256" fill="currentColor"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm64-88a8,8,0,0,1-8,8H128a8,8,0,0,1-8-8V72a8,8,0,0,1,16,0v48h48A8,8,0,0,1,192,128Z"></path></svg>
+                    <span>Standby</span>
+                  </span>
+                </div>
+              </td>
+            </tr>
+
+            <!-- Row 4: Vicente F. Mendoza (On Official Leave) -->
+            <tr class="hover:bg-muted/30 cursor-pointer transition-colors" onclick="openDriverModal('Vicente F. Mendoza', 'PGSO-DRV-004', 'On Leave', 'D02-16-092314', 'PHO • Provincial Health')">
+              <td class="p-4 align-middle">
+                <div class="flex items-center gap-3 min-w-0">
+                  <div class="relative shrink-0">
+                    <div class="size-9 rounded-xl bg-amber-500/10 text-amber-700 border border-amber-500/20 flex items-center justify-center font-bold text-xs">
+                      VM
+                    </div>
+                    <span class="absolute -bottom-0.5 -right-0.5 size-2.5 rounded-full bg-amber-500 ring-2 ring-card" title="On Leave"></span>
+                  </div>
+                  <div class="min-w-0 space-y-0.5">
+                    <p class="font-bold text-foreground text-xs sm:text-sm truncate">Vicente F. Mendoza</p>
+                    <p class="text-[11px] text-muted-foreground font-mono truncate">PGSO-DRV-004</p>
+                  </div>
+                </div>
+              </td>
+              <td class="p-4 align-middle">
+                <div class="min-w-0 space-y-1">
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-muted text-foreground border border-border truncate">
+                    PHO • Health
+                  </span>
+                  <div class="flex items-center gap-1.5 text-xs font-mono text-muted-foreground">
+                    <svg class="size-3 text-muted-foreground/70 shrink-0" viewBox="0 0 256 256" fill="currentColor">
+                      <path d="M222.37,158.46l-47.11-21.11-.13-.06a16,16,0,0,0-15.17,1.4,8.12,8.12,0,0,0-.75.56L134.87,160c-15.42-7.49-31.34-23.29-38.83-38.51l20.78-24.71c.2-.25.39-.5.57-.77a16,16,0,0,0,1.32-15.06l0-.12L97.54,33.64a16,16,0,0,0-16.62-9.52A56.26,56.26,0,0,0,32,80c0,79.4,64.6,144,144,144a56.26,56.26,0,0,0,55.88-48.92A16,16,0,0,0,222.37,158.46Z"></path>
+                    </svg>
+                    <span>+63 922 710 4492</span>
+                  </div>
+                </div>
+              </td>
+              <td class="hidden sm:table-cell p-4 align-middle">
+                <div class="min-w-0 space-y-1">
+                  <p class="text-xs font-bold font-mono text-foreground truncate">D02-16-092314</p>
+                  <div class="flex items-center gap-1.5">
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-500/10 text-emerald-700 border border-emerald-500/30">
+                      <svg class="size-3" viewBox="0 0 256 256" fill="currentColor"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm45.66,85.66-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35a8,8,0,0,1,11.32,11.32Z"></path></svg>
+                      <span>Valid (Jun 30, 2027)</span>
+                    </span>
+                    <span class="text-[10px] text-muted-foreground font-mono">Codes 1, 2, 3</span>
+                  </div>
+                </div>
+              </td>
+              <td class="p-4 align-middle text-right">
+                <div class="inline-flex items-center justify-end">
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-700 border border-amber-500/30" title="Return: Oct 25, 2026">
+                    <svg class="size-3 text-amber-600" viewBox="0 0 256 256" fill="currentColor"><path d="M236.8,188.09,149.35,36.22h0a24.76,24.76,0,0,0-42.7,0L19.2,188.09a23.51,23.51,0,0,0,0,23.72A24.35,24.35,0,0,0,40.55,224h174.9a24.35,24.35,0,0,0,21.33-12.19A23.51,23.51,0,0,0,236.8,188.09ZM120,104a8,8,0,0,1,16,0v40a8,8,0,0,1-16,0Zm8,88a12,12,0,1,1,12-12A12,12,0,0,1,128,192Z"></path></svg>
+                    <span>On Leave</span>
+                  </span>
+                </div>
+              </td>
+            </tr>
+
+            <!-- Row 5: Armando S. Cruz (Standby) -->
+            <tr class="hover:bg-muted/30 cursor-pointer transition-colors" onclick="openDriverModal('Armando S. Cruz', 'PGSO-DRV-005', 'Standby', 'N03-15-061298', 'PDRRMO • Disaster Risk')">
+              <td class="p-4 align-middle">
+                <div class="flex items-center gap-3 min-w-0">
+                  <div class="relative shrink-0">
+                    <div class="size-9 rounded-xl bg-blue-500/10 text-primary border border-primary/20 flex items-center justify-center font-bold text-xs">
+                      AC
+                    </div>
+                    <span class="absolute -bottom-0.5 -right-0.5 size-2.5 rounded-full bg-blue-500 ring-2 ring-card" title="Standby"></span>
+                  </div>
+                  <div class="min-w-0 space-y-0.5">
+                    <p class="font-bold text-foreground text-xs sm:text-sm truncate">Armando S. Cruz</p>
+                    <p class="text-[11px] text-muted-foreground font-mono truncate">PGSO-DRV-005</p>
+                  </div>
+                </div>
+              </td>
+              <td class="p-4 align-middle">
+                <div class="min-w-0 space-y-1">
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-muted text-foreground border border-border truncate">
+                    PDRRMO • Rescue
+                  </span>
+                  <div class="flex items-center gap-1.5 text-xs font-mono text-muted-foreground">
+                    <svg class="size-3 text-muted-foreground/70 shrink-0" viewBox="0 0 256 256" fill="currentColor">
+                      <path d="M222.37,158.46l-47.11-21.11-.13-.06a16,16,0,0,0-15.17,1.4,8.12,8.12,0,0,0-.75.56L134.87,160c-15.42-7.49-31.34-23.29-38.83-38.51l20.78-24.71c.2-.25.39-.5.57-.77a16,16,0,0,0,1.32-15.06l0-.12L97.54,33.64a16,16,0,0,0-16.62-9.52A56.26,56.26,0,0,0,32,80c0,79.4,64.6,144,144,144a56.26,56.26,0,0,0,55.88-48.92A16,16,0,0,0,222.37,158.46Z"></path>
+                    </svg>
+                    <span>+63 929 184 7720</span>
+                  </div>
+                </div>
+              </td>
+              <td class="hidden sm:table-cell p-4 align-middle">
+                <div class="min-w-0 space-y-1">
+                  <p class="text-xs font-bold font-mono text-foreground truncate">N03-15-061298</p>
+                  <div class="flex items-center gap-1.5">
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-500/10 text-emerald-700 border border-emerald-500/30">
+                      <svg class="size-3" viewBox="0 0 256 256" fill="currentColor"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm45.66,85.66-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35a8,8,0,0,1,11.32,11.32Z"></path></svg>
+                      <span>Valid (Sep 12, 2027)</span>
+                    </span>
+                    <span class="text-[10px] text-muted-foreground font-mono">Codes 1, 2, 3</span>
+                  </div>
+                </div>
+              </td>
+              <td class="p-4 align-middle text-right">
+                <div class="inline-flex items-center justify-end">
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-500/10 text-blue-700 border border-blue-500/20">
+                    <svg class="size-3 text-blue-600" viewBox="0 0 256 256" fill="currentColor"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm64-88a8,8,0,0,1-8,8H128a8,8,0,0,1-8-8V72a8,8,0,0,1,16,0v48h48A8,8,0,0,1,192,128Z"></path></svg>
+                    <span>Standby</span>
+                  </span>
+                </div>
+              </td>
+            </tr>
+
+            <!-- Row 6: Roberto L. Reyes (Active On-Duty) -->
+            <tr class="hover:bg-muted/30 cursor-pointer transition-colors" onclick="openDriverModal('Roberto L. Reyes', 'PGSO-DRV-006', 'On Duty', 'D02-17-019842', 'PGSO • Provincial Motorpool')">
+              <td class="p-4 align-middle">
+                <div class="flex items-center gap-3 min-w-0">
+                  <div class="relative shrink-0">
+                    <div class="size-9 rounded-xl bg-emerald-500/10 text-emerald-700 border border-emerald-500/20 flex items-center justify-center font-bold text-xs">
+                      RL
+                    </div>
+                    <span class="absolute -bottom-0.5 -right-0.5 size-2.5 rounded-full bg-emerald-500 ring-2 ring-card" title="Active On-Duty"></span>
+                  </div>
+                  <div class="min-w-0 space-y-0.5">
+                    <p class="font-bold text-foreground text-xs sm:text-sm truncate">Roberto L. Reyes</p>
+                    <p class="text-[11px] text-muted-foreground font-mono truncate">PGSO-DRV-006</p>
+                  </div>
+                </div>
+              </td>
+              <td class="p-4 align-middle">
+                <div class="min-w-0 space-y-1">
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-muted text-foreground border border-border truncate">
+                    PGSO • Motorpool
+                  </span>
+                  <div class="flex items-center gap-1.5 text-xs font-mono text-muted-foreground">
+                    <svg class="size-3 text-muted-foreground/70 shrink-0" viewBox="0 0 256 256" fill="currentColor">
+                      <path d="M222.37,158.46l-47.11-21.11-.13-.06a16,16,0,0,0-15.17,1.4,8.12,8.12,0,0,0-.75.56L134.87,160c-15.42-7.49-31.34-23.29-38.83-38.51l20.78-24.71c.2-.25.39-.5.57-.77a16,16,0,0,0,1.32-15.06l0-.12L97.54,33.64a16,16,0,0,0-16.62-9.52A56.26,56.26,0,0,0,32,80c0,79.4,64.6,144,144,144a56.26,56.26,0,0,0,55.88-48.92A16,16,0,0,0,222.37,158.46Z"></path>
+                    </svg>
+                    <span>+63 917 629 1104</span>
+                  </div>
+                </div>
+              </td>
+              <td class="hidden sm:table-cell p-4 align-middle">
+                <div class="min-w-0 space-y-1">
+                  <p class="text-xs font-bold font-mono text-foreground truncate">D02-17-019842</p>
+                  <div class="flex items-center gap-1.5">
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-500/10 text-emerald-700 border border-emerald-500/30">
+                      <svg class="size-3" viewBox="0 0 256 256" fill="currentColor"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm45.66,85.66-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35a8,8,0,0,1,11.32,11.32Z"></path></svg>
+                      <span>Valid (Feb 21, 2028)</span>
+                    </span>
+                    <span class="text-[10px] text-muted-foreground font-mono">Codes 1, 2, 3</span>
+                  </div>
+                </div>
+              </td>
+              <td class="p-4 align-middle text-right">
+                <div class="inline-flex items-center justify-end">
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-600 text-white shadow-2xs">
+                    <span class="size-1.5 rounded-full bg-white animate-pulse"></span>
+                    <span>On Duty</span>
+                  </span>
+                </div>
+              </td>
+            </tr>
+
+            <!-- Row 7: Fernando G. Morales (Active On-Duty) -->
+            <tr class="hover:bg-muted/30 cursor-pointer transition-colors" onclick="openDriverModal('Fernando G. Morales', 'PGSO-DRV-007', 'On Duty', 'N01-19-033190', 'PSWDO • Social Welfare')">
+              <td class="p-4 align-middle">
+                <div class="flex items-center gap-3 min-w-0">
+                  <div class="relative shrink-0">
+                    <div class="size-9 rounded-xl bg-emerald-500/10 text-emerald-700 border border-emerald-500/20 flex items-center justify-center font-bold text-xs">
+                      FM
+                    </div>
+                    <span class="absolute -bottom-0.5 -right-0.5 size-2.5 rounded-full bg-emerald-500 ring-2 ring-card" title="Active On-Duty"></span>
+                  </div>
+                  <div class="min-w-0 space-y-0.5">
+                    <p class="font-bold text-foreground text-xs sm:text-sm truncate">Fernando G. Morales</p>
+                    <p class="text-[11px] text-muted-foreground font-mono truncate">PGSO-DRV-007</p>
+                  </div>
+                </div>
+              </td>
+              <td class="p-4 align-middle">
+                <div class="min-w-0 space-y-1">
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-muted text-foreground border border-border truncate">
+                    PSWDO • Welfare
+                  </span>
+                  <div class="flex items-center gap-1.5 text-xs font-mono text-muted-foreground">
+                    <svg class="size-3 text-muted-foreground/70 shrink-0" viewBox="0 0 256 256" fill="currentColor">
+                      <path d="M222.37,158.46l-47.11-21.11-.13-.06a16,16,0,0,0-15.17,1.4,8.12,8.12,0,0,0-.75.56L134.87,160c-15.42-7.49-31.34-23.29-38.83-38.51l20.78-24.71c.2-.25.39-.5.57-.77a16,16,0,0,0,1.32-15.06l0-.12L97.54,33.64a16,16,0,0,0-16.62-9.52A56.26,56.26,0,0,0,32,80c0,79.4,64.6,144,144,144a56.26,56.26,0,0,0,55.88-48.92A16,16,0,0,0,222.37,158.46Z"></path>
+                    </svg>
+                    <span>+63 998 334 0981</span>
+                  </div>
+                </div>
+              </td>
+              <td class="hidden sm:table-cell p-4 align-middle">
+                <div class="min-w-0 space-y-1">
+                  <p class="text-xs font-bold font-mono text-foreground truncate">N01-19-033190</p>
+                  <div class="flex items-center gap-1.5">
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-500/10 text-emerald-700 border border-emerald-500/30">
+                      <svg class="size-3" viewBox="0 0 256 256" fill="currentColor"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm45.66,85.66-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35a8,8,0,0,1,11.32,11.32Z"></path></svg>
+                      <span>Valid (Oct 11, 2027)</span>
+                    </span>
+                    <span class="text-[10px] text-muted-foreground font-mono">Codes 1, 2, 3</span>
+                  </div>
+                </div>
+              </td>
+              <td class="p-4 align-middle text-right">
+                <div class="inline-flex items-center justify-end">
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-600 text-white shadow-2xs">
+                    <span class="size-1.5 rounded-full bg-white animate-pulse"></span>
+                    <span>On Duty</span>
+                  </span>
+                </div>
+              </td>
+            </tr>
+
+            <!-- Row 8: Manuel P. Aquino (Standby) -->
+            <tr class="hover:bg-muted/30 cursor-pointer transition-colors" onclick="openDriverModal('Manuel P. Aquino', 'PGSO-DRV-008', 'Standby', 'D02-13-056712', 'PAGRO • Provincial Agriculture')">
+              <td class="p-4 align-middle">
+                <div class="flex items-center gap-3 min-w-0">
+                  <div class="relative shrink-0">
+                    <div class="size-9 rounded-xl bg-blue-500/10 text-primary border border-primary/20 flex items-center justify-center font-bold text-xs">
+                      MA
+                    </div>
+                    <span class="absolute -bottom-0.5 -right-0.5 size-2.5 rounded-full bg-blue-500 ring-2 ring-card" title="Standby"></span>
+                  </div>
+                  <div class="min-w-0 space-y-0.5">
+                    <p class="font-bold text-foreground text-xs sm:text-sm truncate">Manuel P. Aquino</p>
+                    <p class="text-[11px] text-muted-foreground font-mono truncate">PGSO-DRV-008</p>
+                  </div>
+                </div>
+              </td>
+              <td class="p-4 align-middle">
+                <div class="min-w-0 space-y-1">
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-muted text-foreground border border-border truncate">
+                    PAGRO • Agriculture
+                  </span>
+                  <div class="flex items-center gap-1.5 text-xs font-mono text-muted-foreground">
+                    <svg class="size-3 text-muted-foreground/70 shrink-0" viewBox="0 0 256 256" fill="currentColor">
+                      <path d="M222.37,158.46l-47.11-21.11-.13-.06a16,16,0,0,0-15.17,1.4,8.12,8.12,0,0,0-.75.56L134.87,160c-15.42-7.49-31.34-23.29-38.83-38.51l20.78-24.71c.2-.25.39-.5.57-.77a16,16,0,0,0,1.32-15.06l0-.12L97.54,33.64a16,16,0,0,0-16.62-9.52A56.26,56.26,0,0,0,32,80c0,79.4,64.6,144,144,144a56.26,56.26,0,0,0,55.88-48.92A16,16,0,0,0,222.37,158.46Z"></path>
+                    </svg>
+                    <span>+63 915 204 8819</span>
+                  </div>
+                </div>
+              </td>
+              <td class="hidden sm:table-cell p-4 align-middle">
+                <div class="min-w-0 space-y-1">
+                  <p class="text-xs font-bold font-mono text-foreground truncate">D02-13-056712</p>
+                  <div class="flex items-center gap-1.5">
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-500/10 text-emerald-700 border border-emerald-500/30">
+                      <svg class="size-3" viewBox="0 0 256 256" fill="currentColor"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm45.66,85.66-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35a8,8,0,0,1,11.32,11.32Z"></path></svg>
+                      <span>Valid (Jul 19, 2027)</span>
+                    </span>
+                    <span class="text-[10px] text-muted-foreground font-mono">Codes 1, 2, 3</span>
+                  </div>
+                </div>
+              </td>
+              <td class="p-4 align-middle text-right">
+                <div class="inline-flex items-center justify-end">
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-500/10 text-blue-700 border border-blue-500/20">
+                    <svg class="size-3 text-blue-600" viewBox="0 0 256 256" fill="currentColor"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm64-88a8,8,0,0,1-8,8H128a8,8,0,0,1-8-8V72a8,8,0,0,1,16,0v48h48A8,8,0,0,1,192,128Z"></path></svg>
+                    <span>Standby</span>
+                  </span>
+                </div>
+              </td>
+            </tr>
+
+            <!-- Row 9: Jaime C. Bautista (Standby) -->
+            <tr class="hover:bg-muted/30 cursor-pointer transition-colors" onclick="openDriverModal('Jaime C. Bautista', 'PGSO-DRV-009', 'Standby', 'N01-16-099412', 'PTO • Provincial Treasury')">
+              <td class="p-4 align-middle">
+                <div class="flex items-center gap-3 min-w-0">
+                  <div class="relative shrink-0">
+                    <div class="size-9 rounded-xl bg-blue-500/10 text-primary border border-primary/20 flex items-center justify-center font-bold text-xs">
+                      JB
+                    </div>
+                    <span class="absolute -bottom-0.5 -right-0.5 size-2.5 rounded-full bg-blue-500 ring-2 ring-card" title="Standby"></span>
+                  </div>
+                  <div class="min-w-0 space-y-0.5">
+                    <p class="font-bold text-foreground text-xs sm:text-sm truncate">Jaime C. Bautista</p>
+                    <p class="text-[11px] text-muted-foreground font-mono truncate">PGSO-DRV-009</p>
+                  </div>
+                </div>
+              </td>
+              <td class="p-4 align-middle">
+                <div class="min-w-0 space-y-1">
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-muted text-foreground border border-border truncate">
+                    PTO • Treasury
+                  </span>
+                  <div class="flex items-center gap-1.5 text-xs font-mono text-muted-foreground">
+                    <svg class="size-3 text-muted-foreground/70 shrink-0" viewBox="0 0 256 256" fill="currentColor">
+                      <path d="M222.37,158.46l-47.11-21.11-.13-.06a16,16,0,0,0-15.17,1.4,8.12,8.12,0,0,0-.75.56L134.87,160c-15.42-7.49-31.34-23.29-38.83-38.51l20.78-24.71c.2-.25.39-.5.57-.77a16,16,0,0,0,1.32-15.06l0-.12L97.54,33.64a16,16,0,0,0-16.62-9.52A56.26,56.26,0,0,0,32,80c0,79.4,64.6,144,144,144a56.26,56.26,0,0,0,55.88-48.92A16,16,0,0,0,222.37,158.46Z"></path>
+                    </svg>
+                    <span>+63 928 411 9022</span>
+                  </div>
+                </div>
+              </td>
+              <td class="hidden sm:table-cell p-4 align-middle">
+                <div class="min-w-0 space-y-1">
+                  <p class="text-xs font-bold font-mono text-foreground truncate">N01-16-099412</p>
+                  <div class="flex items-center gap-1.5">
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-500/10 text-emerald-700 border border-emerald-500/30">
+                      <svg class="size-3" viewBox="0 0 256 256" fill="currentColor"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm45.66,85.66-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35a8,8,0,0,1,11.32,11.32Z"></path></svg>
+                      <span>Valid (Apr 05, 2028)</span>
+                    </span>
+                    <span class="text-[10px] text-muted-foreground font-mono">Codes 1, 2</span>
+                  </div>
+                </div>
+              </td>
+              <td class="p-4 align-middle text-right">
+                <div class="inline-flex items-center justify-end">
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-500/10 text-blue-700 border border-blue-500/20">
+                    <svg class="size-3 text-blue-600" viewBox="0 0 256 256" fill="currentColor"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm64-88a8,8,0,0,1-8,8H128a8,8,0,0,1-8-8V72a8,8,0,0,1,16,0v48h48A8,8,0,0,1,192,128Z"></path></svg>
+                    <span>Standby</span>
+                  </span>
+                </div>
+              </td>
+            </tr>
+
+            <!-- Row 10: Efren B. Domingo (Standby) -->
+            <tr class="hover:bg-muted/30 cursor-pointer transition-colors" onclick="openDriverModal('Efren B. Domingo', 'PGSO-DRV-010', 'Standby', 'D04-15-081033', 'OPAg • Agriculture Office')">
+              <td class="p-4 align-middle">
+                <div class="flex items-center gap-3 min-w-0">
+                  <div class="relative shrink-0">
+                    <div class="size-9 rounded-xl bg-blue-500/10 text-primary border border-primary/20 flex items-center justify-center font-bold text-xs">
+                      ED
+                    </div>
+                    <span class="absolute -bottom-0.5 -right-0.5 size-2.5 rounded-full bg-blue-500 ring-2 ring-card" title="Standby"></span>
+                  </div>
+                  <div class="min-w-0 space-y-0.5">
+                    <p class="font-bold text-foreground text-xs sm:text-sm truncate">Efren B. Domingo</p>
+                    <p class="text-[11px] text-muted-foreground font-mono truncate">PGSO-DRV-010</p>
+                  </div>
+                </div>
+              </td>
+              <td class="p-4 align-middle">
+                <div class="min-w-0 space-y-1">
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-muted text-foreground border border-border truncate">
+                    OPAg • Agriculture
+                  </span>
+                  <div class="flex items-center gap-1.5 text-xs font-mono text-muted-foreground">
+                    <svg class="size-3 text-muted-foreground/70 shrink-0" viewBox="0 0 256 256" fill="currentColor">
+                      <path d="M222.37,158.46l-47.11-21.11-.13-.06a16,16,0,0,0-15.17,1.4,8.12,8.12,0,0,0-.75.56L134.87,160c-15.42-7.49-31.34-23.29-38.83-38.51l20.78-24.71c.2-.25.39-.5.57-.77a16,16,0,0,0,1.32-15.06l0-.12L97.54,33.64a16,16,0,0,0-16.62-9.52A56.26,56.26,0,0,0,32,80c0,79.4,64.6,144,144,144a56.26,56.26,0,0,0,55.88-48.92A16,16,0,0,0,222.37,158.46Z"></path>
+                    </svg>
+                    <span>+63 930 765 2210</span>
+                  </div>
+                </div>
+              </td>
+              <td class="hidden sm:table-cell p-4 align-middle">
+                <div class="min-w-0 space-y-1">
+                  <p class="text-xs font-bold font-mono text-foreground truncate">D04-15-081033</p>
+                  <div class="flex items-center gap-1.5">
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-500/10 text-emerald-700 border border-emerald-500/30">
+                      <svg class="size-3" viewBox="0 0 256 256" fill="currentColor"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm45.66,85.66-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35a8,8,0,0,1,11.32,11.32Z"></path></svg>
+                      <span>Valid (Nov 15, 2027)</span>
+                    </span>
+                    <span class="text-[10px] text-muted-foreground font-mono">Codes 1, 2, 3</span>
+                  </div>
+                </div>
+              </td>
+              <td class="p-4 align-middle text-right">
+                <div class="inline-flex items-center justify-end">
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-500/10 text-blue-700 border border-blue-500/20">
+                    <svg class="size-3 text-blue-600" viewBox="0 0 256 256" fill="currentColor"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm64-88a8,8,0,0,1-8,8H128a8,8,0,0,1-8-8V72a8,8,0,0,1,16,0v48h48A8,8,0,0,1,192,128Z"></path></svg>
+                    <span>Standby</span>
+                  </span>
+                </div>
+              </td>
+            </tr>
+
+          </tbody>
+        </table>
+      </div>
+
+      <!-- DataGrid Pagination Bar -->
+      <div class="px-4 py-3 sm:px-6 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-3 text-xs bg-muted/10">
+        <div class="text-muted-foreground flex items-center gap-2">
+          <span>Showing <strong class="text-foreground font-semibold">1</strong> to <strong class="text-foreground font-semibold">10</strong> of <strong class="text-foreground font-semibold">14</strong> drivers</span>
+          <span class="text-muted-foreground/40">•</span>
+          <div class="flex items-center gap-1.5">
+            <span>Show:</span>
+            <select class="h-7 px-2 rounded-md border border-border bg-card text-foreground font-semibold text-xs focus:outline-none">
+              <option value="10" selected>10 per page</option>
+              <option value="25">25 per page</option>
+              <option value="50">50 per page</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1">
+          <button type="button" disabled class="px-3 py-1.5 rounded-lg border border-border bg-card text-muted-foreground/50 text-xs font-semibold cursor-not-allowed">
+            Previous
+          </button>
+          <button type="button" class="size-8 rounded-lg bg-primary text-primary-foreground text-xs font-bold shadow-2xs">
+            1
+          </button>
+          <button type="button" class="size-8 rounded-lg border border-border bg-card text-foreground text-xs font-semibold hover:bg-muted transition-colors cursor-pointer">
+            2
+          </button>
+          <button type="button" class="px-3 py-1.5 rounded-lg border border-border bg-card text-foreground text-xs font-semibold hover:bg-muted transition-colors cursor-pointer">
+            Next
+          </button>
+        </div>
+      </div>
+
+    </div>
+
+  </main>
+
+  <!-- Interactive Row Action Options Modal (matches rowActions standard in component-structure.md) -->
+  <div id="driverModal" class="fixed inset-0 z-50 bg-slate-950/40 backdrop-blur-xs hidden items-center justify-center p-4">
+    <div class="w-full max-w-md bg-card border border-border rounded-2xl shadow-xl overflow-hidden animate-in fade-in-50 zoom-in-95 duration-150">
+      <div class="p-5 border-b border-border bg-muted/15 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="size-10 rounded-xl bg-primary/10 text-primary border border-primary/20 flex items-center justify-center shrink-0">
+            <svg class="size-5" viewBox="0 0 256 256" fill="currentColor">
+              <path d="M213.66,122.34a8,8,0,0,1,0,11.32l-40,40a8,8,0,0,1-11.32-11.32L188.69,136H152a8,8,0,0,1,0-16h36.69l-26.35-26.34a8,8,0,0,1,11.32-11.32ZM112,40a44,44,0,1,0,44,44A44.05,44.05,0,0,0,112,40Zm0,72a28,28,0,1,1,28-28A28,28,0,0,1,112,112Z"></path>
+            </svg>
+          </div>
+          <div>
+            <h3 id="modalDriverName" class="text-sm font-bold text-foreground">Driver Name</h3>
+            <p id="modalDriverSub" class="text-xs text-muted-foreground font-mono">PGSO-DRV-001 • Standby</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeDriverModal()" class="size-8 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors">
+          <svg class="size-4" viewBox="0 0 256 256" fill="currentColor"><path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"></path></svg>
+        </button>
+      </div>
+
+      <div class="p-4 space-y-2">
+        <!-- Action 1: View Profile -->
+        <a href="11-admin-driver-profile.html" class="flex items-start gap-3 p-3 rounded-xl border border-border bg-card hover:bg-muted/40 transition-colors text-left group">
+          <div class="size-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0 mt-0.5">
+            <svg class="size-4" viewBox="0 0 256 256" fill="currentColor"><path d="M247.31,124.76c-.35-.79-8.82-19.58-27.65-38.41C194.57,61.26,162.88,48,128,48S61.43,61.26,36.34,86.35C17.51,105.18,9,124,8.69,124.76a8,8,0,0,0,0,6.5c.35.79,8.82,19.57,27.65,38.4C61.43,194.74,93.12,208,128,208s66.57-13.26,91.66-38.34c18.83-18.83,27.3-37.61,27.65-38.4A8,8,0,0,0,247.31,124.76ZM128,192c-30.78,0-57.67-11.19-79.93-33.25A133.47,133.47,0,0,1,25,128,133.33,133.33,0,0,1,48.07,97.25C70.33,75.19,97.22,64,128,64s57.67,11.19,79.93,33.25A133.46,133.46,0,0,1,231.05,128C223.84,141.46,192.43,192,128,192Zm0-112a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Z"></path></svg>
+          </div>
+          <div>
+            <p class="text-xs font-bold text-foreground group-hover:text-primary transition-colors">View Driver Profile &amp; Timetable</p>
+            <p class="text-[11px] text-muted-foreground">Inspect official credentials, LTO qualifications, and weekly mission schedule.</p>
+          </div>
+        </a>
+
+        <!-- Action 2: Update Duty Status -->
+        <button type="button" onclick="closeDriverModal()" class="w-full flex items-start gap-3 p-3 rounded-xl border border-border bg-card hover:bg-muted/40 transition-colors text-left group">
+          <div class="size-8 rounded-lg bg-emerald-500/10 text-emerald-600 flex items-center justify-center shrink-0 mt-0.5">
+            <svg class="size-4" viewBox="0 0 256 256" fill="currentColor"><path d="M128,24a8,8,0,0,0-8,8V128a8,8,0,0,0,16,0V32A8,8,0,0,0,128,24Zm65.64,36.36a8,8,0,0,0-11.31,11.32A80,80,0,1,1,73.67,71.68a8,8,0,0,0-11.31-11.32,96,96,0,1,0,131.28,0Z"></path></svg>
+          </div>
+          <div>
+            <p class="text-xs font-bold text-foreground group-hover:text-primary transition-colors">Update Duty &amp; Leave Status</p>
+            <p class="text-[11px] text-muted-foreground">Switch driver between Standby Pool, Active On-Duty, or Official Leave.</p>
+          </div>
+        </button>
+
+        <!-- Action 3: Copy License Number -->
+        <button type="button" onclick="closeDriverModal()" class="w-full flex items-start gap-3 p-3 rounded-xl border border-border bg-card hover:bg-muted/40 transition-colors text-left group">
+          <div class="size-8 rounded-lg bg-muted text-muted-foreground flex items-center justify-center shrink-0 mt-0.5">
+            <svg class="size-4" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"></path></svg>
+          </div>
+          <div>
+            <p class="text-xs font-bold text-foreground group-hover:text-primary transition-colors">Copy LTO License Code</p>
+            <p class="text-[11px] text-muted-foreground">Copy official driver license identifier to system clipboard.</p>
+          </div>
+        </button>
+      </div>
+
+      <div class="p-3 bg-muted/20 border-t border-border flex justify-end">
+        <button type="button" onclick="closeDriverModal()" class="px-4 py-2 text-xs font-semibold rounded-lg border border-border bg-card hover:bg-muted transition-colors">
+          Dismiss
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function openDriverModal(name, empId, duty, license, office) {
+      document.getElementById('modalDriverName').textContent = name;
+      document.getElementById('modalDriverSub').textContent = empId + ' • ' + duty + ' • ' + office;
+      const modal = document.getElementById('driverModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeDriverModal() {
+      const modal = document.getElementById('driverModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+  </script>
+</body>
+</html>

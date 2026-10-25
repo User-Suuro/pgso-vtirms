@@ -57,7 +57,7 @@ async function seed() {
 
   for (const staff of allStaff) {
     const existingUser = await db.query.users.findFirst({
-      where: (u, { eq }) => eq(u.employeeId, staff.employeeId),
+      where: (u, { or, eq }) => or(eq(u.employeeId, staff.employeeId), eq(u.email, staff.email)),
     });
 
     if (!existingUser) {

@@ -50,3 +50,8 @@ godwin-1.porpoise-hadar.ts.net.key
 
 # worktrees
 .worktrees/
+
+# environment & scratch
+env
+scratch/
+.gemini/

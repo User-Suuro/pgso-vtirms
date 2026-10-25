@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reports | PGSO-VTIRMS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: {
+              DEFAULT: '#1b3fa1',
+              foreground: '#ffffff',
+              hover: '#153282'
+            },
+            background: '#f8fafc',
+            foreground: '#0f172a',
+            card: {
+              DEFAULT: '#ffffff',
+              foreground: '#0f172a'
+            },
+            muted: {
+              DEFAULT: '#f1f5f9',
+              foreground: '#64748b'
+            },
+            border: '#e2e8f0',
+            input: '#cbd5e1',
+            destructive: {
+              DEFAULT: '#dc2626',
+              foreground: '#ffffff'
+            },
+            success: {
+              DEFAULT: '#15803d',
+              foreground: '#ffffff'
+            },
+            warning: {
+              DEFAULT: '#b45309',
+              foreground: '#ffffff'
+            }
+          },
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace']
+          },
+          boxShadow: {
+            '2xs': '0 1px 2px 0 rgba(0, 0, 0, 0.05)',
+            'xs': '0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1)'
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #printable-sheet, #printable-sheet * {
+        visibility: visible;
+      }
+      #printable-sheet {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        margin: 0;
+        padding: 20px;
+        border: none;
+        box-shadow: none;
+      }
+      .no-print {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-background font-sans text-foreground antialiased flex flex-col">
+
+  <!-- ========================================================================= -->
+  <!-- TOP APPLICATION NAVBAR (PGSO-VTIRMS Header) -->
+  <!-- ========================================================================= -->
+  <header class="h-14 bg-primary text-primary-foreground px-3 sm:px-6 flex items-center justify-between gap-2 shadow-xs shrink-0 no-print">
+    <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+      <div class="size-8 rounded-full bg-white flex items-center justify-center p-1 shadow-xs shrink-0 overflow-hidden">
+        <img src="../../public/logo.svg" alt="PGSO Provincial Seal" class="size-full object-contain" onerror="this.onerror=null; this.src='/logo.svg';" />
+      </div>
+      <span class="font-bold text-xs sm:text-base tracking-wider text-primary-foreground">
+        PGSO-VTIRMS
+      </span>
+    </div>
+
+    <div class="flex-1 max-w-xs sm:max-w-xl mx-1 sm:mx-4 md:mx-8">
+      <div class="relative flex items-center">
+        <svg class="absolute left-3 size-4 text-muted-foreground pointer-events-none z-10" viewBox="0 0 256 256" fill="currentColor">
+          <path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"></path>
+        </svg>
+        <input
+          type="search"
+          placeholder="Search tickets, vehicles, drivers..."
+          class="h-10 pl-9 pr-3 sm:pr-4 rounded-full bg-card text-foreground placeholder:text-muted-foreground text-xs sm:text-sm border-transparent focus:outline-none focus:ring-2 focus:ring-primary/40 shadow-xs w-full"
+        />
+      </div>
+    </div>
+
+    <div class="flex items-center gap-1 sm:gap-3 shrink-0">
+      <button
+        type="button"
+        aria-label="Notifications"
+        class="relative size-10 flex items-center justify-center text-primary-foreground/90 hover:text-primary-foreground transition-all duration-150 ease-out cursor-pointer shrink-0 rounded-lg"
+      >
+        <svg class="size-5" viewBox="0 0 256 256" fill="currentColor">
+          <path d="M221.8,175.94C216.25,166.38,208,139.33,208,104a80,80,0,1,0-160,0c0,35.34-8.26,62.38-13.81,71.94A16,16,0,0,0,48,200H88.81a40,40,0,0,0,78.38,0H208a16,16,0,0,0,13.8-24.06ZM128,216a24,24,0,0,1-22.62-16h45.24A24,24,0,0,1,128,216ZM48,184c7.7-13.24,16-43.92,16-80a64,64,0,1,1,128,0c0,36.05,8.28,66.73,16,80Z"></path>
+        </svg>
+        <span class="absolute top-2 right-2 size-2 rounded-full bg-amber-400 ring-2 ring-primary"></span>
+      </button>
+
+      <div class="flex items-center gap-2 pl-2 border-l border-primary-foreground/20">
+        <div class="size-8 rounded-full bg-primary-foreground text-primary font-bold text-xs flex items-center justify-center shadow-xs">
+          MC
+        </div>
+        <div class="text-left hidden sm:block">
+          <p class="text-xs font-bold text-primary-foreground leading-tight">M. Cruz</p>
+          <p class="text-xs text-primary-foreground/80 leading-tight">Insurance &amp; Registration</p>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ========================================================================= -->
+  <!-- PRIMARY MODULE NAVIGATION -->
+  <!-- ========================================================================= -->
+  <nav class="hidden md:flex bg-card border-b border-border px-6 items-center gap-8 text-sm font-semibold overflow-x-auto shadow-2xs no-print" aria-label="Desktop Navigation">
+    <a href="01-irp-dashboard.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground">
+      <span>Dashboard</span>
+    </a>
+    <a href="02-irp-vehicle-management.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground">
+      <span>Vehicle Management</span>
+    </a>
+    <a href="04-irp-registration-insurance.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground">
+      <span>Registration &amp; Insurance</span>
+    </a>
+    <a href="05-irp-audit-reports.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-primary font-bold">
+      <span>Reports</span>
+      <span class="absolute bottom-0 left-0 right-0 h-0.5 bg-primary" aria-hidden="true"></span>
+    </a>
+  </nav>
+
+  <!-- ========================================================================= -->
+  <!-- MAIN CONTAINER -->
+  <!-- ========================================================================= -->
+  <main class="flex-1 p-4 sm:p-6 lg:p-8 space-y-6 max-w-7xl w-full mx-auto">
+
+    <!-- ======================================================================= -->
+    <!-- VIEW A: 4 REPORTS DIRECTORY HUB (MATCHES FIGMA 'RI Audit Reports.png')  -->
+    <!-- ======================================================================= -->
+    <div id="view-reports-hub" class="space-y-6">
+      
+      <!-- Directory Header -->
+      <div class="space-y-1">
+        <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
+          Fleet Reports Directory
+        </h1>
+        <p class="text-xs sm:text-sm text-muted-foreground">
+          Select a report card below to generate and preview official COA and provincial audit documentation.
+        </p>
+      </div>
+
+      <!-- 4 Simple Report Cards Grid -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
+        
+        <!-- Card 1: Fleet Registration & Insurance Compliance Report -->
+        <div class="rounded-xl border border-border bg-card p-5 sm:p-6 shadow-xs hover:border-primary/40 hover:shadow-sm transition-all flex flex-col justify-between group">
+          <div class="space-y-3">
+            <div class="size-10 rounded-lg bg-blue-50 border border-blue-100 flex items-center justify-center text-primary group-hover:scale-105 transition-transform">
+              <svg class="size-5" viewBox="0 0 256 256" fill="currentColor">
+                <path d="M208,40H48A16,16,0,0,0,32,56V200a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V56A16,16,0,0,0,208,40ZM48,56H208V88H48ZM208,200H48V104H208v96Z"></path>
+              </svg>
+            </div>
+            <div>
+              <h2 class="text-base sm:text-lg font-bold text-foreground group-hover:text-primary transition-colors">
+                Fleet Registration &amp; Insurance Compliance Report
+              </h2>
+              <p class="text-xs sm:text-sm text-muted-foreground mt-1.5 leading-relaxed">
+                Executive audit report summarizing fleet-wide legal validity, compliance percentages (86.7%), grounded units list, and COA compliance metrics for all 120 vehicles.
+              </p>
+            </div>
+          </div>
+
+          <div class="mt-6 pt-4 border-t border-border/80 flex items-center justify-between text-xs">
+            <span class="text-muted-foreground font-semibold">Official Executive Audit Report</span>
+            <button
+              type="button"
+              onclick="openReportView('report-compliance')"
+              class="inline-flex items-center gap-1 font-bold text-primary hover:text-primary-hover hover:underline cursor-pointer"
+            >
+              <span>Open Printable Report</span>
+              <span>→</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Card 2: Monthly Fleet Renewal & Action Plan Report -->
+        <div class="rounded-xl border border-border bg-card p-5 sm:p-6 shadow-xs hover:border-primary/40 hover:shadow-sm transition-all flex flex-col justify-between group">
+          <div class="space-y-3">
+            <div class="size-10 rounded-lg bg-blue-50 border border-blue-100 flex items-center justify-center text-primary group-hover:scale-105 transition-transform">
+              <svg class="size-5" viewBox="0 0 256 256" fill="currentColor">
+                <path d="M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM72,48v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80H48V48ZM208,208H48V96H208V208Z"></path>
+              </svg>
+            </div>
+            <div>
+              <h2 class="text-base sm:text-lg font-bold text-foreground group-hover:text-primary transition-colors">
+                Monthly Fleet Renewal &amp; Action Plan Report
+              </h2>
+              <p class="text-xs sm:text-sm text-muted-foreground mt-1.5 leading-relaxed">
+                Detailed operational action schedule of all vehicles due for renewal this month, emission testing schedules, estimated LTO renewal fees, and assigned office focal persons.
+              </p>
+            </div>
+          </div>
+
+          <div class="mt-6 pt-4 border-t border-border/80 flex items-center justify-between text-xs">
+            <span class="text-muted-foreground font-semibold">Monthly Operations Action Schedule</span>
+            <button
+              type="button"
+              onclick="openReportView('report-monthly-action')"
+              class="inline-flex items-center gap-1 font-bold text-primary hover:text-primary-hover hover:underline cursor-pointer"
+            >
+              <span>Open Printable Report</span>
+              <span>→</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Card 3: Annual GSIS Fleet Coverage & Asset Valuation Report -->
+        <div class="rounded-xl border border-border bg-card p-5 sm:p-6 shadow-xs hover:border-primary/40 hover:shadow-sm transition-all flex flex-col justify-between group">
+          <div class="space-y-3">
+            <div class="size-10 rounded-lg bg-blue-50 border border-blue-100 flex items-center justify-center text-primary group-hover:scale-105 transition-transform">
+              <svg class="size-5" viewBox="0 0 256 256" fill="currentColor">
+                <path d="M208,40H48A16,16,0,0,0,32,56v58.78c0,89.61,75.82,119.34,91,124.39a15.54,15.54,0,0,0,10,0c15.17-5.05,91-34.78,91-124.39V56A16,16,0,0,0,208,40Zm0,74.79c0,78.42-66.35,104.62-80,109.18-13.65-4.56-80-30.76-80-109.18V56H208Zm-34.34-31.45a8,8,0,0,0-11.32,0L112,133.66,93.66,115.34a8,8,0,0,0-11.32,11.32l24,24a8,8,0,0,0,11.32,0l56-56A8,8,0,0,0,173.66,83.34Z"></path>
+              </svg>
+            </div>
+            <div>
+              <h2 class="text-base sm:text-lg font-bold text-foreground group-hover:text-primary transition-colors">
+                Annual GSIS Fleet Coverage &amp; Asset Valuation Report
+              </h2>
+              <p class="text-xs sm:text-sm text-muted-foreground mt-1.5 leading-relaxed">
+                Complete inventory of all provincial vehicles with active GSIS comprehensive insurance policies, insured values, and premium allocations.
+              </p>
+            </div>
+          </div>
+
+          <div class="mt-6 pt-4 border-t border-border/80 flex items-center justify-between text-xs">
+            <span class="text-muted-foreground font-semibold">Annual Valuation Summary</span>
+            <button
+              type="button"
+              onclick="openReportView('report-gsis-valuation')"
+              class="inline-flex items-center gap-1 font-bold text-primary hover:text-primary-hover hover:underline cursor-pointer"
+            >
+              <span>Open Printable Report</span>
+              <span>→</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Card 4: Vehicle Grounding & Non-Compliance Summary -->
+        <div class="rounded-xl border border-border bg-card p-5 sm:p-6 shadow-xs hover:border-primary/40 hover:shadow-sm transition-all flex flex-col justify-between group">
+          <div class="space-y-3">
+            <div class="size-10 rounded-lg bg-blue-50 border border-blue-100 flex items-center justify-center text-primary group-hover:scale-105 transition-transform">
+              <svg class="size-5" viewBox="0 0 256 256" fill="currentColor">
+                <path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm37.66,130.34a8,8,0,0,1-11.32,11.32L128,139.31l-26.34,26.35a8,8,0,0,1-11.32-11.32L116.69,128,90.34,101.66a8,8,0,0,1,11.32-11.32L128,116.69l26.34-26.35a8,8,0,0,1,11.32,11.32L139.31,128Z"></path>
+              </svg>
+            </div>
+            <div>
+              <h2 class="text-base sm:text-lg font-bold text-foreground group-hover:text-primary transition-colors">
+                Vehicle Grounding &amp; Non-Compliance Summary
+              </h2>
+              <p class="text-xs sm:text-sm text-muted-foreground mt-1.5 leading-relaxed">
+                Detailed audit log of inactive or grounded vehicles, overdue registrations, and dispatch lockout history for regulatory review.
+              </p>
+            </div>
+          </div>
+
+          <div class="mt-6 pt-4 border-t border-border/80 flex items-center justify-between text-xs">
+            <span class="text-muted-foreground font-semibold">Grounding &amp; Lockout Log</span>
+            <button
+              type="button"
+              onclick="openReportView('report-grounding-log')"
+              class="inline-flex items-center gap-1 font-bold text-primary hover:text-primary-hover hover:underline cursor-pointer"
+            >
+              <span>Open Printable Report</span>
+              <span>→</span>
+            </button>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- ======================================================================= -->
+    <!-- VIEW B: REPORT 1 PREVIEW (MATCHES FIGMA 'RI Fleet Compliance Report Form') -->
+    <!-- ======================================================================= -->
+    <div id="report-compliance" class="report-view-container hidden space-y-4">
+      <!-- Action Bar -->
+      <div class="flex items-center justify-between gap-3 no-print">
+        <button
+          type="button"
+          onclick="backToHub()"
+          class="h-8 px-3 rounded-lg border border-border bg-card hover:bg-muted text-xs font-semibold text-foreground flex items-center gap-1.5 shadow-2xs transition-colors cursor-pointer"
+        >
+          <span>‹</span>
+          <span>Back to Reports Hub</span>
+        </button>
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            onclick="exportCSV('fleet-compliance-report')"
+            class="h-8 px-3 rounded-lg border border-border bg-card hover:bg-muted text-xs font-semibold text-foreground shadow-2xs transition-colors cursor-pointer"
+          >
+            Export CSV
+          </button>
+          <button
+            type="button"
+            onclick="window.print()"
+            class="h-8 px-3.5 rounded-lg bg-primary hover:bg-primary-hover text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+          >
+            Print Official Report
+          </button>
+        </div>
+      </div>
+
+      <!-- Official Report Document Sheet -->
+      <div class="bg-white rounded-xl border border-border p-6 sm:p-10 shadow-sm space-y-8 max-w-5xl mx-auto text-slate-900">
+        <!-- Header -->
+        <div class="text-center space-y-1 pb-4">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Republic of the Philippines</p>
+          <h2 class="text-sm sm:text-base font-extrabold uppercase tracking-wide">Provincial General Services Office (PGSO)</h2>
+          <p class="text-xs text-slate-500">Provincial Capitol Complex, Daet, Camarines Norte</p>
+          <h3 class="text-base sm:text-lg font-black uppercase tracking-wider pt-3 text-slate-900">
+            Fleet Registration &amp; Insurance Compliance Report
+          </h3>
+          <p class="text-xs font-mono text-slate-500">As of March 28, 2026 • Reference No.: PGSO-REP-2026-Q1</p>
+          <div class="w-full h-0.5 bg-slate-900 mt-4"></div>
+        </div>
+
+        <!-- Section I: Summary Statistics -->
+        <div class="space-y-2">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-800">I. Fleet Compliance Summary Statistics</h4>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs border border-slate-900">
+              <thead class="bg-slate-100 font-bold border-b border-slate-900">
+                <tr class="divide-x divide-slate-900">
+                  <th class="p-2.5">Category</th>
+                  <th class="p-2.5 text-center">Total Units</th>
+                  <th class="p-2.5 text-center">Compliant / Active</th>
+                  <th class="p-2.5 text-center">Expiring (30/60d)</th>
+                  <th class="p-2.5 text-center">Grounded / Expired</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-900 font-medium">
+                <tr class="divide-x divide-slate-900">
+                  <td class="p-2.5">PGCN Owned Fleet</td>
+                  <td class="p-2.5 text-center font-mono">114</td>
+                  <td class="p-2.5 text-center font-mono">98</td>
+                  <td class="p-2.5 text-center font-mono">11</td>
+                  <td class="p-2.5 text-center font-mono text-destructive">5</td>
+                </tr>
+                <tr class="divide-x divide-slate-900">
+                  <td class="p-2.5">Donated / Project Units</td>
+                  <td class="p-2.5 text-center font-mono">6</td>
+                  <td class="p-2.5 text-center font-mono">6</td>
+                  <td class="p-2.5 text-center font-mono">0</td>
+                  <td class="p-2.5 text-center font-mono">0</td>
+                </tr>
+                <tr class="divide-x divide-slate-900 font-bold bg-slate-50">
+                  <td class="p-2.5 uppercase">Total Provincial Fleet</td>
+                  <td class="p-2.5 text-center font-mono">120</td>
+                  <td class="p-2.5 text-center font-mono text-emerald-700">104 (86.7%)</td>
+                  <td class="p-2.5 text-center font-mono text-amber-700">11 (9.2%)</td>
+                  <td class="p-2.5 text-center font-mono text-destructive">5 (4.1%)</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Section II: Grounded & Critical Units -->
+        <div class="space-y-2">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-800">II. Grounded &amp; Critical Units (Locked from Dispatch)</h4>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs border border-slate-900">
+              <thead class="bg-slate-100 font-bold border-b border-slate-900">
+                <tr class="divide-x divide-slate-900">
+                  <th class="p-2.5 w-[14%]">Plate No.</th>
+                  <th class="p-2.5 w-[22%]">Make / Model</th>
+                  <th class="p-2.5 w-[24%]">Assigned Office</th>
+                  <th class="p-2.5 w-[20%]">LTO Status</th>
+                  <th class="p-2.5 w-[20%]">Remarks</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-900">
+                <tr class="divide-x divide-slate-900">
+                  <td class="p-2.5 font-mono font-bold">SFN-2019</td>
+                  <td class="p-2.5">Nissan Navara 4×4</td>
+                  <td class="p-2.5">PEO Engineering</td>
+                  <td class="p-2.5 text-destructive font-semibold">Expired (Mar 15, 2026)</td>
+                  <td class="p-2.5 text-slate-600">Awaiting emission test &amp; renewal</td>
+                </tr>
+                <tr class="divide-x divide-slate-900">
+                  <td class="p-2.5 font-mono font-bold">SAA-5102</td>
+                  <td class="p-2.5">Toyota Hilux Single Cab</td>
+                  <td class="p-2.5">PSWDO Social Welfare</td>
+                  <td class="p-2.5 text-destructive font-semibold">Expired (Feb 28, 2026)</td>
+                  <td class="p-2.5 text-slate-600">Under scheduled LTO inspection</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Signatures Block -->
+        <div class="pt-8 grid grid-cols-3 gap-6 text-xs text-slate-700">
+          <div>
+            <p class="font-bold text-[10px] uppercase text-slate-500 mb-8">Prepared By:</p>
+            <p class="font-bold text-slate-900 border-t border-slate-900 pt-1">RONALDO CRUZ</p>
+            <p class="text-[11px] text-slate-500">Insurance &amp; Registration Officer</p>
+          </div>
+          <div>
+            <p class="font-bold text-[10px] uppercase text-slate-500 mb-8">Reviewed By:</p>
+            <p class="font-bold text-slate-900 border-t border-slate-900 pt-1">MA. TERESA SANTOS</p>
+            <p class="text-[11px] text-slate-500">Supervising Administrative Officer</p>
+          </div>
+          <div>
+            <p class="font-bold text-[10px] uppercase text-slate-500 mb-8">Noted By:</p>
+            <p class="font-bold text-slate-900 border-t border-slate-900 pt-1">ATTY. EDWIN M. REYES</p>
+            <p class="text-[11px] text-slate-500">Provincial General Services Officer</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================================================================= -->
+    <!-- VIEW C: REPORT 2 PREVIEW (MATCHES FIGMA 'RI Monthly Fleet Compliance')  -->
+    <!-- ======================================================================= -->
+    <div id="report-monthly-action" class="report-view-container hidden space-y-4">
+      <!-- Action Bar -->
+      <div class="flex items-center justify-between gap-3 no-print">
+        <button
+          type="button"
+          onclick="backToHub()"
+          class="h-8 px-3 rounded-lg border border-border bg-card hover:bg-muted text-xs font-semibold text-foreground flex items-center gap-1.5 shadow-2xs transition-colors cursor-pointer"
+        >
+          <span>‹</span>
+          <span>Back to Reports Hub</span>
+        </button>
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            onclick="exportCSV('monthly-action-plan-report')"
+            class="h-8 px-3 rounded-lg border border-border bg-card hover:bg-muted text-xs font-semibold text-foreground shadow-2xs transition-colors cursor-pointer"
+          >
+            Export CSV
+          </button>
+          <button
+            type="button"
+            onclick="window.print()"
+            class="h-8 px-3.5 rounded-lg bg-primary hover:bg-primary-hover text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+          >
+            Print Official Report
+          </button>
+        </div>
+      </div>
+
+      <!-- Official Report Document Sheet -->
+      <div class="bg-white rounded-xl border border-border p-6 sm:p-10 shadow-sm space-y-8 max-w-5xl mx-auto text-slate-900">
+        <!-- Header -->
+        <div class="text-center space-y-1 pb-4">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Republic of the Philippines</p>
+          <h2 class="text-sm sm:text-base font-extrabold uppercase tracking-wide">Provincial General Services Office (PGSO)</h2>
+          <p class="text-xs text-slate-500">Provincial Capitol Complex, Daet, Camarines Norte</p>
+          <h3 class="text-base sm:text-lg font-black uppercase tracking-wider pt-3 text-slate-900">
+            Monthly Fleet Renewal &amp; Compliance Action Plan Report
+          </h3>
+          <p class="text-xs font-mono text-slate-500">Target Month: March 2026 (Plate Ending '3') • Document Ref: PGSO-AP-2026-03</p>
+          <div class="w-full h-0.5 bg-slate-900 mt-4"></div>
+        </div>
+
+        <!-- Section I: Action Items -->
+        <div class="space-y-2">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-800">I. Renewal Schedule &amp; Action Items for Current Month</h4>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs border border-slate-900">
+              <thead class="bg-slate-100 font-bold border-b border-slate-900">
+                <tr class="divide-x divide-slate-900">
+                  <th class="p-2.5 w-[14%]">Plate No.</th>
+                  <th class="p-2.5 w-[20%]">Vehicle Description</th>
+                  <th class="p-2.5 w-[22%]">Assigned Office</th>
+                  <th class="p-2.5 w-[18%]">Target LTO Deadline</th>
+                  <th class="p-2.5 w-[12%] text-right">Est. Fees</th>
+                  <th class="p-2.5 w-[14%]">Action Status</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-900">
+                <tr class="divide-x divide-slate-900">
+                  <td class="p-2.5 font-mono font-bold">SAB-1023</td>
+                  <td class="p-2.5">Toyota Hilux 4×4</td>
+                  <td class="p-2.5">PEO Engineering</td>
+                  <td class="p-2.5">March 15, 2026</td>
+                  <td class="p-2.5 text-right font-mono font-semibold">₱ 2,450.00</td>
+                  <td class="p-2.5 text-emerald-700 font-semibold">Renewed &amp; Verified (OR on file)</td>
+                </tr>
+                <tr class="divide-x divide-slate-900">
+                  <td class="p-2.5 font-mono font-bold">SFN-4013</td>
+                  <td class="p-2.5">Nissan Urvan Commuter</td>
+                  <td class="p-2.5">PHO Health Office</td>
+                  <td class="p-2.5">March 31, 2026</td>
+                  <td class="p-2.5 text-right font-mono font-semibold">₱ 2,850.00</td>
+                  <td class="p-2.5 text-amber-700 font-semibold">Emission passed; for LTO payment</td>
+                </tr>
+                <tr class="divide-x divide-slate-900">
+                  <td class="p-2.5 font-mono font-bold">SJA-8893</td>
+                  <td class="p-2.5">Isuzu Crosswind AUV</td>
+                  <td class="p-2.5">Governor's Office</td>
+                  <td class="p-2.5">March 31, 2026</td>
+                  <td class="p-2.5 text-right font-mono font-semibold">₱ 2,450.00</td>
+                  <td class="p-2.5 text-primary font-semibold">Scheduled for Daet LTO district</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Signatures Block -->
+        <div class="pt-8 grid grid-cols-2 gap-12 text-xs text-slate-700">
+          <div>
+            <p class="font-bold text-[10px] uppercase text-slate-500 mb-8">Prepared &amp; Monitored By:</p>
+            <p class="font-bold text-slate-900 border-t border-slate-900 pt-1">RONALDO CRUZ</p>
+            <p class="text-[11px] text-slate-500">Insurance &amp; Registration Officer, PGSO</p>
+          </div>
+          <div>
+            <p class="font-bold text-[10px] uppercase text-slate-500 mb-8">Noted &amp; Approved By:</p>
+            <p class="font-bold text-slate-900 border-t border-slate-900 pt-1">ATTY. EDWIN M. REYES</p>
+            <p class="text-[11px] text-slate-500">Provincial General Services Officer (PGSO)</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================================================================= -->
+    <!-- VIEW D: REPORT 3 PREVIEW (ANNUAL GSIS ASSET VALUATION REPORT)          -->
+    <!-- ======================================================================= -->
+    <div id="report-gsis-valuation" class="report-view-container hidden space-y-4">
+      <!-- Action Bar -->
+      <div class="flex items-center justify-between gap-3 no-print">
+        <button
+          type="button"
+          onclick="backToHub()"
+          class="h-8 px-3 rounded-lg border border-border bg-card hover:bg-muted text-xs font-semibold text-foreground flex items-center gap-1.5 shadow-2xs transition-colors cursor-pointer"
+        >
+          <span>‹</span>
+          <span>Back to Reports Hub</span>
+        </button>
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            onclick="exportCSV('annual-gsis-valuation-report')"
+            class="h-8 px-3 rounded-lg border border-border bg-card hover:bg-muted text-xs font-semibold text-foreground shadow-2xs transition-colors cursor-pointer"
+          >
+            Export CSV
+          </button>
+          <button
+            type="button"
+            onclick="window.print()"
+            class="h-8 px-3.5 rounded-lg bg-primary hover:bg-primary-hover text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+          >
+            Print Official Report
+          </button>
+        </div>
+      </div>
+
+      <!-- Official Report Document Sheet -->
+      <div class="bg-white rounded-xl border border-border p-6 sm:p-10 shadow-sm space-y-8 max-w-5xl mx-auto text-slate-900">
+        <!-- Header -->
+        <div class="text-center space-y-1 pb-4">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Republic of the Philippines</p>
+          <h2 class="text-sm sm:text-base font-extrabold uppercase tracking-wide">Provincial General Services Office (PGSO)</h2>
+          <p class="text-xs text-slate-500">Provincial Capitol Complex, Daet, Camarines Norte</p>
+          <h3 class="text-base sm:text-lg font-black uppercase tracking-wider pt-3 text-slate-900">
+            Annual GSIS Fleet Coverage &amp; Asset Valuation Report
+          </h3>
+          <p class="text-xs font-mono text-slate-500">Fiscal Year 2026 • Reference No.: PGSO-GSIS-VAL-2026</p>
+          <div class="w-full h-0.5 bg-slate-900 mt-4"></div>
+        </div>
+
+        <!-- Section I: Portfolio Breakdown -->
+        <div class="space-y-2">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-800">I. Provincial Fleet Asset Valuation &amp; Coverage Portfolio</h4>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs border border-slate-900">
+              <thead class="bg-slate-100 font-bold border-b border-slate-900">
+                <tr class="divide-x divide-slate-900">
+                  <th class="p-2.5 w-[14%]">Plate No.</th>
+                  <th class="p-2.5 w-[20%]">Vehicle Description</th>
+                  <th class="p-2.5 w-[22%]">Assigned Office</th>
+                  <th class="p-2.5 w-[18%]">GSIS Policy / COC #</th>
+                  <th class="p-2.5 w-[14%] text-right">Insured Value</th>
+                  <th class="p-2.5 w-[12%] text-right">Premium</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-900">
+                <tr class="divide-x divide-slate-900">
+                  <td class="p-2.5 font-mono font-bold">SLR-4019</td>
+                  <td class="p-2.5">Isuzu D-Max LS-A 4×4</td>
+                  <td class="p-2.5">OPAg Agriculture</td>
+                  <td class="p-2.5 font-mono">GSIS-MV-2025-004019</td>
+                  <td class="p-2.5 text-right font-mono font-semibold">₱ 1,850,000.00</td>
+                  <td class="p-2.5 text-right font-mono font-semibold">₱ 24,150.00</td>
+                </tr>
+                <tr class="divide-x divide-slate-900">
+                  <td class="p-2.5 font-mono font-bold">SJA-1092</td>
+                  <td class="p-2.5">Toyota Innova 2.8E</td>
+                  <td class="p-2.5">PHO Health Office</td>
+                  <td class="p-2.5 font-mono">GSIS-MV-2025-001092</td>
+                  <td class="p-2.5 text-right font-mono font-semibold">₱ 1,420,000.00</td>
+                  <td class="p-2.5 text-right font-mono font-semibold">₱ 18,500.00</td>
+                </tr>
+                <tr class="divide-x divide-slate-900">
+                  <td class="p-2.5 font-mono font-bold">SAA-1021</td>
+                  <td class="p-2.5">Nissan Navara EL 4×4</td>
+                  <td class="p-2.5">PDRRMO Disaster Mgmt</td>
+                  <td class="p-2.5 font-mono">GSIS-MV-2025-001021</td>
+                  <td class="p-2.5 text-right font-mono font-semibold">₱ 1,650,000.00</td>
+                  <td class="p-2.5 text-right font-mono font-semibold">₱ 21,450.00</td>
+                </tr>
+                <tr class="divide-x divide-slate-900">
+                  <td class="p-2.5 font-mono font-bold">SEB-7712</td>
+                  <td class="p-2.5">Mitsubishi L300 FB</td>
+                  <td class="p-2.5">ProVet Veterinary</td>
+                  <td class="p-2.5 font-mono">GSIS-MV-2026-007712</td>
+                  <td class="p-2.5 text-right font-mono font-semibold">₱ 980,000.00</td>
+                  <td class="p-2.5 text-right font-mono font-semibold">₱ 12,800.00</td>
+                </tr>
+                <tr class="divide-x divide-slate-900 font-bold bg-slate-50">
+                  <td class="p-2.5 uppercase" colspan="4">Portfolio Total (Sample Batch)</td>
+                  <td class="p-2.5 text-right font-mono text-primary font-bold">₱ 5,900,000.00</td>
+                  <td class="p-2.5 text-right font-mono text-primary font-bold">₱ 76,900.00</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Signatures Block -->
+        <div class="pt-8 grid grid-cols-3 gap-6 text-xs text-slate-700">
+          <div>
+            <p class="font-bold text-[10px] uppercase text-slate-500 mb-8">Prepared By:</p>
+            <p class="font-bold text-slate-900 border-t border-slate-900 pt-1">RONALDO CRUZ</p>
+            <p class="text-[11px] text-slate-500">Insurance &amp; Registration Officer</p>
+          </div>
+          <div>
+            <p class="font-bold text-[10px] uppercase text-slate-500 mb-8">Verified By:</p>
+            <p class="font-bold text-slate-900 border-t border-slate-900 pt-1">MA. TERESA SANTOS</p>
+            <p class="text-[11px] text-slate-500">Supervising Administrative Officer</p>
+          </div>
+          <div>
+            <p class="font-bold text-[10px] uppercase text-slate-500 mb-8">Noted &amp; Approved By:</p>
+            <p class="font-bold text-slate-900 border-t border-slate-900 pt-1">ATTY. EDWIN M. REYES</p>
+            <p class="text-[11px] text-slate-500">Provincial General Services Officer</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================================================================= -->
+    <!-- VIEW E: REPORT 4 PREVIEW (VEHICLE GROUNDING & NON-COMPLIANCE SUMMARY)   -->
+    <!-- ======================================================================= -->
+    <div id="report-grounding-log" class="report-view-container hidden space-y-4">
+      <!-- Action Bar -->
+      <div class="flex items-center justify-between gap-3 no-print">
+        <button
+          type="button"
+          onclick="backToHub()"
+          class="h-8 px-3 rounded-lg border border-border bg-card hover:bg-muted text-xs font-semibold text-foreground flex items-center gap-1.5 shadow-2xs transition-colors cursor-pointer"
+        >
+          <span>‹</span>
+          <span>Back to Reports Hub</span>
+        </button>
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            onclick="exportCSV('vehicle-grounding-summary-report')"
+            class="h-8 px-3 rounded-lg border border-border bg-card hover:bg-muted text-xs font-semibold text-foreground shadow-2xs transition-colors cursor-pointer"
+          >
+            Export CSV
+          </button>
+          <button
+            type="button"
+            onclick="window.print()"
+            class="h-8 px-3.5 rounded-lg bg-primary hover:bg-primary-hover text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+          >
+            Print Official Report
+          </button>
+        </div>
+      </div>
+
+      <!-- Official Report Document Sheet -->
+      <div class="bg-white rounded-xl border border-border p-6 sm:p-10 shadow-sm space-y-8 max-w-5xl mx-auto text-slate-900">
+        <!-- Header -->
+        <div class="text-center space-y-1 pb-4">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Republic of the Philippines</p>
+          <h2 class="text-sm sm:text-base font-extrabold uppercase tracking-wide">Provincial General Services Office (PGSO)</h2>
+          <p class="text-xs text-slate-500">Provincial Capitol Complex, Daet, Camarines Norte</p>
+          <h3 class="text-base sm:text-lg font-black uppercase tracking-wider pt-3 text-slate-900">
+            Vehicle Grounding &amp; Dispatch Lockout Summary Report
+          </h3>
+          <p class="text-xs font-mono text-slate-500">Audit Period: October 2026 • Reference No.: PGSO-AUD-LCK-2026-10</p>
+          <div class="w-full h-0.5 bg-slate-900 mt-4"></div>
+        </div>
+
+        <!-- Section I: Grounding Log -->
+        <div class="space-y-2">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-800">I. Inactive, Expired, and Grounded Units Log</h4>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs border border-slate-900">
+              <thead class="bg-slate-100 font-bold border-b border-slate-900">
+                <tr class="divide-x divide-slate-900">
+                  <th class="p-2.5 w-[14%]">Plate No.</th>
+                  <th class="p-2.5 w-[20%]">Make / Model</th>
+                  <th class="p-2.5 w-[20%]">Assigned Office</th>
+                  <th class="p-2.5 w-[24%]">Non-Compliance Reason</th>
+                  <th class="p-2.5 w-[12%] text-center">Date Grounded</th>
+                  <th class="p-2.5 w-[10%] text-center">Status</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-900">
+                <tr class="divide-x divide-slate-900">
+                  <td class="p-2.5 font-mono font-bold">SLR-4019</td>
+                  <td class="p-2.5">Isuzu D-Max LS-A</td>
+                  <td class="p-2.5">OPAg Agriculture</td>
+                  <td class="p-2.5 text-destructive font-semibold">Overdue LTO OR &amp; GSIS (65d expired)</td>
+                  <td class="p-2.5 text-center font-mono">Aug 16, 2026</td>
+                  <td class="p-2.5 text-center font-bold text-destructive">LOCKED</td>
+                </tr>
+                <tr class="divide-x divide-slate-900">
+                  <td class="p-2.5 font-mono font-bold">SAA-1004</td>
+                  <td class="p-2.5">Toyota Hilux 4×4</td>
+                  <td class="p-2.5">PEO Engineering</td>
+                  <td class="p-2.5 text-destructive font-semibold">Expired LTO Registration</td>
+                  <td class="p-2.5 text-center font-mono">Oct 15, 2026</td>
+                  <td class="p-2.5 text-center font-bold text-destructive">LOCKED</td>
+                </tr>
+                <tr class="divide-x divide-slate-900">
+                  <td class="p-2.5 font-mono font-bold">SJA-5102</td>
+                  <td class="p-2.5">Toyota Hilux Single Cab</td>
+                  <td class="p-2.5">PSWDO Social Welfare</td>
+                  <td class="p-2.5 text-destructive font-semibold">Awaiting Emission &amp; LTO Inspection</td>
+                  <td class="p-2.5 text-center font-mono">Feb 28, 2026</td>
+                  <td class="p-2.5 text-center font-bold text-destructive">LOCKED</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Section II: Summary Notes -->
+        <div class="p-3 bg-amber-500/10 border border-amber-500/20 rounded-lg text-xs space-y-1">
+          <p class="font-bold text-amber-800">COA &amp; Provincial Dispatch Lockout Rule Compliance:</p>
+          <p class="text-amber-800">
+            Vehicles listed above are electronically barred from receiving trip tickets. Re-activation requires verified renewal Official Receipt (OR) and GSIS Certificate of Cover upload into PGSO-VTIRMS.
+          </p>
+        </div>
+
+        <!-- Signatures Block -->
+        <div class="pt-8 grid grid-cols-3 gap-6 text-xs text-slate-700">
+          <div>
+            <p class="font-bold text-[10px] uppercase text-slate-500 mb-8">Prepared &amp; Audited By:</p>
+            <p class="font-bold text-slate-900 border-t border-slate-900 pt-1">RONALDO CRUZ</p>
+            <p class="text-[11px] text-slate-500">Insurance &amp; Registration Officer</p>
+          </div>
+          <div>
+            <p class="font-bold text-[10px] uppercase text-slate-500 mb-8">Reviewed By:</p>
+            <p class="font-bold text-slate-900 border-t border-slate-900 pt-1">MA. TERESA SANTOS</p>
+            <p class="text-[11px] text-slate-500">Supervising Administrative Officer</p>
+          </div>
+          <div>
+            <p class="font-bold text-[10px] uppercase text-slate-500 mb-8">Noted &amp; Confirmed By:</p>
+            <p class="font-bold text-slate-900 border-t border-slate-900 pt-1">ATTY. EDWIN M. REYES</p>
+            <p class="text-[11px] text-slate-500">Provincial General Services Officer</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- ========================================================================= -->
+  <!-- INTERACTIVE CLIENT JAVASCRIPT                                             -->
+  <!-- ========================================================================= -->
+  <script>
+    function openReportView(reportId) {
+      document.getElementById('view-reports-hub').classList.add('hidden');
+      document.querySelectorAll('.report-view-container').forEach(el => el.classList.add('hidden'));
+      
+      const target = document.getElementById(reportId);
+      if (target) {
+        target.classList.remove('hidden');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    }
+
+    function backToHub() {
+      document.querySelectorAll('.report-view-container').forEach(el => el.classList.add('hidden'));
+      document.getElementById('view-reports-hub').classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function exportCSV(reportSlug) {
+      alert('Generating and downloading ' + reportSlug + '.csv with official provincial audit ledger data...');
+    }
+
+    // Support direct query param ?report=1/2/3/4 if linked from elsewhere
+    document.addEventListener('DOMContentLoaded', () => {
+      const urlParams = new URLSearchParams(window.location.search);
+      const rep = urlParams.get('report');
+      if (rep === '1' || rep === 'compliance') {
+        openReportView('report-compliance');
+      } else if (rep === '2' || rep === 'action') {
+        openReportView('report-monthly-action');
+      } else if (rep === '3' || rep === 'gsis') {
+        openReportView('report-gsis-valuation');
+      } else if (rep === '4' || rep === 'grounding') {
+        openReportView('report-grounding-log');
+      }
+    });
+  </script>
+
+</body>
+</html>

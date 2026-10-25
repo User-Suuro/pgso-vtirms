@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Register Requester Office Modal | PGSO-VTIRMS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: {
+              DEFAULT: '#1b3fa1',
+              foreground: '#ffffff',
+              hover: '#153282'
+            },
+            background: '#f8fafc',
+            foreground: '#0f172a',
+            card: {
+              DEFAULT: '#ffffff',
+              foreground: '#0f172a'
+            },
+            muted: {
+              DEFAULT: '#f1f5f9',
+              foreground: '#64748b'
+            },
+            border: '#e2e8f0',
+            input: '#cbd5e1',
+            destructive: {
+              DEFAULT: '#dc2626',
+              foreground: '#ffffff'
+            },
+            success: {
+              DEFAULT: '#15803d',
+              foreground: '#ffffff'
+            },
+            warning: {
+              DEFAULT: '#b45309',
+              foreground: '#ffffff'
+            },
+            secondary: {
+              DEFAULT: '#f1f5f9',
+              foreground: '#1e293b'
+            },
+            accent: {
+              DEFAULT: '#dbeafe',
+              foreground: '#1b3fa1'
+            }
+          },
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace']
+          },
+          boxShadow: {
+            '2xs': '0 1px 2px 0 rgba(0, 0, 0, 0.05)',
+            'xs': '0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1)',
+            'xl': '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)'
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="min-h-screen bg-slate-950/40 backdrop-blur-xs font-sans text-foreground antialiased flex items-center justify-center p-4 sm:p-6 lg:p-10">
+
+  <!-- Modal Dialog Card (Standalone Open View for Seamless 1-Click Figma Conversion via html to design) -->
+  <div class="w-full max-w-xl bg-card border border-border rounded-2xl shadow-xl overflow-hidden">
+    
+    <!-- Modal Header -->
+    <div class="p-6 sm:p-7 border-b border-border bg-muted/15 flex items-center justify-between">
+      <div class="flex items-center gap-3.5">
+        <div class="size-11 rounded-xl bg-primary/10 text-primary border border-primary/20 flex items-center justify-center shrink-0">
+          <!-- Phosphor Buildings Icon -->
+          <svg class="size-5" viewBox="0 0 256 256" fill="currentColor">
+            <path d="M240,208H224V96a16,16,0,0,0-16-16H144V40a16,16,0,0,0-16-16H40A16,16,0,0,0,24,40V208H16a8,8,0,0,0,0,16H240a8,8,0,0,0,0-16ZM40,40h88V208H40ZM208,208H144V96h64V208Z"></path>
+          </svg>
+        </div>
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-foreground leading-tight">
+            Register Requester Office
+          </h2>
+          <p class="text-xs text-muted-foreground mt-0.5">
+            Add an authorized provincial department to submit vehicle dispatch requests
+          </p>
+        </div>
+      </div>
+
+      <a
+        href="07-admin-requester-offices.html"
+        class="size-8 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
+        title="Close dialog"
+      >
+        <svg class="size-4" viewBox="0 0 256 256" fill="currentColor">
+          <path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"></path>
+        </svg>
+      </a>
+    </div>
+
+    <!-- Modal Form: Generously spaced out inputs and labels (Uncramped, High Legibility) -->
+    <form class="p-6 sm:p-8 space-y-6">
+      
+      <!-- Field 1: Requester Office Name -->
+      <div class="space-y-2">
+        <label class="block text-xs font-bold uppercase tracking-wider text-foreground">
+          Requester Office Name <span class="text-destructive">*</span>
+        </label>
+        <input
+          type="text"
+          value="Provincial Health Office (PHO)"
+          placeholder="e.g. Provincial Health Office (PHO)"
+          class="h-11 px-3.5 text-xs sm:text-sm bg-card border border-input rounded-xl text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-primary/30 w-full"
+        />
+        <p class="text-[11px] text-muted-foreground">
+          Full official department or agency title recognized in Provincial Plantilla.
+        </p>
+      </div>
+
+      <!-- 2-Column Grid for Short Code and Contact Number (Comfortable gap-5) -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+        <!-- Field 2: Short Code / Acronym -->
+        <div class="space-y-2">
+          <label class="block text-xs font-bold uppercase tracking-wider text-foreground">
+            Short Code / Acronym <span class="text-destructive">*</span>
+          </label>
+          <input
+            type="text"
+            value="PHO"
+            placeholder="e.g. PHO"
+            class="h-11 px-3.5 text-xs sm:text-sm bg-card border border-input rounded-xl text-foreground placeholder:text-muted-foreground/60 font-mono font-bold uppercase focus:outline-none focus:ring-2 focus:ring-primary/30 w-full"
+          />
+          <p class="text-[11px] text-muted-foreground">
+            Unique acronym code prefix for dispatches.
+          </p>
+        </div>
+
+        <!-- Field 3: Contact Hotline -->
+        <div class="space-y-2">
+          <label class="block text-xs font-bold uppercase tracking-wider text-foreground">
+            Contact Number / Hotline <span class="text-destructive">*</span>
+          </label>
+          <input
+            type="tel"
+            value="054-721-0006"
+            placeholder="e.g. 054-721-0006"
+            class="h-11 px-3.5 text-xs sm:text-sm bg-card border border-input rounded-xl text-foreground placeholder:text-muted-foreground/60 font-mono focus:outline-none focus:ring-2 focus:ring-primary/30 w-full"
+          />
+          <p class="text-[11px] text-muted-foreground">
+            Provincial direct trunkline or mobile number.
+          </p>
+        </div>
+      </div>
+
+      <!-- Field 4: Department Head / Contact Person -->
+      <div class="space-y-2">
+        <label class="block text-xs font-bold uppercase tracking-wider text-foreground">
+          Department Head / Contact Person <span class="text-destructive">*</span>
+        </label>
+        <input
+          type="text"
+          value="Dr. Arlene G. Mendoza, MD"
+          placeholder="e.g. Dr. Arlene G. Mendoza, MD"
+          class="h-11 px-3.5 text-xs sm:text-sm bg-card border border-input rounded-xl text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-primary/30 w-full"
+        />
+        <p class="text-[11px] text-muted-foreground">
+          Designated department head authorized to sign official travel orders.
+        </p>
+      </div>
+
+      <!-- Field 5: Office Description & Functional Mandate -->
+      <div class="space-y-2">
+        <label class="block text-xs font-bold uppercase tracking-wider text-foreground">
+          Office Description &amp; Operational Notes
+        </label>
+        <textarea
+          rows="2"
+          placeholder="e.g. Provincial healthcare services, public hospital administration, and rural health operations."
+          class="p-3.5 text-xs sm:text-sm bg-card border border-input rounded-xl text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-primary/30 w-full resize-none"
+        >Provincial healthcare services, hospital administration, and medical logistics.</textarea>
+      </div>
+
+      <!-- Field 6: Department Seal / Crest Upload (Spacious dropzone with clear breathing room) -->
+      <div class="space-y-2">
+        <label class="block text-xs font-bold uppercase tracking-wider text-foreground">
+          Department Seal / Crest (Optional)
+        </label>
+        <div class="p-6 sm:p-7 rounded-xl border-2 border-dashed border-border hover:border-primary/40 bg-muted/20 hover:bg-muted/30 transition-all flex flex-col items-center justify-center text-center gap-2.5 cursor-pointer">
+          <div class="size-11 rounded-full bg-primary/10 text-primary flex items-center justify-center">
+            <svg class="size-5" viewBox="0 0 256 256" fill="currentColor">
+              <path d="M216,40H40A16,16,0,0,0,24,56V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40Zm0,160H40V56H216V200ZM180,88a12,12,0,1,1-12-12A12,12,0,0,1,180,88Zm36,88-44.69-44.69a16,16,0,0,0-22.62,0L136,144l-21.69-21.69a16,16,0,0,0-22.62,0L40,174.06V56H216Z"></path>
+            </svg>
+          </div>
+          <div>
+            <p class="text-xs font-bold text-foreground">
+              Click to browse or drop department crest image
+            </p>
+            <p class="text-[11px] text-muted-foreground mt-0.5">
+              PNG, JPG, or SVG up to 10MB (Official Provincial Seal will be used as default fallback)
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal Footer Actions (Spacious, prominent primary button) -->
+      <div class="pt-5 border-t border-border flex items-center justify-end gap-3">
+        <a
+          href="07-admin-requester-offices.html"
+          class="inline-flex items-center justify-center h-10 px-4 text-xs font-semibold rounded-lg border border-border bg-card hover:bg-muted text-foreground transition-colors cursor-pointer"
+        >
+          Cancel
+        </a>
+        <button
+          type="button"
+          class="inline-flex items-center justify-center gap-2 h-10 px-5 text-xs font-bold rounded-lg bg-primary text-primary-foreground hover:bg-primary-hover shadow-xs transition-colors cursor-pointer"
+        >
+          <svg class="size-4" viewBox="0 0 256 256" fill="currentColor">
+            <path d="M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z"></path>
+          </svg>
+          <span>Register Requester Office</span>
+        </button>
+      </div>
+
+    </form>
+  </div>
+
+</body>
+</html>

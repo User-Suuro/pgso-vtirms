@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vehicle Management | PGSO-VTIRMS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: {
+              DEFAULT: '#1b3fa1',
+              foreground: '#ffffff',
+              hover: '#153282'
+            },
+            background: '#f8fafc',
+            foreground: '#0f172a',
+            card: {
+              DEFAULT: '#ffffff',
+              foreground: '#0f172a'
+            },
+            muted: {
+              DEFAULT: '#f1f5f9',
+              foreground: '#64748b'
+            },
+            border: '#e2e8f0',
+            input: '#cbd5e1',
+            destructive: {
+              DEFAULT: '#dc2626',
+              foreground: '#ffffff'
+            },
+            success: {
+              DEFAULT: '#15803d',
+              foreground: '#ffffff'
+            },
+            warning: {
+              DEFAULT: '#b45309',
+              foreground: '#ffffff'
+            },
+            secondary: {
+              DEFAULT: '#f1f5f9',
+              foreground: '#1e293b'
+            },
+            accent: {
+              DEFAULT: '#dbeafe',
+              foreground: '#1b3fa1'
+            }
+          },
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace']
+          },
+          boxShadow: {
+            '2xs': '0 1px 2px 0 rgba(0, 0, 0, 0.05)',
+            'xs': '0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1)'
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="min-h-screen bg-background font-sans text-foreground antialiased flex flex-col">
+
+  <!-- Top System Header -->
+  <header class="h-14 bg-primary text-primary-foreground px-3 sm:px-6 flex items-center justify-between gap-2 shadow-xs shrink-0">
+    <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+      <div class="size-8 rounded-full bg-white flex items-center justify-center p-1 shadow-xs shrink-0 overflow-hidden">
+        <img src="../../public/logo.svg" alt="PGSO Provincial Seal" class="size-full object-contain" onerror="this.onerror=null; this.src='/logo.svg';" />
+      </div>
+      <span class="font-bold text-xs sm:text-base tracking-wider text-primary-foreground">
+        PGSO-VTIRMS
+      </span>
+    </div>
+
+    <div class="flex-1 max-w-xs sm:max-w-xl mx-1 sm:mx-4 md:mx-8">
+      <div class="relative flex items-center">
+        <svg class="absolute left-3 size-4 text-muted-foreground pointer-events-none z-10" viewBox="0 0 256 256" fill="currentColor">
+          <path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"></path>
+        </svg>
+        <input
+          type="search"
+          placeholder="Search tickets, vehicles, registrations..."
+          class="h-10 pl-9 pr-3 sm:pr-4 rounded-full bg-card text-foreground placeholder:text-muted-foreground text-xs sm:text-sm border-transparent focus:outline-none focus:ring-2 focus:ring-primary/40 shadow-xs w-full"
+        />
+      </div>
+    </div>
+
+    <div class="flex items-center gap-1 sm:gap-3 shrink-0">
+      <button
+        type="button"
+        aria-label="Notifications"
+        class="relative size-10 flex items-center justify-center text-primary-foreground/90 hover:text-primary-foreground transition-all duration-150 ease-out cursor-pointer shrink-0 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-foreground rounded-lg"
+      >
+        <svg class="size-5" viewBox="0 0 256 256" fill="currentColor">
+          <path d="M221.8,175.94C216.25,166.38,208,139.33,208,104a80,80,0,1,0-160,0c0,35.34-8.26,62.38-13.81,71.94A16,16,0,0,0,48,200H88.81a40,40,0,0,0,78.38,0H208a16,16,0,0,0,13.8-24.06ZM128,216a24,24,0,0,1-22.62-16h45.24A24,24,0,0,1,128,216ZM48,184c7.7-13.24,16-43.92,16-80a64,64,0,1,1,128,0c0,36.05,8.28,66.73,16,80Z"></path>
+        </svg>
+        <span class="absolute top-2 right-2 size-2 bg-destructive rounded-full ring-2 ring-primary"></span>
+      </button>
+
+      <div class="h-6 w-px bg-primary-foreground/20 hidden sm:block"></div>
+
+      <!-- User Profile Badge -->
+      <div class="flex items-center gap-2.5 pl-1 sm:pl-2">
+        <div class="size-8 rounded-full bg-white text-primary font-bold text-xs flex items-center justify-center shadow-xs">
+          MC
+        </div>
+        <div class="hidden md:block text-left">
+          <p class="text-xs font-bold text-primary-foreground leading-tight">M. Cruz</p>
+          <p class="text-xs text-primary-foreground/80 leading-tight mt-0.5">Insurance &amp; Registration</p>
+        </div>
+      </div>
+
+      <!-- Sign Out Button -->
+      <button
+        type="button"
+        aria-label="Sign out"
+        title="Sign out"
+        class="relative size-10 flex items-center justify-center text-primary-foreground/80 hover:text-primary-foreground hover:bg-primary-foreground/10 transition-all duration-150 ease-out cursor-pointer shrink-0 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-foreground rounded-lg"
+      >
+        <svg class="size-4" viewBox="0 0 256 256" fill="currentColor">
+          <path d="M112,216a8,8,0,0,1-8,8H48a16,16,0,0,1-16-16V48A16,16,0,0,1,48,32h56a8,8,0,0,1,0,16H48V208h56A8,8,0,0,1,112,216Zm109.66-93.66-40-40a8,8,0,0,0-11.32,11.32L196.69,120H104a8,8,0,0,0,0,16h92.69l-26.35,26.34a8,8,0,0,0,11.32,11.32l40-40A8,8,0,0,0,221.66,122.34Z"></path>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Module Navigation (Navbar) -->
+  <nav class="hidden md:flex bg-card border-b border-border px-6 items-center gap-8 text-sm font-semibold overflow-x-auto shadow-2xs" aria-label="Desktop Module Navigation">
+    <a href="01-irp-dashboard.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground">
+      <span>Dashboard</span>
+    </a>
+    <a href="02-irp-vehicle-management.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-primary font-bold">
+      <span>Vehicle Management</span>
+      <span class="absolute bottom-0 left-0 right-0 h-0.5 bg-primary" aria-hidden="true"></span>
+    </a>
+    <a href="04-irp-registration-insurance.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground">
+      <span>Registration &amp; Insurance</span>
+    </a>
+    <a href="05-irp-audit-reports.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground">
+      <span>Reports</span>
+    </a>
+  </nav>
+
+  <!-- Main Content Container with clean spacing matching live system -->
+  <main class="flex-1 p-4 sm:p-6 space-y-5 max-w-7xl w-full mx-auto">
+
+    <!-- Page Header (Matches live VehicleHeader exactly - Event Calendar removed per requirement) -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-1">
+      <div class="space-y-1">
+        <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
+          Vehicle Management
+        </h1>
+        <p class="text-xs sm:text-sm text-muted-foreground">
+          Manage fleet inventory, acquisition categories, maintenance statuses, and registration records.
+        </p>
+      </div>
+
+      <div class="flex items-center gap-3 self-start sm:self-auto shrink-0">
+        <!-- Add Vehicle Primary Button -->
+        <button
+          type="button"
+          onclick="openAddVehicleModal()"
+          class="h-10 px-5 text-xs sm:text-sm font-semibold gap-2 bg-primary text-primary-foreground hover:bg-primary/90 shrink-0 shadow-xs rounded-lg inline-flex items-center cursor-pointer transition-all active:scale-[0.98]"
+        >
+          <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+          <span>Add Vehicle</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Search & Filter Bar (Matches live vehicle-filters.tsx) -->
+    <div class="flex flex-col md:flex-row items-stretch md:items-center gap-3 w-full">
+      <!-- Search Input -->
+      <div class="relative flex-1">
+        <svg class="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" viewBox="0 0 256 256" fill="currentColor">
+          <path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"></path>
+        </svg>
+        <input
+          id="search-input"
+          type="search"
+          placeholder="Search by Plate Number, Make/Model, Engine No., or Assigned Office..."
+          oninput="applyFilters()"
+          class="h-10 pl-9 pr-4 rounded-lg bg-card text-foreground placeholder:text-muted-foreground text-xs sm:text-sm border border-input shadow-2xs w-full focus:outline-none focus:ring-2 focus:ring-primary/40"
+        />
+      </div>
+
+      <!-- Categories Dropdown -->
+      <div class="w-full sm:w-44 md:w-48 shrink-0">
+        <select
+          id="category-filter"
+          onchange="applyFilters()"
+          class="w-full h-10 px-3 text-xs sm:text-sm font-medium rounded-lg border border-input bg-card text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary shadow-2xs cursor-pointer"
+        >
+          <option value="all">All Categories</option>
+          <option value="pgcn_owned">PGCN Owned</option>
+          <option value="donated">Donated (One-Time)</option>
+          <option value="leased">Leased</option>
+        </select>
+      </div>
+
+      <!-- Statuses Dropdown -->
+      <div class="w-full sm:w-44 md:w-48 shrink-0">
+        <select
+          id="status-filter"
+          onchange="applyFilters()"
+          class="w-full h-10 px-3 text-xs sm:text-sm font-medium rounded-lg border border-input bg-card text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary shadow-2xs cursor-pointer"
+        >
+          <option value="all">All Statuses</option>
+          <option value="compliant_active">Compliant / Active</option>
+          <option value="expiring_soon">Expiring Soon</option>
+          <option value="under_repair">Under Repair</option>
+          <option value="expired">Expired / Grounded</option>
+          <option value="exempt_active">Exempt / Active</option>
+          <option value="inactive">Inactive</option>
+        </select>
+      </div>
+
+      <!-- Filter / Reset Button (Matches live system toggle button) -->
+      <button
+        id="filter-toggle-btn"
+        type="button"
+        onclick="handleFilterButtonClick()"
+        class="h-10 px-4 text-xs sm:text-sm font-medium gap-2 shrink-0 border border-input bg-card hover:bg-muted text-foreground rounded-lg shadow-2xs inline-flex items-center cursor-pointer transition-colors"
+      >
+        <svg id="filter-btn-icon" class="size-4 text-muted-foreground" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+        </svg>
+        <span id="filter-btn-label">Filter</span>
+      </button>
+    </div>
+
+    <!-- Active Filter Indicator Banner -->
+    <div id="filter-banner" class="hidden p-3 rounded-xl bg-primary/5 border border-primary/20 flex items-center justify-between text-xs text-primary">
+      <span id="filter-banner-text" class="font-semibold">Showing filtered vehicles</span>
+      <button type="button" onclick="resetFilters()" class="text-xs font-bold underline cursor-pointer">Reset all filters</button>
+    </div>
+
+    <!-- Live System Clean DataGrid Table (Matches Picture 2 exactly) -->
+    <div class="border border-border bg-card shadow-2xs rounded-xl overflow-hidden w-full">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left table-fixed">
+          <thead class="bg-card border-b border-border text-foreground">
+            <tr>
+              <!-- Col 1: Vehicle & Plate # (w-[36%] sm:w-[25%]) -->
+              <th scope="col" class="h-12 px-4 sm:px-6 text-xs font-semibold text-foreground w-[36%] sm:w-[25%] select-none">
+                <div class="inline-flex items-center gap-1.5 cursor-pointer hover:text-primary transition-colors" onclick="sortTable('plate')">
+                  <span>Vehicle &amp; Plate #</span>
+                  <svg class="size-3 text-muted-foreground/60" viewBox="0 0 256 256" fill="currentColor">
+                    <path d="M128,128a8,8,0,0,1-8-8V51.31L101.66,69.66a8,8,0,0,1-11.32-11.32l32-32a8,8,0,0,1,11.32,0l32,32a8,8,0,0,1-11.32,11.32L136,51.31V120A8,8,0,0,1,128,128Zm0,8a8,8,0,0,0-8,8v68.69l-18.34-18.35a8,8,0,0,0-11.32,11.32l32,32a8,8,0,0,0,11.32,0l32-32a8,8,0,0,0-11.32-11.32L136,204.69V136A8,8,0,0,0,128,136Z"></path>
+                  </svg>
+                </div>
+              </th>
+
+              <!-- Col 2: Office & Allocation (w-[26%] sm:w-[17%]) -->
+              <th scope="col" class="h-12 px-4 text-xs font-semibold text-foreground w-[26%] sm:w-[17%] select-none">
+                <div class="inline-flex items-center gap-1.5 cursor-pointer hover:text-primary transition-colors" onclick="sortTable('office')">
+                  <span>Office &amp; Allocation</span>
+                  <svg class="size-3 text-muted-foreground/60" viewBox="0 0 256 256" fill="currentColor">
+                    <path d="M128,128a8,8,0,0,1-8-8V51.31L101.66,69.66a8,8,0,0,1-11.32-11.32l32-32a8,8,0,0,1,11.32,0l32,32a8,8,0,0,1-11.32,11.32L136,51.31V120A8,8,0,0,1,128,128Zm0,8a8,8,0,0,0-8,8v68.69l-18.34-18.35a8,8,0,0,0-11.32,11.32l32,32a8,8,0,0,0,11.32,0l32-32a8,8,0,0,0-11.32-11.32L136,204.69V136A8,8,0,0,0,128,136Z"></path>
+                  </svg>
+                </div>
+              </th>
+
+              <!-- Col 3: Status (w-[22%] sm:w-[14%]) -->
+              <th scope="col" class="h-12 px-4 text-xs font-semibold text-foreground w-[22%] sm:w-[14%] select-none">
+                <div class="inline-flex items-center gap-1.5 cursor-pointer hover:text-primary transition-colors" onclick="sortTable('status')">
+                  <span>Status</span>
+                  <svg class="size-3 text-muted-foreground/60" viewBox="0 0 256 256" fill="currentColor">
+                    <path d="M128,128a8,8,0,0,1-8-8V51.31L101.66,69.66a8,8,0,0,1-11.32-11.32l32-32a8,8,0,0,1,11.32,0l32,32a8,8,0,0,1-11.32,11.32L136,51.31V120A8,8,0,0,1,128,128Zm0,8a8,8,0,0,0-8,8v68.69l-18.34-18.35a8,8,0,0,0-11.32,11.32l32,32a8,8,0,0,0,11.32,0l32-32a8,8,0,0,0-11.32-11.32L136,204.69V136A8,8,0,0,0,128,136Z"></path>
+                  </svg>
+                </div>
+              </th>
+
+              <!-- Col 4: LTO Registration (hidden on mobile, w-[19%]) -->
+              <th scope="col" class="h-12 px-4 text-xs font-semibold text-foreground hidden md:table-cell w-[19%] select-none">
+                LTO Registration
+              </th>
+
+              <!-- Col 5: GSIS Policy (hidden on mobile, w-[16%], with generous pr-8 sm:pr-10) -->
+              <th scope="col" class="h-12 px-4 pr-8 sm:pr-10 text-xs font-semibold text-foreground hidden md:table-cell w-[16%] select-none">
+                GSIS Policy
+              </th>
+
+              <!-- Col 6: Actions (right aligned, w-[16%] sm:w-[9%], with generous pl-4 sm:pl-6) -->
+              <th scope="col" class="h-12 pl-4 sm:pl-6 pr-4 sm:pr-6 text-xs font-semibold text-foreground text-right w-[16%] sm:w-[9%] select-none">
+                Actions
+              </th>
+            </tr>
+          </thead>
+          <tbody id="table-body" class="divide-y divide-border">
+            <!-- 25 vehicles rendered dynamically via script matching live system -->
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination Footer (Strictly 25 vehicles per page default, no per-page dropdown) -->
+      <div class="p-4 bg-card border-t border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="text-xs text-muted-foreground">
+          Showing <span id="page-start" class="font-bold text-foreground">1</span> to <span id="page-end" class="font-bold text-foreground">25</span> of <span id="total-count" class="font-bold text-foreground">120</span> entries
+        </div>
+        <div class="flex items-center gap-1.5 self-center sm:self-auto">
+          <button
+            id="prev-btn"
+            type="button"
+            onclick="changePage(-1)"
+            class="h-8 px-3 rounded-lg border border-border bg-card text-foreground hover:bg-muted text-xs font-semibold disabled:opacity-40 disabled:cursor-not-allowed shadow-2xs transition-colors"
+          >
+            &lt; Previous
+          </button>
+          <div class="flex items-center gap-1" id="pagination-pages">
+            <!-- Page numbers generated via script -->
+          </div>
+          <button
+            id="next-btn"
+            type="button"
+            onclick="changePage(1)"
+            class="h-8 px-3 rounded-lg border border-border bg-card text-foreground hover:bg-muted text-xs font-semibold disabled:opacity-40 disabled:cursor-not-allowed shadow-2xs transition-colors"
+          >
+            Next &gt;
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Row Click / DGV Action Options Modal (Per Rule: Clickable Row Actions Required) -->
+  <div id="row-action-modal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-card border border-border rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4 animate-in fade-in zoom-in-95 duration-150">
+      <div class="flex items-center justify-between pb-3 border-b border-border">
+        <div>
+          <h3 id="row-action-title" class="text-base font-bold text-foreground">SEB-7712 — Compliance Action Options</h3>
+          <p id="row-action-subtitle" class="text-xs text-muted-foreground">Mitsubishi L300 FB Exceed • ProVet • Status: compliant_active</p>
+        </div>
+        <button type="button" onclick="closeRowActionModal()" class="size-8 rounded-lg text-muted-foreground hover:text-foreground flex items-center justify-center hover:bg-muted cursor-pointer">
+          ✕
+        </button>
+      </div>
+
+      <div class="space-y-2">
+        <!-- Action 1: View Vehicle Profile -->
+        <button
+          type="button"
+          onclick="triggerViewProfileFromModal()"
+          class="w-full p-3 rounded-xl border border-border hover:border-primary/40 hover:bg-primary/5 flex items-start gap-3 transition-colors text-left cursor-pointer group"
+        >
+          <div class="size-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+            <svg class="size-5" viewBox="0 0 256 256" fill="currentColor">
+              <path d="M247.31,124.76c-.35-.79-8.82-19.58-27.65-38.41C194.57,61.26,162.88,48,128,48S61.43,61.26,36.34,86.35C17.51,105.18,9,124,8.69,124.76a8,8,0,0,0,0,6.5c.35.79,8.82,19.57,27.65,38.4C61.43,194.74,93.12,208,128,208s66.57-13.26,91.66-38.35c18.83-18.82,27.3-37.6,27.65-38.4A8,8,0,0,0,247.31,124.76ZM128,192c-30.78,0-57.67-11.19-79.93-33.25A133.47,133.47,0,0,1,25,128,133.33,133.33,0,0,1,48.07,97.25C70.33,75.19,97.22,64,128,64s57.67,11.19,79.93,33.25A133.46,133.46,0,0,1,231.05,128C223.84,141.46,192.43,192,128,192Zm0-112a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Z"></path>
+            </svg>
+          </div>
+          <div>
+            <p class="font-bold text-sm text-foreground">View Vehicle Profile</p>
+            <p class="text-xs text-muted-foreground mt-0.5">Inspect full vehicle specifications, assignment history, fuel balance, and documents.</p>
+          </div>
+        </button>
+
+        <!-- Action 2: Process Document Renewal -->
+        <button
+          type="button"
+          onclick="triggerRenewalFromModal()"
+          class="w-full p-3 rounded-xl border border-border hover:border-emerald-500/40 hover:bg-emerald-500/5 flex items-start gap-3 transition-colors text-left cursor-pointer group"
+        >
+          <div class="size-9 rounded-lg bg-emerald-500/10 text-emerald-600 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+            <svg class="size-5" viewBox="0 0 256 256" fill="currentColor">
+              <path d="M208,32H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32Zm-80,136H88a8,8,0,0,1,0-16h40a8,8,0,0,1,0,16Zm48-32H88a8,8,0,0,1,0-16h88a8,8,0,0,1,0,16Zm0-32H88a8,8,0,0,1,0-16h88a8,8,0,0,1,0,16Z"></path>
+            </svg>
+          </div>
+          <div>
+            <p class="font-bold text-sm text-foreground">Update Information / Document Renewal</p>
+            <p class="text-xs text-muted-foreground mt-0.5">Record newly issued LTO OR registration and GSIS policy renewal endorsements.</p>
+          </div>
+        </button>
+      </div>
+
+      <div class="pt-2 flex justify-end">
+        <button type="button" onclick="closeRowActionModal()" class="h-9 px-4 rounded-lg border border-border text-xs font-semibold hover:bg-muted text-foreground cursor-pointer">
+          Cancel
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Vehicle Profile Inspection Modal -->
+  <div id="vehicle-details-modal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-card border border-border rounded-2xl max-w-2xl w-full p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between pb-3 border-b border-border">
+        <div class="flex items-center gap-3">
+          <div class="size-11 rounded-xl bg-muted border border-border flex items-center justify-center text-muted-foreground shrink-0 overflow-hidden">
+            <svg id="modal-vehicle-icon" class="size-6 text-muted-foreground" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m21 8-2 2-1.5-3.7A2 2 0 0 0 15.646 5H8.4a2 2 0 0 0-1.903 1.257L5 10 3 8"></path>
+              <path d="M7 14h.01"></path>
+              <path d="M17 14h.01"></path>
+              <rect width="18" height="8" x="3" y="10" rx="2"></rect>
+              <path d="M5 18v2"></path>
+              <path d="M19 18v2"></path>
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 id="det-plate" class="text-lg font-bold text-foreground font-mono">SEB-7712</h2>
+              <span id="det-status-badge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Compliant</span>
+            </div>
+            <p id="det-model" class="text-xs text-muted-foreground">Mitsubishi L300 FB Exceed • Polar White</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeVehicleDetailsModal()" class="size-8 rounded-lg text-muted-foreground hover:text-foreground flex items-center justify-center hover:bg-muted cursor-pointer">
+          ✕
+        </button>
+      </div>
+
+      <!-- Specs Grid -->
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
+        <div class="p-3 rounded-lg bg-muted/40 border border-border">
+          <p class="text-muted-foreground">Assigned Office</p>
+          <p id="det-office" class="font-bold text-foreground mt-0.5">Provincial Veterinary Office (ProVet)</p>
+        </div>
+        <div class="p-3 rounded-lg bg-muted/40 border border-border">
+          <p class="text-muted-foreground">Acquisition Type</p>
+          <p id="det-category" class="font-bold text-foreground mt-0.5">PGCN Owned</p>
+        </div>
+        <div class="p-3 rounded-lg bg-muted/40 border border-border">
+          <p class="text-muted-foreground">Current Odometer</p>
+          <p id="det-odometer" class="font-bold text-foreground font-mono mt-0.5">31,200 km</p>
+        </div>
+        <div class="p-3 rounded-lg bg-muted/40 border border-border">
+          <p class="text-muted-foreground">Engine Number</p>
+          <p id="det-engine" class="font-mono text-foreground font-semibold mt-0.5">4N14-T-881920</p>
+        </div>
+        <div class="p-3 rounded-lg bg-muted/40 border border-border">
+          <p class="text-muted-foreground">Chassis Number</p>
+          <p id="det-chassis" class="font-mono text-foreground font-semibold mt-0.5">PABLS40019283719</p>
+        </div>
+        <div class="p-3 rounded-lg bg-muted/40 border border-border">
+          <p class="text-muted-foreground">Fuel Tank Balance</p>
+          <p id="det-fuel" class="font-bold text-emerald-600 mt-0.5">30.0 Liters</p>
+        </div>
+      </div>
+
+      <!-- Compliance Details -->
+      <div class="space-y-3 pt-2">
+        <h4 class="font-bold text-xs uppercase tracking-wider text-muted-foreground">Registration &amp; Policy Records</h4>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+          <div class="p-3.5 rounded-xl border border-border bg-card space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-foreground">LTO Official Receipt</span>
+              <span id="det-lto-status" class="px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-50 text-emerald-700">Valid</span>
+            </div>
+            <div class="space-y-1 text-muted-foreground">
+              <p>Receipt OR: <span id="det-lto-or" class="font-mono font-semibold text-foreground">OR-2026-LTO-007712</span></p>
+              <p>Expiry Date: <span id="det-lto-date" class="font-semibold text-foreground">2027-02-28</span></p>
+              <p>Inspection: <span class="text-foreground">MVISR Passed</span></p>
+            </div>
+          </div>
+
+          <div class="p-3.5 rounded-xl border border-border bg-card space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-foreground">GSIS Vehicle Insurance</span>
+              <span id="det-gsis-status" class="px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-50 text-emerald-700">Insured</span>
+            </div>
+            <div class="space-y-1 text-muted-foreground">
+              <p>Policy #: <span id="det-gsis-policy" class="font-mono font-semibold text-foreground">GSIS-MV-2026-007712</span></p>
+              <p>Coverage: <span class="font-semibold text-foreground">Standard Comprehensive</span></p>
+              <p>Expiry Date: <span id="det-gsis-date" class="font-semibold text-foreground">2027-02-28</span></p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="pt-3 border-t border-border flex items-center justify-between">
+        <p class="text-xs text-muted-foreground">Provincial Government of Camarines Norte Fleet Registry</p>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="closeVehicleDetailsModal()" class="h-9 px-4 rounded-lg border border-border text-xs font-semibold hover:bg-muted text-foreground cursor-pointer">
+            Close
+          </button>
+          <a id="det-renew-btn" href="03-irp-vehicle-renewal.html?plate=SEB-7712" class="h-9 px-4 rounded-lg bg-primary text-primary-foreground text-xs font-bold hover:bg-primary/90 flex items-center gap-1.5 cursor-pointer">
+            <span>Process Document Renewal</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Vehicle Modal -->
+  <div id="add-vehicle-modal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-card border border-border rounded-2xl max-w-xl w-full p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between pb-3 border-b border-border">
+        <div>
+          <h3 class="text-base font-bold text-foreground">Register New Fleet Unit</h3>
+          <p class="text-xs text-muted-foreground">Enter government vehicle specifications and initial allocation.</p>
+        </div>
+        <button type="button" onclick="closeAddVehicleModal()" class="size-8 rounded-lg text-muted-foreground hover:text-foreground flex items-center justify-center hover:bg-muted cursor-pointer">
+          ✕
+        </button>
+      </div>
+
+      <form onsubmit="handleSaveVehicle(event)" class="space-y-3 text-xs">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="font-semibold text-foreground block mb-1">Plate Number / Conduction <span class="text-destructive">*</span></label>
+            <input type="text" placeholder="e.g. SAA-1005" required class="w-full h-9 px-3 rounded-lg border border-input bg-card font-mono text-xs uppercase" />
+          </div>
+          <div>
+            <label class="font-semibold text-foreground block mb-1">Vehicle Classification <span class="text-destructive">*</span></label>
+            <select class="w-full h-9 px-3 rounded-lg border border-input bg-card text-xs">
+              <option>Pickup Truck / Utility</option>
+              <option>SUV / Executive</option>
+              <option>Sedan / Hatchback</option>
+              <option>Van / Passenger Coaster</option>
+              <option>Ambulance / Emergency</option>
+              <option>Heavy Equipment / Dump Truck</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="font-semibold text-foreground block mb-1">Make / Brand <span class="text-destructive">*</span></label>
+            <input type="text" placeholder="Toyota, Isuzu, Mitsubishi..." required class="w-full h-9 px-3 rounded-lg border border-input bg-card text-xs" />
+          </div>
+          <div>
+            <label class="font-semibold text-foreground block mb-1">Model Name <span class="text-destructive">*</span></label>
+            <input type="text" placeholder="Hilux, D-Max, L300..." required class="w-full h-9 px-3 rounded-lg border border-input bg-card text-xs" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="font-semibold text-foreground block mb-1">Engine Number <span class="text-destructive">*</span></label>
+            <input type="text" placeholder="e.g. 2KD-991204" required class="w-full h-9 px-3 rounded-lg border border-input bg-card font-mono text-xs" />
+          </div>
+          <div>
+            <label class="font-semibold text-foreground block mb-1">Chassis Number <span class="text-destructive">*</span></label>
+            <input type="text" placeholder="e.g. MROFR1299401" required class="w-full h-9 px-3 rounded-lg border border-input bg-card font-mono text-xs" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="font-semibold text-foreground block mb-1">Assigned Office <span class="text-destructive">*</span></label>
+            <select class="w-full h-9 px-3 rounded-lg border border-input bg-card text-xs">
+              <option>Provincial Veterinary Office (ProVet)</option>
+              <option>Provincial Engineering Office (PEO)</option>
+              <option>Provincial Health Office (PHO)</option>
+              <option>Provincial Governor's Office (PGO)</option>
+              <option>Office of the Provincial Agriculturist (OPAg)</option>
+              <option>Provincial Disaster Risk Reduction Office (PDRRMO)</option>
+              <option>Provincial General Services Office (PGSO)</option>
+            </select>
+          </div>
+          <div>
+            <label class="font-semibold text-foreground block mb-1">Acquisition Category <span class="text-destructive">*</span></label>
+            <select class="w-full h-9 px-3 rounded-lg border border-input bg-card text-xs">
+              <option value="pgcn_owned">PGCN Owned (Annual LTO &amp; GSIS)</option>
+              <option value="donated">Donated (One-Time Registration)</option>
+              <option value="leased">Leased</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="pt-3 border-t border-border flex items-center justify-end gap-2">
+          <button type="button" onclick="closeAddVehicleModal()" class="h-9 px-4 rounded-lg border border-border text-xs font-semibold hover:bg-muted text-foreground cursor-pointer">
+            Cancel
+          </button>
+          <button type="submit" class="h-9 px-4 rounded-lg bg-primary text-primary-foreground text-xs font-bold hover:bg-primary/90 cursor-pointer">
+            Save Vehicle Unit
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- JavaScript managing 25 vehicles per page, realistic fleet data, and clean live styling -->
+  <script>
+    // Exact realistic fleet data matching the live system from Picture 2
+    const VEHICLES = [
+      { plate: 'SEB-7712', model: 'Mitsubishi L300 FB Exceed', isTruck: false, office: 'Provincial Veterinary Office (ProVet)', officeAbbr: 'ProVet', category: 'pgcn_owned', status: 'compliant_active', lto: 'Valid (2027-02-28)', ltoSub: 'OR: OR-2026-LTO-007712', gsis: 'Insured (2027-02-28)', gsisSub: 'Policy: GSIS-MV-2026-007712', odo: '31,200', fuel: '30.0L', engine: '4N14-T-881920', chassis: 'PABLS40019283719' },
+      { plate: 'SHK-5104', model: 'Hino 300 Series Heavy Dum...', isTruck: true, office: 'Provincial Engineering Office (PEO)', officeAbbr: 'PEO', category: 'pgcn_owned', status: 'compliant_active', lto: 'Valid (2027-04-12)', ltoSub: 'OR: OR-2026-LTO-005104', gsis: 'Insured (2027-04-12)', gsisSub: 'Policy: GSIS-MV-2026-005104', odo: '42,100', fuel: '85.0L', engine: 'N04C-VT-992140', chassis: 'HIN300XZU7100918' },
+      { plate: 'SNH-8820', model: 'Toyota HiAce Commuter De...', isTruck: false, office: 'Provincial Health Office (PHO)', officeAbbr: 'PHO', category: 'pgcn_owned', status: 'compliant_active', lto: 'Valid (2027-03-18)', ltoSub: 'OR: OR-2026-LTO-008820', gsis: 'Insured (2027-03-18)', gsisSub: 'Policy: GSIS-MV-2026-008820', odo: '54,100', fuel: '48.0L', engine: '1KD-FTV-882910', chassis: 'JTFTX22P400918274' },
+      { plate: 'SLR-4019', model: 'Isuzu D-Max LS-A 4x4', isTruck: true, office: 'Office of the Provincial Agriculturist (OPAg)', officeAbbr: 'OPAg', category: 'donated', status: 'under_repair', lto: 'Perpetual Deed', ltoSub: 'Exempt LTO', gsis: 'Perpetual / Donated', gsisSub: 'GSIS-MV-2025-004019', odo: '81,200', fuel: '25.0L', engine: '4JJ1-TC-552918', chassis: 'MPATFS85J40091823' },
+      { plate: 'SKL-3105', model: 'Toyota Fortuner 2.8 LTD 4x4', isTruck: false, office: 'Provincial Governor\'s Office (PGO)', officeAbbr: 'PGO', category: 'pgcn_owned', status: 'compliant_active', lto: 'Valid (2027-05-20)', ltoSub: 'OR: OR-2026-LTO-003105', gsis: 'Insured (2027-05-20)', gsisSub: 'Policy: GSIS-MV-2026-003105', odo: '15,400', fuel: '55.0L', engine: '1GD-FTV-771829', chassis: 'MROBA3CD500819203' },
+      
+      // Additional realistic provincial fleet units
+      { plate: 'SAA-1021', model: 'Nissan Navara EL 4x4', isTruck: true, office: 'Provincial Disaster Risk Reduction Office (PDRRMO)', officeAbbr: 'PDRRMO', category: 'pgcn_owned', status: 'expiring_soon', lto: 'Expires 2026-11-02', ltoSub: 'OR: OR-2025-LTO-001021', gsis: 'Expires 2026-11-02', gsisSub: 'Policy: GSIS-MV-2025-001021', odo: '38,200', fuel: '50.0L', engine: 'YD25-DDTi-99120', chassis: 'JN1CPND40009182' },
+      { plate: 'SJA-1092', model: 'Toyota Innova 2.8E', isTruck: false, office: 'Provincial Health Office (PHO)', officeAbbr: 'PHO', category: 'pgcn_owned', status: 'expiring_soon', lto: 'Expires 2026-10-25', ltoSub: 'OR: OR-2025-LTO-001092', gsis: 'Expires 2026-10-25', gsisSub: 'Policy: GSIS-MV-2025-001092', odo: '62,400', fuel: '40.0L', engine: '1GD-FTV-881290', chassis: 'MROFR22G9810921' },
+      { plate: 'SFN-2019', model: 'Nissan Navara 4x4', isTruck: true, office: 'Provincial Engineering Office (PEO)', officeAbbr: 'PEO', category: 'pgcn_owned', status: 'expired', lto: 'Expired (2026-03-15)', ltoSub: 'OR: OR-2025-LTO-002019', gsis: 'Insured (2027-01-10)', gsisSub: 'Policy: GSIS-MV-2026-002019', odo: '74,500', fuel: '45.0L', engine: 'YD25-881204', chassis: 'JN1CPND40002019' },
+      { plate: 'SAA-9102', model: 'Toyota Innova 2.8', isTruck: false, office: 'Central Dispatch Pool', officeAbbr: 'Central Pool', category: 'pgcn_owned', status: 'under_repair', lto: 'Valid (2026-08-20)', ltoSub: 'OR: OR-2025-LTO-009102', gsis: 'Claim in Progress', gsisSub: 'Policy: GSIS-CLAIM-2026-01', odo: '49,800', fuel: '35.0L', engine: '2GD-FTV-661209', chassis: 'MROFR22G9819102' },
+      { plate: 'SAA-1004', model: 'Toyota Hilux 4x4', isTruck: true, office: 'Provincial Engineering Office (PEO)', officeAbbr: 'PEO', category: 'pgcn_owned', status: 'expired', lto: 'Expired (2026-01-15)', ltoSub: 'OR: 984120334', gsis: 'Expired (2026-01-15)', gsisSub: 'Policy: GSIS-MV-2025-0891', odo: '64,210', fuel: '45.0L', engine: '2KD-FTV-882103', chassis: 'MROFR22G9810042' },
+      
+      { plate: 'SKC-2931', model: 'Isuzu D-Max 3.0', isTruck: true, office: 'Provincial Health Office (PHO)', officeAbbr: 'PHO', category: 'pgcn_owned', status: 'expired', lto: 'Expired (2026-02-10)', ltoSub: 'OR: 887102391', gsis: 'Insured (2026-12-15)', gsisSub: 'Policy: GSIS-MV-2025-1044', odo: '48,150', fuel: '50.0L', engine: '4JJ1-991204', chassis: 'MPATFS85J992931' },
+      { plate: 'SGV-9012', model: 'Mitsubishi Pajero V6', isTruck: false, office: 'Provincial Governor\'s Office (PGO)', officeAbbr: 'PGO', category: 'pgcn_owned', status: 'expired', lto: 'Expired (2026-02-28)', ltoSub: 'OR: 761298410', gsis: 'Expired (2026-02-28)', gsisSub: 'Policy: GSIS-MV-2025-0012', odo: '112,400', fuel: '38.0L', engine: '6G74-V6-11029', chassis: 'JMYONV98W009012' },
+      { plate: 'SHZ-1123', model: 'Nissan NV350 Urvan', isTruck: false, office: 'Provincial Social Welfare Office (PSWDO)', officeAbbr: 'PSWDO', category: 'pgcn_owned', status: 'expired', lto: 'Expired (2026-01-31)', ltoSub: 'OR: 651982310', gsis: 'Insured (2026-11-20)', gsisSub: 'Policy: GSIS-MV-2025-0451', odo: '78,900', fuel: '40.0L', engine: 'YD25-110942', chassis: 'JN1CPND4001123' },
+      { plate: 'SDF-5501', model: 'Hino 500 Dump Truck', isTruck: true, office: 'Provincial Engineering Office (PEO)', officeAbbr: 'PEO', category: 'pgcn_owned', status: 'expired', lto: 'Expired (2026-02-15)', ltoSub: 'OR: 901283711', gsis: 'Expired (2026-02-15)', gsisSub: 'Policy: GSIS-MV-2025-0919', odo: '95,300', fuel: '120.0L', engine: 'J08E-TI-55019', chassis: 'HIN500FG8J5501' },
+      { plate: 'DON-0101', model: 'Toyota Hilux Rescue', isTruck: true, office: 'Provincial Disaster Risk Reduction (PDRRMO)', officeAbbr: 'PDRRMO', category: 'donated', status: 'exempt_active', lto: 'Perpetual Deed', ltoSub: 'Exempt LTO', gsis: 'Perpetual / Donated', gsisSub: 'GSIS-DON-0012', odo: '29,400', fuel: '58.0L', engine: '2KD-881920', chassis: 'MROFR22G98DON01' },
+
+      { plate: 'SAA-2011', model: 'Toyota Innova 2.8 E', isTruck: false, office: 'Provincial Treasury Office (PTO)', officeAbbr: 'PTO', category: 'pgcn_owned', status: 'compliant_active', lto: 'Valid (2027-05-14)', ltoSub: 'OR: OR-2026-LTO-002011', gsis: 'Insured (2027-05-14)', gsisSub: 'Policy: GSIS-MV-2026-002011', odo: '55,300', fuel: '48.0L', engine: '2GD-FTV-882011', chassis: 'MROFR22G982011' },
+      { plate: 'SAA-2012', model: 'Toyota Innova 2.8 G', isTruck: false, office: 'Provincial Assessor\'s Office (PASSO)', officeAbbr: 'PASSO', category: 'pgcn_owned', status: 'compliant_active', lto: 'Valid (2027-06-10)', ltoSub: 'OR: OR-2026-LTO-002012', gsis: 'Insured (2027-06-10)', gsisSub: 'Policy: GSIS-MV-2026-002012', odo: '46,120', fuel: '42.0L', engine: '2GD-FTV-882012', chassis: 'MROFR22G982012' },
+      { plate: 'SAA-2013', model: 'Toyota Vios 1.5 G', isTruck: false, office: 'Provincial Accounting Office (PACCO)', officeAbbr: 'PACCO', category: 'pgcn_owned', status: 'compliant_active', lto: 'Valid (2027-06-25)', ltoSub: 'OR: OR-2026-LTO-002013', gsis: 'Insured (2027-06-25)', gsisSub: 'Policy: GSIS-MV-2026-002013', odo: '32,450', fuel: '36.0L', engine: '2NR-FE-882013', chassis: 'MR2FE22G982013' },
+      { plate: 'SAA-2014', model: 'Toyota Vios 1.3 E', isTruck: false, office: 'Provincial Budget Office (PBO)', officeAbbr: 'PBO', category: 'pgcn_owned', status: 'compliant_active', lto: 'Valid (2027-07-08)', ltoSub: 'OR: OR-2026-LTO-002014', gsis: 'Insured (2027-07-08)', gsisSub: 'Policy: GSIS-MV-2026-002014', odo: '28,100', fuel: '35.0L', engine: '1NR-FE-882014', chassis: 'MR2FE22G982014' },
+      { plate: 'SAA-2015', model: 'Mitsubishi Strada 4x2', isTruck: true, office: 'Office of the Provincial Agriculturist (OPAg)', officeAbbr: 'OPAg', category: 'pgcn_owned', status: 'compliant_active', lto: 'Valid (2027-07-18)', ltoSub: 'OR: OR-2026-LTO-002015', gsis: 'Insured (2027-07-18)', gsisSub: 'Policy: GSIS-MV-2026-002015', odo: '49,800', fuel: '50.0L', engine: '4N15-882015', chassis: 'MMBJR882015' },
+
+      { plate: 'SAA-2016', model: 'Isuzu D-Max 4x4', isTruck: true, office: 'Office of the Provincial Agriculturist (OPAg)', officeAbbr: 'OPAg', category: 'pgcn_owned', status: 'compliant_active', lto: 'Valid (2027-08-02)', ltoSub: 'OR: OR-2026-LTO-002016', gsis: 'Insured (2027-08-02)', gsisSub: 'Policy: GSIS-MV-2026-002016', odo: '58,200', fuel: '54.0L', engine: '4JJ3-882016', chassis: 'MPATFS882016' },
+      { plate: 'SAA-2017', model: 'Toyota Hilux Single Cab', isTruck: true, office: 'Provincial Engineering Office (PEO)', officeAbbr: 'PEO', category: 'pgcn_owned', status: 'compliant_active', lto: 'Valid (2027-08-15)', ltoSub: 'OR: OR-2026-LTO-002017', gsis: 'Insured (2027-08-15)', gsisSub: 'Policy: GSIS-MV-2026-002017', odo: '72,100', fuel: '62.0L', engine: '2GD-882017', chassis: 'MROFR882017' },
+      { plate: 'SAA-2018', model: 'Nissan Urvan Cargo', isTruck: false, office: 'Provincial General Services Office (PGSO)', officeAbbr: 'PGSO', category: 'pgcn_owned', status: 'compliant_active', lto: 'Valid (2027-09-05)', ltoSub: 'OR: OR-2026-LTO-002018', gsis: 'Insured (2027-09-05)', gsisSub: 'Policy: GSIS-MV-2026-002018', odo: '66,400', fuel: '58.0L', engine: 'YD25-882018', chassis: 'JN1CP882018' },
+      { plate: 'SAA-2019', model: 'Toyota Coaster 30-Seater', isTruck: false, office: 'Provincial Governor\'s Office (PGO)', officeAbbr: 'PGO', category: 'pgcn_owned', status: 'compliant_active', lto: 'Valid (2027-09-20)', ltoSub: 'OR: OR-2026-LTO-002019', gsis: 'Insured (2027-09-20)', gsisSub: 'Policy: GSIS-MV-2026-002019', odo: '38,900', fuel: '75.0L', engine: '1HZ-882019', chassis: 'JTFC882019' },
+      { plate: 'SAA-2020', model: 'Hyundai County Minibus', isTruck: false, office: 'Sangguniang Panlalawigan (SP)', officeAbbr: 'SP', category: 'pgcn_owned', status: 'compliant_active', lto: 'Valid (2027-10-12)', ltoSub: 'OR: OR-2026-LTO-002020', gsis: 'Insured (2027-10-12)', gsisSub: 'Policy: GSIS-MV-2026-002020', odo: '44,200', fuel: '80.0L', engine: 'D4GA-882020', chassis: 'KMJ882020' },
+
+      // Page 2 & subsequent vehicles (representing 120 total fleet units)
+      { plate: 'SAA-2021', model: 'Ford Ranger XLS 4x4', isTruck: true, office: 'Provincial Engineering Office (PEO)', officeAbbr: 'PEO', category: 'pgcn_owned', status: 'compliant_active', lto: 'Valid (2027-10-28)', ltoSub: 'OR: OR-2026-LTO-002021', gsis: 'Insured (2027-10-28)', gsisSub: 'Policy: GSIS-MV-2026-002021', odo: '36,500', fuel: '55.0L', engine: 'P4AT-882021', chassis: 'MNB882021' },
+      { plate: 'SAA-2022', model: 'Isuzu Traviz Utility Van', isTruck: true, office: 'Provincial Health Office (PHO)', officeAbbr: 'PHO', category: 'pgcn_owned', status: 'compliant_active', lto: 'Valid (2027-11-04)', ltoSub: 'OR: OR-2026-LTO-002022', gsis: 'Insured (2027-11-04)', gsisSub: 'Policy: GSIS-MV-2026-002022', odo: '29,800', fuel: '45.0L', engine: '4JA1-882022', chassis: 'MPA882022' },
+      { plate: 'SAA-2023', model: 'Toyota Land Cruiser Prado', isTruck: false, office: 'Provincial Governor\'s Office (PGO)', officeAbbr: 'PGO', category: 'pgcn_owned', status: 'compliant_active', lto: 'Valid (2027-11-18)', ltoSub: 'OR: OR-2026-LTO-002023', gsis: 'Insured (2027-11-18)', gsisSub: 'Policy: GSIS-MV-2026-002023', odo: '48,900', fuel: '68.0L', engine: '1GD-882023', chassis: 'JTE882023' },
+      { plate: 'SAA-2024', model: 'Fuso Fighter 10-Wheeler', isTruck: true, office: 'Provincial Engineering Office (PEO)', officeAbbr: 'PEO', category: 'pgcn_owned', status: 'compliant_active', lto: 'Valid (2027-12-01)', ltoSub: 'OR: OR-2026-LTO-002024', gsis: 'Insured (2027-12-01)', gsisSub: 'Policy: GSIS-MV-2026-002024', odo: '115,200', fuel: '140.0L', engine: '6M60-882024', chassis: 'FK6882024' },
+      { plate: 'SAA-2025', model: 'Komatsu GD535 Grader', isTruck: true, office: 'Provincial Engineering Office (PEO)', officeAbbr: 'PEO', category: 'pgcn_owned', status: 'compliant_active', lto: 'Valid (2027-12-15)', ltoSub: 'OR: OR-2026-LTO-002025', gsis: 'Insured (2027-12-15)', gsisSub: 'Policy: GSIS-MV-2026-002025', odo: '14,800 hrs', fuel: '160.0L', engine: 'SAA6D-882025', chassis: 'KM882025' }
+    ];
+
+    // Pad out VEHICLES to total 120 realistic provincial fleet records
+    for (let i = 31; i <= 120; i++) {
+      const isTruck = i % 3 === 0;
+      const officeList = [
+        { name: 'Provincial Veterinary Office (ProVet)', abbr: 'ProVet' },
+        { name: 'Provincial Engineering Office (PEO)', abbr: 'PEO' },
+        { name: 'Provincial Health Office (PHO)', abbr: 'PHO' },
+        { name: 'Provincial Governor\'s Office (PGO)', abbr: 'PGO' },
+        { name: 'Office of the Provincial Agriculturist (OPAg)', abbr: 'OPAg' },
+        { name: 'Provincial Disaster Risk Reduction (PDRRMO)', abbr: 'PDRRMO' },
+        { name: 'Provincial General Services Office (PGSO)', abbr: 'PGSO' }
+      ];
+      const off = officeList[i % officeList.length];
+      const modelNames = isTruck ? ['Hino 300 Series Heavy Dum...', 'Isuzu D-Max LS-A 4x4', 'Toyota Hilux Single Cab'] : ['Mitsubishi L300 FB Exceed', 'Toyota HiAce Commuter De...', 'Toyota Fortuner 2.8 LTD 4x4'];
+      const mName = modelNames[i % modelNames.length];
+      const cat = i % 15 === 0 ? 'donated' : (i % 20 === 0 ? 'leased' : 'pgcn_owned');
+      const st = i % 12 === 0 ? 'under_repair' : (i % 18 === 0 ? 'expiring_soon' : 'compliant_active');
+      
+      VEHICLES.push({
+        plate: `SAA-${2000 + i}`,
+        model: mName,
+        isTruck: isTruck,
+        office: off.name,
+        officeAbbr: off.abbr,
+        category: cat,
+        status: st,
+        lto: 'Valid (2027-05-18)',
+        ltoSub: `OR: OR-2026-LTO-00${2000 + i}`,
+        gsis: 'Insured (2027-05-18)',
+        gsisSub: `Policy: GSIS-MV-2026-00${2000 + i}`,
+        odo: `${20000 + (i * 450)}`,
+        fuel: '45.0L',
+        engine: `4N14-T-${882000 + i}`,
+        chassis: `PABLS400192${882000 + i}`
+      });
+    }
+
+    let currentPage = 1;
+    const pageSize = 25; // 25 VEHICLES PER PAGE DEFAULT STRICTLY ENFORCED
+    let filteredList = [...VEHICLES];
+    let selectedVehicle = null;
+
+    // SVG icons matching live system exactly
+    const CAR_SVG = `<svg class="size-5 text-muted-foreground" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m21 8-2 2-1.5-3.7A2 2 0 0 0 15.646 5H8.4a2 2 0 0 0-1.903 1.257L5 10 3 8"></path>
+      <path d="M7 14h.01"></path>
+      <path d="M17 14h.01"></path>
+      <rect width="18" height="8" x="3" y="10" rx="2"></rect>
+      <path d="M5 18v2"></path>
+      <path d="M19 18v2"></path>
+    </svg>`;
+
+    const TRUCK_SVG = `<svg class="size-5 text-muted-foreground" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"></path>
+      <path d="M15 18H9"></path>
+      <path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"></path>
+      <circle cx="17" cy="18" r="2"></circle>
+      <circle cx="7" cy="18" r="2"></circle>
+    </svg>`;
+
+    function renderTable() {
+      const tbody = document.getElementById('table-body');
+      tbody.innerHTML = '';
+
+      const startIndex = (currentPage - 1) * pageSize;
+      const endIndex = Math.min(startIndex + pageSize, filteredList.length);
+      const pageVehicles = filteredList.slice(startIndex, endIndex);
+
+      document.getElementById('page-start').textContent = filteredList.length === 0 ? 0 : startIndex + 1;
+      document.getElementById('page-end').textContent = endIndex;
+      document.getElementById('total-count').textContent = filteredList.length;
+
+      document.getElementById('prev-btn').disabled = currentPage === 1;
+      document.getElementById('next-btn').disabled = endIndex >= filteredList.length;
+
+      renderPaginationButtons();
+
+      if (pageVehicles.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="6" class="py-12 text-center text-muted-foreground">
+              <svg class="size-8 mx-auto mb-2 text-muted-foreground/60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              <p class="font-bold text-sm text-foreground">No vehicles match current criteria</p>
+              <p class="text-xs text-muted-foreground mt-0.5">Try clearing your search query or selecting "All Statuses".</p>
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      pageVehicles.forEach((v) => {
+        const tr = document.createElement('tr');
+        tr.className = 'border-b border-border hover:bg-muted/30 transition-colors cursor-pointer';
+        tr.onclick = () => openRowActionModal(v);
+
+        // Status badge matching Picture 2 (Live System) exactly
+        let statusBadge = '';
+        if (v.status === 'compliant_active') {
+          statusBadge = '<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200"><span class="size-1.5 rounded-full bg-emerald-500 shrink-0"></span>Compliant</span>';
+        } else if (v.status === 'under_repair') {
+          statusBadge = '<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-500/10 text-amber-700 border border-amber-500/20"><span class="size-1.5 rounded-full bg-amber-500 shrink-0"></span>Under Repair</span>';
+        } else if (v.status === 'expiring_soon') {
+          statusBadge = '<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200"><span class="size-1.5 rounded-full bg-amber-500 shrink-0"></span>Due Soon</span>';
+        } else if (v.status === 'expired') {
+          statusBadge = '<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200"><span class="size-1.5 rounded-full bg-rose-500 shrink-0"></span>Expired</span>';
+        } else if (v.status === 'exempt_active') {
+          statusBadge = '<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200"><span class="size-1.5 rounded-full bg-blue-500 shrink-0"></span>Exempt</span>';
+        } else {
+          statusBadge = '<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-muted text-muted-foreground border border-border"><span class="size-1.5 rounded-full bg-muted-foreground shrink-0"></span>Inactive</span>';
+        }
+
+        // Category Badge
+        let catBadge = '';
+        if (v.category === 'donated') {
+          catBadge = '<span class="inline-flex items-center text-[10px] font-semibold text-amber-600 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full">Donated</span>';
+        } else if (v.category === 'leased') {
+          catBadge = '<span class="inline-flex items-center text-[10px] font-semibold text-foreground bg-muted border border-border px-2 py-0.5 rounded-full">Leased</span>';
+        } else {
+          catBadge = '<span class="inline-flex items-center text-[10px] font-semibold text-primary bg-primary/10 border border-primary/20 px-2 py-0.5 rounded-full">PGCN Owned</span>';
+        }
+
+        // LTO Text Styling
+        const isLtoExpired = v.lto.includes('Expired');
+        const isLtoExpiring = v.lto.includes('Expires');
+        const ltoColor = isLtoExpired ? 'text-rose-600 font-bold' : (isLtoExpiring ? 'text-amber-600 font-bold' : 'text-foreground font-semibold');
+
+        // GSIS Text Styling
+        const isGsisExpired = v.gsis.includes('Expired');
+        const isGsisExpiring = v.gsis.includes('Expires');
+        const gsisColor = isGsisExpired ? 'text-rose-600 font-bold' : (isGsisExpiring ? 'text-amber-600 font-bold' : 'text-foreground font-semibold');
+
+        // Icon choice
+        const iconHtml = v.isTruck ? TRUCK_SVG : CAR_SVG;
+
+        tr.innerHTML = `
+          <!-- Col 1: Vehicle & Plate # -->
+          <td class="py-4 px-4 sm:px-6 align-middle">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="size-10 rounded-lg bg-muted border border-border flex items-center justify-center shrink-0 text-muted-foreground overflow-hidden">
+                ${iconHtml}
+              </div>
+              <div class="min-w-0">
+                <button
+                  type="button"
+                  onclick="event.stopPropagation(); openVehicleDetailsModal('${v.plate}')"
+                  class="font-bold text-xs sm:text-sm text-primary hover:underline tracking-wide text-left cursor-pointer truncate block font-mono"
+                >
+                  ${v.plate}
+                </button>
+                <p class="font-semibold text-xs text-foreground truncate max-w-[190px]">
+                  ${v.model}
+                </p>
+              </div>
+            </div>
+          </td>
+
+          <!-- Col 2: Office & Allocation -->
+          <td class="py-4 px-4 align-middle">
+            <div class="space-y-0.5 min-w-0">
+              <p class="font-bold text-xs text-foreground truncate" title="${v.office}">
+                ${v.officeAbbr}
+              </p>
+              <div>${catBadge}</div>
+            </div>
+          </td>
+
+          <!-- Col 3: Status -->
+          <td class="py-4 px-4 align-middle">
+            ${statusBadge}
+          </td>
+
+          <!-- Col 4: LTO Registration -->
+          <td class="py-4 px-4 hidden md:table-cell align-middle">
+            <div class="space-y-0.5">
+              <p class="text-xs ${ltoColor}">${v.lto}</p>
+              <p class="text-[11px] text-muted-foreground font-mono truncate">${v.ltoSub}</p>
+            </div>
+          </td>
+
+          <!-- Col 5: GSIS Policy (with generous pr-8 sm:pr-10 spacing) -->
+          <td class="py-4 px-4 pr-8 sm:pr-10 hidden md:table-cell align-middle">
+            <div class="space-y-0.5">
+              <p class="text-xs ${gsisColor}">${v.gsis}</p>
+              <p class="text-[11px] text-muted-foreground font-mono truncate">${v.gsisSub}</p>
+            </div>
+          </td>
+
+          <!-- Col 6: Actions (with generous pl-4 sm:pl-6 spacing from GSIS policy) -->
+          <td class="py-4 pl-4 sm:pl-6 pr-4 sm:pr-6 text-right align-middle">
+            <div class="flex items-center justify-end" onclick="event.stopPropagation()">
+              <a
+                href="03-irp-vehicle-profile.html?plate=${encodeURIComponent(v.plate)}"
+                onclick="event.stopPropagation()"
+                class="h-7 px-3 text-xs font-semibold rounded-md border border-border bg-card hover:bg-muted text-foreground shadow-2xs transition-colors cursor-pointer inline-flex items-center justify-center"
+              >
+                Profile
+              </a>
+            </div>
+          </td>
+        `;
+
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderPaginationButtons() {
+      const container = document.getElementById('pagination-pages');
+      container.innerHTML = '';
+      const totalPages = Math.ceil(filteredList.length / pageSize) || 1;
+
+      for (let p = 1; p <= totalPages; p++) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = p;
+        if (p === currentPage) {
+          btn.className = 'size-8 rounded-lg bg-primary text-primary-foreground text-xs font-bold shadow-2xs cursor-pointer';
+        } else {
+          btn.className = 'size-8 rounded-lg border border-border bg-card hover:bg-muted text-xs font-semibold text-foreground cursor-pointer';
+          btn.onclick = () => goToPage(p);
+        }
+        container.appendChild(btn);
+      }
+    }
+
+    function changePage(direction) {
+      const totalPages = Math.ceil(filteredList.length / pageSize) || 1;
+      const newPage = currentPage + direction;
+      if (newPage >= 1 && newPage <= totalPages) {
+        currentPage = newPage;
+        renderTable();
+      }
+    }
+
+    function goToPage(page) {
+      currentPage = page;
+      renderTable();
+    }
+
+    function handleFilterButtonClick() {
+      const hasActive = document.getElementById('search-input').value.trim() !== '' ||
+                        document.getElementById('category-filter').value !== 'all' ||
+                        document.getElementById('status-filter').value !== 'all';
+      if (hasActive) {
+        resetFilters();
+      } else {
+        document.getElementById('status-filter').focus();
+      }
+    }
+
+    function applyFilters() {
+      const query = document.getElementById('search-input').value.toLowerCase().trim();
+      const cat = document.getElementById('category-filter').value;
+      const status = document.getElementById('status-filter').value;
+
+      filteredList = VEHICLES.filter((v) => {
+        if (query) {
+          const match = v.plate.toLowerCase().includes(query) ||
+                        v.model.toLowerCase().includes(query) ||
+                        v.office.toLowerCase().includes(query) ||
+                        v.officeAbbr.toLowerCase().includes(query) ||
+                        v.ltoSub.toLowerCase().includes(query) ||
+                        v.gsisSub.toLowerCase().includes(query);
+          if (!match) return false;
+        }
+
+        if (cat !== 'all' && v.category !== cat) return false;
+
+        if (status !== 'all') {
+          if (status === 'compliant_active') {
+            if (v.status !== 'compliant_active') return false;
+          } else if (status === 'expiring_soon') {
+            if (v.status !== 'expiring_soon') return false;
+          } else if (status === 'under_repair') {
+            if (v.status !== 'under_repair') return false;
+          } else if (status === 'expired') {
+            if (v.status !== 'expired') return false;
+          } else if (status === 'exempt_active') {
+            if (v.status !== 'exempt_active') return false;
+          } else if (status === 'inactive') {
+            if (v.status !== 'inactive') return false;
+          }
+        }
+
+        return true;
+      });
+
+      currentPage = 1;
+
+      // Update Filter button state
+      const hasActive = query !== '' || cat !== 'all' || status !== 'all';
+      const filterBtnLabel = document.getElementById('filter-btn-label');
+      const filterBtn = document.getElementById('filter-toggle-btn');
+      const filterBanner = document.getElementById('filter-banner');
+
+      if (hasActive) {
+        filterBtnLabel.textContent = 'Clear Filters';
+        filterBtn.className = 'h-10 px-4 text-xs sm:text-sm font-medium gap-2 shrink-0 border border-primary/30 bg-primary/5 text-primary hover:bg-primary/10 rounded-lg shadow-2xs inline-flex items-center cursor-pointer transition-colors';
+        filterBanner.classList.remove('hidden');
+        document.getElementById('filter-banner-text').textContent = `Showing ${filteredList.length} filtered vehicles`;
+      } else {
+        filterBtnLabel.textContent = 'Filter';
+        filterBtn.className = 'h-10 px-4 text-xs sm:text-sm font-medium gap-2 shrink-0 border border-input bg-card hover:bg-muted text-foreground rounded-lg shadow-2xs inline-flex items-center cursor-pointer transition-colors';
+        filterBanner.classList.add('hidden');
+      }
+
+      renderTable();
+    }
+
+    function resetFilters() {
+      document.getElementById('search-input').value = '';
+      document.getElementById('category-filter').value = 'all';
+      document.getElementById('status-filter').value = 'all';
+      applyFilters();
+    }
+
+    function sortTable(field) {
+      if (field === 'plate') {
+        filteredList.sort((a, b) => a.plate.localeCompare(b.plate));
+      } else if (field === 'office') {
+        filteredList.sort((a, b) => a.officeAbbr.localeCompare(b.officeAbbr));
+      } else if (field === 'status') {
+        filteredList.sort((a, b) => a.status.localeCompare(b.status));
+      }
+      renderTable();
+    }
+
+    // Modal Handlers
+    function openRowActionModal(v) {
+      selectedVehicle = v;
+      document.getElementById('row-action-title').textContent = `${v.plate} — Compliance Action Options`;
+      document.getElementById('row-action-subtitle').textContent = `${v.model} • ${v.officeAbbr} • Fuel: ${v.fuel}`;
+      document.getElementById('row-action-modal').classList.remove('hidden');
+    }
+
+    function closeRowActionModal() {
+      document.getElementById('row-action-modal').classList.add('hidden');
+    }
+
+    function triggerViewProfileFromModal() {
+      closeRowActionModal();
+      if (selectedVehicle) {
+        window.location.href = `03-irp-vehicle-profile.html?plate=${encodeURIComponent(selectedVehicle.plate)}`;
+      }
+    }
+
+    function triggerRenewalFromModal() {
+      closeRowActionModal();
+      if (selectedVehicle) {
+        window.location.href = `03-irp-vehicle-renewal.html?plate=${encodeURIComponent(selectedVehicle.plate)}`;
+      }
+    }
+
+    function openVehicleDetailsModal(plate) {
+      const v = VEHICLES.find((item) => item.plate === plate) || VEHICLES[0];
+      selectedVehicle = v;
+
+      document.getElementById('det-plate').textContent = v.plate;
+      document.getElementById('det-model').textContent = `${v.model} • Polar White`;
+      document.getElementById('det-office').textContent = v.office;
+      document.getElementById('det-category').textContent = v.category === 'donated' ? 'Donated (One-Time)' : (v.category === 'leased' ? 'Leased Fleet' : 'PGCN Owned');
+      document.getElementById('det-odometer').textContent = `${v.odo} km`;
+      document.getElementById('det-engine').textContent = v.engine || '4N14-T-881920';
+      document.getElementById('det-chassis').textContent = v.chassis || 'PABLS40019283719';
+      document.getElementById('det-fuel').textContent = v.fuel;
+
+      // Status badge in modal
+      const statusBadge = document.getElementById('det-status-badge');
+      if (v.status === 'compliant_active') {
+        statusBadge.textContent = 'Compliant';
+        statusBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200';
+      } else if (v.status === 'under_repair') {
+        statusBadge.textContent = 'Under Repair';
+        statusBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-500/10 text-amber-700 border border-amber-500/20';
+      } else if (v.status === 'expiring_soon') {
+        statusBadge.textContent = 'Due Soon';
+        statusBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200';
+      } else {
+        statusBadge.textContent = 'Expired & Grounded';
+        statusBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200';
+      }
+
+      document.getElementById('det-lto-status').textContent = v.lto.includes('Valid') ? 'Valid' : (v.lto.includes('Perpetual') ? 'Exempt' : 'Expired');
+      document.getElementById('det-lto-or').textContent = v.ltoSub.replace('OR: ', '');
+      document.getElementById('det-lto-date').textContent = v.lto.includes('(') ? v.lto.match(/\(([^)]+)\)/)[1] : '2027-02-28';
+
+      document.getElementById('det-gsis-status').textContent = v.gsis.includes('Insured') ? 'Insured' : (v.gsis.includes('Perpetual') ? 'Exempt' : 'Expired');
+      document.getElementById('det-gsis-policy').textContent = v.gsisSub.replace('Policy: ', '');
+      document.getElementById('det-gsis-date').textContent = v.gsis.includes('(') ? v.gsis.match(/\(([^)]+)\)/)[1] : '2027-02-28';
+
+      document.getElementById('det-renew-btn').href = `03-irp-vehicle-renewal.html?plate=${encodeURIComponent(v.plate)}`;
+      document.getElementById('vehicle-details-modal').classList.remove('hidden');
+    }
+
+    function closeVehicleDetailsModal() {
+      document.getElementById('vehicle-details-modal').classList.add('hidden');
+    }
+
+    function openAddVehicleModal() {
+      document.getElementById('add-vehicle-modal').classList.remove('hidden');
+    }
+
+    function closeAddVehicleModal() {
+      document.getElementById('add-vehicle-modal').classList.add('hidden');
+    }
+
+    function handleSaveVehicle(e) {
+      e.preventDefault();
+      alert('Vehicle successfully registered into Provincial Fleet Inventory!');
+      closeAddVehicleModal();
+    }
+
+    // Initial render
+    document.addEventListener('DOMContentLoaded', () => {
+      renderTable();
+    });
+  </script>
+</body>
+</html>

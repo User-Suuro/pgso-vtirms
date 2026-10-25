@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin System Settings | PGSO-VTIRMS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: {
+              DEFAULT: '#1b3fa1',
+              foreground: '#ffffff',
+              hover: '#153282'
+            },
+            background: '#f8fafc',
+            foreground: '#0f172a',
+            card: {
+              DEFAULT: '#ffffff',
+              foreground: '#0f172a'
+            },
+            muted: {
+              DEFAULT: '#f1f5f9',
+              foreground: '#64748b'
+            },
+            border: '#e2e8f0',
+            input: '#cbd5e1',
+            destructive: {
+              DEFAULT: '#dc2626',
+              foreground: '#ffffff'
+            },
+            success: {
+              DEFAULT: '#15803d',
+              foreground: '#ffffff'
+            },
+            warning: {
+              DEFAULT: '#b45309',
+              foreground: '#ffffff'
+            },
+            secondary: {
+              DEFAULT: '#f1f5f9',
+              foreground: '#1e293b'
+            },
+            accent: {
+              DEFAULT: '#dbeafe',
+              foreground: '#1b3fa1'
+            }
+          },
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace']
+          },
+          boxShadow: {
+            '2xs': '0 1px 2px 0 rgba(0, 0, 0, 0.05)',
+            'xs': '0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1)'
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="min-h-screen bg-background font-sans text-foreground antialiased flex flex-col">
+
+  <!-- Top Header -->
+  <header class="h-14 bg-primary text-primary-foreground px-3 sm:px-6 flex items-center justify-between gap-2 shadow-xs shrink-0">
+    <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+      <div class="size-8 rounded-full bg-white flex items-center justify-center p-1 shadow-xs shrink-0 overflow-hidden">
+        <img src="../../public/logo.svg" alt="PGSO Provincial Seal" class="size-full object-contain" onerror="this.onerror=null; this.src='/logo.svg';" />
+      </div>
+      <span class="font-bold text-xs sm:text-base tracking-wider text-primary-foreground">
+        PGSO-VTIRMS
+      </span>
+    </div>
+
+    <!-- Center Search Bar -->
+    <div class="flex-1 max-w-xs sm:max-w-xl mx-1 sm:mx-4 md:mx-8">
+      <div class="relative flex items-center">
+        <svg class="absolute left-3 size-4 text-muted-foreground pointer-events-none z-10" viewBox="0 0 256 256" fill="currentColor">
+          <path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"></path>
+        </svg>
+        <input
+          type="search"
+          placeholder="Search tickets, vehicles, settings..."
+          class="h-10 pl-9 pr-3 sm:pr-4 rounded-full bg-card text-foreground placeholder:text-muted-foreground text-xs sm:text-sm border-transparent focus:outline-none focus:ring-2 focus:ring-primary/40 shadow-xs w-full"
+        />
+      </div>
+    </div>
+
+    <!-- Right Controls with Tuesday Notification Popover -->
+    <div class="flex items-center gap-1 sm:gap-3 shrink-0 relative">
+      <!-- Notification Button with Tuesday Alert Pulse -->
+      <div class="relative">
+        <button
+          type="button"
+          onclick="toggleNotificationDropdown()"
+          aria-label="Notifications"
+          class="relative size-10 flex items-center justify-center text-primary-foreground/90 hover:text-primary-foreground transition-all duration-150 ease-out cursor-pointer shrink-0 active:scale-95 rounded-lg"
+        >
+          <svg class="size-5" viewBox="0 0 256 256" fill="currentColor">
+            <path d="M221.8,175.94C216.25,166.38,208,139.33,208,104a80,80,0,1,0-160,0c0,35.34-8.26,62.38-13.81,71.94A16,16,0,0,0,48,200H88.81a40,40,0,0,0,78.38,0H208a16,16,0,0,0,13.8-24.06ZM128,216a24,24,0,0,1-22.62-16h45.24A24,24,0,0,1,128,216ZM48,184c7.7-13.24,16-43.92,16-80a64,64,0,1,1,128,0c0,36.05,8.28,66.73,16,80Z"></path>
+          </svg>
+          <!-- Alert indicator dot -->
+          <span class="absolute top-2 right-2 size-2 rounded-full bg-amber-400 ring-2 ring-primary animate-pulse"></span>
+        </button>
+
+        <!-- Dropdown Box (Tuesday Fuel Notification) -->
+        <div id="notificationDropdown" class="absolute right-0 mt-2 w-80 bg-card border border-border rounded-xl shadow-xl z-50 p-3 hidden space-y-2 text-foreground">
+          <div class="flex items-center justify-between pb-2 border-b border-border">
+            <span class="font-bold text-xs uppercase tracking-wider text-foreground">System Notifications</span>
+            <span class="text-[10px] bg-amber-500/10 text-amber-700 px-2 py-0.5 rounded font-bold">1 Action</span>
+          </div>
+          <div class="p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/20 space-y-1.5">
+            <div class="flex items-center gap-1.5 text-xs font-bold text-amber-800">
+              <span class="size-2 rounded-full bg-amber-500"></span>
+              <span>Tuesday Fuel Adjustment Due</span>
+            </div>
+            <p class="text-[11px] text-muted-foreground leading-snug">
+              Official retail fuel rates reset today. Please publish current provincial pump prices.
+            </p>
+            <a href="#fuelPricingCard" onclick="toggleNotificationDropdown()" class="inline-flex items-center gap-1 text-xs font-bold text-primary hover:underline pt-0.5">
+              <span>Update fuel price</span>
+              <svg class="size-3" viewBox="0 0 256 256" fill="currentColor"><path d="M221.66,133.66l-72,72a8,8,0,0,1-11.32-11.32L196.69,136H40a8,8,0,0,1,0-16H196.69L138.34,61.66a8,8,0,0,1,11.32-11.32l72,72A8,8,0,0,1,221.66,133.66Z"></path></svg>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- User Profile (AD - Admin) -->
+      <div class="flex items-center gap-2 pl-2 border-l border-primary-foreground/20">
+        <div class="size-8 rounded-full bg-primary-foreground text-primary font-bold text-xs flex items-center justify-center shadow-xs">
+          AD
+        </div>
+        <div class="text-left hidden sm:block">
+          <p class="text-xs font-bold text-primary-foreground leading-tight">Admin</p>
+          <p class="text-xs text-primary-foreground/80 leading-tight">Administrator</p>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Navbar -->
+  <nav class="hidden md:flex bg-card border-b border-border px-6 items-center gap-8 text-sm font-semibold overflow-x-auto shadow-2xs" aria-label="Desktop Module Navigation">
+    <a href="01-admin-dashboard.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground">
+      <span>Dashboard</span>
+    </a>
+    <a href="02-admin-user-management.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground">
+      <span>User Management</span>
+    </a>
+    <a href="07-admin-vehicle-management.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground">
+      <span>Vehicle Management</span>
+    </a>
+    <a href="09-admin-driver-management.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground">
+      <span>Driver Management</span>
+    </a>
+    <a href="05-admin-audit-reports.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground">
+      <span>Audit Reports</span>
+    </a>
+    <a href="12-admin-settings.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-primary font-bold">
+      <span>Settings</span>
+      <span class="absolute bottom-0 left-0 right-0 h-0.5 bg-primary" aria-hidden="true"></span>
+    </a>
+  </nav>
+
+  <!-- Main Content -->
+  <main class="flex-1 p-4 sm:p-6 lg:p-8 space-y-6 max-w-7xl w-full mx-auto pb-12">
+
+    <!-- Header & Action Section -->
+    <div class="space-y-3">
+      <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-xs text-muted-foreground">
+        <a href="01-admin-dashboard.html" class="hover:text-foreground transition-colors">Dashboard</a>
+        <span>/</span>
+        <span class="font-bold text-foreground">System Settings</span>
+      </nav>
+
+      <div class="p-5 sm:p-6 rounded-xl border border-border bg-card shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
+            System Settings &amp; Global Compliance Configuration
+          </h1>
+          <p class="text-xs sm:text-sm text-muted-foreground mt-1">
+            Configure provincial LTO renewal windows, Tuesday retail fuel pricing, and workstation environment parameters.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tuesday Fuel Rate Alert Banner -->
+    <div class="p-4 sm:p-5 rounded-xl border border-amber-500/30 bg-amber-500/10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-amber-900">
+      <div class="flex items-start gap-3">
+        <div class="size-9 rounded-lg bg-amber-500/20 text-amber-800 flex items-center justify-center shrink-0 mt-0.5">
+          <svg class="size-5" viewBox="0 0 256 256" fill="currentColor">
+            <path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm-8,56a8,8,0,0,1,16,0v56a8,8,0,0,1-16,0Zm20,92a12,12,0,1,1-12-12A12,12,0,0,1,140,172Z"></path>
+          </svg>
+        </div>
+        <div class="space-y-0.5">
+          <p class="text-xs sm:text-sm font-bold">Tuesday Fuel Price Adjustment Day</p>
+          <p class="text-xs text-amber-800/80">
+            Provincial motorpool retail prices reset weekly every Tuesday. Update current rates below to reflect latest pump costs.
+          </p>
+        </div>
+      </div>
+      <a
+        href="#fuelPricingCard"
+        class="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-amber-700 text-white font-bold text-xs shadow-xs hover:bg-amber-800 transition-colors shrink-0"
+      >
+        <span>Update Fuel Price</span>
+        <svg class="size-3.5" viewBox="0 0 256 256" fill="currentColor">
+          <path d="M221.66,133.66l-72,72a8,8,0,0,1-11.32-11.32L196.69,136H40a8,8,0,0,1,0-16H196.69L138.34,61.66a8,8,0,0,1,11.32-11.32l72,72A8,8,0,0,1,221.66,133.66Z"></path>
+        </svg>
+      </a>
+    </div>
+
+    <!-- 1. The Weekly Fuel Price Management Card (Mandated from Interview) -->
+    <div id="fuelPricingCard" class="bg-card border border-border rounded-xl shadow-xs overflow-hidden scroll-mt-20">
+      <div class="px-4 sm:px-6 py-5 sm:py-6 border-b border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-foreground">
+            Weekly Official Fuel Pricing (Daet Depot &amp; Partner Stations)
+          </h2>
+          <p class="text-xs sm:text-sm text-muted-foreground mt-1">
+            Official benchmark rates used for Trip Ticket fuel allocation and post-trip liquidation accounting
+          </p>
+        </div>
+        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-700 border border-emerald-500/20">
+          <span class="size-2 rounded-full bg-emerald-500"></span>
+          <span>Updated Tuesday, Oct 20, 2026</span>
+        </div>
+      </div>
+
+      <div class="p-4 sm:p-6 space-y-6">
+        <form onsubmit="event.preventDefault(); alert('Official fuel rates successfully published!');" class="space-y-6">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            
+            <!-- Fuel Item 1: Diesel Rate -->
+            <div class="p-5 rounded-xl border border-border bg-muted/20 space-y-4">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                  <div class="size-9 rounded-lg bg-primary/10 text-primary border border-primary/20 flex items-center justify-center font-bold text-xs">
+                    DI
+                  </div>
+                  <div>
+                    <h3 class="font-bold text-sm text-foreground">Diesel Price per Liter</h3>
+                    <p class="text-[11px] text-muted-foreground">Standard provincial fleet utility fuel</p>
+                  </div>
+                </div>
+                <span class="text-xs font-mono font-bold text-muted-foreground">₱ / Liter</span>
+              </div>
+
+              <div class="space-y-2">
+                <div class="relative flex items-center">
+                  <span class="absolute left-3.5 text-sm font-bold font-mono text-muted-foreground">₱</span>
+                  <input
+                    type="number"
+                    step="0.01"
+                    value="58.75"
+                    class="h-11 pl-8 pr-4 text-sm font-bold font-mono bg-card border border-input rounded-lg focus:ring-2 focus:ring-primary/30 w-full outline-none"
+                    required
+                  />
+                </div>
+                <p class="text-[11px] text-muted-foreground">
+                  Previous: ₱57.90/L (+₱0.85/L effective Oct 20).
+                </p>
+              </div>
+            </div>
+
+            <!-- Fuel Item 2: Gasoline Rate -->
+            <div class="p-5 rounded-xl border border-border bg-muted/20 space-y-4">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                  <div class="size-9 rounded-lg bg-blue-500/10 text-blue-700 border border-blue-500/20 flex items-center justify-center font-bold text-xs">
+                    GA
+                  </div>
+                  <div>
+                    <h3 class="font-bold text-sm text-foreground">Gasoline (Unleaded / Premium)</h3>
+                    <p class="text-[11px] text-muted-foreground">Executive sedans and light response units</p>
+                  </div>
+                </div>
+                <span class="text-xs font-mono font-bold text-muted-foreground">₱ / Liter</span>
+              </div>
+
+              <div class="space-y-2">
+                <div class="relative flex items-center">
+                  <span class="absolute left-3.5 text-sm font-bold font-mono text-muted-foreground">₱</span>
+                  <input
+                    type="number"
+                    step="0.01"
+                    value="64.20"
+                    class="h-11 pl-8 pr-4 text-sm font-bold font-mono bg-card border border-input rounded-lg focus:ring-2 focus:ring-primary/30 w-full outline-none"
+                    required
+                  />
+                </div>
+                <p class="text-[11px] text-muted-foreground">
+                  Previous: ₱64.50/L (-₱0.30/L effective Oct 20).
+                </p>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Bottom Action -->
+          <div class="pt-4 border-t border-border flex items-center justify-between flex-wrap gap-3">
+            <span class="text-xs text-muted-foreground">
+              Official rates are locked upon RIS and liquidation voucher generation.
+            </span>
+            <button
+              type="submit"
+              class="h-10 px-5 text-xs font-bold rounded-lg bg-primary text-primary-foreground hover:bg-primary-hover shadow-xs transition-colors cursor-pointer"
+            >
+              Publish Updated Fuel Rates
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- 2. Provincial Compliance & Threshold Policies (Matches live compliance-settings-form.tsx) -->
+    <div class="bg-card border border-border rounded-xl shadow-xs overflow-hidden">
+      <div class="px-4 sm:px-6 py-5 sm:py-6 border-b border-border">
+        <h2 class="text-base sm:text-lg font-bold text-foreground">
+          Provincial Compliance &amp; Notification Windows
+        </h2>
+        <p class="text-xs sm:text-sm text-muted-foreground mt-1">
+          Automated warning thresholds for vehicle registration, GSIS insurance, and user security
+        </p>
+      </div>
+
+      <div class="p-4 sm:p-6 space-y-6 text-xs">
+        
+        <!-- Policy 1: Renewal Advance Window -->
+        <div class="p-5 rounded-xl border border-border bg-card space-y-3">
+          <div class="flex items-center justify-between">
+            <div class="space-y-0.5">
+              <h3 class="font-bold text-sm text-foreground">LTO &amp; GSIS Advance Renewal Window</h3>
+              <p class="text-muted-foreground">
+                How far in advance upcoming vehicle registrations and insurance policies appear on the compliance calendar.
+              </p>
+            </div>
+            <span class="font-bold font-mono text-primary text-sm px-2.5 py-1 rounded bg-primary/10">3 Months (90 Days)</span>
+          </div>
+
+          <!-- Presets -->
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 pt-1">
+            <button type="button" class="p-2.5 rounded-lg border border-border bg-muted/20 text-center font-semibold text-muted-foreground hover:text-foreground">1 Month</button>
+            <button type="button" class="p-2.5 rounded-lg border border-border bg-muted/20 text-center font-semibold text-muted-foreground hover:text-foreground">2 Months</button>
+            <button type="button" class="p-2.5 rounded-lg border-2 border-primary bg-primary/10 text-center font-bold text-primary">3 Months (Standard)</button>
+            <button type="button" class="p-2.5 rounded-lg border border-border bg-muted/20 text-center font-semibold text-muted-foreground hover:text-foreground">4 Months</button>
+            <button type="button" class="p-2.5 rounded-lg border border-border bg-muted/20 text-center font-semibold text-muted-foreground hover:text-foreground">6 Months</button>
+          </div>
+        </div>
+
+        <!-- Policy 2: Expiring Soon Alert Threshold -->
+        <div class="p-5 rounded-xl border border-border bg-card space-y-3">
+          <div class="flex items-center justify-between">
+            <div class="space-y-0.5">
+              <h3 class="font-bold text-sm text-foreground">Expiring Soon Alert Threshold (Amber Badge)</h3>
+              <p class="text-muted-foreground">
+                Days remaining before an expiration turns amber and dispatch lockout warnings are issued to departments.
+              </p>
+            </div>
+            <span class="font-bold font-mono text-amber-700 text-sm px-2.5 py-1 rounded bg-amber-500/10">30 Days</span>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 pt-1">
+            <button type="button" class="p-2.5 rounded-lg border border-border bg-muted/20 text-center font-semibold text-muted-foreground hover:text-foreground">7 Days</button>
+            <button type="button" class="p-2.5 rounded-lg border border-border bg-muted/20 text-center font-semibold text-muted-foreground hover:text-foreground">14 Days</button>
+            <button type="button" class="p-2.5 rounded-lg border-2 border-amber-600 bg-amber-500/10 text-center font-bold text-amber-800">30 Days (Default)</button>
+            <button type="button" class="p-2.5 rounded-lg border border-border bg-muted/20 text-center font-semibold text-muted-foreground hover:text-foreground">60 Days</button>
+            <button type="button" class="p-2.5 rounded-lg border border-border bg-muted/20 text-center font-semibold text-muted-foreground hover:text-foreground">90 Days</button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- 3. System Environment & On-Premises Host Info (Matches live system-info-card.tsx) -->
+    <div class="bg-card border border-border rounded-xl shadow-xs overflow-hidden">
+      <div class="px-4 sm:px-6 py-5 sm:py-6 border-b border-border">
+        <h2 class="text-base sm:text-lg font-bold text-foreground">
+          Workstation Server &amp; Tailscale Network Environment
+        </h2>
+        <p class="text-xs sm:text-sm text-muted-foreground mt-1">
+          Technical deployment telemetry for Camarines Norte Provincial General Services Office
+        </p>
+      </div>
+
+      <div class="p-4 sm:p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
+        <div class="p-4 rounded-xl border border-border bg-muted/20 space-y-1">
+          <p class="text-muted-foreground font-semibold">Primary Hosting Node</p>
+          <p class="font-bold text-foreground font-mono">PGSO-WORKSTATION-01</p>
+          <p class="text-[11px] text-emerald-700 font-semibold flex items-center gap-1">
+            <span class="size-1.5 rounded-full bg-emerald-600"></span>
+            <span>Online &amp; Serving Clients</span>
+          </p>
+        </div>
+
+        <div class="p-4 rounded-xl border border-border bg-muted/20 space-y-1">
+          <p class="text-muted-foreground font-semibold">Network Mesh (VPN)</p>
+          <p class="font-bold text-foreground font-mono">Tailscale v1.76.0</p>
+          <p class="text-[11px] text-emerald-700 font-semibold flex items-center gap-1">
+            <span class="size-1.5 rounded-full bg-emerald-600"></span>
+            <span>15 Offices Connected</span>
+          </p>
+        </div>
+
+        <div class="p-4 rounded-xl border border-border bg-muted/20 space-y-1">
+          <p class="text-muted-foreground font-semibold">Database Engine</p>
+          <p class="font-bold text-foreground font-mono">MySQL 8.4 • Drizzle ORM</p>
+          <p class="text-[11px] text-muted-foreground">120 Vehicles Monitored</p>
+        </div>
+
+        <div class="p-4 rounded-xl border border-border bg-muted/20 space-y-1">
+          <p class="text-muted-foreground font-semibold">Automated Backup</p>
+          <p class="font-bold text-foreground font-mono">Daily 04:00 AM PHT</p>
+          <p class="text-[11px] text-emerald-700 font-semibold">Status: Verified Intact</p>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <script>
+    function toggleNotificationDropdown() {
+      const dd = document.getElementById('notificationDropdown');
+      dd.classList.toggle('hidden');
+    }
+  </script>
+
+</body>
+</html>

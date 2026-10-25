@@ -1,0 +1,1166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Driver Profile & Timetable | PGSO-VTIRMS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: {
+              DEFAULT: '#1b3fa1',
+              foreground: '#ffffff',
+              hover: '#153282'
+            },
+            background: '#f8fafc',
+            foreground: '#0f172a',
+            card: {
+              DEFAULT: '#ffffff',
+              foreground: '#0f172a'
+            },
+            muted: {
+              DEFAULT: '#f1f5f9',
+              foreground: '#64748b'
+            },
+            border: '#e2e8f0',
+            input: '#cbd5e1',
+            destructive: {
+              DEFAULT: '#dc2626',
+              foreground: '#ffffff'
+            },
+            success: {
+              DEFAULT: '#15803d',
+              foreground: '#ffffff'
+            },
+            warning: {
+              DEFAULT: '#b45309',
+              foreground: '#ffffff'
+            },
+            secondary: {
+              DEFAULT: '#f1f5f9',
+              foreground: '#1e293b'
+            },
+            accent: {
+              DEFAULT: '#dbeafe',
+              foreground: '#1b3fa1'
+            }
+          },
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace']
+          },
+          boxShadow: {
+            '2xs': '0 1px 2px 0 rgba(0, 0, 0, 0.05)',
+            'xs': '0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1)'
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="min-h-screen bg-background font-sans text-foreground antialiased flex flex-col">
+
+  <!-- Top Header -->
+  <header class="h-14 bg-primary text-primary-foreground px-3 sm:px-6 flex items-center justify-between gap-2 shadow-xs shrink-0">
+    <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+      <div class="size-8 rounded-full bg-white flex items-center justify-center p-1 shadow-xs shrink-0 overflow-hidden">
+        <img src="../../public/logo.svg" alt="PGSO Provincial Seal" class="size-full object-contain" onerror="this.onerror=null; this.src='/logo.svg';" />
+      </div>
+      <span class="font-bold text-xs sm:text-base tracking-wider text-primary-foreground">
+        PGSO-VTIRMS
+      </span>
+    </div>
+
+    <!-- Center Search Bar -->
+    <div class="flex-1 max-w-xs sm:max-w-xl mx-1 sm:mx-4 md:mx-8">
+      <div class="relative flex items-center">
+        <svg class="absolute left-3 size-4 text-muted-foreground pointer-events-none z-10" viewBox="0 0 256 256" fill="currentColor">
+          <path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"></path>
+        </svg>
+        <input
+          type="search"
+          placeholder="Search tickets, vehicles, drivers..."
+          class="h-10 pl-9 pr-3 sm:pr-4 rounded-full bg-card text-foreground placeholder:text-muted-foreground text-xs sm:text-sm border-transparent focus:outline-none focus:ring-2 focus:ring-primary/40 shadow-xs w-full"
+        />
+      </div>
+    </div>
+
+    <!-- Right Controls -->
+    <div class="flex items-center gap-1 sm:gap-3 shrink-0">
+      <button type="button" aria-label="Notifications" class="relative size-10 flex items-center justify-center text-primary-foreground/90 hover:text-primary-foreground transition-all duration-150 ease-out cursor-pointer shrink-0 active:scale-95 rounded-lg">
+        <svg class="size-5" viewBox="0 0 256 256" fill="currentColor">
+          <path d="M221.8,175.94C216.25,166.38,208,139.33,208,104a80,80,0,1,0-160,0c0,35.34-8.26,62.38-13.81,71.94A16,16,0,0,0,48,200H88.81a40,40,0,0,0,78.38,0H208a16,16,0,0,0,13.8-24.06ZM128,216a24,24,0,0,1-22.62-16h45.24A24,24,0,0,1,128,216ZM48,184c7.7-13.24,16-43.92,16-80a64,64,0,1,1,128,0c0,36.05,8.28,66.73,16,80Z"></path>
+        </svg>
+      </button>
+
+      <!-- User Profile (AD - Admin) -->
+      <div class="flex items-center gap-2 pl-2 border-l border-primary-foreground/20">
+        <div class="size-8 rounded-full bg-primary-foreground text-primary font-bold text-xs flex items-center justify-center shadow-xs">
+          AD
+        </div>
+        <div class="text-left hidden sm:block">
+          <p class="text-xs font-bold text-primary-foreground leading-tight">Admin</p>
+          <p class="text-xs text-primary-foreground/80 leading-tight">Administrator</p>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Navbar -->
+  <nav class="hidden md:flex bg-card border-b border-border px-6 items-center gap-8 text-sm font-semibold overflow-x-auto shadow-2xs" aria-label="Desktop Module Navigation">
+    <a href="01-admin-dashboard.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground">
+      <span>Dashboard</span>
+    </a>
+    <a href="02-admin-user-management.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground">
+      <span>User Management</span>
+    </a>
+    <a href="07-admin-vehicle-management.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground">
+      <span>Vehicle Management</span>
+    </a>
+    <a href="09-admin-driver-management.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-primary font-bold">
+      <span>Driver Management</span>
+      <span class="absolute bottom-0 left-0 right-0 h-0.5 bg-primary" aria-hidden="true"></span>
+    </a>
+    <a href="05-admin-audit-reports.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground">
+      <span>Audit Reports</span>
+    </a>
+    <a href="12-admin-settings.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground">
+      <span>Settings</span>
+    </a>
+  </nav>
+
+  <!-- Main Content -->
+  <main class="flex-1 p-4 sm:p-6 lg:p-8 space-y-6 max-w-7xl w-full mx-auto pb-12">
+
+    <!-- 1. Cleaned-Up Driver Profile Header -->
+    <div class="space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-center gap-2 flex-wrap text-xs">
+          <!-- Back Link -->
+          <a
+            href="09-admin-driver-management.html"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border bg-card hover:bg-muted text-foreground font-semibold shadow-2xs transition-colors cursor-pointer"
+          >
+            <svg class="size-3.5 text-muted-foreground" viewBox="0 0 256 256" fill="currentColor">
+              <path d="M224,128a8,8,0,0,1-8,8H59.31l58.35,58.34a8,8,0,0,1-11.32,11.32l-72-72a8,8,0,0,1,0-11.32l72-72a8,8,0,0,1,11.32,11.32L59.31,120H216A8,8,0,0,1,224,128Z"></path>
+            </svg>
+            <span>Back to Drivers Directory</span>
+          </a>
+
+          <!-- Duty Status Indicator Dot -->
+          <span id="currentStatusBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-emerald-700 bg-emerald-500/10 rounded-lg border border-emerald-500/20 whitespace-nowrap shrink-0">
+            <span class="size-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            <span id="currentStatusText">Available / On-Duty</span>
+          </span>
+
+          <!-- Department Station Tag -->
+          <span class="inline-flex items-center px-2.5 py-1 text-xs font-medium text-muted-foreground bg-muted rounded-lg border border-border whitespace-nowrap shrink-0">
+            Provincial General Services Office (PGSO)
+          </span>
+
+          <!-- Plantilla Designation Tag -->
+          <span class="inline-flex items-center px-2.5 py-1 text-xs font-medium text-muted-foreground bg-muted rounded-lg border border-border whitespace-nowrap shrink-0">
+            Permanent / Plantilla
+          </span>
+        </div>
+
+        <div class="flex items-center gap-2 self-start sm:self-auto shrink-0">
+          <button
+            type="button"
+            class="inline-flex items-center gap-1.5 h-9 px-3.5 text-xs font-semibold rounded-lg border border-border bg-card hover:bg-muted text-foreground shadow-2xs transition-colors cursor-pointer"
+          >
+            <svg class="size-4 text-muted-foreground" viewBox="0 0 256 256" fill="currentColor">
+              <path d="M216,40H40A16,16,0,0,0,24,56V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40ZM200,80H56V56H200ZM200,200H56V96H200ZM120,136v40a8,8,0,0,0,16,0V136h24a8,8,0,0,0,5.66-13.66l-32-32a8,8,0,0,0-11.32,0l-32,32A8,8,0,0,0,96,136Z"></path>
+            </svg>
+            <span>Download Dossier (PDF)</span>
+          </button>
+
+          <!-- Update Duty Readiness Modal Trigger -->
+          <button
+            type="button"
+            onclick="openDutyModal()"
+            class="inline-flex items-center gap-1.5 h-9 px-4 text-xs font-bold rounded-lg bg-primary text-primary-foreground hover:bg-primary-hover shadow-xs transition-colors cursor-pointer"
+          >
+            <svg class="size-3.5" viewBox="0 0 256 256" fill="currentColor">
+              <path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm64-88a8,8,0,0,1-8,8H128a8,8,0,0,1-8-8V72a8,8,0,0,1,16,0v48h48A8,8,0,0,1,192,128Z"></path>
+            </svg>
+            <span>Update Duty Status</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Driver Title Banner -->
+      <div class="p-5 sm:p-6 rounded-xl border border-border bg-card shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="flex items-center gap-4 min-w-0">
+          <div class="size-14 sm:size-16 rounded-xl bg-primary/10 border border-primary/20 text-primary flex items-center justify-center font-extrabold text-xl font-mono shrink-0">
+            BM
+          </div>
+
+          <div class="space-y-1 min-w-0">
+            <h1 class="text-xl sm:text-2xl font-bold text-foreground tracking-tight truncate">
+              Roberto &quot;Bert&quot; Mendoza
+              <span class="text-sm font-semibold text-muted-foreground ml-1.5">— Heavy Vehicle Driver II</span>
+            </h1>
+            <p class="text-xs text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span>Employee ID: <strong class="font-mono text-foreground">DRV-2024-001</strong></span>
+              <span class="text-border">•</span>
+              <span>Mobile: <strong class="font-mono text-foreground">0918-291-8201</strong></span>
+              <span class="text-border">•</span>
+              <span>Provincial Service: <strong class="text-foreground">8 Years</strong></span>
+            </p>
+          </div>
+        </div>
+
+        <!-- Regular Vehicle Assignment Callout with Interactive Change Action -->
+        <div class="p-3 sm:px-4 rounded-xl border border-border bg-muted/20 flex items-center justify-between gap-3 shrink-0 self-start md:self-auto min-w-[280px]">
+          <div class="flex items-center gap-3">
+            <!-- Outline Grey Car Icon per UI Guidelines -->
+            <div class="size-10 rounded-lg bg-muted border border-border flex items-center justify-center shrink-0 text-muted-foreground overflow-hidden">
+              <svg class="size-5" viewBox="0 0 256 256" fill="currentColor">
+                <path d="M240,112H226.79l-16-48A16.07,16.07,0,0,0,195.6,52.87L144.47,40.09a16,16,0,0,0-7.79,0L85.6,52.87A16.07,16.07,0,0,0,70.41,64l-16,48H40a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h8v24a16,16,0,0,0,16,16H80a16,16,0,0,0,16-16V192h96v24a16,16,0,0,0,16,16h16a16,16,0,0,0,16-16V192h8a16,16,0,0,0,16-16V128A16,16,0,0,0,240,112ZM195.6,68l13.33,40H160V59.43l35.6,8.57ZM85.6,68,121.2,59.43V108H72.27ZM80,200H64V192H80Zm144-24H40V128H224v48Zm-16,24H192V192h16Z"></path>
+              </svg>
+            </div>
+            <div class="space-y-0.5 min-w-0">
+              <p class="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Regular Vehicle Designated</p>
+              <p id="assignedVehicleText" class="text-xs sm:text-sm font-bold text-foreground font-mono truncate">SLA-4209 • Isuzu D-Max 4x4</p>
+            </div>
+          </div>
+          <!-- Change Vehicle Trigger -->
+          <button
+            type="button"
+            onclick="openAssignVehicleModal()"
+            class="h-7 px-2.5 text-[11px] font-bold rounded-lg border border-border bg-card hover:bg-muted text-primary transition-colors cursor-pointer shrink-0 shadow-2xs"
+            title="Designate or change driver's regular service vehicle"
+          >
+            Change
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. Side-by-Side Cards (With strictly single-line pills via whitespace-nowrap shrink-0) -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
+      
+      <!-- Card A: Driver Dossier -->
+      <div class="bg-card border border-border rounded-xl shadow-xs overflow-hidden flex flex-col">
+        <div class="px-4 sm:px-6 pt-8 sm:pt-10 pb-5 sm:pb-6 border-b border-border flex items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-foreground">
+              Driver Dossier &amp; Qualifications
+            </h2>
+            <p class="text-xs sm:text-sm text-muted-foreground mt-1">
+              Official PGSO Motorpool service status and medical roadworthiness
+            </p>
+          </div>
+          <!-- Strictly single line pill -->
+          <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold text-emerald-700 bg-emerald-500/10 border border-emerald-500/20 whitespace-nowrap shrink-0">
+            Active Driver
+          </span>
+        </div>
+
+        <div class="p-4 sm:p-6 space-y-4 flex-1">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+            <div class="p-3 rounded-lg border border-border bg-muted/20 space-y-1">
+              <p class="text-muted-foreground font-medium">Designated Station</p>
+              <p class="font-bold text-foreground">Provincial Motorpool (PGSO)</p>
+            </div>
+            <div class="p-3 rounded-lg border border-border bg-muted/20 space-y-1">
+              <p class="text-muted-foreground font-medium">Employment Mandate</p>
+              <p class="font-bold text-foreground">Permanent / Regular Plantilla</p>
+            </div>
+            <div class="p-3 rounded-lg border border-border bg-muted/20 space-y-1">
+              <p class="text-muted-foreground font-medium">Medical Clearance</p>
+              <p class="font-bold text-emerald-700 flex items-center gap-1.5">
+                <span class="size-1.5 rounded-full bg-emerald-600"></span>
+                <span>Annual Physical Passed (2026)</span>
+              </p>
+            </div>
+            <div class="p-3 rounded-lg border border-border bg-muted/20 space-y-1">
+              <p class="text-muted-foreground font-medium">Duty Readiness</p>
+              <p class="font-bold text-foreground">Immediate Dispatch Ready</p>
+            </div>
+          </div>
+
+          <div class="p-3.5 rounded-lg border border-border bg-card space-y-1.5 text-xs">
+            <p class="font-bold text-foreground">Fleet Dispatch Authorization Notice</p>
+            <p class="text-muted-foreground leading-relaxed">
+              Authorized to operate light, medium, and heavy multi-passenger provincial vehicles for official travel within Region V and Greater Manila Area.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card B: LTO Driver's License Credentials -->
+      <div class="bg-card border border-border rounded-xl shadow-xs overflow-hidden flex flex-col">
+        <div class="px-4 sm:px-6 pt-8 sm:pt-10 pb-5 sm:pb-6 border-b border-border flex items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-foreground">
+              LTO Official License Credentials
+            </h2>
+            <p class="text-xs sm:text-sm text-muted-foreground mt-1">
+              Verified Land Transportation Office license certification &amp; card copies
+            </p>
+          </div>
+          <!-- Strictly single line pill -->
+          <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold text-emerald-700 bg-emerald-500/10 border border-emerald-500/20 font-mono whitespace-nowrap shrink-0">
+            Valid until May 2027
+          </span>
+        </div>
+
+        <div class="p-4 sm:p-6 space-y-4 flex-1">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+            <div class="p-3 rounded-lg border border-border bg-muted/20 space-y-1">
+              <p class="text-muted-foreground font-medium">License Number</p>
+              <p class="font-mono font-bold text-foreground">N01-18-045621</p>
+            </div>
+            <div class="p-3 rounded-lg border border-border bg-muted/20 space-y-1">
+              <p class="text-muted-foreground font-medium">Restriction Codes</p>
+              <p class="font-mono font-bold text-foreground">Codes 1, 2, 3 (A, B)</p>
+            </div>
+            <div class="p-3 rounded-lg border border-border bg-muted/20 space-y-1">
+              <p class="text-muted-foreground font-medium">Expiry Date</p>
+              <p class="font-mono font-bold text-emerald-700">May 18, 2027</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+            <div class="p-3 rounded-xl border border-border bg-muted/20 text-center space-y-2">
+              <p class="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Official License — Front Scan</p>
+              <div class="h-28 rounded-lg border border-dashed border-border bg-card flex flex-col items-center justify-center text-muted-foreground p-2">
+                <svg class="size-6 text-muted-foreground/60 mb-1" viewBox="0 0 256 256" fill="currentColor">
+                  <path d="M216,40H40A16,16,0,0,0,24,56V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40ZM216,200H40V56H216V200ZM180,88a12,12,0,1,1-12-12A12,12,0,0,1,180,88Zm36,88-44.69-44.69a16,16,0,0,0-22.62,0L136,144l-21.69-21.69a16,16,0,0,0-22.62,0L40,174.06V56H216Z"></path>
+                </svg>
+                <span class="text-xs font-mono font-semibold text-foreground">license_front_DRV001.jpg</span>
+                <span class="text-[10px] text-muted-foreground">Verified high-res copy</span>
+              </div>
+            </div>
+
+            <div class="p-3 rounded-xl border border-border bg-muted/20 text-center space-y-2">
+              <p class="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Official License — Back Scan</p>
+              <div class="h-28 rounded-lg border border-dashed border-border bg-card flex flex-col items-center justify-center text-muted-foreground p-2">
+                <svg class="size-6 text-muted-foreground/60 mb-1" viewBox="0 0 256 256" fill="currentColor">
+                  <path d="M216,40H40A16,16,0,0,0,24,56V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40ZM216,200H40V56H216V200ZM180,88a12,12,0,1,1-12-12A12,12,0,0,1,180,88Zm36,88-44.69-44.69a16,16,0,0,0-22.62,0L136,144l-21.69-21.69a16,16,0,0,0-22.62,0L40,174.06V56H216Z"></path>
+                </svg>
+                <span class="text-xs font-mono font-semibold text-foreground">license_back_DRV001.jpg</span>
+                <span class="text-[10px] text-muted-foreground">Verified high-res copy</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. Driver Dispatch Schedule & Timetable (Table Schedule Log + Event Calendar) -->
+    <div class="space-y-4">
+      
+      <!-- Schedule Header Card -->
+      <div class="p-5 sm:p-6 rounded-2xl bg-card border border-border shadow-xs">
+        <div class="flex items-center gap-2.5">
+          <div class="size-9 rounded-xl bg-primary/10 text-primary border border-primary/20 flex items-center justify-center font-bold shrink-0">
+            <svg class="size-5" viewBox="0 0 256 256" fill="currentColor">
+              <path d="M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM72,48v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80H48V48ZM208,208H48V96H208V208Z"></path>
+            </svg>
+          </div>
+          <div>
+            <h2 class="text-lg sm:text-xl font-bold text-foreground tracking-tight">
+              Driver Dispatch Schedule &amp; Availability
+            </h2>
+            <p class="text-xs text-muted-foreground mt-0.5">
+              Official PGSO motorpool dispatch schedule, operational availability, and calendar logs for Roberto Mendoza.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mode Switcher: Schedule Log (Table) vs Event Calendar -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border pb-3">
+        <div class="inline-flex items-center rounded-xl border border-border bg-muted/40 p-1 shadow-2xs">
+          <!-- Button 1: Schedule Log Table -->
+          <button
+            type="button"
+            id="tabBtnLog"
+            onclick="switchMainScheduleTab('log')"
+            class="px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-2 bg-card text-foreground shadow-xs border border-border"
+          >
+            <svg class="size-4 text-primary" viewBox="0 0 256 256" fill="currentColor"><path d="M224,128a8,8,0,0,1-8,8H40a8,8,0,0,1,0-16H216A8,8,0,0,1,224,128ZM40,72H216a8,8,0,0,0,0-16H40a8,8,0,0,0,0,16ZM216,184H40a8,8,0,0,0,0,16H216a8,8,0,0,0,0-16Z"></path></svg>
+            <span>Schedule Log (Table)</span>
+            <span class="ml-1 text-[10px] font-mono py-0.5 px-2 rounded-full bg-muted text-muted-foreground">4</span>
+          </button>
+
+          <!-- Button 2: Event Calendar -->
+          <button
+            type="button"
+            id="tabBtnCal"
+            onclick="switchMainScheduleTab('cal')"
+            class="px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-2 text-muted-foreground hover:text-foreground"
+          >
+            <svg class="size-4 text-primary" viewBox="0 0 256 256" fill="currentColor"><path d="M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM72,48v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80H48V48ZM208,208H48V96H208V208Z"></path></svg>
+            <span>Event Calendar</span>
+          </button>
+        </div>
+
+        <p id="scheduleViewDesc" class="text-xs text-muted-foreground">
+          Interactive schedule log with scannable shift records and modal inspection.
+        </p>
+      </div>
+
+      <!-- VIEW A: SCHEDULE LOG (TABLE DGV) - Active by default -->
+      <div id="sectionScheduleLog" class="bg-card border border-border rounded-xl shadow-xs overflow-hidden">
+        <div class="p-4 sm:p-5 border-b border-border bg-muted/15 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 class="text-sm sm:text-base font-bold text-foreground">Assigned Mission Log</h3>
+            <p class="text-xs text-muted-foreground">Historical and upcoming official travel dispatches</p>
+          </div>
+          <span class="inline-flex items-center text-xs font-semibold px-2.5 h-7 rounded-lg border border-border bg-card text-foreground">
+            4 Records
+          </span>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs table-fixed">
+            <thead>
+              <tr class="bg-muted/40 text-foreground font-bold border-b border-border select-none">
+                <th class="h-11 px-4 text-xs font-bold text-foreground w-[28%] sm:w-[24%]">Date &amp; Shift</th>
+                <th class="h-11 px-4 text-xs font-bold text-foreground w-[46%] sm:w-[48%]">Assignment &amp; Destination</th>
+                <th class="hidden sm:table-cell h-11 px-4 text-xs font-bold text-foreground w-[16%]">Duty Status</th>
+                <th class="h-11 px-4 text-xs font-bold text-foreground text-right w-[26%] sm:w-[12%]">Actions</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-border">
+              
+              <!-- Shift 1: Today Active -->
+              <tr onclick="openShiftDetail('Wednesday, Oct 21, 2026', '13:00 - 18:00', 'Daet to Jose Panganiban', 'PGSO-26-0104', 'SLA-4209 • Isuzu D-Max', 'In-Transit', 'Engineering Field Survey for Provincial Road rehabilitation.', 'Engr. Manuel Alforte', 3)" class="hover:bg-muted/30 cursor-pointer transition-colors bg-primary/5">
+                <td class="p-4 align-middle">
+                  <div class="space-y-0.5 min-w-0">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="font-bold text-foreground text-xs sm:text-sm">Wednesday (Oct 21)</span>
+                      <span class="bg-primary text-primary-foreground text-[10px] px-1.5 py-0 rounded font-bold">Today</span>
+                    </div>
+                    <p class="text-[11px] font-mono text-muted-foreground">13:00 – 18:00</p>
+                  </div>
+                </td>
+                <td class="p-4 align-middle">
+                  <div class="space-y-0.5 min-w-0">
+                    <p class="font-semibold text-foreground text-xs sm:text-sm truncate">Daet to Jose Panganiban</p>
+                    <p class="text-[11px] font-mono text-muted-foreground truncate">Ref: <strong class="text-foreground">PGSO-26-0104</strong> • Unit: Isuzu D-Max (SLA-4209)</p>
+                  </div>
+                </td>
+                <td class="hidden sm:table-cell p-4 align-middle">
+                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-600 text-white shadow-2xs">
+                    <span class="size-1.5 rounded-full bg-white animate-pulse"></span>
+                    <span>On Duty</span>
+                  </span>
+                </td>
+                <td class="p-4 align-middle text-right">
+                  <button type="button" class="h-7 px-2.5 text-xs font-semibold rounded-lg border border-border bg-card hover:bg-muted text-foreground transition-colors cursor-pointer">
+                    View Details
+                  </button>
+                </td>
+              </tr>
+
+              <!-- Shift 2: Scheduled Basud -->
+              <tr onclick="openShiftDetail('Friday, Oct 23, 2026', '08:00 - 17:00', 'Basud Agricultural Relief Depot', 'PGSO-26-0112', 'SLA-4209 • Isuzu D-Max', 'Scheduled', 'Distribution of high-value seedling kits to agrarian beneficiaries.', 'Maria Teresa Reyes', 4)" class="hover:bg-muted/30 cursor-pointer transition-colors">
+                <td class="p-4 align-middle">
+                  <div class="space-y-0.5 min-w-0">
+                    <span class="font-bold text-foreground text-xs sm:text-sm">Friday (Oct 23)</span>
+                    <p class="text-[11px] font-mono text-muted-foreground">08:00 – 17:00</p>
+                  </div>
+                </td>
+                <td class="p-4 align-middle">
+                  <div class="space-y-0.5 min-w-0">
+                    <p class="font-semibold text-foreground text-xs sm:text-sm truncate">Basud Agricultural Relief Depot</p>
+                    <p class="text-[11px] font-mono text-muted-foreground truncate">Ref: <strong class="text-foreground">PGSO-26-0112</strong> • Unit: Isuzu D-Max (SLA-4209)</p>
+                  </div>
+                </td>
+                <td class="hidden sm:table-cell p-4 align-middle">
+                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold text-blue-700 bg-blue-500/10 border border-blue-500/20">
+                    Scheduled
+                  </span>
+                </td>
+                <td class="p-4 align-middle text-right">
+                  <button type="button" class="h-7 px-2.5 text-xs font-semibold rounded-lg border border-border bg-card hover:bg-muted text-foreground transition-colors cursor-pointer">
+                    View Details
+                  </button>
+                </td>
+              </tr>
+
+              <!-- Shift 3: Completed Labo -->
+              <tr onclick="openShiftDetail('Monday, Oct 19, 2026', '08:00 - 12:30', 'Labo Provincial High School Site', 'PGSO-26-0089', 'SLA-4209 • Isuzu D-Max', 'Completed', 'School building structural inspection with PEO engineers.', 'Arch. Roberto Cruz', 2)" class="hover:bg-muted/30 cursor-pointer transition-colors">
+                <td class="p-4 align-middle">
+                  <div class="space-y-0.5 min-w-0">
+                    <span class="font-bold text-foreground text-xs sm:text-sm">Monday (Oct 19)</span>
+                    <p class="text-[11px] font-mono text-muted-foreground">08:00 – 12:30</p>
+                  </div>
+                </td>
+                <td class="p-4 align-middle">
+                  <div class="space-y-0.5 min-w-0">
+                    <p class="font-semibold text-foreground text-xs sm:text-sm truncate">Labo Provincial High School Site</p>
+                    <p class="text-[11px] font-mono text-muted-foreground truncate">Ref: <strong class="text-foreground">PGSO-26-0089</strong> • Unit: Isuzu D-Max (SLA-4209)</p>
+                  </div>
+                </td>
+                <td class="hidden sm:table-cell p-4 align-middle">
+                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium text-muted-foreground bg-muted border border-border">
+                    Completed
+                  </span>
+                </td>
+                <td class="p-4 align-middle text-right">
+                  <button type="button" class="h-7 px-2.5 text-xs font-semibold rounded-lg border border-border bg-card hover:bg-muted text-foreground transition-colors cursor-pointer">
+                    View Details
+                  </button>
+                </td>
+              </tr>
+
+              <!-- Shift 4: Scheduled Vinzons -->
+              <tr onclick="openShiftDetail('Thursday, Oct 22, 2026', '09:00 - 16:00', 'Vinzons Port Facility', 'M-10-0045', 'SLA-4209 • Isuzu D-Max', 'Scheduled', 'Coordination meeting with coastal fishery wardens.', 'Atty. Grace Ramos', 3)" class="hover:bg-muted/30 cursor-pointer transition-colors">
+                <td class="p-4 align-middle">
+                  <div class="space-y-0.5 min-w-0">
+                    <span class="font-bold text-foreground text-xs sm:text-sm">Thursday (Oct 22)</span>
+                    <p class="text-[11px] font-mono text-muted-foreground">09:00 – 16:00</p>
+                  </div>
+                </td>
+                <td class="p-4 align-middle">
+                  <div class="space-y-0.5 min-w-0">
+                    <p class="font-semibold text-foreground text-xs sm:text-sm truncate">Vinzons Port Facility</p>
+                    <p class="text-[11px] font-mono text-muted-foreground truncate">Ref: <strong class="text-foreground">M-10-0045</strong> • Unit: Isuzu D-Max (SLA-4209)</p>
+                  </div>
+                </td>
+                <td class="hidden sm:table-cell p-4 align-middle">
+                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold text-blue-700 bg-blue-500/10 border border-blue-500/20">
+                    Scheduled
+                  </span>
+                </td>
+                <td class="p-4 align-middle text-right">
+                  <button type="button" class="h-7 px-2.5 text-xs font-semibold rounded-lg border border-border bg-card hover:bg-muted text-foreground transition-colors cursor-pointer">
+                    View Details
+                  </button>
+                </td>
+              </tr>
+
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- VIEW B: EVENT CALENDAR (Day / Week / Month matching live DriverSpecificEventCalendar) -->
+      <div id="sectionEventCalendar" class="bg-card border border-border rounded-xl shadow-xs overflow-hidden hidden">
+        
+        <!-- Calendar Sub-Navbar (Day, Week, Month) -->
+        <div class="px-4 sm:px-6 pt-5 pb-4 border-b border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-muted/15">
+          <div class="flex items-center gap-2">
+            <button type="button" class="h-8 px-2.5 rounded-lg border border-border bg-card text-xs font-semibold text-foreground shadow-2xs hover:bg-muted cursor-pointer flex items-center gap-1">
+              <svg class="size-3.5" viewBox="0 0 256 256" fill="currentColor"><path d="M165.66,202.34a8,8,0,0,1-11.32,11.32l-80-80a8,8,0,0,1,0-11.32l80-80a8,8,0,0,1,11.32,11.32L91.31,128Z"></path></svg>
+              <span>Prev</span>
+            </button>
+            <div class="px-3 py-1 bg-card border border-border rounded-lg shadow-2xs">
+              <span id="calHeaderDate" class="font-extrabold text-foreground text-xs sm:text-sm font-mono">October 2026</span>
+            </div>
+            <button type="button" class="h-8 px-2.5 rounded-lg border border-border bg-card text-xs font-semibold text-foreground shadow-2xs hover:bg-muted cursor-pointer flex items-center gap-1">
+              <span>Next</span>
+              <svg class="size-3.5" viewBox="0 0 256 256" fill="currentColor"><path d="M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z"></path></svg>
+            </button>
+            <button type="button" onclick="setSubCalendarView('week')" class="h-8 px-2.5 rounded-lg border border-border bg-card hover:bg-muted text-xs font-bold text-primary shadow-2xs cursor-pointer">
+              Jump to Today
+            </button>
+          </div>
+
+          <!-- Day, Week, Month Toggle -->
+          <div class="inline-flex p-1 bg-muted rounded-lg border border-border text-xs font-semibold self-start sm:self-auto">
+            <button type="button" id="subBtnDay" onclick="setSubCalendarView('day')" class="px-3 py-1 rounded-md text-muted-foreground hover:text-foreground cursor-pointer">Day (Hourly)</button>
+            <button type="button" id="subBtnWeek" onclick="setSubCalendarView('week')" class="px-3 py-1 rounded-md text-muted-foreground hover:text-foreground cursor-pointer">Week</button>
+            <button type="button" id="subBtnMonth" onclick="setSubCalendarView('month')" class="px-3 py-1 rounded-md bg-card text-foreground font-bold shadow-2xs cursor-pointer">Month</button>
+          </div>
+        </div>
+
+        <!-- 1. MONTH VIEW (Matching live system with real day grid and status cells) -->
+        <div id="subViewMonth" class="p-4 sm:p-6 overflow-x-auto space-y-3">
+          <div class="grid grid-cols-7 border-b border-border bg-muted/40 text-center font-bold text-xs text-muted-foreground py-2.5 min-w-[700px]">
+            <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+          </div>
+
+          <div class="grid grid-cols-7 divide-x divide-y divide-border border border-border rounded-xl overflow-hidden min-w-[700px]">
+            <!-- Preceding Month Empty Slots (Oct 2026 starts on Thursday) -->
+            <div class="min-h-[80px] p-2 bg-muted/10 opacity-30 select-none"></div>
+            <div class="min-h-[80px] p-2 bg-muted/10 opacity-30 select-none"></div>
+            <div class="min-h-[80px] p-2 bg-muted/10 opacity-30 select-none"></div>
+            
+            <!-- Day 1 - 31 -->
+            <div class="min-h-[80px] p-2 bg-card hover:bg-muted/30 transition-colors cursor-pointer flex flex-col justify-between">
+              <span class="text-xs font-bold font-mono">1</span>
+              <span class="text-[10px] text-muted-foreground">Standby</span>
+            </div>
+            <div class="min-h-[80px] p-2 bg-card hover:bg-muted/30 transition-colors cursor-pointer flex flex-col justify-between">
+              <span class="text-xs font-bold font-mono">2</span>
+              <span class="text-[10px] text-muted-foreground">Standby</span>
+            </div>
+            <div class="min-h-[80px] p-2 bg-muted/10 select-none text-center pt-6 text-[10px] text-muted-foreground">3 • Rest</div>
+            <div class="min-h-[80px] p-2 bg-muted/10 select-none text-center pt-6 text-[10px] text-muted-foreground">4 • Rest</div>
+
+            <!-- Week 2 -->
+            <div class="min-h-[80px] p-2 bg-card hover:bg-muted/30 transition-colors cursor-pointer flex flex-col justify-between">
+              <span class="text-xs font-bold font-mono">5</span>
+              <span class="text-[10px] font-bold text-emerald-700 bg-emerald-500/10 px-1 py-0.5 rounded truncate">● Daet Survey</span>
+            </div>
+            <div class="min-h-[80px] p-2 bg-card hover:bg-muted/30 transition-colors cursor-pointer flex flex-col justify-between">
+              <span class="text-xs font-bold font-mono">6</span>
+              <span class="text-[10px] font-bold text-emerald-700 bg-emerald-500/10 px-1 py-0.5 rounded truncate">● San Lorenzo</span>
+            </div>
+            <div class="min-h-[80px] p-2 bg-card hover:bg-muted/30 transition-colors cursor-pointer flex flex-col justify-between">
+              <span class="text-xs font-bold font-mono">7</span>
+              <span class="text-[10px] text-muted-foreground">Standby</span>
+            </div>
+            <div class="min-h-[80px] p-2 bg-card hover:bg-muted/30 transition-colors cursor-pointer flex flex-col justify-between">
+              <span class="text-xs font-bold font-mono">8</span>
+              <span class="text-[10px] font-bold text-emerald-700 bg-emerald-500/10 px-1 py-0.5 rounded truncate">● Mercedes Port</span>
+            </div>
+            <div class="min-h-[80px] p-2 bg-card hover:bg-muted/30 transition-colors cursor-pointer flex flex-col justify-between">
+              <span class="text-xs font-bold font-mono">9</span>
+              <span class="text-[10px] text-muted-foreground">Standby</span>
+            </div>
+            <div class="min-h-[80px] p-2 bg-muted/10 select-none text-center pt-6 text-[10px] text-muted-foreground">10 • Rest</div>
+            <div class="min-h-[80px] p-2 bg-muted/10 select-none text-center pt-6 text-[10px] text-muted-foreground">11 • Rest</div>
+
+            <!-- Week 3 -->
+            <div class="min-h-[80px] p-2 bg-card hover:bg-muted/30 transition-colors cursor-pointer flex flex-col justify-between">
+              <span class="text-xs font-bold font-mono">12</span>
+              <span class="text-[10px] font-bold text-emerald-700 bg-emerald-500/10 px-1 py-0.5 rounded truncate">● Capalonga</span>
+            </div>
+            <div class="min-h-[80px] p-2 bg-card hover:bg-muted/30 transition-colors cursor-pointer flex flex-col justify-between">
+              <span class="text-xs font-bold font-mono">13</span>
+              <span class="text-[10px] text-muted-foreground">Standby</span>
+            </div>
+            <div class="min-h-[80px] p-2 bg-card hover:bg-muted/30 transition-colors cursor-pointer flex flex-col justify-between">
+              <span class="text-xs font-bold font-mono">14</span>
+              <span class="text-[10px] text-muted-foreground">Standby</span>
+            </div>
+            <div class="min-h-[80px] p-2 bg-card hover:bg-muted/30 transition-colors cursor-pointer flex flex-col justify-between">
+              <span class="text-xs font-bold font-mono">15</span>
+              <span class="text-[10px] text-muted-foreground">Standby</span>
+            </div>
+            <div class="min-h-[80px] p-2 bg-card hover:bg-muted/30 transition-colors cursor-pointer flex flex-col justify-between">
+              <span class="text-xs font-bold font-mono">16</span>
+              <span class="text-[10px] font-bold text-emerald-700 bg-emerald-500/10 px-1 py-0.5 rounded truncate">● Paracale</span>
+            </div>
+            <div class="min-h-[80px] p-2 bg-muted/10 select-none text-center pt-6 text-[10px] text-muted-foreground">17 • Rest</div>
+            <div class="min-h-[80px] p-2 bg-muted/10 select-none text-center pt-6 text-[10px] text-muted-foreground">18 • Rest</div>
+
+            <!-- Week 4 (Current Week) -->
+            <div class="min-h-[80px] p-2 bg-card hover:bg-muted/30 transition-colors cursor-pointer flex flex-col justify-between">
+              <span class="text-xs font-bold font-mono">19</span>
+              <span class="text-[10px] font-bold text-emerald-700 bg-emerald-500/10 px-1 py-0.5 rounded truncate">● Labo Mission</span>
+            </div>
+            <div class="min-h-[80px] p-2 bg-card hover:bg-muted/30 transition-colors cursor-pointer flex flex-col justify-between">
+              <span class="text-xs font-bold font-mono">20</span>
+              <span class="text-[10px] text-muted-foreground">Standby</span>
+            </div>
+            <!-- Today (Oct 21) -->
+            <div class="min-h-[80px] p-2 bg-primary/10 border-2 border-primary transition-colors cursor-pointer flex flex-col justify-between shadow-xs">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-extrabold font-mono text-primary">21</span>
+                <span class="text-[9px] font-bold bg-primary text-white px-1 rounded">Today</span>
+              </div>
+              <span class="text-[10px] font-bold text-primary bg-primary/15 px-1 py-0.5 rounded truncate">● In Travel: Jose P.</span>
+            </div>
+            <div class="min-h-[80px] p-2 bg-card hover:bg-muted/30 transition-colors cursor-pointer flex flex-col justify-between">
+              <span class="text-xs font-bold font-mono">22</span>
+              <span class="text-[10px] font-bold text-blue-700 bg-blue-500/10 px-1 py-0.5 rounded truncate">● Vinzons Port</span>
+            </div>
+            <div class="min-h-[80px] p-2 bg-card hover:bg-muted/30 transition-colors cursor-pointer flex flex-col justify-between">
+              <span class="text-xs font-bold font-mono">23</span>
+              <span class="text-[10px] font-bold text-blue-700 bg-blue-500/10 px-1 py-0.5 rounded truncate">● Basud Relief</span>
+            </div>
+            <div class="min-h-[80px] p-2 bg-muted/10 select-none text-center pt-6 text-[10px] text-muted-foreground">24 • Rest</div>
+            <div class="min-h-[80px] p-2 bg-muted/10 select-none text-center pt-6 text-[10px] text-muted-foreground">25 • Rest</div>
+
+            <!-- Week 5 -->
+            <div class="min-h-[80px] p-2 bg-card hover:bg-muted/30 transition-colors cursor-pointer flex flex-col justify-between">
+              <span class="text-xs font-bold font-mono">26</span>
+              <span class="text-[10px] text-muted-foreground">Standby</span>
+            </div>
+            <div class="min-h-[80px] p-2 bg-card hover:bg-muted/30 transition-colors cursor-pointer flex flex-col justify-between">
+              <span class="text-xs font-bold font-mono">27</span>
+              <span class="text-[10px] text-muted-foreground">Standby</span>
+            </div>
+            <div class="min-h-[80px] p-2 bg-card hover:bg-muted/30 transition-colors cursor-pointer flex flex-col justify-between">
+              <span class="text-xs font-bold font-mono">28</span>
+              <span class="text-[10px] text-muted-foreground">Standby</span>
+            </div>
+            <div class="min-h-[80px] p-2 bg-card hover:bg-muted/30 transition-colors cursor-pointer flex flex-col justify-between">
+              <span class="text-xs font-bold font-mono">29</span>
+              <span class="text-[10px] text-muted-foreground">Standby</span>
+            </div>
+            <div class="min-h-[80px] p-2 bg-card hover:bg-muted/30 transition-colors cursor-pointer flex flex-col justify-between">
+              <span class="text-xs font-bold font-mono">30</span>
+              <span class="text-[10px] text-muted-foreground">Standby</span>
+            </div>
+            <div class="min-h-[80px] p-2 bg-muted/10 select-none text-center pt-6 text-[10px] text-muted-foreground">31 • Rest</div>
+            <div class="min-h-[80px] p-2 bg-muted/10 select-none"></div>
+          </div>
+        </div>
+
+        <!-- 2. WEEK VIEW -->
+        <div id="subViewWeek" class="p-4 sm:p-6 overflow-x-auto space-y-3 hidden">
+          <div class="grid grid-cols-7 gap-2 text-center text-xs font-bold text-muted-foreground border-b border-border pb-2 min-w-[700px]">
+            <div>Mon (Oct 19)</div><div>Tue (Oct 20)</div><div class="text-primary font-extrabold">Wed (Oct 21) • Today</div><div>Thu (Oct 22)</div><div>Fri (Oct 23)</div><div>Sat (Oct 24)</div><div>Sun (Oct 25)</div>
+          </div>
+          <div class="grid grid-cols-7 gap-2 min-h-[220px] min-w-[700px]">
+            <div class="p-2.5 rounded-lg border border-border bg-card space-y-1 text-xs">
+              <span class="font-mono font-bold text-[10px] text-emerald-700">PGSO-26-0089</span>
+              <p class="font-bold truncate">Labo Inspection</p>
+              <p class="text-[10px] text-muted-foreground">08:00 - 12:30</p>
+              <span class="text-[10px] font-bold text-emerald-700">● Completed</span>
+            </div>
+            <div class="p-2.5 rounded-lg border border-border bg-muted/10 text-muted-foreground text-xs italic">
+              Standby Motorpool
+            </div>
+            <div class="p-2.5 rounded-lg border-2 border-primary bg-primary/10 text-primary space-y-1 text-xs shadow-xs">
+              <span class="font-mono font-bold text-[10px]">PGSO-26-0104</span>
+              <p class="font-bold text-foreground truncate">Daet to Jose Panganiban</p>
+              <p class="text-[10px] font-semibold text-primary">13:00 - 18:00</p>
+              <span class="text-[10px] font-bold text-primary">● In-Transit</span>
+            </div>
+            <div class="p-2.5 rounded-lg border border-border bg-card space-y-1 text-xs">
+              <span class="font-mono font-bold text-[10px] text-blue-700">M-10-0045</span>
+              <p class="font-bold truncate">Vinzons Facility</p>
+              <p class="text-[10px] text-muted-foreground">09:00 - 16:00</p>
+              <span class="text-[10px] font-bold text-blue-700">● Scheduled</span>
+            </div>
+            <div class="p-2.5 rounded-lg border border-border bg-card space-y-1 text-xs">
+              <span class="font-mono font-bold text-[10px] text-blue-700">PGSO-26-0112</span>
+              <p class="font-bold truncate">Basud Relief</p>
+              <p class="text-[10px] text-muted-foreground">08:00 - 17:00</p>
+              <span class="text-[10px] font-bold text-blue-700">● Scheduled</span>
+            </div>
+            <div class="p-2.5 rounded-lg border border-border bg-muted/10 text-center pt-8 text-xs text-muted-foreground">
+              Off-Duty
+            </div>
+            <div class="p-2.5 rounded-lg border border-border bg-muted/10 text-center pt-8 text-xs text-muted-foreground">
+              Off-Duty
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. DAY HOURLY VIEW -->
+        <div id="subViewDay" class="p-4 sm:p-6 overflow-x-auto space-y-2 text-xs hidden">
+          <div class="p-3 bg-muted/30 rounded-lg font-bold text-foreground">
+            Wednesday, October 21, 2026 — 24-Hour Duty &amp; Route Timeline
+          </div>
+          <div class="space-y-1.5 font-mono">
+            <div class="flex items-center gap-3 p-2 border-b border-border">
+              <span class="w-20 text-muted-foreground">08:00 AM</span>
+              <span class="text-muted-foreground italic">Morning Roll Call &amp; Standby Availability</span>
+            </div>
+            <div class="flex items-center gap-3 p-2.5 rounded-lg bg-primary/10 border border-primary/20 text-foreground">
+              <span class="w-20 font-bold text-primary">01:00 PM</span>
+              <div>
+                <p class="font-bold text-primary">PGSO-26-0104 Departure — Daet to Jose Panganiban</p>
+                <p class="text-[11px] text-muted-foreground font-sans">Vehicle: SLA-4209 (Isuzu D-Max) • Purpose: Engineering Field Survey</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-3 p-2 border-b border-border">
+              <span class="w-20 text-muted-foreground">06:00 PM</span>
+              <span class="text-muted-foreground italic">Expected Trip Return &amp; Motorpool Staging</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Interactive Shift Details Modal (Opens upon clicking view details or table row) -->
+  <div id="shiftDetailModal" class="fixed inset-0 z-50 bg-slate-950/40 backdrop-blur-xs hidden items-center justify-center p-4">
+    <div class="w-full max-w-lg bg-card border border-border rounded-2xl shadow-xl overflow-hidden animate-in fade-in-50 zoom-in-95 duration-150">
+      <div class="p-5 border-b border-border bg-muted/15 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="size-9 rounded-xl bg-primary/10 text-primary border border-primary/20 flex items-center justify-center shrink-0">
+            <svg class="size-4" viewBox="0 0 256 256" fill="currentColor"><path d="M224,128a8,8,0,0,1-8,8H40a8,8,0,0,1,0-16H216A8,8,0,0,1,224,128ZM40,72H216a8,8,0,0,0,0-16H40a8,8,0,0,0,0,16ZM216,184H40a8,8,0,0,0,0,16H216a8,8,0,0,0,0-16Z"></path></svg>
+          </div>
+          <div>
+            <h3 class="text-sm font-bold text-foreground">Mission &amp; Shift Inspection</h3>
+            <p id="dtlTripRef" class="text-xs text-muted-foreground font-mono">Trip Ref: PGSO-26-0104</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeShiftDetail()" class="size-8 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer">
+          <svg class="size-4" viewBox="0 0 256 256" fill="currentColor"><path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"></path></svg>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4 text-xs">
+        <div class="grid grid-cols-2 gap-3">
+          <div class="p-3 rounded-lg border border-border bg-muted/20 space-y-1">
+            <span class="text-muted-foreground font-medium">Date &amp; Schedule Window</span>
+            <p id="dtlDate" class="font-bold text-foreground">Wednesday, Oct 21, 2026</p>
+            <p id="dtlTime" class="font-mono text-[11px] text-primary font-bold">13:00 - 18:00</p>
+          </div>
+          <div class="p-3 rounded-lg border border-border bg-muted/20 space-y-1">
+            <span class="text-muted-foreground font-medium">Assigned Vehicle Unit</span>
+            <p id="dtlVehicle" class="font-bold text-foreground">SLA-4209 • Isuzu D-Max</p>
+            <p id="dtlStatus" class="font-bold text-emerald-700">● On Duty / In-Transit</p>
+          </div>
+        </div>
+
+        <div class="p-3.5 rounded-lg border border-border bg-card space-y-1.5">
+          <span class="font-bold text-foreground uppercase tracking-wider text-[11px]">Authorized Travel Purpose &amp; Route</span>
+          <p id="dtlDestination" class="font-semibold text-foreground text-sm">Daet to Jose Panganiban</p>
+          <p id="dtlNotes" class="text-muted-foreground leading-relaxed">
+            Engineering Field Survey for Provincial Road rehabilitation.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div class="p-3 rounded-lg border border-border bg-muted/10 space-y-0.5">
+            <span class="text-muted-foreground">Authorized Passenger Lead</span>
+            <p id="dtlPassenger" class="font-bold text-foreground">Engr. Manuel Alforte</p>
+          </div>
+          <div class="p-3 rounded-lg border border-border bg-muted/10 space-y-0.5">
+            <span class="text-muted-foreground">Passenger Count</span>
+            <p id="dtlPaxCount" class="font-bold text-foreground">3 Personnel</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-4 bg-muted/20 border-t border-border flex justify-end">
+        <button type="button" onclick="closeShiftDetail()" class="h-9 px-4 text-xs font-semibold rounded-lg border border-border bg-card hover:bg-muted text-foreground cursor-pointer">
+          Dismiss
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- EXACT LIVE UpdateDutyModal Overlay (Copied directly from components/admin/drivers/update-duty-modal.tsx) -->
+  <div id="dutyModal" class="fixed inset-0 z-50 bg-slate-950/40 backdrop-blur-xs hidden items-center justify-center p-4">
+    <div class="sm:max-w-md w-full bg-card border border-border rounded-2xl shadow-xl overflow-hidden animate-in fade-in-0 zoom-in-95 duration-150">
+      
+      <!-- Modal Header (Matches live system exactly) -->
+      <div class="p-5 pr-14 pb-4 border-b border-border bg-muted/20 w-full min-w-0 relative">
+        <div class="flex items-center gap-3 w-full min-w-0">
+          <div class="size-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center border border-primary/20 shrink-0">
+            <svg class="size-4" viewBox="0 0 256 256" fill="currentColor">
+              <path d="M128,24a8,8,0,0,0-8,8V128a8,8,0,0,0,16,0V32A8,8,0,0,0,128,24Zm65.64,36.36a8,8,0,0,0-11.31,11.32A80,80,0,1,1,73.67,71.68a8,8,0,0,0-11.31-11.32,96,96,0,1,0,131.28,0Z"></path>
+            </svg>
+          </div>
+          <div class="min-w-0 flex-1">
+            <h3 class="text-base font-bold text-foreground truncate">
+              Update Duty &amp; Leave Status
+            </h3>
+            <p class="text-xs text-muted-foreground mt-0.5 truncate">
+              Roberto Mendoza • DRV-2024-001
+            </p>
+          </div>
+        </div>
+        <button type="button" onclick="closeDutyModal()" class="absolute right-4 top-4 size-8 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer">
+          <svg class="size-4" viewBox="0 0 256 256" fill="currentColor"><path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"></path></svg>
+        </button>
+      </div>
+
+      <!-- Form Body with 3 Selector Cards -->
+      <form onsubmit="handleDutySubmit(event)" class="p-5 space-y-4 text-xs">
+        <div class="space-y-2">
+          <label class="text-xs font-bold text-foreground">
+            Operational Status <span class="text-destructive">*</span>
+          </label>
+          
+          <div class="grid grid-cols-3 gap-2">
+            <!-- Choice 1: Active On-Duty -->
+            <button
+              type="button"
+              id="optOnDuty"
+              onclick="selectDutyChoice('on_duty')"
+              class="p-3 rounded-xl border text-center transition-all cursor-pointer flex flex-col items-center gap-1.5 bg-emerald-500/10 border-emerald-500 text-emerald-700 font-bold shadow-xs"
+            >
+              <svg class="size-4 text-emerald-600" viewBox="0 0 256 256" fill="currentColor"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm45.66,85.66-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35a8,8,0,0,1,11.32,11.32Z"></path></svg>
+              <span class="text-xs">Active On-Duty</span>
+            </button>
+
+            <!-- Choice 2: Standby Ready -->
+            <button
+              type="button"
+              id="optStandby"
+              onclick="selectDutyChoice('standby')"
+              class="p-3 rounded-xl border text-center transition-all cursor-pointer flex flex-col items-center gap-1.5 bg-card border-border hover:bg-muted/40 text-muted-foreground"
+            >
+              <svg class="size-4 text-blue-600" viewBox="0 0 256 256" fill="currentColor"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm64-88a8,8,0,0,1-8,8H128a8,8,0,0,1-8-8V72a8,8,0,0,1,16,0v48h48A8,8,0,0,1,192,128Z"></path></svg>
+              <span class="text-xs">Standby Ready</span>
+            </button>
+
+            <!-- Choice 3: On Leave -->
+            <button
+              type="button"
+              id="optOnLeave"
+              onclick="selectDutyChoice('on_leave')"
+              class="p-3 rounded-xl border text-center transition-all cursor-pointer flex flex-col items-center gap-1.5 bg-card border-border hover:bg-muted/40 text-muted-foreground"
+            >
+              <svg class="size-4 text-amber-600" viewBox="0 0 256 256" fill="currentColor"><path d="M236.8,188.09,149.35,36.22h0a24.76,24.76,0,0,0-42.7,0L19.2,188.09a23.51,23.51,0,0,0,0,23.72A24.35,24.35,0,0,0,40.55,224h174.9a24.35,24.35,0,0,0,21.33-12.19A23.51,23.51,0,0,0,236.8,188.09ZM120,104a8,8,0,0,1,16,0v40a8,8,0,0,1-16,0Zm8,88a12,12,0,1,1,12-12A12,12,0,0,1,128,192Z"></path></svg>
+              <span class="text-xs">On Leave</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Leave Details Conditional Section (Exact match with live component) -->
+        <div id="leaveFormSection" class="p-4 rounded-xl border border-amber-500/30 bg-amber-500/5 space-y-3.5 hidden animate-in fade-in-50 duration-200">
+          <div class="flex items-center gap-2 text-xs font-bold text-amber-700">
+            <svg class="size-3.5" viewBox="0 0 256 256" fill="currentColor"><path d="M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM72,48v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80H48V48ZM208,208H48V96H208V208Z"></path></svg>
+            <span>Leave Authorization &amp; Return Schedule</span>
+          </div>
+
+          <div class="space-y-1">
+            <label class="text-xs font-semibold text-foreground">
+              Purpose of Leave <span class="text-destructive">*</span>
+            </label>
+            <input
+              type="text"
+              id="inputLeavePurpose"
+              placeholder="e.g. Mandatory Medical Leave, Vacation Leave..."
+              class="h-9 px-3 text-xs bg-card border border-border rounded-lg text-foreground w-full outline-none focus:ring-2 focus:ring-amber-500/30"
+            />
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div class="space-y-1">
+              <label class="text-xs font-medium text-foreground">Start Date</label>
+              <input
+                type="date"
+                id="inputLeaveStart"
+                class="h-9 px-3 text-xs bg-card border border-border rounded-lg text-foreground w-full font-mono outline-none"
+              />
+            </div>
+            <div class="space-y-1">
+              <label class="text-xs font-medium text-foreground">Expected Return Date</label>
+              <input
+                type="date"
+                id="inputLeaveReturn"
+                class="h-9 px-3 text-xs bg-card border border-border rounded-lg text-foreground w-full font-mono outline-none"
+              />
+            </div>
+          </div>
+        </div>
+
+        <div class="pt-3 border-t border-border flex items-center justify-end gap-2">
+          <button
+            type="button"
+            onclick="closeDutyModal()"
+            class="h-9 px-4 text-xs font-semibold rounded-lg border border-border bg-card hover:bg-muted text-foreground cursor-pointer"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            class="h-9 px-4 text-xs font-bold rounded-lg bg-primary text-primary-foreground hover:bg-primary-hover shadow-xs cursor-pointer"
+          >
+            Save Status
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal for Assigning / Setting Regular Vehicle -->
+  <div id="assignVehicleModal" class="fixed inset-0 z-50 bg-slate-950/40 backdrop-blur-xs hidden items-center justify-center p-4">
+    <div class="w-full max-w-md bg-card border border-border rounded-2xl shadow-xl overflow-hidden animate-in fade-in-50 zoom-in-95 duration-150">
+      <div class="p-5 border-b border-border bg-muted/15 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="size-9 rounded-xl bg-muted border border-border flex items-center justify-center text-muted-foreground shrink-0">
+            <svg class="size-5" viewBox="0 0 256 256" fill="currentColor">
+              <path d="M240,112H226.79l-16-48A16.07,16.07,0,0,0,195.6,52.87L144.47,40.09a16,16,0,0,0-7.79,0L85.6,52.87A16.07,16.07,0,0,0,70.41,64l-16,48H40a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h8v24a16,16,0,0,0,16,16H80a16,16,0,0,0,16-16V192h96v24a16,16,0,0,0,16,16h16a16,16,0,0,0,16-16V192h8a16,16,0,0,0,16-16V128A16,16,0,0,0,240,112ZM195.6,68l13.33,40H160V59.43l35.6,8.57ZM85.6,68,121.2,59.43V108H72.27ZM80,200H64V192H80Zm144-24H40V128H224v48Zm-16,24H192V192h16Z"></path>
+            </svg>
+          </div>
+          <div>
+            <h3 class="text-sm font-bold text-foreground">Set Regular Service Vehicle</h3>
+            <p class="text-xs text-muted-foreground font-mono">Roberto Mendoza (DRV-2024-001)</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeAssignVehicleModal()" class="size-8 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer">
+          <svg class="size-4" viewBox="0 0 256 256" fill="currentColor"><path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"></path></svg>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4 text-xs">
+        <p class="text-muted-foreground leading-relaxed">
+          Designate an official provincial vehicle as this driver's primary regular service unit. This pre-fills vehicle recommendations during dispatch.
+        </p>
+
+        <div class="space-y-1.5">
+          <label class="font-bold text-foreground uppercase tracking-wider text-[11px]">Select Provincial Vehicle</label>
+          <select id="vehicleSelect" class="w-full h-10 px-3 bg-card border border-input rounded-lg font-medium text-foreground outline-none focus:ring-2 focus:ring-primary/30 cursor-pointer">
+            <option value="SLA-4209 • Isuzu D-Max 4x4" selected>SLA-4209 • Isuzu D-Max Utility 4x4 (PGSO Pool)</option>
+            <option value="SHS-9912 • Toyota Hilux 2.4L">SHS-9912 • Toyota Hilux 2.4L (Provincial Engineering)</option>
+            <option value="SKK-2104 • Nissan Urvan NV350">SKK-2104 • Nissan Urvan NV350 15-Seater (PGO)</option>
+            <option value="SGL-3021 • Mitsubishi Strada 4x4">SGL-3021 • Mitsubishi Strada 4x4 (Agriculture)</option>
+            <option value="Unassigned (Motorpool Floating Pool)">No Regular Unit (General Floating Driver)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="p-4 bg-muted/20 border-t border-border flex items-center justify-end gap-2">
+        <button type="button" onclick="closeAssignVehicleModal()" class="h-9 px-4 text-xs font-semibold rounded-lg border border-border bg-card hover:bg-muted text-foreground cursor-pointer">
+          Cancel
+        </button>
+        <button type="button" onclick="saveVehicleAssignment()" class="h-9 px-4 text-xs font-bold rounded-lg bg-primary text-primary-foreground hover:bg-primary-hover shadow-xs cursor-pointer">
+          Save Regular Unit
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Tab Switcher: Schedule Log Table vs Event Calendar
+    function switchMainScheduleTab(mode) {
+      const logSec = document.getElementById('sectionScheduleLog');
+      const calSec = document.getElementById('sectionEventCalendar');
+      const btnLog = document.getElementById('tabBtnLog');
+      const btnCal = document.getElementById('tabBtnCal');
+      const desc = document.getElementById('scheduleViewDesc');
+
+      if (mode === 'log') {
+        logSec.classList.remove('hidden');
+        calSec.classList.add('hidden');
+        btnLog.className = 'px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-2 bg-card text-foreground shadow-xs border border-border';
+        btnCal.className = 'px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-2 text-muted-foreground hover:text-foreground';
+        desc.textContent = 'Interactive schedule log with scannable shift records and modal inspection.';
+      } else {
+        logSec.classList.add('hidden');
+        calSec.classList.remove('hidden');
+        btnCal.className = 'px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-2 bg-card text-foreground shadow-xs border border-border';
+        btnLog.className = 'px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-2 text-muted-foreground hover:text-foreground';
+        desc.textContent = 'Interactive availability timeline, weekly duty matrix, and monthly calendar.';
+      }
+    }
+
+    // Sub Calendar Views (Month, Week, Day)
+    function setSubCalendarView(mode) {
+      const vMonth = document.getElementById('subViewMonth');
+      const vWeek = document.getElementById('subViewWeek');
+      const vDay = document.getElementById('subViewDay');
+      const bMonth = document.getElementById('subBtnMonth');
+      const bWeek = document.getElementById('subBtnWeek');
+      const bDay = document.getElementById('subBtnDay');
+      const lbl = document.getElementById('calHeaderDate');
+
+      [vMonth, vWeek, vDay].forEach(v => v.classList.add('hidden'));
+      [bMonth, bWeek, bDay].forEach(b => {
+        b.className = 'px-3 py-1 rounded-md text-muted-foreground hover:text-foreground cursor-pointer';
+      });
+
+      if (mode === 'month') {
+        vMonth.classList.remove('hidden');
+        bMonth.className = 'px-3 py-1 rounded-md bg-card text-foreground font-bold shadow-2xs cursor-pointer';
+        lbl.textContent = 'October 2026';
+      } else if (mode === 'week') {
+        vWeek.classList.remove('hidden');
+        bWeek.className = 'px-3 py-1 rounded-md bg-card text-foreground font-bold shadow-2xs cursor-pointer';
+        lbl.textContent = 'Oct 19 – 25, 2026 (Week 43)';
+      } else {
+        vDay.classList.remove('hidden');
+        bDay.className = 'px-3 py-1 rounded-md bg-card text-foreground font-bold shadow-2xs cursor-pointer';
+        lbl.textContent = 'Wednesday, Oct 21, 2026';
+      }
+    }
+
+    // Shift Details Modal
+    function openShiftDetail(date, time, dest, ref, veh, status, notes, pax, count) {
+      document.getElementById('dtlDate').textContent = date;
+      document.getElementById('dtlTime').textContent = time;
+      document.getElementById('dtlDestination').textContent = dest;
+      document.getElementById('dtlTripRef').textContent = 'Trip Ref: ' + ref;
+      document.getElementById('dtlVehicle').textContent = veh;
+      document.getElementById('dtlStatus').textContent = '● ' + status;
+      document.getElementById('dtlNotes').textContent = notes;
+      document.getElementById('dtlPassenger').textContent = pax;
+      document.getElementById('dtlPaxCount').textContent = count + ' Personnel';
+      
+      const m = document.getElementById('shiftDetailModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeShiftDetail() {
+      const m = document.getElementById('shiftDetailModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    // Exact Live UpdateDutyModal Logic
+    let currentSelectedDuty = 'on_duty';
+    function selectDutyChoice(choice) {
+      currentSelectedDuty = choice;
+      const bOnDuty = document.getElementById('optOnDuty');
+      const bStandby = document.getElementById('optStandby');
+      const bOnLeave = document.getElementById('optOnLeave');
+      const leaveSec = document.getElementById('leaveFormSection');
+
+      // Reset
+      [bOnDuty, bStandby, bOnLeave].forEach(b => {
+        b.className = 'p-3 rounded-xl border text-center transition-all cursor-pointer flex flex-col items-center gap-1.5 bg-card border-border hover:bg-muted/40 text-muted-foreground';
+      });
+
+      if (choice === 'on_duty') {
+        bOnDuty.className = 'p-3 rounded-xl border text-center transition-all cursor-pointer flex flex-col items-center gap-1.5 bg-emerald-500/10 border-emerald-500 text-emerald-700 font-bold shadow-xs';
+        leaveSec.classList.add('hidden');
+      } else if (choice === 'standby') {
+        bStandby.className = 'p-3 rounded-xl border text-center transition-all cursor-pointer flex flex-col items-center gap-1.5 bg-blue-500/10 border-blue-500 text-blue-700 font-bold shadow-xs';
+        leaveSec.classList.add('hidden');
+      } else {
+        bOnLeave.className = 'p-3 rounded-xl border text-center transition-all cursor-pointer flex flex-col items-center gap-1.5 bg-amber-500/10 border-amber-500 text-amber-700 font-bold shadow-xs';
+        leaveSec.classList.remove('hidden');
+      }
+    }
+
+    function openDutyModal() {
+      const m = document.getElementById('dutyModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeDutyModal() {
+      const m = document.getElementById('dutyModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function handleDutySubmit(e) {
+      e.preventDefault();
+      const textSpan = document.getElementById('currentStatusText');
+      const badge = document.getElementById('currentStatusBadge');
+
+      if (currentSelectedDuty === 'on_duty') {
+        textSpan.textContent = 'Available / On-Duty';
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-emerald-700 bg-emerald-500/10 rounded-lg border border-emerald-500/20 whitespace-nowrap shrink-0';
+      } else if (currentSelectedDuty === 'standby') {
+        textSpan.textContent = 'Standby Pool';
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-blue-700 bg-blue-500/10 rounded-lg border border-blue-500/20 whitespace-nowrap shrink-0';
+      } else {
+        textSpan.textContent = 'On Leave';
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-amber-700 bg-amber-500/10 rounded-lg border border-amber-500/20 whitespace-nowrap shrink-0';
+      }
+      closeDutyModal();
+    }
+
+    // Assign Vehicle Modal
+    function openAssignVehicleModal() {
+      const m = document.getElementById('assignVehicleModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeAssignVehicleModal() {
+      const m = document.getElementById('assignVehicleModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function saveVehicleAssignment() {
+      const sel = document.getElementById('vehicleSelect');
+      document.getElementById('assignedVehicleText').textContent = sel.value;
+      closeAssignVehicleModal();
+    }
+  </script>
+
+</body>
+</html>
