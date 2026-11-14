@@ -1,0 +1,2029 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PGSO VTIRMS - Request Details (PEO-26-0002)</title>
+
+  <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN (v3 with full config matching my-requests) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'ui-sans-serif', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
+          },
+          colors: {
+            border: '#e2e8f0',
+            input: '#e2e8f0',
+            ring: '#1b3fa1',
+            background: '#f8fafc',
+            foreground: '#0f172a',
+            primary: {
+              DEFAULT: '#1b3fa1',
+              foreground: '#ffffff',
+            },
+            secondary: {
+              DEFAULT: '#f1f5f9',
+              foreground: '#0f172a',
+            },
+            destructive: {
+              DEFAULT: '#ef4444',
+              foreground: '#ffffff',
+            },
+            muted: {
+              DEFAULT: '#f1f5f9',
+              foreground: '#64748b',
+            },
+            accent: {
+              DEFAULT: '#f1f5f9',
+              foreground: '#0f172a',
+            },
+            card: {
+              DEFAULT: '#ffffff',
+              foreground: '#0f172a',
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* Custom scrollbar discipline */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-background text-foreground min-h-screen flex flex-col font-sans antialiased selection:bg-blue-100 selection:text-primary">
+
+  <!-- =====================================================
+       TOP APP HEADER (Provincial System Bar in Brand Blue)
+       ===================================================== -->
+  <header class="h-14 bg-primary text-primary-foreground px-4 sm:px-6 flex items-center justify-between gap-2 shadow-sm shrink-0">
+    <!-- Brand / Logo -->
+    <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+      <div class="w-8 h-8 rounded-full bg-white flex items-center justify-center p-1 shadow-xs shrink-0 overflow-hidden">
+        <img src="../../public/logo.svg" alt="PGSO Provincial Seal" class="w-full h-full object-contain" onerror="this.onerror=null; this.src='/logo.svg';" />
+      </div>
+      <span class="font-bold text-xs sm:text-base tracking-wider text-primary-foreground">
+        PGSO-VTIRMS
+      </span>
+    </div>
+
+    <!-- Center Search Bar -->
+    <div class="flex-1 max-w-xs sm:max-w-xl mx-2 sm:mx-4 md:mx-8">
+      <div class="relative flex items-center">
+        <svg class="absolute left-3.5 w-4 h-4 text-muted-foreground pointer-events-none z-10" viewBox="0 0 256 256" fill="currentColor">
+          <path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"></path>
+        </svg>
+        <input
+          type="search"
+          id="global-search"
+          placeholder="Search requests, travel orders, tickets..."
+          class="h-10 pl-10 pr-4 rounded-full bg-card text-foreground placeholder:text-muted-foreground text-xs sm:text-sm border border-transparent focus:outline-none focus:ring-2 focus:ring-primary/40 shadow-sm w-full"
+        />
+      </div>
+    </div>
+
+    <!-- Right Controls: Notification, User Profile (Engr. Ana Santos - PEO), Sign Out -->
+    <div class="flex items-center gap-1.5 sm:gap-3 shrink-0">
+      <!-- Notification Button with badge 3 -->
+      <button
+        type="button"
+        aria-label="Notifications"
+        class="relative w-10 h-10 flex items-center justify-center text-primary-foreground/90 hover:text-primary-foreground transition-all duration-150 ease-out cursor-pointer shrink-0 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-foreground rounded-lg"
+      >
+        <svg class="w-5 h-5" viewBox="0 0 256 256" fill="currentColor">
+          <path d="M221.8,175.94C216.25,166.38,208,139.33,208,104a80,80,0,1,0-160,0c0,35.34-8.26,62.38-13.81,71.94A16,16,0,0,0,48,200H88.81a40,40,0,0,0,78.38,0H208a16,16,0,0,0,13.8-24.06ZM128,216a24,24,0,0,1-22.62-16h45.24A24,24,0,0,1,128,216ZM48,184c7.7-13.24,16-43.92,16-80a64,64,0,1,1,128,0c0,36.05,8.28,66.73,16,80Z"></path>
+        </svg>
+        <span class="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-amber-400 ring-2 ring-primary"></span>
+      </button>
+
+      <!-- User Profile (Engr. Ana Santos - PEO Head) -->
+      <div class="flex items-center gap-2.5 pl-2.5 border-l border-primary-foreground/20">
+        <div class="w-8 h-8 rounded-full bg-primary-foreground text-primary font-bold text-xs flex items-center justify-center shadow-sm">
+          AS
+        </div>
+        <div class="text-left hidden sm:block">
+          <p class="text-xs font-bold text-primary-foreground leading-tight">Engr. Ana Santos</p>
+          <p class="text-xs text-primary-foreground/80 leading-tight mt-0.5">Requesting Office • PEO</p>
+        </div>
+      </div>
+
+      <!-- Sign Out Button -->
+      <button
+        type="button"
+        aria-label="Sign out"
+        title="Sign out"
+        class="relative w-10 h-10 flex items-center justify-center text-primary-foreground/80 hover:text-primary-foreground hover:bg-primary-foreground/10 transition-all duration-150 ease-out cursor-pointer shrink-0 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-foreground rounded-lg"
+      >
+        <svg class="w-4 h-4" viewBox="0 0 256 256" fill="currentColor">
+          <path d="M112,216a8,8,0,0,1-8,8H48a16,16,0,0,1-16-16V48A16,16,0,0,1,48,32h56a8,8,0,0,1,0,16H48V208h56A8,8,0,0,1,112,216Zm109.66-93.66-40-40a8,8,0,0,0-11.32,11.32L196.69,120H104a8,8,0,0,0,0,16h92.69l-26.35,26.34a8,8,0,0,0,11.32,11.32l40-40A8,8,0,0,0,221.66,122.34Z"></path>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- =====================================================
+       MODULE NAVIGATION (Navbar for Requesting Office)
+       ===================================================== -->
+  <nav class="hidden md:flex bg-card border-b border-border px-6 items-center gap-8 text-sm font-semibold overflow-x-auto shadow-sm shrink-0" aria-label="Requesting Office Module Navigation">
+    <a href="01-ro-dashboard.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground">
+      <span>Dashboard</span>
+    </a>
+    <a href="02-ro-new-request.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground">
+      <span>New Request</span>
+    </a>
+    <a href="03-ro-my-requests.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-primary font-bold">
+      <span>My Requests</span>
+      <span class="absolute bottom-0 left-0 right-0 h-0.5 bg-primary" aria-hidden="true"></span>
+    </a>
+    <a href="04-ro-my-fleet.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground">
+      <span>My Fleet</span>
+    </a>
+  </nav>
+
+  <!-- =====================================================
+       MAIN CONTENT: REQUEST DETAILS WORKFLOW
+       ===================================================== -->
+  <main class="flex-1 px-4 sm:px-8 lg:px-12 pt-6 sm:pt-8 pb-16 max-w-[1340px] w-full mx-auto space-y-6">
+
+    <!-- 1. Breadcrumb & Back Link + Top Status Pill -->
+    <div class="flex items-center justify-between gap-3">
+      <a
+        href="03-ro-my-requests.html"
+        class="inline-flex items-center gap-2 h-9 px-3.5 rounded-lg border border-border bg-card text-xs font-semibold text-foreground hover:bg-muted transition-colors shadow-sm cursor-pointer group"
+      >
+        <svg class="w-3.5 h-3.5 text-muted-foreground group-hover:text-foreground group-hover:-translate-x-0.5 transition-transform shrink-0" viewBox="0 0 256 256" fill="currentColor">
+          <path d="M165.66,202.34a8,8,0,0,1-11.32,11.32l-80-80a8,8,0,0,1,0-11.32l80-80a8,8,0,0,1,11.32,11.32L91.31,128Z"></path>
+        </svg>
+        <span>Back to My Requests</span>
+      </a>
+
+      <!-- Status Tag Pill -->
+      <div class="flex items-center gap-2">
+        <span id="top-status-pill" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-300">
+          <span id="top-status-dot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          <span id="top-status-text">Approved / Dispatched</span>
+        </span>
+      </div>
+    </div>
+
+    <!-- 2. Header Title & Top Actions Bar (BORDER REMOVED per user request) -->
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 py-2">
+      <div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
+            Trip Ticket Request: <span id="page-ticket-id" class="font-mono text-primary">PEO-26-0002</span>
+          </h1>
+          <span id="page-convoy-badge" class="px-2 py-0.5 rounded text-[10px] font-semibold bg-blue-50 text-primary border border-blue-200">
+            Unit 2 of Convoy
+          </span>
+        </div>
+        <p id="page-route-subtitle" class="text-xs sm:text-sm text-muted-foreground mt-1">
+          Daet Capitol ↔ Labo Project Sites (Fundado) • Road &amp; Infrastructure Engineering Inspection
+        </p>
+      </div>
+
+      <!-- Action Buttons: Edit, Cancel & Print All Documents -->
+      <div class="flex items-center gap-3 shrink-0 flex-wrap">
+        <!-- Edit Request Button (Shown only for Pending PGSO & Needs Revision) -->
+        <a
+          id="btn-edit-request"
+          href="02-ro-new-request.html?mode=edit"
+          class="hidden h-9 px-3.5 rounded-lg border border-blue-300 bg-blue-50 hover:bg-blue-100 text-primary text-xs font-semibold inline-flex items-center gap-1.5 transition-colors shadow-sm whitespace-nowrap"
+          title="Edit Travel Order, Trip Ticket, or Fuel Requisition details"
+        >
+          <svg class="w-4 h-4 text-primary shrink-0" viewBox="0 0 256 256" fill="currentColor">
+            <path d="M227.31,73.37,182.63,28.68a16,16,0,0,0-22.63,0L36.69,152A15.86,15.86,0,0,0,32,163.31V208a16,16,0,0,0,16,16H92.69A15.86,15.86,0,0,0,104,219.31L227.31,96a16,16,0,0,0,0-22.63ZM92.69,208H48V163.31l88-88L180.69,120ZM192,108.68,147.31,64l24-24L216,84.68Z"></path>
+          </svg>
+          <span id="btn-edit-request-label">Edit Request</span>
+        </a>
+
+        <!-- Cancel Request Button (Rules explained inside modal) -->
+        <button
+          id="btn-cancel-request"
+          type="button"
+          onclick="openCancelModal()"
+          class="h-9 px-3.5 rounded-lg border border-rose-300 bg-rose-50/60 hover:bg-rose-100/80 text-rose-800 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors shadow-sm cursor-pointer whitespace-nowrap"
+          title="Cancel this trip ticket request"
+        >
+          <svg class="w-4 h-4 text-rose-600 shrink-0" viewBox="0 0 256 256" fill="currentColor">
+            <path d="M165.66,101.66,139.31,128l26.35,26.34a8,8,0,0,1-11.32,11.32L128,139.31l-26.34,26.35a8,8,0,0,1-11.32-11.32L116.69,128,90.34,101.66a8,8,0,0,1,11.32-11.32L128,116.69l26.34-26.35a8,8,0,0,1,11.32,11.32ZM232,128A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z"></path>
+          </svg>
+          <span>Cancel Request</span>
+        </button>
+
+        <!-- Print All Documents Primary CTA -->
+        <a
+          id="btn-print-all"
+          href="04-ro-print-documents.html"
+          class="h-9 px-4 rounded-lg bg-primary hover:bg-blue-800 text-white font-semibold text-xs inline-flex items-center gap-2 transition-colors shadow-sm whitespace-nowrap"
+        >
+          <svg class="w-4 h-4" viewBox="0 0 256 256" fill="currentColor">
+            <path d="M216,72H184V40a16,16,0,0,0-16-16H88A16,16,0,0,0,72,40V72H40A16,16,0,0,0,24,88v88a16,16,0,0,0,16,16H72v24a16,16,0,0,0,16,16h80a16,16,0,0,0,16-16V192h32a16,16,0,0,0,16-16V88A16,16,0,0,0,216,72ZM88,40h80V72H88ZM168,216H88V160h80Zm48-40H184V160a16,16,0,0,0-16-16H88a16,16,0,0,0-16,16v16H40V88H216v88Zm-32-56a12,12,0,1,1,12-12A12,12,0,0,1,184,120Z"></path>
+          </svg>
+          <span>Print All Documents (TT + RIS)</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- PGSO Return / Revision Banner (Shown only when status === 'revision') -->
+    <div id="revision-alert-banner" class="hidden p-4 rounded-xl border border-rose-300 bg-rose-50 text-rose-900 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
+      <div class="flex items-start gap-3">
+        <svg class="w-5 h-5 text-rose-600 shrink-0 mt-0.5" viewBox="0 0 256 256" fill="currentColor">
+          <path d="M128,24A104,104,0,0,0,36.18,176.88L24.83,210.93a16,16,0,0,0,20.24,20.24l34.05-11.35A104,104,0,1,0,128,24Zm0,192a87.87,87.87,0,0,1-44.06-11.81,8,8,0,0,0-4-1.08,8.16,8.16,0,0,0-2.53.41L40,216l12.47-37.4a8,8,0,0,0-.66-6.54A88,88,0,1,1,128,216Zm0-136a8,8,0,0,1,8,8v48a8,8,0,0,1-16,0V88A8,8,0,0,1,128,80Zm0,84a12,12,0,1,1-12,12A12,12,0,0,1,128,164Z"></path>
+        </svg>
+        <div>
+          <h3 id="revision-banner-title" class="text-xs font-bold text-rose-900">Returned by PGSO Motorpool Dispatcher — Revision Required</h3>
+          <p id="revision-banner-text" class="text-xs text-rose-800 mt-1 leading-relaxed">
+            Schedule conflict: Unit SAB-3412 is currently scheduled for PMS (Periodic Maintenance Service - Oil &amp; Filter Change). Please adjust vehicle assignment or move travel date.
+          </p>
+        </div>
+      </div>
+      <a
+        id="btn-revision-edit"
+        href="02-ro-new-request.html?mode=edit"
+        class="h-9 px-4 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold inline-flex items-center gap-2 transition-colors shadow-sm shrink-0 whitespace-nowrap"
+      >
+        <svg class="w-4 h-4 shrink-0" viewBox="0 0 256 256" fill="currentColor">
+          <path d="M227.31,73.37,182.63,28.68a16,16,0,0,0-22.63,0L36.69,152A15.86,15.86,0,0,0,32,163.31V208a16,16,0,0,0,16,16H92.69A15.86,15.86,0,0,0,104,219.31L227.31,96a16,16,0,0,0,0-22.63ZM92.69,208H48V163.31l88-88L180.69,120ZM192,108.68,147.31,64l24-24L216,84.68Z"></path>
+        </svg>
+        <span>Edit &amp; Resubmit Request</span>
+      </a>
+    </div>
+
+    <!-- Cancellation Status Banner (Shown for Cancellation Pending, Cancelled, or PGSO Declined Cancellation) -->
+    <div id="cancel-status-banner" class="hidden p-4 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-sm">
+      <div class="flex items-start gap-3">
+        <svg id="cancel-banner-icon" class="w-5 h-5 text-amber-600 shrink-0 mt-0.5" viewBox="0 0 256 256" fill="currentColor">
+          <path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm40-88a8,8,0,0,1-8,8H128a8,8,0,0,1-8-8V72a8,8,0,0,1,16,0v48h24A8,8,0,0,1,168,128Z"></path>
+        </svg>
+        <div class="space-y-1">
+          <h3 id="cancel-banner-title" class="text-xs font-bold text-amber-900">Cancellation Pending PGSO Decision</h3>
+          <p id="cancel-banner-text" class="text-xs text-amber-800 leading-relaxed"></p>
+          <p id="cancel-banner-subtext" class="text-[11px] text-amber-700/90 hidden"></p>
+        </div>
+      </div>
+      <div id="cancel-banner-actions" class="flex items-center gap-2 flex-wrap shrink-0">
+        <button
+          id="btn-withdraw-cancel"
+          type="button"
+          onclick="openWithdrawModal()"
+          class="h-8 px-3 rounded-lg border border-amber-400 bg-white hover:bg-amber-100/70 text-amber-900 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+        >
+          Withdraw Cancellation
+        </button>
+        <div id="cancel-demo-controls" class="inline-flex items-center gap-1.5 pl-2 border-l border-amber-300/70">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-amber-800">Prototype:</span>
+          <button
+            type="button"
+            onclick="simulatePgsoCancelDecision('approved')"
+            class="h-8 px-2.5 rounded-lg bg-primary hover:bg-blue-800 text-white text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap"
+          >
+            PGSO Approves
+          </button>
+          <button
+            type="button"
+            onclick="simulatePgsoCancelDecision('declined')"
+            class="h-8 px-2.5 rounded-lg border border-border bg-white hover:bg-muted text-foreground text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap"
+          >
+            PGSO Declines
+          </button>
+        </div>
+        <button
+          id="btn-dismiss-decline"
+          type="button"
+          onclick="dismissDeclineBanner()"
+          class="hidden h-8 px-3 rounded-lg border border-border bg-white hover:bg-muted text-foreground text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+        >
+          Dismiss Notice
+        </button>
+        <button
+          id="btn-reset-cancel-demo"
+          type="button"
+          onclick="resetCancelDemoState()"
+          class="hidden h-8 px-3 rounded-lg border border-slate-400 bg-white hover:bg-slate-200/70 text-slate-800 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+        >
+          Reset to Active Status
+        </button>
+      </div>
+    </div>
+
+    <!-- =====================================================
+         3. VISUAL PROGRESS STEPPER
+         (Dynamic steps; supports normal 5-stage flow and
+          cancellation steps before/after fuel release)
+         ===================================================== -->
+    <div class="p-5 sm:p-6 rounded-xl border border-border bg-card shadow-sm overflow-x-auto">
+      <div id="stepper-root" class="min-w-[760px] max-w-4xl mx-auto">
+        
+        <!-- Stepper Circles & Segmented Connecting Dividers -->
+        <div class="flex items-center justify-between">
+          
+          <!-- Step 1: Request Submitted -->
+          <div class="flex flex-col items-center">
+            <div id="step1-circle" class="w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center font-bold text-xs shadow-sm shrink-0" title="Step 1 Completed">
+              <svg class="w-4 h-4" viewBox="0 0 256 256" fill="currentColor">
+                <path d="M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z"></path>
+              </svg>
+            </div>
+          </div>
+
+          <!-- Connector Line 1 -> 2 -->
+          <div id="conn-1-2" class="flex-1 h-0.5 bg-primary mx-3"></div>
+
+          <!-- Step 2: Numbered & Verified -->
+          <div class="flex flex-col items-center">
+            <div id="step2-circle" class="w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center font-bold text-xs shadow-sm shrink-0" title="Step 2 Completed">
+              <svg class="w-4 h-4" viewBox="0 0 256 256" fill="currentColor">
+                <path d="M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z"></path>
+              </svg>
+            </div>
+          </div>
+
+          <!-- Connector Line 2 -> 3 -->
+          <div id="conn-2-3" class="flex-1 h-0.5 bg-primary mx-3"></div>
+
+          <!-- Step 3: Approved & Dispatched -->
+          <div class="flex flex-col items-center">
+            <div id="step3-circle" class="w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center font-bold text-xs shadow-sm shrink-0 ring-4 ring-card" title="Step 3 Active">
+              3
+            </div>
+          </div>
+
+          <!-- Connector Line 3 -> 4 (Upcoming Neutral Slate Gray) -->
+          <div id="conn-3-4" class="flex-1 h-0.5 bg-slate-200 mx-3"></div>
+
+          <!-- Step 4: Trip Completed (Upcoming - Cleanly Greyed Out) -->
+          <div class="flex flex-col items-center">
+            <div id="step4-circle" class="w-8 h-8 rounded-full bg-slate-100 border border-slate-300 text-slate-400 flex items-center justify-center font-medium text-xs shrink-0" title="Step 4 Pending">
+              4
+            </div>
+          </div>
+
+          <!-- Connector Line 4 -> 5 (Upcoming Neutral Slate Gray) -->
+          <div id="conn-4-5" class="flex-1 h-0.5 bg-slate-200 mx-3"></div>
+
+          <!-- Step 5: Liquidated & Closed (Upcoming - Cleanly Greyed Out) -->
+          <div class="flex flex-col items-center">
+            <div id="step5-circle" class="w-8 h-8 rounded-full bg-slate-100 border border-slate-300 text-slate-400 flex items-center justify-center font-medium text-xs shrink-0" title="Step 5 Pending">
+              5
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Stepper Labels Row (Aligned with each of the 5 circles) -->
+        <div class="grid grid-cols-5 text-center mt-3 gap-2">
+          <div class="px-1">
+            <span id="step1-title" class="text-xs font-bold text-foreground block">1. Request Submitted</span>
+            <span id="step1-sub" class="text-[11px] text-muted-foreground block mt-0.5">Mar 25, 08:30 AM</span>
+          </div>
+          <div class="px-1">
+            <span id="step2-title" class="text-xs font-bold text-foreground block">2. Numbered &amp; Verified</span>
+            <span id="step2-sub" class="text-[11px] text-muted-foreground block mt-0.5">Mar 25, 10:15 AM</span>
+          </div>
+          <div class="px-1">
+            <span id="step3-title" class="text-xs font-bold text-primary block">3. Approved &amp; Dispatched</span>
+            <span id="step3-sub" class="text-[11px] text-primary/80 font-medium block mt-0.5">Mar 26, 07:00 AM</span>
+          </div>
+          <div class="px-1">
+            <span id="step4-title" class="text-xs font-medium text-muted-foreground block">4. Trip Completed</span>
+            <span id="step4-sub" class="text-[11px] text-muted-foreground block mt-0.5">Pending Return</span>
+          </div>
+          <div class="px-1">
+            <span id="step5-title" class="text-xs font-medium text-muted-foreground block">5. Liquidated &amp; Closed</span>
+            <span id="step5-sub" class="text-[11px] text-muted-foreground block mt-0.5">Post-Trip Audit</span>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- =====================================================
+         4. CORE SECTION CARDS (1 TO Summary, 1 TT, 1 RIS)
+         Each row in the DGV is for exactly one TT & one RIS
+         ===================================================== -->
+    <div class="space-y-6">
+
+      <!-- ===================================================
+           CARD 1: TRAVEL ORDER (TO) SUMMARY
+           =================================================== -->
+      <section class="rounded-xl border border-border bg-card shadow-sm overflow-hidden">
+        <!-- Card Header -->
+        <div class="px-6 py-5 border-b border-border flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-lg bg-emerald-600 text-white font-bold text-xs flex items-center justify-center shrink-0 shadow-sm">
+              TO
+            </div>
+            <div>
+              <h2 class="text-base font-bold text-foreground leading-tight">Travel Order (TO) Summary</h2>
+              <p class="text-xs text-muted-foreground mt-0.5">Provincial Government of Camarines Norte • Executive Office Authorization</p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-3 shrink-0 flex-wrap">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
+              Scan Attached (Verified)
+            </span>
+            <!-- Button: View Attached Scan -->
+            <button
+              type="button"
+              onclick="openScanModal()"
+              class="h-9 px-3.5 rounded-lg border border-border bg-card hover:bg-muted text-xs font-semibold text-foreground inline-flex items-center gap-1.5 transition-colors cursor-pointer shadow-sm"
+            >
+              <svg class="w-4 h-4 text-muted-foreground" viewBox="0 0 256 256" fill="currentColor">
+                <path d="M247.31,124.76c-.35-.79-8.82-19.58-27.65-38.41C194.57,61.26,162.88,48,128,48S61.43,61.26,36.34,86.35C17.51,105.18,9,124,8.69,124.76a8,8,0,0,0,0,6.5c.35.79,8.82,19.57,27.65,38.4C61.43,194.74,93.12,208,128,208s66.57-13.26,91.66-38.35c18.82-18.83,27.3-37.61,27.65-38.4A8,8,0,0,0,247.31,124.76ZM128,192c-30.78,0-57.67-11.19-79.93-33.25A133.47,133.47,0,0,1,25,128,133.33,133.33,0,0,1,48.07,97.25C70.33,75.19,97.22,64,128,64s57.67,11.19,79.93,33.25A133.47,133.47,0,0,1,231,128,133.33,133.33,0,0,1,207.93,158.75C185.67,180.81,158.78,192,128,192Zm0-112a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Z"></path>
+              </svg>
+              <span>View Attached Scan</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Card Body: Aligned 4-Column Definition Grid -->
+        <div class="p-6 space-y-6">
+          <!-- Primary Metadata Row -->
+          <dl class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div>
+              <dt class="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Control Reference</dt>
+              <dd class="mt-1.5 text-sm font-bold font-mono text-foreground">TO-2026-0418</dd>
+              <dd class="mt-0.5 text-xs text-muted-foreground">Executive Office Anchor</dd>
+            </div>
+            <div>
+              <dt class="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Date Issued</dt>
+              <dd class="mt-1.5 text-sm font-semibold text-foreground">March 25, 2026</dd>
+              <dd class="mt-0.5 text-xs text-muted-foreground">Validated by GO Secretariat</dd>
+            </div>
+            <div>
+              <dt class="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Authorized Travel Period</dt>
+              <dd class="mt-1.5 text-sm font-semibold text-foreground">March 28, 2026</dd>
+              <dd class="mt-0.5 text-xs text-muted-foreground">07:30 AM – 05:00 PM (Single Day)</dd>
+            </div>
+            <div>
+              <dt class="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Approving Authority</dt>
+              <dd class="mt-1.5 text-sm font-semibold text-foreground">Don Eduardo Padilla</dd>
+              <dd class="mt-0.5 text-xs text-muted-foreground">Provincial Administrator</dd>
+            </div>
+          </dl>
+
+          <!-- Secondary Metadata Row (Aligned to same 4-column tracks) -->
+          <dl class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 pt-6 border-t border-border">
+            <div class="sm:col-span-2">
+              <dt class="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Destination &amp; Official Purpose</dt>
+              <dd class="mt-1.5 text-sm font-semibold text-foreground">Labo Project Sites (Brgy. Fundado), Camarines Norte</dd>
+              <dd class="mt-0.5 text-xs text-muted-foreground">Road &amp; Infrastructure Engineering Inspection</dd>
+            </div>
+            <div>
+              <dt class="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Allowance Basis</dt>
+              <dd class="mt-1.5 text-sm font-semibold text-foreground">Official Time Only</dd>
+              <dd class="mt-0.5 text-xs text-muted-foreground">Local travel within province</dd>
+            </div>
+            <div>
+              <dt class="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Official Manifest</dt>
+              <dd class="mt-1.5 text-sm font-semibold text-foreground">Engr. Ana Santos (PEO Head)</dd>
+              <dd class="mt-0.5 text-xs text-muted-foreground">Engr. Carlo D. Reyes, Roberto Diaz</dd>
+            </div>
+          </dl>
+        </div>
+      </section>
+
+      <!-- ===================================================
+           CARD 2: DRIVER'S TRIP TICKET (PEO-26-0002)
+           =================================================== -->
+      <section class="rounded-xl border border-border bg-card shadow-sm overflow-hidden">
+        <!-- Card Header -->
+        <div class="px-6 py-5 border-b border-border flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-lg bg-primary text-white font-bold text-xs flex items-center justify-center shrink-0 shadow-sm">
+              TT
+            </div>
+            <div>
+              <h2 class="text-base font-bold font-mono text-foreground leading-tight">PEO-26-0002</h2>
+              <p class="text-xs text-muted-foreground mt-0.5">Official COA Appendix 63 Driver's Trip Ticket &amp; Vehicle Assignment</p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-3 shrink-0">
+            <a
+              id="btn-print-tt"
+              href="04-ro-print-documents.html"
+              class="h-9 px-4 rounded-lg border border-border bg-card hover:bg-muted text-xs font-semibold text-foreground inline-flex items-center gap-1.5 transition-colors cursor-pointer shadow-sm"
+              title="Print Driver's Trip Ticket"
+            >
+              <svg class="w-4 h-4 text-muted-foreground" viewBox="0 0 256 256" fill="currentColor">
+                <path d="M216,72H184V40a16,16,0,0,0-16-16H88A16,16,0,0,0,72,40V72H40A16,16,0,0,0,24,88v88a16,16,0,0,0,16,16H72v24a16,16,0,0,0,16,16h80a16,16,0,0,0,16-16V192h32a16,16,0,0,0,16-16V88A16,16,0,0,0,216,72ZM88,40h80V72H88ZM168,216H88V160h80Zm48-40H184V160a16,16,0,0,0-16-16H88a16,16,0,0,0-16,16v16H40V88H216v88Zm-32-56a12,12,0,1,1,12-12A12,12,0,0,1,184,120Z"></path>
+              </svg>
+              <span>Print Trip Ticket</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Card Body -->
+        <div class="p-6 space-y-6">
+          <!-- Assigned Vehicle Summary Strip -->
+          <div class="p-4 rounded-lg bg-muted/40 border border-border/70 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-lg bg-card border border-border flex items-center justify-center shrink-0 text-muted-foreground">
+                <!-- Outline Car Icon -->
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/>
+                  <circle cx="7" cy="17" r="2"/>
+                  <path d="M9 17h6"/>
+                  <circle cx="17" cy="17" r="2"/>
+                </svg>
+              </div>
+              <div>
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground block">Assigned Vehicle</span>
+                <strong class="text-sm font-bold text-foreground">SAA-1234 — Toyota HiAce Commuter Van</strong>
+              </div>
+            </div>
+
+            <div class="shrink-0">
+              <span id="tt-dispatch-pill" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-blue-50 text-primary border border-blue-200">
+                <span id="tt-dispatch-dot" class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+                <span id="tt-dispatch-text">Approved &amp; Ready for Dispatch</span>
+              </span>
+            </div>
+          </div>
+
+          <!-- Primary Metadata Row -->
+          <dl class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div>
+              <dt class="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Assigned Chauffeur</dt>
+              <dd class="mt-1.5 text-sm font-semibold text-foreground">Danilo Ramos</dd>
+              <dd class="mt-0.5 text-xs font-mono text-muted-foreground">Lic. D02-91-88219</dd>
+            </div>
+            <div>
+              <dt class="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Route &amp; Destination</dt>
+              <dd class="mt-1.5 text-sm font-semibold text-foreground">Daet Capitol ↔ Labo</dd>
+              <dd class="mt-0.5 text-xs text-muted-foreground">Project Sites (Brgy. Fundado)</dd>
+            </div>
+            <div>
+              <dt class="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Vehicle Sourcing</dt>
+              <dd class="mt-1.5 text-sm font-semibold text-foreground">Mixed Convoy Dispatch</dd>
+              <dd class="mt-0.5 text-xs text-muted-foreground">Office Assigned Unit (Unit 2)</dd>
+            </div>
+            <div>
+              <dt class="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Dispatch Authorization</dt>
+              <dd id="tt-auth-status" class="mt-1.5 text-sm font-semibold text-emerald-700 inline-flex items-center gap-1.5">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
+                Ready for Dispatch
+              </dd>
+              <dd id="tt-auth-sub" class="mt-0.5 text-xs text-muted-foreground">Cleared by PGSO Dispatcher</dd>
+            </div>
+          </dl>
+
+          <!-- Secondary Metadata Row (Aligned to same 4-column tracks) -->
+          <dl class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 pt-6 border-t border-border">
+            <div class="sm:col-span-2">
+              <dt class="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Authorized Passengers (4 Personnel)</dt>
+              <dd class="mt-1.5 text-sm font-semibold text-foreground">Inspection Survey Team</dd>
+              <dd class="mt-0.5 text-xs text-muted-foreground">Engr. Carlo D. Reyes, Technical &amp; Survey Staff (3)</dd>
+            </div>
+            <div>
+              <dt class="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Scheduled Span</dt>
+              <dd class="mt-1.5 text-sm font-semibold text-foreground">March 28, 2026</dd>
+              <dd class="mt-0.5 text-xs text-muted-foreground">07:30 AM – 05:00 PM</dd>
+            </div>
+            <div>
+              <dt class="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Requesting Office</dt>
+              <dd class="mt-1.5 text-sm font-semibold text-foreground">Provincial Engineering Office</dd>
+              <dd class="mt-0.5 text-xs text-muted-foreground">Endorsed by Engr. Ana Santos</dd>
+            </div>
+          </dl>
+        </div>
+      </section>
+
+      <!-- ===================================================
+           CARD 3: REQUISITION AND ISSUE SLIP (RIS-2026-03-8499)
+           =================================================== -->
+      <section class="rounded-xl border border-border bg-card shadow-sm overflow-hidden">
+        <!-- Card Header -->
+        <div class="px-6 py-5 border-b border-border flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-lg bg-amber-600 text-white font-bold text-xs flex items-center justify-center shrink-0 shadow-sm">
+              RIS
+            </div>
+            <div>
+              <h2 class="text-base font-bold font-mono text-foreground leading-tight">RIS-2026-03-8499</h2>
+              <p class="text-xs text-muted-foreground mt-0.5">COA Appendix 63 Fuel Withdrawal Voucher for Provincial Motorpool Depot</p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-3 shrink-0">
+            <div id="ris-button-container">
+              <a
+                id="btn-print-ris"
+                href="04-ro-print-documents.html"
+                class="h-9 px-4 rounded-lg border border-border bg-card hover:bg-muted text-xs font-semibold text-foreground inline-flex items-center gap-1.5 transition-colors cursor-pointer shadow-sm"
+                title="Print Requisition &amp; Issue Slip (RIS)"
+              >
+                <svg class="w-4 h-4 text-muted-foreground" viewBox="0 0 256 256" fill="currentColor">
+                  <path d="M216,72H184V40a16,16,0,0,0-16-16H88A16,16,0,0,0,72,40V72H40A16,16,0,0,0,24,88v88a16,16,0,0,0,16,16H72v24a16,16,0,0,0,16,16h80a16,16,0,0,0,16-16V192h32a16,16,0,0,0,16-16V88A16,16,0,0,0,216,72ZM88,40h80V72H88ZM168,216H88V160h80Zm48-40H184V160a16,16,0,0,0-16-16H88a16,16,0,0,0-16,16v16H40V88H216v88Zm-32-56a12,12,0,1,1,12-12A12,12,0,0,1,184,120Z"></path>
+                </svg>
+                <span>Print RIS</span>
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card Body -->
+        <div class="p-6 space-y-6">
+          <!-- Fuel Allocation Summary Strip -->
+          <div class="p-4 rounded-lg bg-muted/40 border border-border/70 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-lg bg-card border border-border flex items-center justify-center shrink-0 text-muted-foreground">
+                <!-- Outline Fuel Pump Icon -->
+                <svg class="w-5 h-5" viewBox="0 0 256 256" fill="currentColor">
+                  <path d="M240,120V80a16,16,0,0,0-4.69-11.31L208,41.37a8,8,0,0,0-11.31,11.32L216,72v40a8,8,0,0,0,8,8v48a16,16,0,0,1-32,0V136a24,24,0,0,0-24-24h-8V56a24,24,0,0,0-24-24H72A24,24,0,0,0,48,56V208H32a8,8,0,0,0,0,16H176a8,8,0,0,0,0-16H160V128h8a8,8,0,0,1,8,8v32a32,32,0,0,0,64,0V120ZM144,208H64V56a8,8,0,0,1,8-8h64a8,8,0,0,1,8,8Zm-16-96a8,8,0,0,1-8,8H88a8,8,0,0,1,0-16h32A8,8,0,0,1,128,112Z"></path>
+                </svg>
+              </div>
+              <div>
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground block">Fuel Allocation • SAA-1234 (Toyota HiAce)</span>
+                <div class="flex items-center gap-2 mt-0.5 flex-wrap">
+                  <strong class="text-sm font-bold text-foreground font-mono">45.0 Liters Diesel</strong>
+                  <span class="text-muted-foreground text-xs">•</span>
+                  <strong class="text-sm font-bold font-mono text-primary">₱3,082.50</strong>
+                  <span class="text-xs text-muted-foreground">(@ ₱68.50/L)</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="shrink-0">
+              <span id="ris-status-pill" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
+                <span id="ris-status-text">Fuel Released at Depot</span>
+              </span>
+            </div>
+          </div>
+
+          <!-- Primary Metadata Row -->
+          <dl class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div>
+              <dt class="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Fuel Item &amp; Grade</dt>
+              <dd class="mt-1.5 text-sm font-semibold text-foreground">Automotive Diesel</dd>
+              <dd class="mt-0.5 text-xs text-muted-foreground">Euro 4 • Provincial Depot Stock</dd>
+            </div>
+            <div>
+              <dt class="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Authorized Quantity</dt>
+              <dd class="mt-1.5 text-sm font-bold font-mono text-foreground">45.0 Liters</dd>
+              <dd class="mt-0.5 text-xs text-muted-foreground">Approved Fuel Allocation</dd>
+            </div>
+            <div>
+              <dt class="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Estimated Appropriation</dt>
+              <dd class="mt-1.5 text-sm font-bold font-mono text-primary">₱3,082.50</dd>
+              <dd class="mt-0.5 text-xs text-muted-foreground">Unit Rate: ₱68.50 / Liter</dd>
+            </div>
+            <div>
+              <dt class="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Receiving Chauffeur</dt>
+              <dd class="mt-1.5 text-sm font-semibold text-foreground">Danilo Ramos</dd>
+              <dd class="mt-0.5 text-xs text-muted-foreground">Authorized Depot Signatory</dd>
+            </div>
+          </dl>
+
+          <!-- Secondary Metadata Row (Aligned to same 4-column tracks) -->
+          <dl class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 pt-6 border-t border-border">
+            <div class="sm:col-span-2">
+              <dt class="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Depot Issuing Station</dt>
+              <dd class="mt-1.5 text-sm font-semibold text-foreground">Provincial Capitol Motorpool Depot</dd>
+              <dd class="mt-0.5 text-xs text-muted-foreground">Daet Capitol Compound, Camarines Norte</dd>
+            </div>
+            <div>
+              <dt class="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Fuel Custodian</dt>
+              <dd class="mt-1.5 text-sm font-semibold text-foreground">M. Gutierrez</dd>
+              <dd class="mt-0.5 text-xs text-muted-foreground">Depot Issuing Officer</dd>
+            </div>
+            <div>
+              <dt class="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Withdrawal Status</dt>
+              <dd id="ris-withdrawal-status" class="mt-1.5 text-sm font-semibold text-emerald-700 inline-flex items-center gap-1.5">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
+                Released at Depot
+              </dd>
+              <dd id="ris-withdrawal-sub" class="mt-0.5 text-xs text-muted-foreground">Mar 26, 2026 • 07:20 AM</dd>
+            </div>
+          </dl>
+        </div>
+
+        <!-- Prototype Approval & Release State Footer Strip -->
+        <div class="px-6 py-3 bg-muted/30 border-t border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+          <span class="font-medium text-muted-foreground">Prototype Approval &amp; Release Simulator:</span>
+          <div class="flex items-center gap-2 flex-wrap">
+            <button
+              type="button"
+              onclick="setRisMode('online_released')"
+              id="btn-mode-released"
+              class="px-2.5 py-1 rounded text-[11px] font-bold bg-primary text-white transition-colors cursor-pointer"
+            >
+              1. Online (Fuel Released)
+            </button>
+            <button
+              type="button"
+              onclick="setRisMode('online_pending')"
+              id="btn-mode-pending"
+              class="px-2.5 py-1 rounded text-[11px] font-medium bg-card border border-border text-foreground hover:bg-muted transition-colors cursor-pointer"
+            >
+              2. Online (Pending Fuel Release)
+            </button>
+            <button
+              type="button"
+              onclick="setRisMode('paper')"
+              id="btn-mode-paper"
+              class="px-2.5 py-1 rounded text-[11px] font-medium bg-card border border-border text-foreground hover:bg-muted transition-colors cursor-pointer"
+            >
+              3. Paper Approval Mode
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================
+           CARD 4: ACTIVITY & AUDIT LOG
+           (BORDER REMOVED per user request)
+           =================================================== -->
+      <div class="p-5 sm:p-6 rounded-xl bg-card shadow-sm space-y-4">
+        <div class="flex items-center justify-between pb-3 border-b border-border">
+          <div class="flex items-center gap-2">
+            <svg class="w-4 h-4 text-primary" viewBox="0 0 256 256" fill="currentColor">
+              <path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm64-88a8,8,0,0,1-8,8H128a8,8,0,0,1-8-8V72a8,8,0,0,1,16,0v48h48A8,8,0,0,1,192,128Z"></path>
+            </svg>
+            <h3 class="text-sm font-bold text-foreground">Activity &amp; Audit Log</h3>
+          </div>
+          <span id="audit-status-badge" class="px-2.5 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-primary border border-blue-200">
+            Active Status
+          </span>
+        </div>
+
+        <!-- Audit Timeline Entries -->
+        <div id="audit-log-list" class="space-y-4 text-xs">
+          
+          <!-- Event 1: Fuel Released -->
+          <div class="flex items-start gap-3">
+            <div class="w-6 h-6 rounded-full bg-blue-50 text-primary border border-blue-200 flex items-center justify-center font-bold text-[10px] shrink-0 mt-0.5">
+              ✓
+            </div>
+            <div>
+              <p class="font-bold text-foreground">Fuel Released at Provincial Motorpool Depot</p>
+              <p class="text-[11px] text-muted-foreground">Mar 26, 2026 • 07:20 AM by M. Gutierrez (Fuel Custodian) • 45.0 Liters Diesel released for SAA-1234</p>
+            </div>
+          </div>
+
+          <!-- Event 2: Vehicle & Driver Dispatched -->
+          <div class="flex items-start gap-3">
+            <div class="w-6 h-6 rounded-full bg-blue-50 text-primary border border-blue-200 flex items-center justify-center font-bold text-[10px] shrink-0 mt-0.5">
+              ✓
+            </div>
+            <div>
+              <p class="font-bold text-foreground">Assigned Unit &amp; Chauffeur Dispatched</p>
+              <p class="text-[11px] text-muted-foreground">Mar 25, 2026 • 10:20 AM • SAA-1234 (Chauffeur: Danilo Ramos)</p>
+            </div>
+          </div>
+
+          <!-- Event 3: Central Sequence Assigned -->
+          <div class="flex items-start gap-3">
+            <div class="w-6 h-6 rounded-full bg-blue-50 text-primary border border-blue-200 flex items-center justify-center font-bold text-[10px] shrink-0 mt-0.5">
+              ✓
+            </div>
+            <div>
+              <p class="font-bold text-foreground">Official Central Serial Numbers Assigned &amp; Verified</p>
+              <p class="text-[11px] text-muted-foreground">Mar 25, 2026 • 10:15 AM by J. Reyes (PGSO Dispatcher) • Numbered PEO-26-0002</p>
+            </div>
+          </div>
+
+          <!-- Event 4: Travel Order Verified -->
+          <div class="flex items-start gap-3">
+            <div class="w-6 h-6 rounded-full bg-blue-50 text-primary border border-blue-200 flex items-center justify-center font-bold text-[10px] shrink-0 mt-0.5">
+              ✓
+            </div>
+            <div>
+              <p class="font-bold text-foreground">Travel Order TO-2026-0418 Verified</p>
+              <p class="text-[11px] text-muted-foreground">Mar 25, 2026 • 09:10 AM by PGSO Admin Records • Signed scan validated</p>
+            </div>
+          </div>
+
+          <!-- Event 5: Request Submitted -->
+          <div class="flex items-start gap-3">
+            <div class="w-6 h-6 rounded-full bg-slate-100 text-slate-600 border border-slate-300 flex items-center justify-center font-bold text-[10px] shrink-0 mt-0.5">
+              D
+            </div>
+            <div>
+              <p class="font-bold text-foreground">Request Submitted by PEO</p>
+              <p class="text-[11px] text-muted-foreground">Mar 25, 2026 • 08:30 AM by Engr. Ana Santos (PEO Head)</p>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+
+  </main>
+
+  <!-- =====================================================
+       CANCELLATION REQUEST MODAL (With Letter vs. Without Letter)
+       ===================================================== -->
+  <div id="modal-cancel-request" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-card border border-border rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-4 animate-in fade-in zoom-in-95 duration-150">
+      
+      <!-- Modal Header -->
+      <div class="flex items-center justify-between pb-3 border-b border-border">
+        <div class="flex items-center gap-3">
+          <svg class="w-7 h-7 text-primary shrink-0" viewBox="0 0 256 256" fill="currentColor">
+            <path d="M165.66,101.66,139.31,128l26.35,26.34a8,8,0,0,1-11.32,11.32L128,139.31l-26.34,26.35a8,8,0,0,1-11.32-11.32L116.69,128,90.34,101.66a8,8,0,0,1,11.32-11.32L128,116.69l26.34-26.35a8,8,0,0,1,11.32,11.32ZM232,128A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z"></path>
+          </svg>
+          <div>
+            <h3 class="text-sm font-bold text-foreground">Request Cancellation Clearance</h3>
+            <p id="cancel-modal-subtitle" class="text-[11px] text-muted-foreground font-mono">PEO-26-0002 • RIS-2026-03-8499</p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onclick="closeCancelModal()"
+          class="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
+          aria-label="Close modal"
+        >
+          <svg class="w-5 h-5" viewBox="0 0 256 256" fill="currentColor">
+            <path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"></path>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Protocol Notice Banner (Short & Clear — toggles between With Letter and Without Letter) -->
+      <div id="cancel-notice-box" class="p-3.5 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 space-y-1">
+        <div class="flex items-center gap-2">
+          <svg id="cancel-notice-icon" class="w-4 h-4 text-amber-600 shrink-0" viewBox="0 0 256 256" fill="currentColor">
+            <path d="M236.8,188.09,149.35,36.22h0a24.76,24.76,0,0,0-42.7,0L19.2,188.09a23.51,23.51,0,0,0,0,23.72A24.35,24.35,0,0,0,40.55,224h174.9a24.35,24.35,0,0,0,21.33-12.19A23.51,23.51,0,0,0,236.8,188.09ZM120,104a8,8,0,0,1,16,0v40a8,8,0,0,1-16,0Zm8,88a12,12,0,1,1,12-12A12,12,0,0,1,128,192Z"></path>
+          </svg>
+          <span id="cancel-notice-title" class="font-bold text-xs">Fuel Already Released — Signed Letter Required</span>
+        </div>
+        <p id="cancel-notice-body" class="text-[11px] text-amber-800 leading-relaxed pl-6">
+          <strong>45.0 L of Diesel</strong> was issued under <strong>RIS-8499</strong>. Attach a signed cancellation letter for PGSO TTP Officer approval or rejection.
+        </p>
+      </div>
+
+      <!-- Cancellation Form (Upload Letter is LAST input before buttons) -->
+      <form id="cancel-request-form" onsubmit="handleCancelSubmit(event)" class="space-y-3.5 text-xs">
+        <!-- Convoy Scope Option (Shown only when 2+ open TTs share the same Travel Order) -->
+        <div id="cancel-convoy-section" class="hidden space-y-2 p-3 rounded-xl border border-border bg-muted/20">
+          <p id="cancel-convoy-heading" class="text-[11px] font-bold text-foreground">This Trip Ticket is part of a convoy under TO-2026-0418</p>
+          <div class="grid grid-cols-1 gap-2">
+            <label class="flex items-start gap-2.5 p-2.5 rounded-lg border border-border bg-card hover:bg-muted/30 cursor-pointer transition-colors">
+              <input type="radio" name="cancelScope" value="single" checked onchange="updateCancelScopeUI()" class="mt-0.5 accent-primary" />
+              <div>
+                <span id="cancel-scope-single-label" class="font-semibold text-foreground block">Cancel only this Trip Ticket</span>
+                <span class="text-[11px] text-muted-foreground">Leave the other vehicle(s) under this Travel Order active.</span>
+              </div>
+            </label>
+            <label class="flex items-start gap-2.5 p-2.5 rounded-lg border border-border bg-card hover:bg-muted/30 cursor-pointer transition-colors">
+              <input type="radio" name="cancelScope" value="convoy" onchange="updateCancelScopeUI()" class="mt-0.5 accent-primary" />
+              <div>
+                <span id="cancel-scope-convoy-label" class="font-semibold text-foreground block">Cancel entire convoy</span>
+                <span id="cancel-scope-convoy-desc" class="text-[11px] text-muted-foreground">Applies to all still-open Trip Tickets sharing this Travel Order.</span>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <div>
+          <label for="cancel-reason" class="block font-semibold text-foreground mb-1">Reason for Cancellation <span class="text-destructive">*</span></label>
+          <select id="cancel-reason" required class="w-full h-9 px-3 rounded-lg border border-border bg-background text-xs font-medium focus:outline-none focus:ring-2 focus:ring-primary/30">
+            <option value="">Select cancellation reason...</option>
+            <option value="cancelled_meeting">Official Meeting / Inspection Postponed by Host</option>
+            <option value="inclement_weather">Inclement Weather / Road Hazard Advisory</option>
+            <option value="emergency_reassignment">Emergency Reassignment of Key Department Personnel</option>
+            <option value="other">Other Official Reason</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="cancel-remarks" class="block font-semibold text-foreground mb-1">Explanatory Remarks</label>
+          <textarea id="cancel-remarks" rows="4" placeholder="Provide brief remarks for the PGSO TTP Officer..." class="w-full min-h-[104px] p-2.5 rounded-lg border border-border bg-background text-xs placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 resize-y"></textarea>
+        </div>
+
+        <!-- Last Input: PDF / JPG Letter Attachment (Only required when fuel has already been issued) -->
+        <div id="cancel-letter-section">
+          <label class="block font-semibold text-foreground mb-1">Upload Signed Cancellation Letter / Memo <span class="text-destructive">*</span></label>
+          <div class="border-2 border-dashed border-border rounded-xl p-4 text-center hover:bg-muted/30 transition-colors cursor-pointer bg-background">
+            <input type="file" id="cancel-file" accept=".pdf,.jpg,.jpeg,.png" required class="hidden" onchange="updateCancelFileName(this)" />
+            <label for="cancel-file" class="cursor-pointer block">
+              <svg class="w-6 h-6 text-muted-foreground mx-auto mb-1" viewBox="0 0 256 256" fill="currentColor">
+                <path d="M213.66,82.34l-56-56A8,8,0,0,0,152,24H56A16,16,0,0,0,40,40V216a16,16,0,0,0,16,16H200a16,16,0,0,0,16-16V88A8,8,0,0,0,213.66,82.34ZM152,44l44,44H152ZM200,216H56V40h80V96a8,8,0,0,0,8,8h56V216Z"></path>
+              </svg>
+              <span id="cancel-file-label" class="text-xs font-medium text-primary hover:underline">Click to upload signed letter (PDF or JPG)</span>
+              <p class="text-[10px] text-muted-foreground mt-0.5">Must be signed by Department Head (Engr. Ana Santos)</p>
+            </label>
+          </div>
+        </div>
+
+        <div class="pt-2 flex items-center justify-end gap-2.5">
+          <button
+            type="button"
+            onclick="closeCancelModal()"
+            class="h-9 px-4 rounded-lg border border-border bg-card hover:bg-muted text-foreground text-xs font-semibold transition-colors cursor-pointer"
+          >
+            Back
+          </button>
+          <button
+            type="submit"
+            id="cancel-submit-btn"
+            class="h-9 px-4 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors shadow-sm cursor-pointer"
+          >
+            <span>Submit Cancellation Request</span>
+          </button>
+        </div>
+      </form>
+
+    </div>
+  </div>
+
+  <!-- =====================================================
+       LIGHTBOX SCAN PREVIEW MODAL (Travel Order Preview)
+       ===================================================== -->
+  <div id="modal-scan-preview" class="fixed inset-0 bg-slate-900/70 backdrop-blur-xs z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-card border border-border rounded-2xl max-w-2xl w-full p-6 shadow-2xl space-y-4 animate-in fade-in zoom-in-95 duration-150 max-h-[90vh] flex flex-col">
+      <div class="flex items-center justify-between pb-3 border-b border-border">
+        <div>
+          <h3 class="text-sm font-bold text-foreground">Official Travel Order Scan: TO-2026-0418</h3>
+          <p class="text-[11px] text-muted-foreground">Approved by Provincial Administrator Don Eduardo S. Padilla</p>
+        </div>
+        <button
+          type="button"
+          onclick="closeScanModal()"
+          class="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
+        >
+          <svg class="w-5 h-5" viewBox="0 0 256 256" fill="currentColor">
+            <path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"></path>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Document Mock View -->
+      <div class="flex-1 overflow-y-auto p-4 rounded-xl border border-border bg-slate-50 flex items-center justify-center min-h-[300px]">
+        <div class="bg-white p-6 rounded-lg border border-slate-200 shadow-md max-w-md w-full space-y-4 text-center">
+          <div class="space-y-1">
+            <p class="text-[11px] font-bold text-slate-500 uppercase tracking-widest">Republic of the Philippines</p>
+            <p class="text-xs font-bold text-slate-900">PROVINCIAL GOVERNMENT OF CAMARINES NORTE</p>
+            <p class="text-[10px] text-slate-500">Office of the Provincial Governor • Daet</p>
+          </div>
+          <div class="py-2 border-y border-slate-200">
+            <h4 class="text-sm font-bold text-slate-900 tracking-wider">TRAVEL ORDER</h4>
+            <p class="font-mono text-xs font-bold text-primary mt-0.5">NO. TO-2026-0418</p>
+          </div>
+          <div class="text-left text-xs space-y-1.5 text-slate-700">
+            <p><strong>To:</strong> Engr. Ana Santos, Engr. Carlo D. Reyes, Roberto Diaz</p>
+            <p><strong>Office:</strong> Provincial Engineering Office (PEO)</p>
+            <p><strong>Official Destination:</strong> Labo Project Sites (Fundado)</p>
+            <p><strong>Authorized Period:</strong> March 28, 2026 (07:30 – 17:00)</p>
+            <p><strong>Purpose:</strong> Road &amp; Infrastructure Engineering Inspection</p>
+          </div>
+          <div class="pt-4 flex justify-between items-end border-t border-slate-100 text-[10px] text-slate-500">
+            <div>
+              <p class="font-mono text-[9px]">VERIFIED OFFICIAL SEAL</p>
+              <p class="text-emerald-700 font-bold text-[10px]">● Validated by GO Secretariat</p>
+            </div>
+            <div class="text-right">
+              <p class="font-bold text-slate-800">DON EDUARDO S. PADILLA</p>
+              <p class="text-[10px]">Provincial Administrator</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="pt-2 flex justify-end">
+        <button
+          type="button"
+          onclick="closeScanModal()"
+          class="h-9 px-4 rounded-lg border border-border bg-card hover:bg-muted text-foreground text-xs font-semibold transition-colors cursor-pointer"
+        >
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Withdraw Cancellation Confirmation Modal -->
+  <div id="modal-withdraw-cancel" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-card border border-border rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4 animate-in fade-in zoom-in-95 duration-150">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h3 class="text-sm font-bold text-foreground">Withdraw Cancellation Request?</h3>
+          <p id="withdraw-modal-subtitle" class="text-[11px] text-muted-foreground mt-0.5">PEO-26-0001</p>
+        </div>
+        <button
+          type="button"
+          onclick="closeWithdrawModal()"
+          class="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
+        >
+          <svg class="w-4 h-4" viewBox="0 0 256 256" fill="currentColor">
+            <path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"></path>
+          </svg>
+        </button>
+      </div>
+      <p class="text-xs text-muted-foreground leading-relaxed">
+        Taking back this cancellation will return the trip ticket to its previous status and progress steps before PGSO acts on it.
+      </p>
+      <div class="flex items-center justify-end gap-2 pt-2 border-t border-border">
+        <button
+          type="button"
+          onclick="closeWithdrawModal()"
+          class="h-9 px-3.5 rounded-lg border border-border bg-card hover:bg-muted text-foreground text-xs font-semibold transition-colors cursor-pointer"
+        >
+          Keep Cancellation
+        </button>
+        <button
+          type="button"
+          onclick="confirmWithdrawCancel()"
+          class="h-9 px-4 rounded-lg bg-primary hover:bg-blue-800 text-white text-xs font-semibold transition-colors cursor-pointer"
+        >
+          Yes, Withdraw Cancellation
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Non-Blocking Toast -->
+  <div id="toast-notification" class="fixed bottom-4 right-4 z-[60] hidden max-w-sm bg-foreground text-background px-4 py-3 rounded-lg shadow-lg border border-border/20 flex items-center gap-3 text-xs font-medium">
+    <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="currentColor" viewBox="0 0 256 256">
+      <path d="M173.66,98.34a8,8,0,0,1,0,11.32l-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35A8,8,0,0,1,173.66,98.34ZM232,128A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z"/>
+    </svg>
+    <span id="toast-message">Action completed.</span>
+  </div>
+
+  <!-- =====================================================
+       CLIENT JAVASCRIPT: RIS PRINT STATE TOGGLE & MODALS
+       ===================================================== -->
+  <script>
+    const ticketScenarios = {
+      'PEO-26-0001': {
+        to: 'TO-2026-0418',
+        status: 'pending',
+        statusText: 'Pending PGSO Acceptance',
+        convoyBadge: 'Unit 1 of Convoy',
+        route: 'Daet Capitol ↔ Labo Project Sites (Fundado) • Road & Infrastructure Engineering Inspection',
+        ris: 'Pending PGSO Sequence',
+        fuel: '0.0 L (Not Yet Issued)',
+        requiresLetter: false
+      },
+      'PEO-26-0002': {
+        to: 'TO-2026-0418',
+        status: 'approved',
+        statusText: 'Approved / Dispatched',
+        convoyBadge: 'Unit 2 of Convoy',
+        route: 'Daet Capitol ↔ Labo Project Sites (Fundado) • Road & Infrastructure Engineering Inspection',
+        ris: 'RIS-2026-03-8499',
+        fuel: '45.0 L of Diesel',
+        requiresLetter: true
+      },
+      'PEO-26-0003': {
+        to: 'TO-2026-0390',
+        status: 'approved',
+        statusText: 'Approved / Dispatched',
+        convoyBadge: 'Single Dispatch',
+        route: 'Daet Capitol ↔ Jose Panganiban Municipal Hall • Infrastructure Site Validation',
+        ris: 'RIS-2026-03-8498',
+        fuel: '35.0 L of Diesel',
+        requiresLetter: true
+      },
+      'PEO-26-0005': {
+        to: 'TO-2026-0410',
+        status: 'revision',
+        statusText: 'Needs Revision (Paused)',
+        convoyBadge: 'Single Dispatch',
+        route: 'Daet Capitol ↔ Sta. Elena Border Inspection • Geotechnical Field Assessment',
+        ris: 'Pending PGSO Sequence',
+        fuel: '0.0 L (Not Yet Issued)',
+        requiresLetter: false,
+        revisionNote: 'Schedule conflict: Unit SAB-3412 is currently scheduled for PMS (Periodic Maintenance Service - Oil & Filter Change). Please adjust vehicle assignment or move travel date.'
+      }
+    };
+
+    let currentTicketCode = 'PEO-26-0002';
+    let currentTicketConfig = ticketScenarios['PEO-26-0002'];
+    let baseTicketConfig = { ...ticketScenarios['PEO-26-0002'] };
+    let currentCancelState = null;
+    let currentSavedEdit = null;
+    let currentIsRevised = false;
+
+    const CHECK_SVG = '<svg class="w-4 h-4" viewBox="0 0 256 256" fill="currentColor"><path d="M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z"></path></svg>';
+    const ACTIVE_PRINT_ALL_CLASS = 'h-9 px-4 rounded-lg bg-primary hover:bg-blue-800 text-white font-semibold text-xs inline-flex items-center gap-2 transition-colors shadow-sm whitespace-nowrap';
+    const ACTIVE_PRINT_TT_CLASS = 'h-9 px-4 rounded-lg border border-border bg-card hover:bg-muted text-xs font-semibold text-foreground inline-flex items-center gap-1.5 transition-colors cursor-pointer shadow-sm';
+    const LOCKED_PRINT_CLASS = 'h-9 px-4 rounded-lg border border-slate-200 bg-slate-100 text-slate-400 text-xs font-semibold inline-flex items-center gap-1.5 cursor-not-allowed opacity-75 shadow-none pointer-events-none';
+
+    function escapeDetailsHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function readCancelState(ticketCode) {
+      try {
+        sessionStorage.removeItem('pgso_cancel_' + ticketCode);
+        const raw = sessionStorage.getItem('pgso_cancel_v2_' + ticketCode);
+        return raw ? JSON.parse(raw) : null;
+      } catch (err) {
+        return null;
+      }
+    }
+
+    function writeCancelState(ticketCode, state) {
+      try {
+        sessionStorage.removeItem('pgso_cancel_' + ticketCode);
+        if (state) {
+          sessionStorage.setItem('pgso_cancel_v2_' + ticketCode, JSON.stringify(state));
+        } else {
+          sessionStorage.removeItem('pgso_cancel_v2_' + ticketCode);
+        }
+      } catch (err) {
+        // Ignore storage quota issues in preview browsers
+      }
+    }
+
+    function prependAuditLogEntry(title, meta, bodyHtml, variant) {
+      const logList = document.getElementById('audit-log-list');
+      if (!logList) return;
+      const badgeStyles = {
+        blue: 'w-6 h-6 rounded-full bg-blue-50 text-primary border border-blue-200 flex items-center justify-center font-bold text-[10px] shrink-0 mt-0.5',
+        amber: 'w-6 h-6 rounded-full bg-amber-50 text-amber-700 border border-amber-300 flex items-center justify-center font-bold text-[10px] shrink-0 mt-0.5',
+        rose: 'w-6 h-6 rounded-full bg-rose-50 text-rose-700 border border-rose-300 flex items-center justify-center font-bold text-[10px] shrink-0 mt-0.5',
+        slate: 'w-6 h-6 rounded-full bg-slate-100 text-slate-700 border border-slate-300 flex items-center justify-center font-bold text-[10px] shrink-0 mt-0.5'
+      };
+      const badgeChar = variant === 'amber' ? '!' : (variant === 'rose' ? '✕' : '✓');
+      const item = document.createElement('div');
+      item.className = 'flex items-start gap-3';
+      item.innerHTML =
+        '<div class="' + (badgeStyles[variant] || badgeStyles.blue) + '">' + badgeChar + '</div>' +
+        '<div><p class="font-bold text-foreground">' + title + '</p>' +
+        '<p class="text-[11px] text-muted-foreground">' + escapeDetailsHtml(meta) + '</p>' +
+        (bodyHtml || '') +
+        '</div>';
+      logList.prepend(item);
+    }
+
+    function buildStepperSteps(ticketConfig, cancelState, isRevised) {
+      const hadOwnFuel = cancelState
+        ? (typeof cancelState.hadFuel === 'boolean'
+          ? cancelState.hadFuel
+          : (cancelState.previousStatus ? cancelState.previousStatus === 'approved' : Boolean(cancelState.requiresLetter)))
+        : false;
+
+      if (cancelState && cancelState.stage === 'pending_review') {
+        if (hadOwnFuel) {
+          return [
+            { num: '1', state: 'done', title: '1. Request Submitted', sub: 'Mar 25, 08:30 AM' },
+            { num: '2', state: 'done', title: '2. Numbered & Verified', sub: 'Mar 25, 10:15 AM' },
+            { num: '3', state: 'done', title: '3. Approved & Dispatched', sub: 'Mar 26, 07:00 AM' },
+            { num: '4', state: 'done', title: '4. Cancel Request Submitted', sub: cancelState.submittedAt || 'Submitted' },
+            { num: '5', state: 'active', title: '5. PGSO Decision', sub: 'Under TTP Review' }
+          ];
+        }
+        return [
+          { num: '1', state: 'done', title: '1. Request Submitted', sub: isRevised ? 'Resubmitted Just Now' : 'Mar 25, 08:30 AM' },
+          { num: '2', state: 'active', title: '2. Cancelled Request', sub: 'Awaiting PGSO Decision' }
+        ];
+      }
+
+      if (cancelState && cancelState.stage === 'approved') {
+        if (hadOwnFuel) {
+          return [
+            { num: '1', state: 'done', title: '1. Request Submitted', sub: 'Mar 25, 08:30 AM' },
+            { num: '2', state: 'done', title: '2. Numbered & Verified', sub: 'Mar 25, 10:15 AM' },
+            { num: '3', state: 'done', title: '3. Approved & Dispatched', sub: 'Mar 26, 07:00 AM' },
+            { num: '4', state: 'done', title: '4. Cancellation Request Submitted', sub: cancelState.submittedAt || 'Submitted' },
+            { num: '5', state: 'done', title: '5. Cancellation Approved', sub: cancelState.decidedAt || 'PGSO TTP' },
+            { num: '6', state: 'done', title: '6. Cancelled', sub: 'Finalized' }
+          ];
+        }
+        return [
+          { num: '1', state: 'done', title: '1. Request Submitted', sub: isRevised ? 'Resubmitted Just Now' : 'Mar 25, 08:30 AM' },
+          { num: '2', state: 'done', title: '2. Cancelled Request', sub: 'Approved by PGSO' }
+        ];
+      }
+
+      if (ticketConfig.status === 'revision') {
+        return [
+          { num: '1', state: 'halted_done', title: '1. Request Submitted', sub: 'Submitted • Halted' },
+          { num: '2', state: 'halted_active', title: '2. Returned (Paused)', sub: 'Awaiting RO Revision', roseTitle: true },
+          { num: '3', state: 'pending', title: '3. Approved & Dispatched', sub: 'Not Moving' },
+          { num: '4', state: 'pending', title: '4. Trip Completed', sub: 'Pending Return' },
+          { num: '5', state: 'pending', title: '5. Liquidated & Closed', sub: 'Post-Trip Audit' }
+        ];
+      }
+
+      if (ticketConfig.status === 'pending') {
+        return [
+          { num: '1', state: 'done', title: '1. Request Submitted', sub: isRevised ? 'Resubmitted Just Now' : 'Mar 25, 08:30 AM' },
+          { num: '2', state: 'active', title: '2. Pending PGSO Review', sub: 'In TTP Queue' },
+          { num: '3', state: 'pending', title: '3. Approved & Dispatched', sub: 'Awaiting Acceptance' },
+          { num: '4', state: 'pending', title: '4. Trip Completed', sub: 'Pending Return' },
+          { num: '5', state: 'pending', title: '5. Liquidated & Closed', sub: 'Post-Trip Audit' }
+        ];
+      }
+
+      return [
+        { num: '1', state: 'done', title: '1. Request Submitted', sub: 'Mar 25, 08:30 AM' },
+        { num: '2', state: 'done', title: '2. Numbered & Verified', sub: 'Mar 25, 10:15 AM' },
+        { num: '3', state: 'active', title: '3. Approved & Dispatched', sub: 'Mar 26, 07:00 AM' },
+        { num: '4', state: 'pending', title: '4. Trip Completed', sub: 'Pending Return' },
+        { num: '5', state: 'pending', title: '5. Liquidated & Closed', sub: 'Post-Trip Audit' }
+      ];
+    }
+
+    function renderProgressStepper(steps) {
+      const root = document.getElementById('stepper-root');
+      if (!root || !steps.length) return;
+
+      const circleClasses = {
+        done: 'w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center font-bold text-xs shadow-sm shrink-0',
+        active: 'w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center font-bold text-xs shadow-sm shrink-0 ring-4 ring-card',
+        pending: 'w-8 h-8 rounded-full bg-slate-100 border border-slate-300 text-slate-400 flex items-center justify-center font-medium text-xs shrink-0',
+        halted_done: 'w-8 h-8 rounded-full bg-slate-200 border border-slate-300 text-slate-500 flex items-center justify-center font-bold text-xs shrink-0',
+        halted_active: 'w-8 h-8 rounded-full bg-slate-200 border border-slate-300 text-slate-500 flex items-center justify-center font-bold text-xs shrink-0'
+      };
+
+      const minWidthClass = steps.length <= 2 ? 'max-w-md mx-auto' : (steps.length === 6 ? 'min-w-[820px] max-w-5xl mx-auto' : 'min-w-[760px] max-w-4xl mx-auto');
+      root.className = minWidthClass;
+
+      let circlesHtml = '<div class="flex items-center justify-between">';
+      steps.forEach((step, idx) => {
+        const inner = (step.state === 'done' || step.state === 'halted_done') ? CHECK_SVG : escapeDetailsHtml(step.num);
+        circlesHtml += '<div class="flex flex-col items-center"><div class="' + (circleClasses[step.state] || circleClasses.pending) + '">' + inner + '</div></div>';
+        if (idx < steps.length - 1) {
+          const lineDone = step.state === 'done' && (steps[idx + 1].state === 'done' || steps[idx + 1].state === 'active');
+          circlesHtml += '<div class="flex-1 h-0.5 ' + (lineDone ? 'bg-primary' : 'bg-slate-200') + ' mx-3"></div>';
+        }
+      });
+      circlesHtml += '</div>';
+
+      const gridColsMap = { 2: 'grid-cols-2', 3: 'grid-cols-3', 4: 'grid-cols-4', 5: 'grid-cols-5', 6: 'grid-cols-6' };
+      let labelsHtml = '<div class="grid ' + (gridColsMap[steps.length] || 'grid-cols-5') + ' text-center mt-3 gap-2">';
+      steps.forEach((step) => {
+        const titleClass = step.roseTitle
+          ? 'text-xs font-bold text-rose-700 block'
+          : (step.state === 'active'
+            ? 'text-xs font-bold text-primary block'
+            : (step.state === 'done' ? 'text-xs font-bold text-foreground block' : 'text-xs font-medium text-muted-foreground block'));
+        const subClass = step.roseTitle
+          ? 'text-[11px] text-rose-600 font-medium block mt-0.5'
+          : (step.state === 'active'
+            ? 'text-[11px] text-primary/80 font-medium block mt-0.5'
+            : 'text-[11px] text-muted-foreground block mt-0.5');
+        labelsHtml += '<div class="px-1"><span class="' + titleClass + '">' + escapeDetailsHtml(step.title) + '</span><span class="' + subClass + '">' + escapeDetailsHtml(step.sub) + '</span></div>';
+      });
+      labelsHtml += '</div>';
+
+      root.innerHTML = circlesHtml + labelsHtml;
+    }
+
+    function applyRequestPageState() {
+      const statusPill = document.getElementById('top-status-pill');
+      const statusDot = document.getElementById('top-status-dot');
+      const statusText = document.getElementById('top-status-text');
+      const editBtn = document.getElementById('btn-edit-request');
+      const editBtnLabel = document.getElementById('btn-edit-request-label');
+      const cancelBtn = document.getElementById('btn-cancel-request');
+      const revBanner = document.getElementById('revision-alert-banner');
+      const revText = document.getElementById('revision-banner-text');
+      const revEditBtn = document.getElementById('btn-revision-edit');
+      const cancelBanner = document.getElementById('cancel-status-banner');
+      const cancelBannerIcon = document.getElementById('cancel-banner-icon');
+      const cancelBannerTitle = document.getElementById('cancel-banner-title');
+      const cancelBannerText = document.getElementById('cancel-banner-text');
+      const cancelBannerSubtext = document.getElementById('cancel-banner-subtext');
+      const btnWithdraw = document.getElementById('btn-withdraw-cancel');
+      const demoControls = document.getElementById('cancel-demo-controls');
+      const btnDismissDecline = document.getElementById('btn-dismiss-decline');
+      const btnResetCancelDemo = document.getElementById('btn-reset-cancel-demo');
+      const btnPrintAll = document.getElementById('btn-print-all');
+      const btnPrintTt = document.getElementById('btn-print-tt');
+      const ttDispatchPill = document.getElementById('tt-dispatch-pill');
+      const ttDispatchDot = document.getElementById('tt-dispatch-dot');
+      const ttDispatchText = document.getElementById('tt-dispatch-text');
+      const ttAuthStatus = document.getElementById('tt-auth-status');
+      const ttAuthSub = document.getElementById('tt-auth-sub');
+      const auditStatusBadge = document.getElementById('audit-status-badge');
+
+      const editUrl = '02-ro-new-request.html?mode=edit&tt=' + encodeURIComponent(currentTicketCode) + '&from=details';
+      const cancelStage = currentCancelState?.stage || null;
+
+      // Reset banners before applying active state
+      if (revBanner) revBanner.classList.add('hidden');
+      if (cancelBanner) cancelBanner.classList.add('hidden');
+      if (cancelBannerSubtext) cancelBannerSubtext.classList.add('hidden');
+      if (btnDismissDecline) btnDismissDecline.classList.add('hidden');
+      if (btnResetCancelDemo) btnResetCancelDemo.classList.add('hidden');
+
+      if (cancelStage === 'pending_review') {
+        if (statusText) statusText.textContent = 'Cancellation Pending PGSO';
+        if (statusPill) statusPill.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-300';
+        if (statusDot) statusDot.className = 'w-2 h-2 rounded-full bg-amber-500 animate-pulse';
+
+        if (editBtn) editBtn.classList.add('hidden');
+        if (cancelBtn) cancelBtn.classList.add('hidden');
+        if (btnPrintAll) btnPrintAll.className = LOCKED_PRINT_CLASS;
+        if (btnPrintTt) btnPrintTt.className = LOCKED_PRINT_CLASS;
+        if (ttDispatchPill) ttDispatchPill.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-300';
+        if (ttDispatchDot) ttDispatchDot.className = 'w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse';
+        if (ttDispatchText) ttDispatchText.textContent = 'Cancellation Pending';
+        if (ttAuthStatus) {
+          ttAuthStatus.className = 'mt-1.5 text-sm font-semibold text-amber-700 inline-flex items-center gap-1.5';
+          ttAuthStatus.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> On Hold';
+        }
+        if (ttAuthSub) ttAuthSub.textContent = 'Paused while PGSO reviews cancellation';
+        if (auditStatusBadge) {
+          auditStatusBadge.className = 'px-2.5 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-300';
+          auditStatusBadge.textContent = 'Cancellation Pending';
+        }
+        setRisMode('cancel_pending');
+
+        if (cancelBanner) {
+          cancelBanner.className = 'p-4 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-sm';
+          if (cancelBannerIcon) cancelBannerIcon.className = 'w-5 h-5 text-amber-600 shrink-0 mt-0.5';
+          if (cancelBannerTitle) {
+            cancelBannerTitle.className = 'text-xs font-bold text-amber-900';
+            cancelBannerTitle.textContent = 'Cancellation Pending PGSO Decision';
+          }
+          if (cancelBannerText) {
+            cancelBannerText.className = 'text-xs text-amber-800 leading-relaxed';
+            const reasonText = currentCancelState.reasonLabel || 'Requested cancellation';
+            const remText = currentCancelState.remarks ? (' • Remarks: "' + currentCancelState.remarks + '"') : '';
+            const letterPart = currentCancelState.fileName ? (' • Attached letter: ' + currentCancelState.fileName) : '';
+            cancelBannerText.textContent = 'Requested ' + (currentCancelState.submittedAt || 'just now') + ' by Engr. Ana Santos (' + reasonText + remText + letterPart + ').';
+          }
+          if (!currentCancelState.requiresLetter && cancelBannerSubtext) {
+            cancelBannerSubtext.textContent = 'Paper mode note: If you already printed paper copies for signing, mark them void and do not submit them.';
+            cancelBannerSubtext.classList.remove('hidden');
+          }
+          if (btnWithdraw) btnWithdraw.classList.remove('hidden');
+          if (demoControls) demoControls.classList.remove('hidden');
+        }
+      } else if (cancelStage === 'approved') {
+        if (statusText) statusText.textContent = 'Cancelled';
+        if (statusPill) statusPill.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-300';
+        if (statusDot) statusDot.className = 'w-2 h-2 rounded-full bg-slate-500';
+
+        if (editBtn) editBtn.classList.add('hidden');
+        if (cancelBtn) cancelBtn.classList.add('hidden');
+        if (btnPrintAll) btnPrintAll.className = LOCKED_PRINT_CLASS;
+        if (btnPrintTt) btnPrintTt.className = LOCKED_PRINT_CLASS;
+        if (ttDispatchPill) ttDispatchPill.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-300';
+        if (ttDispatchDot) ttDispatchDot.className = 'w-1.5 h-1.5 rounded-full bg-slate-500';
+        if (ttDispatchText) ttDispatchText.textContent = 'Cancelled — Do Not Dispatch';
+        if (ttAuthStatus) {
+          ttAuthStatus.className = 'mt-1.5 text-sm font-semibold text-slate-600 inline-flex items-center gap-1.5';
+          ttAuthStatus.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-slate-500"></span> Cancelled';
+        }
+        if (ttAuthSub) ttAuthSub.textContent = 'Trip voided after PGSO approval';
+        if (auditStatusBadge) {
+          auditStatusBadge.className = 'px-2.5 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-300';
+          auditStatusBadge.textContent = 'Cancelled';
+        }
+        setRisMode('cancelled');
+
+        const hadOwnFuel = typeof currentCancelState.hadFuel === 'boolean'
+          ? currentCancelState.hadFuel
+          : (currentCancelState.previousStatus ? currentCancelState.previousStatus === 'approved' : Boolean(currentCancelState.requiresLetter));
+
+        if (cancelBanner) {
+          cancelBanner.className = 'p-4 rounded-xl border border-slate-300 bg-slate-100 text-slate-900 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-sm';
+          if (cancelBannerIcon) cancelBannerIcon.className = 'w-5 h-5 text-slate-600 shrink-0 mt-0.5';
+          if (cancelBannerTitle) {
+            cancelBannerTitle.className = 'text-xs font-bold text-slate-900';
+            cancelBannerTitle.textContent = 'Request Cancelled';
+          }
+          if (cancelBannerText) {
+            cancelBannerText.className = 'text-xs text-slate-700 leading-relaxed';
+            cancelBannerText.textContent = 'Approved by PGSO TTP Officer (' + (currentCancelState.decidedAt || 'Just now') + '). Serial ' + currentTicketCode + ' remains recorded as Cancelled.' + (hadOwnFuel ? ' Fuel voucher ' + currentTicketConfig.ris + ' has been reconciled.' : ' No RIS number was used.');
+          }
+          if (btnWithdraw) btnWithdraw.classList.add('hidden');
+          if (demoControls) demoControls.classList.add('hidden');
+          if (btnResetCancelDemo) btnResetCancelDemo.classList.remove('hidden');
+        }
+      } else {
+        // Normal active status (or cancellation declined / withdrawn)
+        if (statusText) statusText.textContent = currentTicketConfig.statusText;
+        if (currentTicketConfig.status === 'revision') {
+          if (statusPill) statusPill.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-800 border border-rose-300';
+          if (statusDot) statusDot.className = 'w-2 h-2 rounded-full bg-rose-500';
+        } else if (!currentTicketConfig.requiresLetter) {
+          if (statusPill) statusPill.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-300';
+          if (statusDot) statusDot.className = 'w-2 h-2 rounded-full bg-amber-500';
+        } else {
+          if (statusPill) statusPill.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-300';
+          if (statusDot) statusDot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+        }
+
+        if (cancelBtn) cancelBtn.classList.remove('hidden');
+
+        if (editBtn) {
+          if (currentTicketConfig.status === 'pending' || currentTicketConfig.status === 'revision') {
+            editBtn.classList.remove('hidden');
+            editBtn.href = editUrl;
+            if (editBtnLabel) {
+              editBtnLabel.textContent = currentTicketConfig.status === 'revision' ? 'Edit & Resubmit' : 'Edit Request';
+            }
+          } else {
+            editBtn.classList.add('hidden');
+          }
+        }
+
+        if (auditStatusBadge) {
+          auditStatusBadge.className = 'px-2.5 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-primary border border-blue-200';
+          auditStatusBadge.textContent = 'Active Status';
+        }
+
+        if (currentTicketConfig.status === 'revision') {
+          if (revBanner) revBanner.classList.remove('hidden');
+          if (revText && currentTicketConfig.revisionNote) revText.textContent = currentTicketConfig.revisionNote;
+          if (revEditBtn) revEditBtn.href = editUrl;
+          if (btnPrintAll) btnPrintAll.className = LOCKED_PRINT_CLASS;
+          if (btnPrintTt) btnPrintTt.className = LOCKED_PRINT_CLASS;
+          if (ttDispatchPill) ttDispatchPill.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-800 border border-rose-300';
+          if (ttDispatchDot) ttDispatchDot.className = 'w-1.5 h-1.5 rounded-full bg-rose-500';
+          if (ttDispatchText) ttDispatchText.textContent = 'Needs Revision (Paused)';
+          if (ttAuthStatus) {
+            ttAuthStatus.className = 'mt-1.5 text-sm font-semibold text-rose-700 inline-flex items-center gap-1.5';
+            ttAuthStatus.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span> Paused';
+          }
+          if (ttAuthSub) ttAuthSub.textContent = 'Returned by PGSO for edits';
+          setRisMode('online_pending');
+        } else if (currentTicketConfig.status === 'pending') {
+          if (btnPrintAll) btnPrintAll.className = ACTIVE_PRINT_ALL_CLASS;
+          if (btnPrintTt) btnPrintTt.className = ACTIVE_PRINT_TT_CLASS;
+          if (ttDispatchPill) ttDispatchPill.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-300';
+          if (ttDispatchDot) ttDispatchDot.className = 'w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse';
+          if (ttDispatchText) ttDispatchText.textContent = 'Pending PGSO Approval';
+          if (ttAuthStatus) {
+            ttAuthStatus.className = 'mt-1.5 text-sm font-semibold text-amber-700 inline-flex items-center gap-1.5';
+            ttAuthStatus.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Awaiting PGSO';
+          }
+          if (ttAuthSub) ttAuthSub.textContent = 'Pending PGSO TTP acceptance';
+          setRisMode('online_pending');
+        } else {
+          if (btnPrintAll) btnPrintAll.className = ACTIVE_PRINT_ALL_CLASS;
+          if (btnPrintTt) btnPrintTt.className = ACTIVE_PRINT_TT_CLASS;
+          if (ttDispatchPill) ttDispatchPill.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-blue-50 text-primary border border-blue-200';
+          if (ttDispatchDot) ttDispatchDot.className = 'w-1.5 h-1.5 rounded-full bg-primary';
+          if (ttDispatchText) ttDispatchText.textContent = 'Approved & Ready for Dispatch';
+          if (ttAuthStatus) {
+            ttAuthStatus.className = 'mt-1.5 text-sm font-semibold text-emerald-700 inline-flex items-center gap-1.5';
+            ttAuthStatus.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span> Ready for Dispatch';
+          }
+          if (ttAuthSub) ttAuthSub.textContent = 'Cleared by PGSO Dispatcher';
+          setRisMode('online_released');
+        }
+
+        if (cancelStage === 'declined' && cancelBanner) {
+          cancelBanner.className = 'p-4 rounded-xl border border-rose-300 bg-rose-50 text-rose-900 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-sm';
+          if (cancelBannerIcon) cancelBannerIcon.className = 'w-5 h-5 text-rose-600 shrink-0 mt-0.5';
+          if (cancelBannerTitle) {
+            cancelBannerTitle.className = 'text-xs font-bold text-rose-900';
+            cancelBannerTitle.textContent = 'Cancellation Request Declined by PGSO';
+          }
+          if (cancelBannerText) {
+            cancelBannerText.className = 'text-xs text-rose-800 leading-relaxed';
+            cancelBannerText.textContent = (currentCancelState.declineReason || 'PGSO TTP Officer declined the cancellation request.') + ' Progress steps have been restored to their previous state.';
+          }
+          if (btnWithdraw) btnWithdraw.classList.add('hidden');
+          if (demoControls) demoControls.classList.add('hidden');
+          if (btnDismissDecline) btnDismissDecline.classList.remove('hidden');
+        }
+      }
+
+      renderProgressStepper(buildStepperSteps(currentTicketConfig, currentCancelState, currentIsRevised));
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const params = new URLSearchParams(window.location.search);
+      const ttParam = params.get('tt');
+      const isRevised = params.get('revised') === '1';
+
+      if (ttParam && ticketScenarios[ttParam]) {
+        currentTicketCode = ttParam;
+        currentTicketConfig = { ...ticketScenarios[ttParam] };
+      } else if (ttParam) {
+        currentTicketCode = ttParam;
+        currentTicketConfig = {
+          status: 'pending',
+          statusText: 'Pending PGSO Acceptance',
+          convoyBadge: 'Official Dispatch',
+          route: 'Provincial Government Official Travel',
+          ris: 'Pending PGSO Sequence',
+          fuel: '0.0 L (Not Yet Issued)',
+          requiresLetter: false
+        };
+      }
+      baseTicketConfig = { ...currentTicketConfig };
+
+      let savedEdit = null;
+      try {
+        const raw = sessionStorage.getItem('pgso_edited_' + currentTicketCode);
+        if (raw) savedEdit = JSON.parse(raw);
+      } catch (err) {
+        savedEdit = null;
+      }
+
+      if (savedEdit || isRevised) {
+        currentTicketConfig.status = 'pending';
+        currentTicketConfig.statusText = savedEdit?.wasRevision || isRevised
+          ? 'Pending PGSO Acceptance (Resubmitted)'
+          : 'Pending PGSO Acceptance (Updated)';
+        currentTicketConfig.requiresLetter = false;
+      }
+
+      currentSavedEdit = savedEdit;
+      currentIsRevised = Boolean(savedEdit || isRevised);
+      currentCancelState = readCancelState(currentTicketCode);
+
+      const ticketEl = document.getElementById('page-ticket-id');
+      const badgeEl = document.getElementById('page-convoy-badge');
+      const routeEl = document.getElementById('page-route-subtitle');
+      if (ticketEl) ticketEl.textContent = currentTicketCode;
+      if (badgeEl) badgeEl.textContent = currentTicketConfig.convoyBadge;
+      if (routeEl) routeEl.textContent = currentTicketConfig.route;
+
+      applyRequestPageState();
+
+      if (currentIsRevised) {
+        const diffs = Array.isArray(savedEdit?.diffs) ? savedEdit.diffs : [];
+        const diffDetailsHtml = diffs.length > 0
+          ? '<ul class="mt-1.5 space-y-1 text-[11px] text-muted-foreground">' + diffs.map(d =>
+              '<li><span class="font-semibold text-foreground">' + escapeDetailsHtml(d.label) + ':</span> <span class="line-through text-rose-700">' + escapeDetailsHtml(d.before) + '</span> → <span class="font-semibold text-emerald-700">' + escapeDetailsHtml(d.after) + '</span></li>'
+            ).join('') + '</ul>'
+          : '<p class="text-[11px] text-muted-foreground mt-0.5">' + (savedEdit ? 'Saved with no field changes' : 'Updated per PGSO remarks') + '</p>';
+
+        const timeLabel = savedEdit?.savedAt ? ('Today, ' + savedEdit.savedAt) : 'Just now';
+        const logTitle = savedEdit?.wasRevision || isRevised
+          ? 'Revised &amp; Resubmitted to PGSO'
+          : 'Request Updated by Requesting Office';
+        prependAuditLogEntry(logTitle, timeLabel + ' by Engr. Ana Santos (PEO Head)', diffDetailsHtml, 'blue');
+        if (isRevised) {
+          showToast('Changes saved and resubmitted under ' + currentTicketCode + '.');
+        }
+      }
+
+      if (currentCancelState) {
+        if (currentCancelState.stage === 'pending_review') {
+          prependAuditLogEntry(
+            'Cancellation Request Submitted',
+            'Today, ' + (currentCancelState.submittedAt || 'Just now') + ' by Engr. Ana Santos • Awaiting PGSO Decision',
+            currentCancelState.remarks ? '<p class="text-[11px] text-muted-foreground mt-0.5">Remarks: ' + escapeDetailsHtml(currentCancelState.remarks) + '</p>' : '',
+            'amber'
+          );
+        } else if (currentCancelState.stage === 'approved') {
+          prependAuditLogEntry(
+            'Cancellation Approved &amp; Finalized',
+            'Today, ' + (currentCancelState.decidedAt || 'Just now') + ' by PGSO TTP Officer • Marked Cancelled',
+            '',
+            'slate'
+          );
+        } else if (currentCancelState.stage === 'declined') {
+          prependAuditLogEntry(
+            'Cancellation Request Declined by PGSO',
+            'Today, ' + (currentCancelState.decidedAt || 'Just now') + ' by PGSO TTP Officer',
+            '<p class="text-[11px] text-muted-foreground mt-0.5">' + escapeDetailsHtml(currentCancelState.declineReason || 'Returned to active schedule.') + '</p>',
+            'rose'
+          );
+        }
+      }
+    });
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast-notification');
+      const msgEl = document.getElementById('toast-message');
+      if (!toast || !msgEl) return;
+      msgEl.textContent = msg;
+      toast.classList.remove('hidden');
+      setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 4000);
+    }
+
+    // 1. Cancellation Modal & State Transitions
+    function getOpenConvoyTargetsForDetails() {
+      const myTo = currentTicketConfig.to;
+      if (!myTo) return [{ code: currentTicketCode, cfg: currentTicketConfig }];
+      const openStatuses = ['pending', 'revision', 'approved'];
+      const partners = [];
+      for (const [code, cfg] of Object.entries(ticketScenarios)) {
+        if (cfg.to !== myTo) continue;
+        const storedCancel = readCancelState(code);
+        if (storedCancel && (storedCancel.stage === 'pending_review' || storedCancel.stage === 'approved')) continue;
+        if (openStatuses.includes(cfg.status)) {
+          partners.push({ code, cfg: code === currentTicketCode ? currentTicketConfig : cfg });
+        }
+      }
+      if (!partners.some((p) => p.code === currentTicketCode)) {
+        partners.unshift({ code: currentTicketCode, cfg: currentTicketConfig });
+      }
+      return partners;
+    }
+
+    function updateCancelScopeUI() {
+      const openConvoy = getOpenConvoyTargetsForDetails();
+      const scope = document.querySelector('input[name="cancelScope"]:checked')?.value || 'single';
+      const targetList = (scope === 'convoy' && openConvoy.length > 1)
+        ? openConvoy
+        : [{ code: currentTicketCode, cfg: currentTicketConfig }];
+
+      const fueledItems = targetList.filter((t) => Boolean(t.cfg.requiresLetter));
+      const requiresLetter = fueledItems.length > 0;
+
+      const noticeBox = document.getElementById('cancel-notice-box');
+      const noticeIcon = document.getElementById('cancel-notice-icon');
+      const noticeTitle = document.getElementById('cancel-notice-title');
+      const noticeBody = document.getElementById('cancel-notice-body');
+      const letterSection = document.getElementById('cancel-letter-section');
+      const fileInput = document.getElementById('cancel-file');
+      const submitBtn = document.getElementById('cancel-submit-btn');
+
+      if (requiresLetter) {
+        if (noticeBox) noticeBox.className = 'p-3.5 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 space-y-1';
+        if (noticeIcon) noticeIcon.className = 'w-4 h-4 text-amber-600 shrink-0';
+        if (noticeTitle) noticeTitle.textContent = 'Fuel Already Released — Signed Letter Required';
+        if (noticeBody) {
+          noticeBody.className = 'text-[11px] text-amber-800 leading-relaxed pl-6';
+          if (targetList.length > 1) {
+            const fueledSummary = fueledItems.map((f) => '<strong>' + escapeDetailsHtml(f.code) + '</strong> (' + escapeDetailsHtml(f.cfg.fuel) + ' under ' + escapeDetailsHtml(f.cfg.ris) + ')').join(', ');
+            noticeBody.innerHTML = fueledSummary + ' already has fuel issued. Attach one signed cancellation letter for PGSO TTP Officer approval or rejection.';
+          } else {
+            noticeBody.innerHTML = '<strong>' + escapeDetailsHtml(currentTicketConfig.fuel) + '</strong> was issued under <strong>' + escapeDetailsHtml(currentTicketConfig.ris) + '</strong>. Attach a signed cancellation letter for PGSO TTP Officer approval or rejection.';
+          }
+        }
+        if (letterSection) letterSection.classList.remove('hidden');
+        if (fileInput) fileInput.required = true;
+        if (submitBtn) submitBtn.innerHTML = targetList.length > 1 ? '<span>Submit Convoy Cancellation with Letter</span>' : '<span>Submit Cancellation with Letter</span>';
+      } else {
+        if (noticeBox) noticeBox.classList.add('hidden');
+        if (letterSection) letterSection.classList.add('hidden');
+        if (fileInput) fileInput.required = false;
+        if (submitBtn) submitBtn.innerHTML = targetList.length > 1 ? '<span>Submit Convoy Cancellation</span>' : '<span>Submit Cancellation to PGSO TTP</span>';
+      }
+    }
+
+    function openCancelModal() {
+      const subtitle = document.getElementById('cancel-modal-subtitle');
+      const fileLabel = document.getElementById('cancel-file-label');
+
+      document.getElementById('cancel-request-form')?.reset();
+      if (fileLabel) fileLabel.textContent = 'Click to upload signed letter (PDF or JPG)';
+      if (subtitle) subtitle.textContent = currentTicketCode + ' • ' + currentTicketConfig.ris;
+
+      const convoySection = document.getElementById('cancel-convoy-section');
+      const convoyHeading = document.getElementById('cancel-convoy-heading');
+      const singleLabel = document.getElementById('cancel-scope-single-label');
+      const convoyLabel = document.getElementById('cancel-scope-convoy-label');
+      const convoyDesc = document.getElementById('cancel-scope-convoy-desc');
+      const openConvoy = getOpenConvoyTargetsForDetails();
+
+      if (convoySection) {
+        if (openConvoy.length > 1 && currentTicketConfig.to) {
+          convoySection.classList.remove('hidden');
+          if (convoyHeading) convoyHeading.textContent = 'This Trip Ticket is part of a convoy under ' + currentTicketConfig.to;
+          if (singleLabel) singleLabel.textContent = 'Cancel only this vehicle (' + currentTicketCode + ')';
+          if (convoyLabel) convoyLabel.textContent = 'Cancel entire convoy (' + openConvoy.map((t) => t.code).join(', ') + ')';
+          if (convoyDesc) convoyDesc.textContent = 'Cancels all ' + openConvoy.length + ' open Trip Tickets under ' + currentTicketConfig.to + ' together.';
+          const singleRadio = document.querySelector('input[name="cancelScope"][value="single"]');
+          if (singleRadio) singleRadio.checked = true;
+        } else {
+          convoySection.classList.add('hidden');
+        }
+      }
+
+      updateCancelScopeUI();
+      document.getElementById('modal-cancel-request')?.classList.remove('hidden');
+    }
+
+    function closeCancelModal() {
+      document.getElementById('modal-cancel-request')?.classList.add('hidden');
+    }
+
+    function updateCancelFileName(input) {
+      if (input.files && input.files[0]) {
+        document.getElementById('cancel-file-label').textContent = 'Selected: ' + input.files[0].name;
+      }
+    }
+
+    function handleCancelSubmit(e) {
+      e.preventDefault();
+      const openConvoy = getOpenConvoyTargetsForDetails();
+      const scope = document.querySelector('input[name="cancelScope"]:checked')?.value || 'single';
+      const targetList = (scope === 'convoy' && openConvoy.length > 1)
+        ? openConvoy
+        : [{ code: currentTicketCode, cfg: currentTicketConfig }];
+      const convoyGroupCodes = targetList.length > 1 ? targetList.map((t) => t.code) : null;
+      const anyRequiresLetter = targetList.some((t) => Boolean(t.cfg.requiresLetter));
+
+      const reasonSelect = document.getElementById('cancel-reason');
+      const reasonLabel = reasonSelect?.selectedOptions?.[0]?.textContent?.trim() || 'Official Reason';
+      const remarks = document.getElementById('cancel-remarks')?.value?.trim() || '';
+      const fileName = document.getElementById('cancel-file')?.files?.[0]?.name || '';
+      const timeNow = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+      targetList.forEach((target) => {
+        const stateObj = {
+          stage: 'pending_review',
+          previousStatus: target.cfg.status,
+          hadFuel: Boolean(target.cfg.requiresLetter),
+          requiresLetter: Boolean(target.cfg.requiresLetter) || anyRequiresLetter,
+          convoyTo: targetList.length > 1 ? currentTicketConfig.to : null,
+          convoyGroup: convoyGroupCodes,
+          reasonLabel,
+          remarks,
+          fileName,
+          submittedAt: timeNow
+        };
+        writeCancelState(target.code, stateObj);
+        if (target.code === currentTicketCode) currentCancelState = stateObj;
+      });
+
+      closeCancelModal();
+      applyRequestPageState();
+      const scopeNote = convoyGroupCodes ? (' (Convoy: ' + convoyGroupCodes.join(', ') + ')') : '';
+      prependAuditLogEntry(
+        'Cancellation Request Submitted' + escapeDetailsHtml(scopeNote),
+        'Today, ' + timeNow + ' by Engr. Ana Santos • Awaiting PGSO Decision',
+        remarks ? '<p class="text-[11px] text-muted-foreground mt-0.5">Remarks: ' + escapeDetailsHtml(remarks) + '</p>' : '',
+        'amber'
+      );
+
+      const targetNames = targetList.map((t) => t.code).join(', ');
+      if (anyRequiresLetter) {
+        showToast('Cancellation for ' + targetNames + ' with letter sent to PGSO TTP Officer for approval or rejection.');
+      } else {
+        showToast('Cancellation for ' + targetNames + ' sent to PGSO TTP Officer for approval or rejection.');
+      }
+    }
+
+    function openWithdrawModal() {
+      const sub = document.getElementById('withdraw-modal-subtitle');
+      const groupLabel = (Array.isArray(currentCancelState?.convoyGroup) && currentCancelState.convoyGroup.length > 1)
+        ? currentCancelState.convoyGroup.join(', ')
+        : currentTicketCode;
+      if (sub) sub.textContent = groupLabel + ' • Return to previous status';
+      document.getElementById('modal-withdraw-cancel')?.classList.remove('hidden');
+    }
+
+    function closeWithdrawModal() {
+      document.getElementById('modal-withdraw-cancel')?.classList.add('hidden');
+    }
+
+    function confirmWithdrawCancel() {
+      closeWithdrawModal();
+      const timeNow = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const targetCodes = (Array.isArray(currentCancelState?.convoyGroup) && currentCancelState.convoyGroup.length > 1)
+        ? currentCancelState.convoyGroup
+        : [currentTicketCode];
+      targetCodes.forEach((code) => writeCancelState(code, null));
+      currentCancelState = null;
+      applyRequestPageState();
+      prependAuditLogEntry(
+        'Cancellation Request Withdrawn',
+        'Today, ' + timeNow + ' by Engr. Ana Santos • Restored ' + targetCodes.join(', ') + ' to previous status',
+        '',
+        'blue'
+      );
+      showToast('Cancellation withdrawn. ' + targetCodes.join(', ') + ' returned to active status.');
+    }
+
+    function simulatePgsoCancelDecision(decision) {
+      if (!currentCancelState) return;
+      const timeNow = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const targetCodes = (Array.isArray(currentCancelState.convoyGroup) && currentCancelState.convoyGroup.length > 1)
+        ? currentCancelState.convoyGroup
+        : [currentTicketCode];
+
+      if (decision === 'approved') {
+        targetCodes.forEach((code) => {
+          const existing = readCancelState(code) || currentCancelState;
+          const updated = { ...existing, stage: 'approved', decidedAt: timeNow };
+          writeCancelState(code, updated);
+          if (code === currentTicketCode) currentCancelState = updated;
+        });
+        applyRequestPageState();
+        prependAuditLogEntry(
+          'Cancellation Approved &amp; Finalized',
+          'Today, ' + timeNow + ' by PGSO TTP Officer • Marked Cancelled (' + targetCodes.join(', ') + ')',
+          '',
+          'slate'
+        );
+        showToast('PGSO approved the cancellation. ' + targetCodes.join(', ') + ' is now Cancelled.');
+      } else {
+        const reason = 'PGSO TTP declined cancellation: Official mission schedule remains active per Provincial Coordinator advisory.';
+        targetCodes.forEach((code) => {
+          const existing = readCancelState(code) || currentCancelState;
+          const updated = { ...existing, stage: 'declined', decidedAt: timeNow, declineReason: reason };
+          writeCancelState(code, updated);
+          if (code === currentTicketCode) currentCancelState = updated;
+        });
+        applyRequestPageState();
+        prependAuditLogEntry(
+          'Cancellation Request Declined by PGSO',
+          'Today, ' + timeNow + ' by PGSO TTP Officer (' + targetCodes.join(', ') + ')',
+          '<p class="text-[11px] text-muted-foreground mt-0.5">' + escapeDetailsHtml(reason) + '</p>',
+          'rose'
+        );
+        showToast('PGSO declined cancellation. Progress steps reverted to previous state.');
+      }
+    }
+
+    function dismissDeclineBanner() {
+      const targetCodes = (Array.isArray(currentCancelState?.convoyGroup) && currentCancelState.convoyGroup.length > 1)
+        ? currentCancelState.convoyGroup
+        : [currentTicketCode];
+      targetCodes.forEach((code) => writeCancelState(code, null));
+      currentCancelState = null;
+      applyRequestPageState();
+    }
+
+    function resetCancelDemoState() {
+      const timeNow = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const targetCodes = (Array.isArray(currentCancelState?.convoyGroup) && currentCancelState.convoyGroup.length > 1)
+        ? currentCancelState.convoyGroup
+        : [currentTicketCode];
+      targetCodes.forEach((code) => writeCancelState(code, null));
+      currentCancelState = null;
+      applyRequestPageState();
+      prependAuditLogEntry(
+        'Prototype State Reset',
+        'Today, ' + timeNow + ' • Restored ' + targetCodes.join(', ') + ' to active status for testing',
+        '',
+        'blue'
+      );
+      showToast(targetCodes.join(', ') + ' reset back to active status.');
+    }
+
+    // 2. Scan Preview Modal
+    function openScanModal() {
+      document.getElementById('modal-scan-preview')?.classList.remove('hidden');
+    }
+
+    function closeScanModal() {
+      document.getElementById('modal-scan-preview')?.classList.add('hidden');
+    }
+
+    // 3. Conditional RIS Print State Switcher
+    function setRisMode(mode) {
+      const btnReleased = document.getElementById('btn-mode-released');
+      const btnPending = document.getElementById('btn-mode-pending');
+      const btnPaper = document.getElementById('btn-mode-paper');
+      const container = document.getElementById('ris-button-container');
+      const statusPill = document.getElementById('ris-status-pill');
+      const statusText = document.getElementById('ris-status-text');
+      const withdrawalStatus = document.getElementById('ris-withdrawal-status');
+      const withdrawalSub = document.getElementById('ris-withdrawal-sub');
+
+      // Reset simulator buttons
+      [btnReleased, btnPending, btnPaper].forEach(btn => {
+        btn.className = 'px-2.5 py-1 rounded text-[11px] font-medium bg-card border border-border text-foreground hover:bg-muted transition-colors cursor-pointer';
+      });
+
+      if (mode === 'online_released') {
+        btnReleased.className = 'px-2.5 py-1 rounded text-[11px] font-bold bg-primary text-white transition-colors cursor-pointer';
+        statusPill.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200';
+        statusText.textContent = 'Fuel Released at Depot';
+        withdrawalStatus.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span> Released at Depot';
+        withdrawalStatus.className = 'mt-1.5 text-sm font-semibold text-emerald-700 inline-flex items-center gap-1.5';
+        withdrawalSub.textContent = 'Mar 26, 2026 • 07:20 AM';
+
+        // Enabled Print RIS button
+        container.innerHTML = `
+          <a
+            id="btn-print-ris"
+            href="04-ro-print-documents.html"
+            class="h-9 px-4 rounded-lg border border-border bg-card hover:bg-muted text-xs font-semibold text-foreground inline-flex items-center gap-1.5 transition-colors cursor-pointer shadow-sm"
+            title="Print Requisition &amp; Issue Slip (RIS)"
+          >
+            <svg class="w-4 h-4 text-muted-foreground" viewBox="0 0 256 256" fill="currentColor">
+              <path d="M216,72H184V40a16,16,0,0,0-16-16H88A16,16,0,0,0,72,40V72H40A16,16,0,0,0,24,88v88a16,16,0,0,0,16,16H72v24a16,16,0,0,0,16,16h80a16,16,0,0,0,16-16V192h32a16,16,0,0,0,16-16V88A16,16,0,0,0,216,72ZM88,40h80V72H88ZM168,216H88V160h80Zm48-40H184V160a16,16,0,0,0-16-16H88a16,16,0,0,0-16,16v16H40V88H216v88Zm-32-56a12,12,0,1,1,12-12A12,12,0,0,1,184,120Z"></path>
+            </svg>
+            <span>Print RIS</span>
+          </a>
+        `;
+      } else if (mode === 'online_pending') {
+        btnPending.className = 'px-2.5 py-1 rounded text-[11px] font-bold bg-amber-600 text-white transition-colors cursor-pointer';
+        statusPill.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200';
+        statusText.textContent = 'Pending PGSO Fuel Release';
+        withdrawalStatus.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Awaiting Release';
+        withdrawalStatus.className = 'mt-1.5 text-sm font-semibold text-amber-700 inline-flex items-center gap-1.5';
+        withdrawalSub.textContent = 'Pending Motorpool Depot Issuance';
+
+        // Greyed out / Disabled Print RIS button
+        container.innerHTML = `
+          <button
+            type="button"
+            disabled
+            onclick="alert('Printing locked: The official RIS fuel slip becomes printable once PGSO Depot issues the fuel.');"
+            class="h-9 px-4 rounded-lg border border-slate-200 bg-slate-100 text-slate-400 text-xs font-semibold inline-flex items-center gap-1.5 cursor-not-allowed opacity-75 shadow-none"
+            title="Locked: Available once PGSO Motorpool releases fuel online"
+          >
+            <svg class="w-4 h-4 text-slate-400" viewBox="0 0 256 256" fill="currentColor">
+              <path d="M208,80H176V56a48,48,0,0,0-96,0V80H48A16,16,0,0,0,32,96V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V96A16,16,0,0,0,208,80Zm-80,84a16,16,0,1,1,16-16A16,16,0,0,1,128,164ZM96,80V56a32,32,0,0,1,64,0V80Z"></path>
+            </svg>
+            <span>Print RIS (Locked)</span>
+          </button>
+        `;
+      } else if (mode === 'paper') {
+        btnPaper.className = 'px-2.5 py-1 rounded text-[11px] font-bold bg-blue-700 text-white transition-colors cursor-pointer';
+        statusPill.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-800 border border-blue-200';
+        statusText.textContent = 'Paper Approval Mode';
+        withdrawalStatus.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-primary"></span> Paper Routing';
+        withdrawalStatus.className = 'mt-1.5 text-sm font-semibold text-primary inline-flex items-center gap-1.5';
+        withdrawalSub.textContent = 'Printable for physical endorsement';
+
+        // Enabled for Paper Approval
+        container.innerHTML = `
+          <a
+            id="btn-print-ris"
+            href="04-ro-print-documents.html"
+            class="h-9 px-4 rounded-lg border border-blue-300 bg-blue-50 hover:bg-blue-100 text-xs font-semibold text-primary inline-flex items-center gap-1.5 transition-colors cursor-pointer shadow-sm"
+            title="Paper Approval: Printable immediately for manual endorsement"
+          >
+            <svg class="w-4 h-4 text-primary" viewBox="0 0 256 256" fill="currentColor">
+              <path d="M216,72H184V40a16,16,0,0,0-16-16H88A16,16,0,0,0,72,40V72H40A16,16,0,0,0,24,88v88a16,16,0,0,0,16,16H72v24a16,16,0,0,0,16,16h80a16,16,0,0,0,16-16V192h32a16,16,0,0,0,16-16V88A16,16,0,0,0,216,72ZM88,40h80V72H88ZM168,216H88V160h80Zm48-40H184V160a16,16,0,0,0-16-16H88a16,16,0,0,0-16,16v16H40V88H216v88Zm-32-56a12,12,0,1,1,12-12A12,12,0,0,1,184,120Z"></path>
+            </svg>
+            <span>Print RIS (Paper Slip)</span>
+          </a>
+        `;
+      } else if (mode === 'cancel_pending') {
+        statusPill.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-300';
+        statusText.textContent = 'Cancellation Pending';
+        withdrawalStatus.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> On Hold';
+        withdrawalStatus.className = 'mt-1.5 text-sm font-semibold text-amber-700 inline-flex items-center gap-1.5';
+        withdrawalSub.textContent = 'Paused while PGSO reviews cancellation';
+
+        container.innerHTML = `
+          <button
+            type="button"
+            disabled
+            class="h-9 px-4 rounded-lg border border-slate-200 bg-slate-100 text-slate-400 text-xs font-semibold inline-flex items-center gap-1.5 cursor-not-allowed opacity-75 shadow-none"
+            title="Locked while cancellation is pending PGSO review"
+          >
+            <svg class="w-4 h-4 text-slate-400" viewBox="0 0 256 256" fill="currentColor">
+              <path d="M208,80H176V56a48,48,0,0,0-96,0V80H48A16,16,0,0,0,32,96V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V96A16,16,0,0,0,208,80Zm-80,84a16,16,0,1,1,16-16A16,16,0,0,1,128,164ZM96,80V56a32,32,0,0,1,64,0V80Z"></path>
+            </svg>
+            <span>Print RIS (Locked)</span>
+          </button>
+        `;
+      } else if (mode === 'cancelled') {
+        statusPill.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-300';
+        statusText.textContent = 'Cancelled';
+        withdrawalStatus.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-slate-500"></span> Voided / Reconciled';
+        withdrawalStatus.className = 'mt-1.5 text-sm font-semibold text-slate-600 inline-flex items-center gap-1.5';
+        withdrawalSub.textContent = 'Cancelled by PGSO TTP approval';
+
+        container.innerHTML = `
+          <button
+            type="button"
+            disabled
+            class="h-9 px-4 rounded-lg border border-slate-200 bg-slate-100 text-slate-400 text-xs font-semibold inline-flex items-center gap-1.5 cursor-not-allowed opacity-75 shadow-none"
+            title="Locked: Request has been cancelled"
+          >
+            <svg class="w-4 h-4 text-slate-400" viewBox="0 0 256 256" fill="currentColor">
+              <path d="M208,80H176V56a48,48,0,0,0-96,0V80H48A16,16,0,0,0,32,96V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V96A16,16,0,0,0,208,80Zm-80,84a16,16,0,1,1,16-16A16,16,0,0,1,128,164ZM96,80V56a32,32,0,0,1,64,0V80Z"></path>
+            </svg>
+            <span>Print RIS (Cancelled)</span>
+          </button>
+        `;
+      }
+    }
+
+    // Esc to dismiss modals
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeCancelModal();
+        closeWithdrawModal();
+        closeScanModal();
+      }
+    });
+
+    document.getElementById('modal-cancel-request')?.addEventListener('click', (e) => {
+      if (e.target.id === 'modal-cancel-request') closeCancelModal();
+    });
+
+    document.getElementById('modal-withdraw-cancel')?.addEventListener('click', (e) => {
+      if (e.target.id === 'modal-withdraw-cancel') closeWithdrawModal();
+    });
+
+    document.getElementById('modal-scan-preview')?.addEventListener('click', (e) => {
+      if (e.target.id === 'modal-scan-preview') closeScanModal();
+    });
+  </script>
+</body>
+</html>

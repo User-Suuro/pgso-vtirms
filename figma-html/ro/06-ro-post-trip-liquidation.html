@@ -1,0 +1,1771 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Post-Trip Liquidation — Provincial Government of Camarines Norte</title>
+
+  <!-- Fonts & Tailwind CSS CDN -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'ui-sans-serif', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
+          },
+          colors: {
+            border: '#e2e8f0',
+            input: '#e2e8f0',
+            ring: '#1b3fa1',
+            background: '#f8fafc',
+            foreground: '#0f172a',
+            primary: {
+              DEFAULT: '#1b3fa1',
+              foreground: '#ffffff',
+            },
+            secondary: {
+              DEFAULT: '#f1f5f9',
+              foreground: '#0f172a',
+            },
+            destructive: {
+              DEFAULT: '#ef4444',
+              foreground: '#ffffff',
+            },
+            muted: {
+              DEFAULT: '#f1f5f9',
+              foreground: '#64748b',
+            },
+            accent: {
+              DEFAULT: '#f1f5f9',
+              foreground: '#0f172a',
+            },
+            card: {
+              DEFAULT: '#ffffff',
+              foreground: '#0f172a',
+            },
+          },
+          boxShadow: {
+            '2xs': '0 1px 2px 0 rgb(0 0 0 / 0.03)',
+            xs: '0 1px 3px 0 rgb(0 0 0 / 0.05)',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #ffffff !important; }
+    }
+  </style>
+</head>
+<body class="bg-background text-foreground min-h-screen flex flex-col font-sans antialiased selection:bg-blue-100 selection:text-primary">
+
+  <!-- =====================================================
+       TOP APP HEADER (Provincial System Bar)
+       ===================================================== -->
+  <header class="no-print h-14 bg-primary text-primary-foreground px-4 sm:px-6 flex items-center justify-between gap-2 shadow-xs shrink-0">
+    <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+      <div class="size-8 rounded-full bg-white flex items-center justify-center p-1 shadow-xs shrink-0 overflow-hidden">
+        <img src="../../public/logo.svg" alt="PGSO Provincial Seal" class="size-full object-contain" onerror="this.onerror=null; this.src='/logo.svg';" />
+      </div>
+      <span class="font-bold text-xs sm:text-base tracking-wider text-primary-foreground">
+        PGSO-VTIRMS
+      </span>
+    </div>
+
+    <div class="flex-1 max-w-xs sm:max-w-xl mx-2 sm:mx-4 md:mx-8">
+      <div class="relative flex items-center">
+        <svg class="absolute left-3.5 size-4 text-muted-foreground pointer-events-none z-10" viewBox="0 0 256 256" fill="currentColor">
+          <path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"></path>
+        </svg>
+        <input
+          type="search"
+          placeholder="Search requests, travel orders, tickets..."
+          class="h-10 pl-10 pr-4 rounded-full bg-card text-foreground placeholder:text-muted-foreground text-xs sm:text-sm border-transparent focus:outline-none focus:ring-2 focus:ring-primary/40 shadow-xs w-full"
+        />
+      </div>
+    </div>
+
+    <div class="flex items-center gap-1.5 sm:gap-3 shrink-0">
+      <button
+        type="button"
+        aria-label="Notifications"
+        class="relative size-10 flex items-center justify-center text-primary-foreground/90 hover:text-primary-foreground transition-all duration-150 ease-out cursor-pointer shrink-0 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-foreground rounded-lg"
+      >
+        <svg class="size-5" viewBox="0 0 256 256" fill="currentColor">
+          <path d="M221.8,175.94C216.25,166.38,208,139.33,208,104a80,80,0,1,0-160,0c0,35.34-8.26,62.38-13.81,71.94A16,16,0,0,0,48,200H88.81a40,40,0,0,0,78.38,0H208a16,16,0,0,0,13.8-24.06ZM128,216a24,24,0,0,1-22.62-16h45.24A24,24,0,0,1,128,216ZM48,184c7.7-13.24,16-43.92,16-80a64,64,0,1,1,128,0c0,36.05,8.28,66.73,16,80Z"></path>
+        </svg>
+        <span class="absolute top-2.5 right-2.5 size-2 rounded-full bg-amber-400 ring-2 ring-primary"></span>
+      </button>
+
+      <div class="flex items-center gap-2.5 pl-2.5 border-l border-primary-foreground/20">
+        <div class="size-8 rounded-full bg-primary-foreground text-primary font-bold text-xs flex items-center justify-center shadow-xs">
+          AS
+        </div>
+        <div class="text-left hidden sm:block">
+          <p class="text-xs font-bold text-primary-foreground leading-tight">Engr. Ana Santos</p>
+          <p class="text-xs text-primary-foreground/80 leading-tight mt-0.5">Requesting Office • PEO</p>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        aria-label="Sign out"
+        title="Sign out"
+        class="relative size-10 flex items-center justify-center text-primary-foreground/80 hover:text-primary-foreground hover:bg-primary-foreground/10 transition-all duration-150 ease-out cursor-pointer shrink-0 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-foreground rounded-lg"
+      >
+        <svg class="size-4" viewBox="0 0 256 256" fill="currentColor">
+          <path d="M112,216a8,8,0,0,1-8,8H48a16,16,0,0,1-16-16V48A16,16,0,0,1,48,32h56a8,8,0,0,1,0,16H48V208h56A8,8,0,0,1,112,216Zm109.66-93.66-40-40a8,8,0,0,0-11.32,11.32L196.69,120H104a8,8,0,0,0,0,16h92.69l-26.35,26.34a8,8,0,0,0,11.32,11.32l40-40A8,8,0,0,0,221.66,122.34Z"></path>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- =====================================================
+       MODULE NAVIGATION (Navbar for Requesting Office)
+       ===================================================== -->
+  <nav class="no-print hidden md:flex bg-card border-b border-border px-6 items-center gap-8 text-sm font-semibold overflow-x-auto shadow-2xs shrink-0" aria-label="Requesting Office Module Navigation">
+    <a href="01-ro-dashboard.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground">
+      <span>Dashboard</span>
+    </a>
+    <a href="02-ro-new-request.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground">
+      <span>New Request</span>
+    </a>
+    <a href="03-ro-my-requests.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-primary font-bold">
+      <span>My Requests</span>
+      <span class="absolute bottom-0 left-0 right-0 h-0.5 bg-primary" aria-hidden="true"></span>
+    </a>
+    <a href="04-ro-my-fleet.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground">
+      <span>My Fleet</span>
+    </a>
+  </nav>
+
+  <!-- =====================================================
+       MAIN WORKSPACE
+       ===================================================== -->
+  <main class="flex-1 px-4 sm:px-8 lg:px-12 pt-6 sm:pt-8 pb-16 max-w-[1340px] w-full mx-auto space-y-6">
+
+    <!-- 1. Back & View Details Top Navigation Strip (Matches Request Details) -->
+    <div class="no-print flex items-center justify-between gap-3">
+      <a
+        href="03-ro-my-requests.html"
+        class="inline-flex items-center gap-2 h-9 px-3.5 rounded-lg border border-border bg-card text-xs font-semibold text-foreground hover:bg-muted transition-colors shadow-2xs cursor-pointer group"
+      >
+        <svg class="size-3.5 text-muted-foreground group-hover:text-foreground group-hover:-translate-x-0.5 transition-transform shrink-0" viewBox="0 0 256 256" fill="currentColor">
+          <path d="M165.66,202.34a8,8,0,0,1-11.32,11.32l-80-80a8,8,0,0,1,0-11.32l80-80a8,8,0,0,1,11.32,11.32L91.31,128Z"></path>
+        </svg>
+        <span>Back to My Requests</span>
+      </a>
+
+      <a
+        id="link-view-request-details"
+        href="05-ro-request-details.html?tt=PEO-26-0004"
+        class="h-9 px-3.5 rounded-lg border border-border bg-card hover:bg-muted text-xs font-semibold text-foreground inline-flex items-center gap-1.5 transition-colors shadow-2xs"
+      >
+        <span>View Request Details</span>
+      </a>
+    </div>
+
+    <!-- 2. Title & Ticket Reference Strip (Flush Left with Form) -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div>
+        <h1 class="text-xl sm:text-2xl font-bold text-foreground tracking-tight">Liquidate Trip Ticket</h1>
+        <p class="text-xs sm:text-sm text-muted-foreground mt-0.5">Encode post-trip mileage, itinerary stops, and actual fuel consumption</p>
+      </div>
+
+      <div class="sm:text-right">
+        <div id="header-tt-code" class="font-mono font-bold text-base sm:text-lg text-primary leading-none">PEO-26-0004</div>
+        <div id="header-to-code" class="font-mono text-xs text-muted-foreground mt-1">TO-2026-0365</div>
+      </div>
+    </div>
+
+    <!-- Submission / PGSO Verification Status Banner -->
+    <div id="liq-status-banner" class="p-4 rounded-xl border border-blue-200 bg-blue-50/70 text-blue-950 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-2xs">
+      <div class="flex items-start gap-3">
+        <svg id="liq-banner-icon" class="size-5 text-primary shrink-0 mt-0.5" viewBox="0 0 256 256" fill="currentColor">
+          <path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm16-40a8,8,0,0,1-8,8,16,16,0,0,1-16-16V128a8,8,0,0,1,0-16,16,16,0,0,1,16,16v40A8,8,0,0,1,144,176ZM112,84a12,12,0,1,1,12,12A12,12,0,0,1,112,84Z"></path>
+        </svg>
+        <div class="space-y-1">
+          <p id="liq-banner-title" class="text-xs font-bold text-blue-950">Requesting Office Liquidation Entry</p>
+          <p id="liq-banner-text" class="text-xs text-blue-900/80 leading-relaxed">
+            Encode the numbers handwritten by the driver on the printed Trip Ticket, then submit to PGSO and forward the signed duplicate copy for verification.
+          </p>
+        </div>
+      </div>
+
+      <!-- Prototype PGSO Review Simulator Controls (Hidden until submitted) -->
+      <div id="liq-demo-controls" class="no-print flex items-center gap-2 shrink-0 flex-wrap hidden">
+        <button
+          type="button"
+          id="btn-sim-pgso-verify"
+          onclick="simulatePgsoSignedCopyReceived()"
+          class="h-8 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+        >
+          PGSO: Mark Signed Copy Received
+        </button>
+        <button
+          type="button"
+          id="btn-sim-pgso-edit"
+          onclick="simulatePgsoAuditEdit()"
+          class="h-8 px-3 rounded-lg border border-border bg-card hover:bg-muted text-foreground text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+        >
+          Simulate PGSO Record Adjustment
+        </button>
+        <button
+          type="button"
+          id="btn-reset-liq-demo"
+          onclick="resetLiquidationDemo()"
+          class="h-8 px-3 rounded-lg border border-border bg-card hover:bg-muted text-muted-foreground hover:text-foreground text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+        >
+          Reset Demo
+        </button>
+      </div>
+    </div>
+
+    <!-- =====================================================
+         MAIN CLEAN LIQUIDATION CARD
+         ===================================================== -->
+    <form id="liquidation-form" onsubmit="handleLiquidationSubmit(event)" class="bg-card border border-border rounded-2xl shadow-xs overflow-hidden divide-y divide-border">
+
+      <!-- SECTION 1: TRIP OVERVIEW & ASSIGNMENT DETAILS -->
+      <section class="p-5 sm:p-6 space-y-4">
+        <div class="bg-muted/40 border border-border rounded-xl p-4 sm:p-5 space-y-4">
+          <div class="flex items-center justify-between gap-3 flex-wrap">
+            <h2 class="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+              Trip Overview &amp; Assignment Details
+            </h2>
+            <span id="liq-top-pill" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 whitespace-nowrap">
+              <span id="liq-top-dot" class="size-1.5 rounded-full bg-amber-500"></span>
+              <span id="liq-top-pill-text">Awaiting Liquidation</span>
+            </span>
+          </div>
+
+          <dl class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+            <div>
+              <dt class="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Start &amp; Destination Route</dt>
+              <dd id="ov-route" class="mt-1 text-sm font-bold text-foreground">Daet → NEDA Region V, Legazpi</dd>
+              <dd id="ov-office" class="mt-0.5 text-[11px] text-muted-foreground">Provincial Engineering Office</dd>
+            </div>
+            <div>
+              <dt class="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Dates of Travel</dt>
+              <dd id="ov-dates" class="mt-1 text-sm font-bold text-foreground">22–23 Mar 2026</dd>
+              <dd id="ov-span" class="mt-0.5 text-[11px] text-muted-foreground">Official 2-day travel order</dd>
+            </div>
+            <div>
+              <dt class="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Assigned Vehicle</dt>
+              <dd id="ov-vehicle" class="mt-1 text-sm font-bold text-foreground">SAB-5501 • Borrowed Van</dd>
+              <dd id="ov-source" class="mt-0.5 text-[11px] text-muted-foreground">Inter-Office Borrowed (PHO)</dd>
+            </div>
+            <div>
+              <dt class="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Assigned Driver</dt>
+              <dd id="ov-driver" class="mt-1 text-sm font-bold text-foreground">Rodrigo Morales</dd>
+              <dd id="ov-driver-note" class="mt-0.5 text-[11px] text-muted-foreground">PEO Staff Driver</dd>
+            </div>
+          </dl>
+
+          <dl class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 pt-4 border-t border-border/70">
+            <div>
+              <dt class="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Approval Type</dt>
+              <dd class="mt-1 flex items-center gap-2">
+                <span id="ov-approval-badge" class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-bold bg-blue-50 text-primary border border-blue-200">
+                  Digital Approval
+                </span>
+              </dd>
+              <dd id="ov-approval-note" class="mt-0.5 text-[11px] text-muted-foreground">Approved digitally by Office Head &amp; PGSO</dd>
+            </div>
+            <div>
+              <dt class="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Charge To</dt>
+              <dd id="ov-charge-to" class="mt-1 text-xs font-bold text-foreground">Provincial Engineering Office (PEO)</dd>
+              <dd id="ov-charge-note" class="mt-0.5 text-[11px] text-muted-foreground">Office fuel &amp; travel allocation</dd>
+            </div>
+            <div>
+              <dt class="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Previous TT (Fuel Carryover)</dt>
+              <dd class="mt-1">
+                <a id="ov-prev-tt-link" href="06-ro-post-trip-liquidation.html?tt=PEO-26-0006" class="text-xs font-mono font-bold text-primary hover:underline inline-flex items-center gap-1">
+                  <span id="ov-prev-tt">PEO-26-0006</span>
+                </a>
+              </dd>
+              <dd id="ov-prev-tt-note" class="mt-0.5 text-[11px] text-muted-foreground">12.0 L ending balance carried over</dd>
+            </div>
+            <div>
+              <dt class="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Purpose of Travel</dt>
+              <dd id="ov-purpose" class="mt-1 text-xs font-medium text-foreground leading-snug">
+                Attend Regional Development Council Q1 Infrastructure Coordination Meeting
+              </dd>
+            </div>
+          </dl>
+        </div>
+      </section>
+
+      <!-- SECTION 2: AUTHORIZED PASSENGERS (COA APPENDIX 63) -->
+      <section id="passengers-section" class="p-5 sm:p-6 space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 class="text-xs font-bold uppercase tracking-wider text-muted-foreground">Authorized Passengers</h2>
+            <p class="text-[11px] text-muted-foreground mt-0.5">Confirm who actually boarded against the passenger names and signatures on the physical Trip Ticket.</p>
+          </div>
+          <span id="passengers-count-pill" class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-blue-50 text-primary border border-blue-200 self-start sm:self-auto">
+            3 of 3 Boarded
+          </span>
+        </div>
+
+        <div id="passengers-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </section>
+
+      <!-- SECTION 3: ODOMETER & DISTANCE -->
+      <section class="p-5 sm:p-6 space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-xs font-bold uppercase tracking-wider text-muted-foreground">Odometer &amp; Distance Traveled</h2>
+            <p class="text-xs text-muted-foreground mt-1">Copy start and end odometer readings from the driver's physical Trip Ticket.</p>
+          </div>
+          <div class="no-print flex items-center gap-1 bg-muted p-1 rounded-lg border border-border text-[11px] font-semibold flex-wrap self-start sm:self-auto">
+            <input type="checkbox" id="chk-no-odometer" class="hidden" />
+            <button
+              type="button"
+              id="btn-odo-working"
+              onclick="setOdometerMode(false)"
+              class="px-3 py-1.5 rounded-md bg-primary text-white shadow-xs transition-all cursor-pointer font-bold"
+            >
+              Working Odometer
+            </button>
+            <button
+              type="button"
+              id="btn-odo-broken"
+              onclick="setOdometerMode(true)"
+              class="px-3 py-1.5 rounded-md text-muted-foreground hover:text-foreground transition-all cursor-pointer"
+            >
+              No Odometer (Damaged)
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-1">
+          <div class="space-y-1.5">
+            <label for="odo-start" class="block text-xs font-semibold text-foreground">
+              Starting Odometer (km) <span id="odo-start-req" class="text-destructive">*</span>
+            </label>
+            <input
+              type="number"
+              id="odo-start"
+              step="0.1"
+              min="0"
+              value="64120"
+              oninput="recalculateTotals()"
+              class="w-full h-10 px-3 rounded-lg border border-border bg-background text-sm font-mono font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30"
+            />
+          </div>
+
+          <div class="space-y-1.5">
+            <label for="odo-end" class="block text-xs font-semibold text-foreground">
+              Ending Odometer (km) <span id="odo-end-req" class="text-destructive">*</span>
+            </label>
+            <input
+              type="number"
+              id="odo-end"
+              step="0.1"
+              min="0"
+              value="64304"
+              oninput="recalculateTotals()"
+              class="w-full h-10 px-3 rounded-lg border border-border bg-background text-sm font-mono font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30"
+            />
+          </div>
+
+          <div class="space-y-1.5">
+            <label class="block text-xs font-semibold text-foreground">Total Distance Traveled</label>
+            <div id="odo-distance-box" class="h-10 px-3 rounded-lg border border-blue-200 bg-blue-50/70 flex items-center justify-between">
+              <span id="odo-distance-text" class="text-sm font-mono font-bold text-primary">184.0 km (auto-calculated)</span>
+            </div>
+          </div>
+        </div>
+
+        <p id="odo-error-msg" class="hidden text-xs font-medium text-destructive">
+          Ending odometer reading cannot be lower than starting odometer reading.
+        </p>
+
+        <!-- Odometer Photo Proof -->
+        <div class="pt-1">
+          <div class="p-3.5 rounded-xl border border-border bg-muted/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="size-11 rounded-lg bg-slate-900 text-emerald-400 font-mono text-[10px] font-bold flex flex-col items-center justify-center shrink-0 border border-slate-700">
+                <svg class="size-4 mb-0.5 text-sky-400" viewBox="0 0 256 256" fill="currentColor">
+                  <path d="M128,40A104,104,0,0,0,24,144a103.32,103.32,0,0,0,18.29,59A16,16,0,0,0,55.52,210H200.48a16,16,0,0,0,13.23-7A103.32,103.32,0,0,0,232,144,104,104,0,0,0,128,40Zm72.48,154H55.52A88,88,0,1,1,216,144,87.34,87.34,0,0,1,200.48,194ZM173.66,98.34a8,8,0,0,1,0,11.32l-40,40a8,8,0,0,1-11.32-11.32l40-40A8,8,0,0,1,173.66,98.34Z"></path>
+                </svg>
+                <span id="odo-thumb-km">64,304</span>
+              </div>
+              <div class="min-w-0">
+                <p class="text-xs font-bold text-foreground truncate">Return Odometer Photo Proof</p>
+                <p id="odo-photo-name" class="text-[11px] text-muted-foreground truncate">IMG_64304_return.jpg (Optional photo)</p>
+              </div>
+            </div>
+            <div class="no-print flex items-center shrink-0 self-end sm:self-auto">
+              <button
+                type="button"
+                id="btn-view-odo-photo"
+                onclick="openAttachmentPreview('odo')"
+                class="hidden h-8 px-3 rounded-lg border border-blue-200 bg-blue-50 hover:bg-blue-100 text-xs font-semibold text-primary inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+              >
+                <svg class="size-3.5" viewBox="0 0 256 256" fill="currentColor">
+                  <path d="M247.31,124.76c-.35-.79-8.82-19.58-27.65-38.41C194.57,61.26,162.88,48,128,48S61.43,61.26,36.34,86.35C17.51,105.18,9,124,8.69,124.76a8,8,0,0,0,0,6.5c.35.79,8.82,19.57,27.65,38.4C61.43,194.74,93.12,208,128,208s66.57-13.26,91.66-38.34c18.83-18.83,27.3-37.61,27.65-38.4A8,8,0,0,0,247.31,124.76ZM128,192c-30.78,0-57.67-11.19-79.93-33.25A133.47,133.47,0,0,1,25,128,133.33,133.33,0,0,1,48.07,97.25C70.33,75.19,97.22,64,128,64s57.67,11.19,79.93,33.25A133.46,133.46,0,0,1,231.05,128C223.84,141.46,192.43,192,128,192Zm0-112a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Z"></path>
+                </svg>
+                <span>View</span>
+              </button>
+              <label id="btn-attach-odo-photo" class="h-8 px-3 rounded-lg border border-border bg-card hover:bg-muted text-xs font-semibold text-foreground inline-flex items-center gap-1.5 cursor-pointer transition-colors">
+                <svg class="size-3.5 text-muted-foreground" viewBox="0 0 256 256" fill="currentColor">
+                  <path d="M209.66,122.34a8,8,0,0,1,0,11.32l-82.05,82a56,56,0,0,1-79.2-79.21L147.67,35.73a40,40,0,1,1,56.61,56.55L105,193A24,24,0,1,1,71,159l82.06-82.06a8,8,0,0,1,11.31,11.32L82.34,170.31a8,8,0,1,0,11.32,11.31L193,81a24,24,0,1,0-33.94-33.94L59.73,147.77a40,40,0,0,0,56.57,56.57l82.05-82A8,8,0,0,1,209.66,122.34Z"></path>
+                </svg>
+                <span>Attach</span>
+                <input type="file" id="input-odo-photo" accept=".jpg,.jpeg,.png,.pdf" onchange="handleAttachmentPick(this, 'odo')" class="hidden" />
+              </label>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 3: FIELD ITINERARY LEGS (COA APPENDIX 63) -->
+      <section class="p-5 sm:p-6 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 class="text-xs font-bold uppercase tracking-wider text-muted-foreground">Field Itinerary of Travel</h2>
+            <p class="text-[11px] text-muted-foreground mt-0.5">All trip legs and distances must fall within the approved travel dates.</p>
+          </div>
+          <button
+            type="button"
+            id="btn-add-itinerary"
+            onclick="addItineraryRow()"
+            class="no-print h-8 px-3 rounded-lg border border-border bg-card hover:bg-muted text-xs font-semibold text-foreground inline-flex items-center gap-1.5 cursor-pointer self-start sm:self-auto transition-colors"
+          >
+            <svg class="size-3.5 text-primary" viewBox="0 0 256 256" fill="currentColor">
+              <path d="M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z"></path>
+            </svg>
+            <span>Add Stop</span>
+          </button>
+        </div>
+
+        <div class="rounded-xl border border-border overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="bg-muted/50 border-b border-border text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+              <tr>
+                <th class="py-2.5 pl-4 pr-2 w-10">#</th>
+                <th class="py-2.5 px-2 w-40">Date &amp; Time</th>
+                <th class="py-2.5 px-2">From</th>
+                <th class="py-2.5 px-2">To</th>
+                <th class="py-2.5 px-2 w-28 text-right">Kms.</th>
+                <th class="no-print py-2.5 pl-2 pr-4 w-12 text-right"></th>
+              </tr>
+            </thead>
+            <tbody id="itinerary-tbody" class="divide-y divide-border/70">
+              <!-- Populated by JS -->
+            </tbody>
+            <tfoot class="bg-muted/30 border-t border-border font-semibold">
+              <tr>
+                <td colspan="4" class="py-3 px-4 text-right text-xs sm:text-sm font-bold text-foreground">
+                  Total Itinerary Distance
+                </td>
+                <td class="py-3 px-2 text-right font-mono font-extrabold text-base sm:text-lg text-primary whitespace-nowrap">
+                  <span id="itinerary-total-km">184.0 km</span>
+                </td>
+                <td class="no-print"></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+
+        <div id="distance-mismatch-warn" class="hidden p-3 rounded-lg border border-amber-300 bg-amber-50 text-amber-900 text-xs flex items-start gap-2">
+          <svg class="size-4 text-amber-600 shrink-0 mt-0.5" viewBox="0 0 256 256" fill="currentColor">
+            <path d="M236.8,188.09,149.35,36.22a24.76,24.76,0,0,0-42.7,0L19.2,188.09a23.51,23.51,0,0,0,0,23.72A24.35,24.35,0,0,0,40.55,224h174.9a24.35,24.35,0,0,0,21.33-12.19A23.51,23.51,0,0,0,236.8,188.09ZM120,104a8,8,0,0,1,16,0v40a8,8,0,0,1-16,0Zm8,88a12,12,0,1,1,12-12A12,12,0,0,1,128,192Z"></path>
+          </svg>
+          <span id="distance-mismatch-text">Itinerary total differs from odometer distance. Add a remark below explaining the detour or stop.</span>
+        </div>
+
+        <!-- Moved Remarks Here: Itinerary Notes (Optional) -->
+        <div class="space-y-1.5 pt-1">
+          <label for="ro-liquidation-remarks" class="block text-xs font-bold uppercase tracking-wider text-muted-foreground">
+            Itinerary Notes (Optional)
+          </label>
+          <textarea
+            id="ro-liquidation-remarks"
+            rows="2"
+            placeholder="Add notes about the route, traffic detour, or extra official stop..."
+            class="w-full p-3 rounded-xl border border-border bg-background text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 resize-y"
+          ></textarea>
+        </div>
+      </section>
+
+      <!-- SECTION 4: FUEL TANK BALANCE & CONSUMPTION -->
+      <section class="p-5 sm:p-6 space-y-4">
+        <div>
+          <h2 class="text-xs font-bold uppercase tracking-wider text-muted-foreground">Fuel Tank Balance &amp; Consumption</h2>
+          <p class="text-[11px] text-muted-foreground mt-0.5">
+            Previous tank balance and fuel issued on the RIS are locked from PGSO records. Any unused fuel remains in the tank for the vehicle's next trip.
+          </p>
+        </div>
+
+        <!-- 4 Fuel Balance KPI Strip (Matches COA Appendix 63 Printed Sheet) -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="p-3.5 rounded-xl border border-border bg-muted/30">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-muted-foreground block">1. Balance in Tank (Prior)</span>
+            <span id="fuel-prev-balance" class="mt-1 text-base font-mono font-bold text-foreground block">12.0 L</span>
+            <span id="fuel-prev-tt-note" class="text-[10px] text-muted-foreground">From previous trip</span>
+          </div>
+
+          <div class="p-3.5 rounded-xl border border-border bg-muted/30">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-muted-foreground block">2. Issued on RIS</span>
+            <span id="fuel-ris-issued" class="mt-1 text-base font-mono font-bold text-foreground block">60.0 L</span>
+            <span id="fuel-ris-meta" class="text-[10px] font-mono text-muted-foreground">RIS-2026-03-8482 • ₱4,110.00</span>
+          </div>
+
+          <div class="p-3.5 rounded-xl border border-blue-200 bg-blue-50/50">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-primary block">3. Total Fuel in Tank</span>
+            <span id="fuel-total-tank" class="mt-1 text-base font-mono font-bold text-primary block">72.0 L</span>
+            <span class="text-[10px] text-primary/80">Prior balance + Issued RIS</span>
+          </div>
+
+          <div id="fuel-ending-card" class="p-3.5 rounded-xl border border-emerald-200 bg-emerald-50/60">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-800 block">4. Ending Tank Balance</span>
+            <span id="fuel-ending-balance" class="mt-1 text-base font-mono font-bold text-emerald-700 block">13.5 L</span>
+            <span class="text-[10px] text-emerald-800/80">Carries over to next trip</span>
+          </div>
+        </div>
+
+        <!-- RIS Reference + Editable Fuel Consumed + Estimated Efficiency -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-1">
+          <div class="space-y-1.5">
+            <label for="ris-control-readonly" class="block text-xs font-semibold text-foreground">RIS / Fuel Control Number</label>
+            <input
+              type="text"
+              id="ris-control-readonly"
+              value="RIS-2026-03-8482"
+              readonly
+              class="w-full h-10 px-3 rounded-lg border border-border bg-muted/50 text-sm font-mono font-semibold text-muted-foreground cursor-not-allowed"
+            />
+            <p class="text-[11px] text-muted-foreground">Locked from approved RIS record</p>
+          </div>
+
+          <div class="space-y-1.5">
+            <label for="fuel-consumed-input" class="block text-xs font-semibold text-foreground">
+              Actual Fuel Consumed (Liters) <span class="text-destructive">*</span>
+            </label>
+            <input
+              type="number"
+              id="fuel-consumed-input"
+              step="0.1"
+              min="0"
+              value="58.5"
+              required
+              oninput="recalculateTotals()"
+              class="w-full h-10 px-3 rounded-lg border border-border bg-background text-sm font-mono font-bold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30"
+            />
+            <p class="text-[11px] text-muted-foreground">
+              Est. Cost: <strong id="fuel-consumed-cost" class="font-mono text-foreground">₱4,007.25</strong>
+              <span id="fuel-rate-note">(@ ₱68.50/L)</span>
+            </p>
+          </div>
+
+          <div class="space-y-1.5">
+            <label class="block text-xs font-semibold text-foreground">Estimated Efficiency</label>
+            <div class="h-10 px-3 rounded-lg border border-border bg-muted/30 flex items-center justify-between">
+              <span id="fuel-efficiency-text" class="text-sm font-mono font-semibold text-foreground">3.1 km / Liter</span>
+              <span class="text-[10px] font-medium text-muted-foreground">Auto-computed</span>
+            </div>
+            <p class="text-[11px] text-muted-foreground">Based on distance ÷ fuel consumed</p>
+          </div>
+        </div>
+
+        <p id="fuel-error-msg" class="hidden text-xs font-medium text-destructive">
+          Fuel consumed cannot exceed the total fuel in the tank (72.0 L).
+        </p>
+
+        <!-- Gas Station Official Receipt Card (More Prominent) -->
+        <div class="p-4 sm:p-5 rounded-xl border-2 border-dashed border-slate-300 bg-muted/20 space-y-3">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div class="flex items-center gap-2">
+              <span class="size-7 rounded-lg bg-blue-50 text-primary border border-blue-200 flex items-center justify-center shrink-0">
+                <svg class="size-4" viewBox="0 0 256 256" fill="currentColor">
+                  <path d="M213.66,82.34l-56-56A8,8,0,0,0,152,24H56A16,16,0,0,0,40,40V216a16,16,0,0,0,16,16H200a16,16,0,0,0,16-16V88A8,8,0,0,0,213.66,82.34ZM152,44l44,44H152ZM200,216H56V40h80V96a8,8,0,0,0,8,8h56V216Z"></path>
+                </svg>
+              </span>
+              <div>
+                <h3 class="text-xs font-bold text-foreground">Fuel Station &amp; Official Receipt Attachment</h3>
+                <p class="text-[11px] text-muted-foreground">Record the issuing depot or gas station receipt if refueled during the trip.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+            <div class="space-y-1.5">
+              <label for="receipt-station" class="block text-xs font-semibold text-foreground">Fuel Station / Depot</label>
+              <input
+                type="text"
+                id="receipt-station"
+                value="Provincial Capitol Motorpool Depot"
+                class="w-full h-10 px-3 rounded-lg border border-border bg-card text-xs font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30"
+              />
+            </div>
+
+            <div class="space-y-1.5">
+              <label for="receipt-or" class="block text-xs font-semibold text-foreground">Official Receipt / Depot Ref #</label>
+              <input
+                type="text"
+                id="receipt-or"
+                placeholder="e.g. OR-99824 (if outside refuel)"
+                class="w-full h-10 px-3 rounded-lg border border-border bg-card text-xs font-mono font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30"
+              />
+            </div>
+
+            <div class="space-y-1.5">
+              <span class="block text-xs font-semibold text-foreground">Receipt Scan / Photo</span>
+              <div class="h-10 px-3 rounded-lg border border-border bg-card flex items-center justify-between gap-2">
+                <span id="receipt-file-name" class="text-xs text-muted-foreground truncate flex-1">No receipt uploaded</span>
+                <div class="no-print flex items-center shrink-0">
+                  <button
+                    type="button"
+                    id="btn-view-receipt"
+                    onclick="openAttachmentPreview('receipt')"
+                    class="hidden h-7 px-2.5 rounded-md border border-blue-200 bg-blue-50 hover:bg-blue-100 text-primary text-xs font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors"
+                  >
+                    <span>View</span>
+                  </button>
+                  <label id="btn-attach-receipt" class="h-7 px-3 rounded-md border border-blue-200 bg-blue-50 hover:bg-blue-100 text-primary text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors">
+                    <svg class="size-3.5" viewBox="0 0 256 256" fill="currentColor">
+                      <path d="M209.66,122.34a8,8,0,0,1,0,11.32l-82.05,82a56,56,0,0,1-79.2-79.21L147.67,35.73a40,40,0,1,1,56.61,56.55L105,193A24,24,0,1,1,71,159l82.06-82.06a8,8,0,0,1,11.31,11.32L82.34,170.31a8,8,0,1,0,11.32,11.31L193,81a24,24,0,1,0-33.94-33.94L59.73,147.77a40,40,0,0,0,56.57,56.57l82.05-82A8,8,0,0,1,209.66,122.34Z"></path>
+                    </svg>
+                    <span>Attach</span>
+                    <input type="file" id="input-receipt-file" accept=".jpg,.jpeg,.png,.pdf" onchange="handleAttachmentPick(this, 'receipt')" class="hidden" />
+                  </label>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 5: POST-TRIP DRIVER RATING (DEFENSE PANEL) -->
+      <section class="p-5 sm:p-6 space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 class="text-xs font-bold uppercase tracking-wider text-muted-foreground">Post-Trip Driver Rating (Optional)</h2>
+            <p class="text-[11px] text-muted-foreground mt-0.5">
+              Rate <strong id="rating-driver-name" class="text-foreground">Rodrigo Morales</strong> based on punctuality, road safety, and passenger courtesy.
+            </p>
+          </div>
+          <div class="flex items-center gap-1" id="star-rating-group" role="radiogroup" aria-label="Driver star rating">
+            <button type="button" onclick="setDriverRating(1)" data-star="1" class="star-btn p-1 rounded hover:bg-muted transition-colors cursor-pointer text-amber-400" title="1 Star - Poor">★</button>
+            <button type="button" onclick="setDriverRating(2)" data-star="2" class="star-btn p-1 rounded hover:bg-muted transition-colors cursor-pointer text-amber-400" title="2 Stars - Fair">★</button>
+            <button type="button" onclick="setDriverRating(3)" data-star="3" class="star-btn p-1 rounded hover:bg-muted transition-colors cursor-pointer text-amber-400" title="3 Stars - Good">★</button>
+            <button type="button" onclick="setDriverRating(4)" data-star="4" class="star-btn p-1 rounded hover:bg-muted transition-colors cursor-pointer text-amber-400" title="4 Stars - Very Good">★</button>
+            <button type="button" onclick="setDriverRating(5)" data-star="5" class="star-btn p-1 rounded hover:bg-muted transition-colors cursor-pointer text-amber-400" title="5 Stars - Excellent">★</button>
+            <span id="rating-label" class="ml-2 text-xs font-semibold text-foreground">5 / 5 (Excellent)</span>
+          </div>
+        </div>
+
+        <input
+          type="text"
+          id="driver-rating-note"
+          placeholder="Optional feedback on punctuality, vehicle care, or driving conduct..."
+          class="w-full h-9 px-3 rounded-lg border border-border bg-background text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30"
+        />
+      </section>
+
+      <!-- SECTION 6: PGSO AUDIT LOG & SUBMIT BAR -->
+      <section class="p-5 sm:p-6 space-y-4">
+        <!-- PGSO Audit & Edit Log (Shown after submission or on archive view) -->
+        <div id="pgso-audit-section" class="hidden p-4 rounded-xl border border-border bg-muted/30 space-y-3">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-bold text-foreground">PGSO Verification &amp; Adjustment History</span>
+              <span id="pgso-signed-copy-badge" class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                ✓ Signed Copy Received
+              </span>
+            </div>
+            <span class="text-[11px] text-muted-foreground">Original RO figures stay recorded alongside any PGSO edits</span>
+          </div>
+          <div id="pgso-audit-entries" class="space-y-2 text-xs"></div>
+        </div>
+
+        <!-- Required Signed Physical Trip Ticket Upload Before Submit -->
+        <div class="space-y-1.5">
+          <div id="signed-tt-card" class="p-4 rounded-xl border border-border bg-muted/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="size-11 rounded-lg bg-primary text-white font-bold text-xs flex items-center justify-center shrink-0">
+                TT
+              </div>
+              <div class="min-w-0">
+                <p class="text-xs font-bold text-foreground">
+                  Signed Physical Trip Ticket Copy <span class="text-destructive">*</span>
+                </p>
+                <p id="signed-tt-name" class="text-[11px] text-muted-foreground truncate mt-0.5">
+                  Required: attach scan or photo of the driver-signed TT copy to send with this liquidation
+                </p>
+              </div>
+            </div>
+            <div class="no-print flex items-center shrink-0 self-end sm:self-auto">
+              <button
+                type="button"
+                id="btn-view-signed-tt"
+                onclick="openAttachmentPreview('signedTt')"
+                class="hidden h-8 px-3 rounded-lg border border-blue-200 bg-blue-50 hover:bg-blue-100 text-xs font-semibold text-primary inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+              >
+                <svg class="size-3.5" viewBox="0 0 256 256" fill="currentColor">
+                  <path d="M247.31,124.76c-.35-.79-8.82-19.58-27.65-38.41C194.57,61.26,162.88,48,128,48S61.43,61.26,36.34,86.35C17.51,105.18,9,124,8.69,124.76a8,8,0,0,0,0,6.5c.35.79,8.82,19.57,27.65,38.4C61.43,194.74,93.12,208,128,208s66.57-13.26,91.66-38.34c18.83-18.83,27.3-37.61,27.65-38.4A8,8,0,0,0,247.31,124.76ZM128,192c-30.78,0-57.67-11.19-79.93-33.25A133.47,133.47,0,0,1,25,128,133.33,133.33,0,0,1,48.07,97.25C70.33,75.19,97.22,64,128,64s57.67,11.19,79.93,33.25A133.46,133.46,0,0,1,231.05,128C223.84,141.46,192.43,192,128,192Zm0-112a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Z"></path>
+                </svg>
+                <span>View</span>
+              </button>
+              <label id="btn-attach-signed-tt" tabindex="0" class="h-8 px-3 rounded-lg border border-border bg-card hover:bg-muted text-xs font-semibold text-foreground inline-flex items-center gap-1.5 cursor-pointer transition-colors">
+                <svg class="size-3.5 text-muted-foreground" viewBox="0 0 256 256" fill="currentColor">
+                  <path d="M209.66,122.34a8,8,0,0,1,0,11.32l-82.05,82a56,56,0,0,1-79.2-79.21L147.67,35.73a40,40,0,1,1,56.61,56.55L105,193A24,24,0,1,1,71,159l82.06-82.06a8,8,0,0,1,11.31,11.32L82.34,170.31a8,8,0,1,0,11.32,11.31L193,81a24,24,0,1,0-33.94-33.94L59.73,147.77a40,40,0,0,0,56.57,56.57l82.05-82A8,8,0,0,1,209.66,122.34Z"></path>
+                </svg>
+                <span>Attach</span>
+                <input type="file" id="input-signed-tt" accept=".jpg,.jpeg,.png,.pdf" onchange="handleAttachmentPick(this, 'signedTt')" class="hidden" />
+              </label>
+            </div>
+          </div>
+          <p id="signed-tt-error" class="hidden text-xs font-medium text-destructive">
+            Please attach a scan or photo of the driver-signed physical Trip Ticket copy before submitting.
+          </p>
+        </div>
+
+        <!-- Live Verification Summary Strip (Clean Green/Amber Strip like Screenshot) -->
+        <div id="liq-summary-strip" class="p-3.5 rounded-xl border border-emerald-200 bg-emerald-50/70 text-emerald-900 flex items-center gap-2.5 text-xs font-medium">
+          <svg id="liq-summary-icon" class="size-4 text-emerald-600 shrink-0" viewBox="0 0 256 256" fill="currentColor">
+            <path d="M173.66,98.34a8,8,0,0,1,0,11.32l-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35A8,8,0,0,1,173.66,98.34ZM232,128A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z"></path>
+          </svg>
+          <span id="liq-summary-text">
+            Odometer (184.0 km), itinerary (184.0 km), and fuel consumption (58.5 L used • 13.5 L left in tank) ready to submit to PGSO.
+          </span>
+        </div>
+
+        <!-- Bottom Action Bar (Back left | Save Draft + Submit right) -->
+        <div class="no-print pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <a
+            href="03-ro-my-requests.html"
+            class="h-10 px-4 rounded-lg border border-border bg-card hover:bg-muted text-xs font-semibold text-foreground inline-flex items-center justify-center gap-1.5 transition-colors self-start sm:self-auto"
+          >
+            <svg class="size-3.5 text-muted-foreground" viewBox="0 0 256 256" fill="currentColor">
+              <path d="M165.66,202.34a8,8,0,0,1-11.32,11.32l-80-80a8,8,0,0,1,0-11.32l80-80a8,8,0,0,1,11.32,11.32L91.31,128Z"></path>
+            </svg>
+            <span>Back to My Requests</span>
+          </a>
+
+          <div class="flex items-center gap-2.5 flex-wrap self-end sm:self-auto">
+            <button
+              type="button"
+              id="btn-save-draft"
+              onclick="saveLiquidationDraft()"
+              class="h-10 px-4 rounded-lg border border-border bg-card hover:bg-muted text-foreground text-xs font-semibold inline-flex items-center justify-center transition-colors cursor-pointer"
+            >
+              Save Draft
+            </button>
+
+            <button
+              type="submit"
+              id="btn-submit-liquidation"
+              class="h-10 px-5 rounded-lg bg-primary hover:bg-blue-800 text-white text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors shadow-xs cursor-pointer"
+            >
+              <span>Submit Liquidation to PGSO</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+    </form>
+  </main>
+
+  <!-- Attachment Preview Modal -->
+  <div id="attachment-preview-modal" onclick="if (event.target === this) closeAttachmentPreview()" class="no-print fixed inset-0 z-[70] hidden bg-slate-900/60 backdrop-blur-[1px] flex items-center justify-center p-4">
+    <div class="w-full max-w-2xl bg-card border border-border rounded-2xl shadow-xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="px-5 py-3.5 border-b border-border flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <h3 id="preview-modal-title" class="text-sm font-bold text-foreground truncate">Attachment Preview</h3>
+          <p id="preview-modal-filename" class="text-[11px] font-mono text-muted-foreground truncate mt-0.5">filename.jpg</p>
+        </div>
+        <button
+          type="button"
+          onclick="closeAttachmentPreview()"
+          aria-label="Close preview"
+          class="size-8 rounded-lg border border-border bg-card hover:bg-muted text-muted-foreground hover:text-foreground inline-flex items-center justify-center text-sm font-bold cursor-pointer shrink-0 transition-colors"
+        >
+          ✕
+        </button>
+      </div>
+      <div id="preview-modal-body" class="p-5 bg-muted/20 overflow-auto flex items-center justify-center min-h-[260px]"></div>
+      <div class="px-5 py-3 border-t border-border bg-card flex items-center justify-between gap-3 flex-wrap">
+        <div id="preview-modal-actions" class="flex items-center gap-2">
+          <label class="h-8 px-3 rounded-lg border border-blue-200 bg-blue-50 hover:bg-blue-100 text-xs font-semibold text-primary inline-flex items-center gap-1.5 cursor-pointer transition-colors">
+            <svg class="size-3.5" viewBox="0 0 256 256" fill="currentColor">
+              <path d="M227.31,73.37,182.63,28.68a16,16,0,0,0-22.63,0L36.69,152A15.86,15.86,0,0,0,32,163.31V208a16,16,0,0,0,16,16H92.69A15.86,15.86,0,0,0,104,219.31L227.31,96a16,16,0,0,0,0-22.63ZM92.69,208H48V163.31l88-88L180.69,120ZM192,108.68,147.31,64l24-24L216,84.68Z"></path>
+            </svg>
+            <span>Replace</span>
+            <input type="file" id="input-modal-replace" accept=".jpg,.jpeg,.png,.pdf" onchange="handleModalReplacePick(this)" class="hidden" />
+          </label>
+          <button
+            type="button"
+            onclick="removeActivePreviewAttachment()"
+            class="h-8 px-3 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-xs font-semibold text-rose-700 inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+          >
+            <svg class="size-3.5" viewBox="0 0 256 256" fill="currentColor">
+              <path d="M216,48H176V40a24,24,0,0,0-24-24H104A24,24,0,0,0,80,40v8H40a8,8,0,0,0,0,16h8V208a16,16,0,0,0,16,16H192a16,16,0,0,0,16-16V64h8a8,8,0,0,0,0-16ZM96,40a8,8,0,0,1,8-8h48a8,8,0,0,1,8,8v8H96Zm96,168H64V64H192ZM112,104v64a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Zm48,0v64a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Z"></path>
+            </svg>
+            <span>Remove</span>
+          </button>
+        </div>
+        <button
+          type="button"
+          onclick="closeAttachmentPreview()"
+          class="h-8 px-4 rounded-lg border border-border bg-card hover:bg-muted text-xs font-semibold text-foreground cursor-pointer transition-colors ml-auto"
+        >
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast-notification" class="no-print fixed bottom-4 right-4 z-[60] hidden max-w-sm bg-foreground text-background px-4 py-3 rounded-lg shadow-lg border border-border/20 flex items-center gap-3 text-xs font-medium">
+    <svg class="size-4 text-emerald-400 shrink-0" fill="currentColor" viewBox="0 0 256 256">
+      <path d="M173.66,98.34a8,8,0,0,1,0,11.32l-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35A8,8,0,0,1,173.66,98.34ZM232,128A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z"/>
+    </svg>
+    <span id="toast-message">Action completed.</span>
+  </div>
+
+  <script>
+    const TICKET_SCENARIOS = {
+      'PEO-26-0004': {
+        tt: 'PEO-26-0004',
+        to: 'TO-2026-0365',
+        route: 'Daet → NEDA Region V, Legazpi City',
+        office: 'Provincial Engineering Office',
+        dates: '22–23 Mar 2026',
+        spanNote: 'Official 2-day travel order',
+        vehicle: 'SAB-5501 • Borrowed Van',
+        source: 'Inter-Office Borrowed (PHO)',
+        driver: 'Rodrigo Morales',
+        driverNote: 'PEO Staff Driver',
+        approvalType: 'Digital Approval',
+        approvalNote: 'Approved digitally by Office Head & PGSO',
+        chargeTo: 'Provincial Engineering Office (PEO)',
+        chargeNote: 'Office fuel & travel allocation',
+        prevTt: 'PEO-26-0006',
+        prevTtNote: '12.0 L ending balance carried over',
+        purpose: 'Attend Regional Development Council Q1 Infrastructure Coordination Meeting',
+        ris: 'RIS-2026-03-8482',
+        prevBalance: 12.0,
+        issuedQty: 60.0,
+        unitPrice: 68.50,
+        odoStart: 64120,
+        odoEnd: 64304,
+        fuelConsumed: 58.5,
+        mode: 'entry',
+        odoPhotoFileName: 'IMG_64304_return.jpg',
+        signedTtFileName: '',
+        receiptFileName: '',
+        passengers: [
+          { name: 'Engr. Ana Santos', role: 'Provincial Engineer (Team Lead)', boarded: true },
+          { name: 'Engr. Carlo D. Reyes', role: 'Engineer II', boarded: true },
+          { name: 'Marisol Vega', role: 'Planning Officer III', boarded: true }
+        ],
+        itinerary: [
+          { time: '03/22 06:30 AM', from: 'Daet Provincial Capitol', to: 'NEDA Region V, Legazpi City', purpose: 'Regional Development Council Q1 Meeting', km: 92 },
+          { time: '03/23 02:15 PM', from: 'NEDA Region V, Legazpi City', to: 'Daet Provincial Capitol', purpose: 'Return trip & vehicle turnover to depot', km: 92 }
+        ],
+        auditLogs: []
+      },
+      'PEO-26-0006': {
+        tt: 'PEO-26-0006',
+        to: 'TO-2026-0312',
+        route: 'Daet → Jose Panganiban & Paracale',
+        office: 'Provincial Engineering Office',
+        dates: '15 Mar 2026',
+        spanNote: 'Single-day official dispatch',
+        vehicle: 'SAB-3412 • Toyota Hilux 4x4',
+        source: 'Office Assigned Unit (PEO)',
+        driver: 'Rodrigo Morales',
+        driverNote: 'PEO Staff Driver',
+        approvalType: 'Paper Approval',
+        approvalNote: 'Wet signatures on printed physical form',
+        chargeTo: 'Provincial Engineering Office (PEO)',
+        chargeNote: 'Office fuel & travel allocation',
+        prevTt: 'PEO-26-0001',
+        prevTtNote: '15.0 L ending balance carried over',
+        purpose: 'Municipal social impact & quarry road site assessment in Jose Panganiban and Paracale',
+        ris: 'RIS-2026-03-8410',
+        prevBalance: 15.0,
+        issuedQty: 45.0,
+        unitPrice: 68.50,
+        odoStart: 45120,
+        odoEnd: 45206,
+        fuelConsumed: 41.0,
+        mode: 'archive',
+        odoPhotoFileName: 'IMG_45206_return.jpg',
+        signedTtFileName: 'TT_PEO-26-0006_signed.pdf',
+        receiptFileName: 'OR_88412_depot.jpg',
+        remarks: 'Completed social assessment in both municipalities without incident.',
+        passengers: [
+          { name: 'Dr. Elena Navarro', role: 'Social Welfare Officer II', boarded: true },
+          { name: 'Ramon Bautista', role: 'Administrative Aide IV', boarded: true }
+        ],
+        itinerary: [
+          { time: '03/15 07:30 AM', from: 'Daet Capitol', to: 'Jose Panganiban Mun. Hall', purpose: 'Mining community baseline briefing', km: 32 },
+          { time: '03/15 11:00 AM', from: 'Jose Panganiban', to: 'Paracale Mun. Hall', purpose: 'Site coordination & community interview', km: 14 },
+          { time: '03/15 04:15 PM', from: 'Paracale Mun. Hall', to: 'Daet Capitol Motorpool', purpose: 'Return vehicle & signed trip ticket', km: 40 }
+        ],
+        auditLogs: [
+          {
+            title: 'Signed Physical Copy Received & Verified',
+            meta: 'Mar 16, 2026 • 09:40 AM by J. Reyes (PGSO Staff)',
+            detail: 'Duplicate signed Trip Ticket turned over by PEO and filed for COA audit.'
+          },
+          {
+            title: 'PGSO Adjusted Leg 3 Distance (36 km → 40 km)',
+            meta: 'Mar 16, 2026 • 09:38 AM by J. Reyes (PGSO Staff)',
+            detail: 'Reason: Corrected return odometer reading from handwritten slip (45,206 km). Confirmed within tolerance.'
+          }
+        ]
+      }
+    };
+
+    let activeScenario = TICKET_SCENARIOS['PEO-26-0004'];
+    let itineraryRows = [];
+    let passengerRows = [];
+    let odoPhotoFileName = '';
+    let signedTtFileName = '';
+    let receiptFileName = '';
+    let attachmentUrls = { odo: '', signedTt: '', receipt: '' };
+    let activePreviewKind = '';
+    let isCurrentFormReadOnly = false;
+    let selectedRating = 5;
+    let savedLiqState = null;
+
+    function getStorageKey(tt) {
+      return 'pgso_liq_v1_' + tt;
+    }
+
+    function readLiqState(tt) {
+      try {
+        const raw = sessionStorage.getItem(getStorageKey(tt));
+        return raw ? JSON.parse(raw) : null;
+      } catch (err) {
+        return null;
+      }
+    }
+
+    function writeLiqState(tt, state) {
+      try {
+        if (state) {
+          sessionStorage.setItem(getStorageKey(tt), JSON.stringify(state));
+        } else {
+          sessionStorage.removeItem(getStorageKey(tt));
+        }
+      } catch (err) {
+        // Ignore storage quota issues in preview
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast-notification');
+      const msgEl = document.getElementById('toast-message');
+      if (!toast || !msgEl) return;
+      msgEl.textContent = msg;
+      toast.classList.remove('hidden');
+      setTimeout(() => toast.classList.add('hidden'), 4000);
+    }
+
+    function getAttachmentDisplayName(kind) {
+      if (kind === 'odo') return odoPhotoFileName;
+      if (kind === 'signedTt') return signedTtFileName;
+      if (kind === 'receipt') return receiptFileName;
+      return '';
+    }
+
+    function syncAttachmentUi() {
+      const odoLabel = document.getElementById('odo-photo-name');
+      const odoView = document.getElementById('btn-view-odo-photo');
+      const odoAttach = document.getElementById('btn-attach-odo-photo');
+      const hasOdo = Boolean(odoPhotoFileName);
+      if (odoLabel) {
+        odoLabel.textContent = hasOdo
+          ? odoPhotoFileName
+          : 'No odometer photo attached (Optional)';
+      }
+      if (odoView) odoView.classList.toggle('hidden', !hasOdo);
+      if (odoAttach) odoAttach.classList.toggle('hidden', hasOdo);
+
+      const signedLabel = document.getElementById('signed-tt-name');
+      const signedView = document.getElementById('btn-view-signed-tt');
+      const signedAttach = document.getElementById('btn-attach-signed-tt');
+      const hasSigned = Boolean(signedTtFileName);
+      if (signedLabel) {
+        signedLabel.textContent = hasSigned
+          ? signedTtFileName
+          : 'Attach scan or photo of the driver-signed TT copy to send with this liquidation';
+        signedLabel.className = hasSigned
+          ? 'text-[11px] font-medium text-foreground truncate mt-0.5'
+          : 'text-[11px] text-muted-foreground truncate mt-0.5';
+      }
+      if (signedView) signedView.classList.toggle('hidden', !hasSigned);
+      if (signedAttach) signedAttach.classList.toggle('hidden', hasSigned);
+
+      const receiptLabel = document.getElementById('receipt-file-name');
+      const receiptView = document.getElementById('btn-view-receipt');
+      const receiptAttach = document.getElementById('btn-attach-receipt');
+      const hasReceipt = Boolean(receiptFileName);
+      if (receiptLabel) {
+        receiptLabel.textContent = receiptFileName || 'No receipt uploaded';
+        receiptLabel.className = hasReceipt
+          ? 'text-xs font-medium text-foreground truncate flex-1'
+          : 'text-xs text-muted-foreground truncate flex-1';
+      }
+      if (receiptView) receiptView.classList.toggle('hidden', !hasReceipt);
+      if (receiptAttach) receiptAttach.classList.toggle('hidden', hasReceipt);
+    }
+
+    function removeAttachment(kind) {
+      if (attachmentUrls[kind]) {
+        try { URL.revokeObjectURL(attachmentUrls[kind]); } catch (err) {}
+        attachmentUrls[kind] = '';
+      }
+
+      if (kind === 'odo') {
+        odoPhotoFileName = '';
+        const inp = document.getElementById('input-odo-photo');
+        if (inp) inp.value = '';
+      } else if (kind === 'signedTt') {
+        signedTtFileName = '';
+        const inp = document.getElementById('input-signed-tt');
+        if (inp) inp.value = '';
+        recalculateTotals();
+      } else if (kind === 'receipt') {
+        receiptFileName = '';
+        const inp = document.getElementById('input-receipt-file');
+        if (inp) inp.value = '';
+      }
+      syncAttachmentUi();
+      showToast('Attachment removed.');
+    }
+
+    function handleAttachmentPick(input, kind) {
+      if (!input.files || input.files.length === 0) return;
+      const file = input.files[0];
+      if (attachmentUrls[kind]) {
+        try { URL.revokeObjectURL(attachmentUrls[kind]); } catch (err) {}
+      }
+      attachmentUrls[kind] = URL.createObjectURL(file);
+
+      if (kind === 'odo') {
+        odoPhotoFileName = file.name;
+      } else if (kind === 'signedTt') {
+        signedTtFileName = file.name;
+        setSignedTtError(false);
+        recalculateTotals();
+      } else if (kind === 'receipt') {
+        receiptFileName = file.name;
+      }
+      syncAttachmentUi();
+    }
+
+    function handleModalReplacePick(input) {
+      if (!activePreviewKind || !input.files || input.files.length === 0) return;
+      handleAttachmentPick(input, activePreviewKind);
+      input.value = '';
+      openAttachmentPreview(activePreviewKind);
+      showToast('Attachment replaced.');
+    }
+
+    function removeActivePreviewAttachment() {
+      if (!activePreviewKind) return;
+      const kindToClear = activePreviewKind;
+      closeAttachmentPreview();
+      removeAttachment(kindToClear);
+    }
+
+    function openAttachmentPreview(kind) {
+      const modal = document.getElementById('attachment-preview-modal');
+      const titleEl = document.getElementById('preview-modal-title');
+      const fileEl = document.getElementById('preview-modal-filename');
+      const bodyEl = document.getElementById('preview-modal-body');
+      const actionsEl = document.getElementById('preview-modal-actions');
+      if (!modal || !titleEl || !fileEl || !bodyEl) return;
+
+      const titles = {
+        odo: 'Return Odometer Photo Proof',
+        signedTt: 'Signed Physical Trip Ticket Copy',
+        receipt: 'Fuel Receipt Scan / Photo'
+      };
+      const fileName = getAttachmentDisplayName(kind);
+      if (!fileName) return;
+
+      activePreviewKind = kind;
+      titleEl.textContent = titles[kind] || 'Attachment Preview';
+      fileEl.textContent = fileName;
+      if (actionsEl) actionsEl.classList.toggle('hidden', isCurrentFormReadOnly);
+
+      const url = attachmentUrls[kind];
+      const isPdf = /\.pdf$/i.test(fileName);
+
+      if (url && !isPdf) {
+        bodyEl.innerHTML = `<img src="${escapeHtml(url)}" alt="${escapeHtml(fileName)}" class="max-h-[60vh] w-auto rounded-lg border border-border shadow-xs object-contain bg-white" />`;
+      } else if (url && isPdf) {
+        bodyEl.innerHTML = `<iframe src="${escapeHtml(url)}" title="${escapeHtml(fileName)}" class="w-full h-[55vh] rounded-lg border border-border bg-white"></iframe>`;
+      } else {
+        bodyEl.innerHTML = `
+          <div class="w-full max-w-md bg-card border border-border rounded-xl p-6 text-center space-y-3 shadow-2xs">
+            <div class="size-12 mx-auto rounded-xl bg-blue-50 border border-blue-200 text-primary flex items-center justify-center font-mono text-xs font-bold">
+              ${isPdf ? 'PDF' : 'IMG'}
+            </div>
+            <div class="space-y-1">
+              <p class="text-xs font-bold text-foreground">${escapeHtml(titles[kind] || 'Sample Attachment')}</p>
+              <p class="text-[11px] font-mono text-muted-foreground break-all">${escapeHtml(fileName)}</p>
+              <p class="text-[11px] text-muted-foreground pt-1 leading-relaxed">
+                Sample pre-loaded file preview for ${escapeHtml(activeScenario.tt)}. Attach a photo or PDF from your device to inspect the actual file image here.
+              </p>
+            </div>
+          </div>
+        `;
+      }
+
+      modal.classList.remove('hidden');
+    }
+
+    function closeAttachmentPreview() {
+      document.getElementById('attachment-preview-modal')?.classList.add('hidden');
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeAttachmentPreview();
+    });
+
+    function hasSignedTtFile() {
+      const fileInput = document.getElementById('input-signed-tt');
+      return Boolean((fileInput?.files && fileInput.files.length > 0) || signedTtFileName);
+    }
+
+    function setSignedTtError(showError) {
+      const card = document.getElementById('signed-tt-card');
+      const err = document.getElementById('signed-tt-error');
+      if (err) err.classList.toggle('hidden', !showError);
+      if (card) {
+        card.className = showError
+          ? 'p-4 rounded-xl border border-rose-400 bg-rose-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors'
+          : 'p-4 rounded-xl border border-border bg-muted/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors';
+      }
+    }
+
+    function updatePassengerCountPill() {
+      const pill = document.getElementById('passengers-count-pill');
+      if (!pill) return;
+      const total = passengerRows.length;
+      const boarded = passengerRows.filter((p) => p.boarded).length;
+      pill.textContent = boarded + ' of ' + total + ' Boarded';
+      pill.className = boarded === total
+        ? 'inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-blue-50 text-primary border border-blue-200 self-start sm:self-auto'
+        : 'inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 self-start sm:self-auto';
+    }
+
+    function togglePassengerBoarded(idx) {
+      if (!passengerRows[idx]) return;
+      passengerRows[idx].boarded = !passengerRows[idx].boarded;
+      renderPassengersList(false);
+    }
+
+    function renderPassengersList(isReadOnly) {
+      const container = document.getElementById('passengers-list');
+      if (!container) return;
+      container.innerHTML = passengerRows.map((p, idx) => `
+        <label class="p-3 rounded-xl border ${p.boarded ? 'border-border bg-muted/20' : 'border-amber-200 bg-amber-50/40'} flex items-start gap-3 ${isReadOnly ? 'cursor-default' : 'cursor-pointer hover:bg-muted/30'} transition-colors">
+          <input
+            type="checkbox"
+            ${p.boarded ? 'checked' : ''}
+            ${isReadOnly ? 'disabled' : ''}
+            onchange="togglePassengerBoarded(${idx})"
+            class="mt-0.5 size-4 rounded border-border accent-primary ${isReadOnly ? 'cursor-not-allowed' : 'cursor-pointer'}"
+          />
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center justify-between gap-2">
+              <p class="text-xs font-bold text-foreground truncate">${escapeHtml(p.name)}</p>
+              <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded ${p.boarded ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-100 text-amber-800'} shrink-0">
+                ${p.boarded ? 'Boarded' : 'Did not join'}
+              </span>
+            </div>
+            <p class="text-[11px] text-muted-foreground truncate mt-0.5">${escapeHtml(p.role)}</p>
+          </div>
+        </label>
+      `).join('');
+      updatePassengerCountPill();
+    }
+
+    function setDriverRating(stars) {
+      selectedRating = stars;
+      const labels = {
+        1: '1 / 5 (Needs Attention)',
+        2: '2 / 5 (Fair)',
+        3: '3 / 5 (Good)',
+        4: '4 / 5 (Very Good)',
+        5: '5 / 5 (Excellent)'
+      };
+      document.querySelectorAll('#star-rating-group .star-btn').forEach((btn) => {
+        const val = Number(btn.getAttribute('data-star'));
+        btn.classList.toggle('text-amber-400', val <= stars);
+        btn.classList.toggle('text-slate-300', val > stars);
+      });
+      const lbl = document.getElementById('rating-label');
+      if (lbl) lbl.textContent = labels[stars] || (stars + ' / 5');
+    }
+
+    function renderItineraryRows(isReadOnly) {
+      const tbody = document.getElementById('itinerary-tbody');
+      if (!tbody) return;
+      tbody.innerHTML = itineraryRows.map((row, idx) => `
+        <tr class="hover:bg-muted/20">
+          <td class="py-2 pl-4 pr-2 font-mono text-muted-foreground">${idx + 1}</td>
+          <td class="py-2 px-2">
+            <input type="text" value="${escapeHtml(row.time)}" ${isReadOnly ? 'disabled' : ''}
+              oninput="updateItineraryCell(${idx}, 'time', this.value)"
+              class="w-full h-9 px-2.5 rounded-md border border-border bg-card text-xs font-mono text-foreground disabled:bg-muted/40" />
+          </td>
+          <td class="py-2 px-2">
+            <input type="text" value="${escapeHtml(row.from)}" ${isReadOnly ? 'disabled' : ''}
+              oninput="updateItineraryCell(${idx}, 'from', this.value)"
+              class="w-full h-9 px-2.5 rounded-md border border-border bg-card text-xs text-foreground disabled:bg-muted/40" />
+          </td>
+          <td class="py-2 px-2">
+            <input type="text" value="${escapeHtml(row.to)}" ${isReadOnly ? 'disabled' : ''}
+              oninput="updateItineraryCell(${idx}, 'to', this.value)"
+              class="w-full h-9 px-2.5 rounded-md border border-border bg-card text-xs text-foreground disabled:bg-muted/40" />
+          </td>
+          <td class="py-2 px-2 text-right">
+            <input type="number" step="0.1" min="0" value="${Number(row.km) || 0}" ${isReadOnly ? 'disabled' : ''}
+              oninput="updateItineraryCell(${idx}, 'km', Number(this.value) || 0); recalculateTotals();"
+              class="w-full h-9 px-2.5 rounded-md border border-border bg-card text-xs font-mono font-semibold text-right text-foreground disabled:bg-muted/40" />
+          </td>
+          <td class="no-print py-2 pl-2 pr-4 text-right">
+            ${(!isReadOnly && itineraryRows.length > 1)
+              ? `<button type="button" onclick="removeItineraryRow(${idx})" title="Remove Stop" aria-label="Remove Stop" class="size-8 rounded-md text-muted-foreground hover:text-rose-600 hover:bg-rose-50 inline-flex items-center justify-center transition-colors cursor-pointer">
+                  <svg class="size-4" viewBox="0 0 256 256" fill="currentColor">
+                    <path d="M216,48H176V40a24,24,0,0,0-24-24H104A24,24,0,0,0,80,40v8H40a8,8,0,0,0,0,16h8V208a16,16,0,0,0,16,16H192a16,16,0,0,0,16-16V64h8a8,8,0,0,0,0-16ZM96,40a8,8,0,0,1,8-8h48a8,8,0,0,1,8,8v8H96Zm96,168H64V64H192ZM112,104v64a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Zm48,0v64a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Z"></path>
+                  </svg>
+                </button>`
+              : ''}
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function updateItineraryCell(idx, field, val) {
+      if (!itineraryRows[idx]) return;
+      itineraryRows[idx][field] = val;
+    }
+
+    function addItineraryRow() {
+      itineraryRows.push({ time: '', from: '', to: '', km: 0 });
+      renderItineraryRows(false);
+      recalculateTotals();
+    }
+
+    function removeItineraryRow(idx) {
+      if (itineraryRows.length <= 1) return;
+      itineraryRows.splice(idx, 1);
+      renderItineraryRows(false);
+      recalculateTotals();
+    }
+
+    function setOdometerMode(isBroken) {
+      const chk = document.getElementById('chk-no-odometer');
+      if (chk) chk.checked = Boolean(isBroken);
+      toggleNoOdometerMode();
+    }
+
+    function syncOdometerModeButtons(isBroken, isReadOnly) {
+      const btnWork = document.getElementById('btn-odo-working');
+      const btnBroken = document.getElementById('btn-odo-broken');
+      const activeCls = 'px-3 py-1.5 rounded-md bg-primary text-white shadow-xs transition-all cursor-pointer font-bold';
+      const inactiveCls = 'px-3 py-1.5 rounded-md text-muted-foreground hover:text-foreground transition-all cursor-pointer';
+      if (btnWork) {
+        btnWork.className = (!isBroken ? activeCls : inactiveCls) + (isReadOnly ? ' opacity-70 pointer-events-none' : '');
+        btnWork.disabled = isReadOnly;
+      }
+      if (btnBroken) {
+        btnBroken.className = (isBroken ? activeCls : inactiveCls) + (isReadOnly ? ' opacity-70 pointer-events-none' : '');
+        btnBroken.disabled = isReadOnly;
+      }
+    }
+
+    function toggleNoOdometerMode() {
+      const checked = Boolean(document.getElementById('chk-no-odometer')?.checked);
+      const startInput = document.getElementById('odo-start');
+      const endInput = document.getElementById('odo-end');
+      if (startInput) startInput.disabled = checked;
+      if (endInput) endInput.disabled = checked;
+      document.getElementById('odo-start-req')?.classList.toggle('hidden', checked);
+      document.getElementById('odo-end-req')?.classList.toggle('hidden', checked);
+      syncOdometerModeButtons(checked, false);
+      recalculateTotals();
+    }
+
+    function recalculateTotals() {
+      const noOdo = Boolean(document.getElementById('chk-no-odometer')?.checked);
+      const odoStart = parseFloat(document.getElementById('odo-start')?.value || '0');
+      const odoEnd = parseFloat(document.getElementById('odo-end')?.value || '0');
+      const itineraryKm = itineraryRows.reduce((sum, r) => sum + (parseFloat(r.km) || 0), 0);
+
+      let distanceKm = itineraryKm;
+      const odoErrorEl = document.getElementById('odo-error-msg');
+      const odoDistBox = document.getElementById('odo-distance-box');
+      const odoDistText = document.getElementById('odo-distance-text');
+      const thumbKm = document.getElementById('odo-thumb-km');
+
+      if (noOdo) {
+        odoErrorEl?.classList.add('hidden');
+        if (odoDistText) odoDistText.textContent = itineraryKm.toFixed(1) + ' km (from itinerary)';
+        if (odoDistBox) odoDistBox.className = 'h-10 px-3 rounded-lg border border-amber-200 bg-amber-50/70 flex items-center justify-between';
+      } else {
+        const diff = odoEnd - odoStart;
+        const invalidOdo = diff < 0;
+        odoErrorEl?.classList.toggle('hidden', !invalidOdo);
+        distanceKm = invalidOdo ? 0 : diff;
+        if (odoDistText) {
+          odoDistText.textContent = invalidOdo
+            ? 'Check readings'
+            : distanceKm.toFixed(1) + ' km (auto-calculated)';
+        }
+        if (odoDistBox) {
+          odoDistBox.className = invalidOdo
+            ? 'h-10 px-3 rounded-lg border border-rose-300 bg-rose-50 flex items-center justify-between'
+            : 'h-10 px-3 rounded-lg border border-blue-200 bg-blue-50/70 flex items-center justify-between';
+        }
+        if (thumbKm && !Number.isNaN(odoEnd)) {
+          thumbKm.textContent = Math.round(odoEnd).toLocaleString();
+        }
+      }
+
+      const itinKmEl = document.getElementById('itinerary-total-km');
+      if (itinKmEl) itinKmEl.textContent = itineraryKm.toFixed(1) + ' km';
+
+      const mismatchWarn = document.getElementById('distance-mismatch-warn');
+      if (mismatchWarn) {
+        const mismatch = !noOdo && odoEnd >= odoStart && Math.abs(distanceKm - itineraryKm) > 2;
+        mismatchWarn.classList.toggle('hidden', !mismatch);
+      }
+
+      // Fuel Math
+      const totalTank = Number((activeScenario.prevBalance + activeScenario.issuedQty).toFixed(1));
+      const consumed = parseFloat(document.getElementById('fuel-consumed-input')?.value || '0');
+      const endingBalance = totalTank - consumed;
+      const overTank = consumed > totalTank || consumed < 0;
+
+      document.getElementById('fuel-error-msg')?.classList.toggle('hidden', !overTank);
+      const errMsg = document.getElementById('fuel-error-msg');
+      if (errMsg && overTank) {
+        errMsg.textContent = consumed < 0
+          ? 'Fuel consumed cannot be negative.'
+          : 'Fuel consumed cannot exceed the total fuel in the tank (' + totalTank.toFixed(1) + ' L).';
+      }
+
+      const endingEl = document.getElementById('fuel-ending-balance');
+      const endingCard = document.getElementById('fuel-ending-card');
+      if (endingEl) {
+        endingEl.textContent = overTank ? 'Check value' : endingBalance.toFixed(1) + ' L';
+      }
+      if (endingCard) {
+        endingCard.className = overTank
+          ? 'p-3.5 rounded-xl border border-rose-300 bg-rose-50'
+          : 'p-3.5 rounded-xl border border-emerald-200 bg-emerald-50/60';
+      }
+
+      const estCostEl = document.getElementById('fuel-consumed-cost');
+      if (estCostEl) {
+        const pesoCost = Math.max(0, consumed) * activeScenario.unitPrice;
+        estCostEl.textContent = '₱' + pesoCost.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      }
+
+      const effEl = document.getElementById('fuel-efficiency-text');
+      if (effEl) {
+        effEl.textContent = (consumed > 0 && distanceKm > 0)
+          ? (distanceKm / consumed).toFixed(1) + ' km / Liter'
+          : '—';
+      }
+
+      const sumText = document.getElementById('liq-summary-text');
+      const sumStrip = document.getElementById('liq-summary-strip');
+      if (sumText && sumStrip) {
+        if (overTank || (!noOdo && odoEnd < odoStart)) {
+          sumStrip.className = 'p-3.5 rounded-xl border border-rose-200 bg-rose-50 text-rose-900 flex items-center gap-2.5 text-xs font-medium';
+          sumText.textContent = 'Please fix the highlighted odometer or fuel consumption values above before submitting.';
+        } else if (!hasSignedTtFile()) {
+          sumStrip.className = 'p-3.5 rounded-xl border border-amber-200 bg-amber-50/70 text-amber-900 flex items-center gap-2.5 text-xs font-medium';
+          sumText.textContent = 'Distance (' + distanceKm.toFixed(1) + ' km) and fuel (' + consumed.toFixed(1) + ' L used • ' + endingBalance.toFixed(1) + ' L left) look good. Attach the Signed Physical Trip Ticket Copy (*) to enable submission.';
+        } else {
+          sumStrip.className = 'p-3.5 rounded-xl border border-emerald-200 bg-emerald-50/70 text-emerald-900 flex items-center gap-2.5 text-xs font-medium';
+          sumText.textContent = 'Distance (' + distanceKm.toFixed(1) + ' km), itinerary (' + itineraryKm.toFixed(1) + ' km), and fuel consumption (' + consumed.toFixed(1) + ' L used • ' + endingBalance.toFixed(1) + ' L left in tank) ready to submit to PGSO.';
+        }
+      }
+    }
+
+    function applyPageState() {
+      const stage = savedLiqState?.stage || (activeScenario.mode === 'archive' ? 'verified' : 'entry');
+      const isReadOnly = stage === 'submitted' || stage === 'verified';
+      isCurrentFormReadOnly = isReadOnly;
+
+      const pill = document.getElementById('liq-top-pill');
+      const dot = document.getElementById('liq-top-dot');
+      const pillText = document.getElementById('liq-top-pill-text');
+      const banner = document.getElementById('liq-status-banner');
+      const bannerTitle = document.getElementById('liq-banner-title');
+      const bannerText = document.getElementById('liq-banner-text');
+      const demoControls = document.getElementById('liq-demo-controls');
+      const auditSection = document.getElementById('pgso-audit-section');
+      const signedBadge = document.getElementById('pgso-signed-copy-badge');
+      const auditEntries = document.getElementById('pgso-audit-entries');
+      const btnSubmit = document.getElementById('btn-submit-liquidation');
+      const btnDraft = document.getElementById('btn-save-draft');
+      const btnAddItin = document.getElementById('btn-add-itinerary');
+
+      if (stage === 'verified') {
+        if (pill) pill.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 whitespace-nowrap';
+        if (dot) dot.className = 'size-1.5 rounded-full bg-emerald-600';
+        if (pillText) pillText.textContent = 'Liquidated & Closed';
+        if (banner) banner.className = 'p-4 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-950 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-2xs';
+        if (bannerTitle) bannerTitle.textContent = 'Liquidation Verified — Signed Copy Received by PGSO';
+        if (bannerText) bannerText.textContent = 'PGSO verified this trip record and received the signed physical Trip Ticket duplicate. Original RO entries and any PGSO adjustments are shown below.';
+        if (demoControls) demoControls.classList.toggle('hidden', activeScenario.mode === 'archive');
+        if (document.getElementById('btn-sim-pgso-verify')) {
+          document.getElementById('btn-sim-pgso-verify').classList.add('hidden');
+        }
+        if (btnSubmit) btnSubmit.classList.add('hidden');
+        if (btnDraft) btnDraft.classList.add('hidden');
+        if (btnAddItin) btnAddItin.classList.add('hidden');
+        if (signedBadge) signedBadge.classList.remove('hidden');
+      } else if (stage === 'submitted') {
+        if (pill) pill.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-blue-50 text-primary border border-blue-200 whitespace-nowrap';
+        if (dot) dot.className = 'size-1.5 rounded-full bg-primary animate-pulse';
+        if (pillText) pillText.textContent = 'Submitted • Awaiting Signed Copy';
+        if (banner) banner.className = 'p-4 rounded-xl border border-amber-300 bg-amber-50 text-amber-950 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-2xs';
+        if (bannerTitle) bannerTitle.textContent = 'Submitted to PGSO — Forward Signed Duplicate Copy';
+        if (bannerText) bannerText.textContent = 'Submitted ' + (savedLiqState?.submittedAt || 'just now') + ' by Engr. Ana Santos. Please turn over the signed physical Trip Ticket duplicate to PGSO so they can mark "Signed Copy Received".';
+        if (demoControls) demoControls.classList.remove('hidden');
+        if (document.getElementById('btn-sim-pgso-verify')) {
+          document.getElementById('btn-sim-pgso-verify').classList.remove('hidden');
+        }
+        if (btnSubmit) btnSubmit.classList.add('hidden');
+        if (btnDraft) btnDraft.classList.add('hidden');
+        if (btnAddItin) btnAddItin.classList.add('hidden');
+        if (signedBadge) signedBadge.classList.add('hidden');
+      } else {
+        if (pill) pill.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 whitespace-nowrap';
+        if (dot) dot.className = 'size-1.5 rounded-full bg-amber-500';
+        if (pillText) pillText.textContent = stage === 'draft' ? 'Draft Saved' : 'Awaiting Liquidation';
+        if (banner) banner.className = 'p-4 rounded-xl border border-blue-200 bg-blue-50/70 text-blue-950 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-2xs';
+        if (bannerTitle) bannerTitle.textContent = 'Requesting Office Liquidation Entry';
+        if (bannerText) bannerText.textContent = 'Encode the numbers handwritten by the driver on the printed Trip Ticket, then submit to PGSO and forward the signed duplicate copy for verification.';
+        if (demoControls) demoControls.classList.add('hidden');
+        if (btnSubmit) btnSubmit.classList.remove('hidden');
+        if (btnDraft) btnDraft.classList.remove('hidden');
+        if (btnAddItin) btnAddItin.classList.remove('hidden');
+        if (signedBadge) signedBadge.classList.add('hidden');
+      }
+
+      ['odo-start', 'odo-end', 'chk-no-odometer', 'fuel-consumed-input', 'receipt-station', 'receipt-or', 'driver-rating-note', 'ro-liquidation-remarks'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.disabled = isReadOnly;
+      });
+      document.querySelectorAll('#star-rating-group .star-btn').forEach((btn) => {
+        btn.disabled = isReadOnly;
+        btn.classList.toggle('cursor-not-allowed', isReadOnly);
+        btn.classList.toggle('cursor-pointer', !isReadOnly);
+      });
+      if (!isReadOnly) {
+        toggleNoOdometerMode();
+      } else {
+        syncOdometerModeButtons(Boolean(document.getElementById('chk-no-odometer')?.checked), true);
+      }
+
+      ['input-odo-photo', 'input-signed-tt', 'input-receipt-file', 'input-modal-replace'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.disabled = isReadOnly;
+      });
+      ['btn-attach-odo-photo', 'btn-attach-signed-tt', 'btn-attach-receipt'].forEach((id) => {
+        const btn = document.getElementById(id);
+        if (btn) {
+          btn.classList.toggle('opacity-50', isReadOnly);
+          btn.classList.toggle('pointer-events-none', isReadOnly);
+        }
+      });
+
+      const logs = (savedLiqState?.auditLogs && savedLiqState.auditLogs.length)
+        ? savedLiqState.auditLogs
+        : (activeScenario.auditLogs || []);
+
+      if (auditSection && auditEntries) {
+        if (isReadOnly || logs.length > 0) {
+          auditSection.classList.remove('hidden');
+          auditEntries.innerHTML = logs.length
+            ? logs.map((l) => `
+              <div class="p-3 rounded-lg bg-card border border-border">
+                <p class="font-bold text-foreground">${escapeHtml(l.title)}</p>
+                <p class="text-[11px] text-muted-foreground mt-0.5">${escapeHtml(l.meta)}</p>
+                ${l.detail ? `<p class="text-[11px] text-foreground/90 mt-1">${escapeHtml(l.detail)}</p>` : ''}
+              </div>
+            `).join('')
+            : '<p class="text-xs text-muted-foreground">No PGSO adjustments recorded yet. Waiting for PGSO to receive the signed physical duplicate copy.</p>';
+        } else {
+          auditSection.classList.add('hidden');
+        }
+      }
+
+      renderPassengersList(isReadOnly);
+      renderItineraryRows(isReadOnly);
+      recalculateTotals();
+    }
+
+    function collectFormPayload(stage) {
+      const noOdo = Boolean(document.getElementById('chk-no-odometer')?.checked);
+      const odoStart = parseFloat(document.getElementById('odo-start')?.value || '0');
+      const odoEnd = parseFloat(document.getElementById('odo-end')?.value || '0');
+      const fuelConsumed = parseFloat(document.getElementById('fuel-consumed-input')?.value || '0');
+      const totalTank = Number((activeScenario.prevBalance + activeScenario.issuedQty).toFixed(1));
+      const endingBalance = Number((totalTank - fuelConsumed).toFixed(1));
+      const timeNow = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+      return {
+        stage,
+        tt: activeScenario.tt,
+        noOdo,
+        odoStart,
+        odoEnd,
+        fuelConsumed,
+        endingBalance,
+        odoPhotoFileName,
+        signedTtFileName,
+        receiptFileName,
+        passengers: passengerRows.map((p) => ({ ...p })),
+        itinerary: itineraryRows.map((r) => ({ ...r })),
+        station: document.getElementById('receipt-station')?.value || '',
+        receiptOr: document.getElementById('receipt-or')?.value || '',
+        rating: selectedRating,
+        ratingNote: document.getElementById('driver-rating-note')?.value || '',
+        remarks: document.getElementById('ro-liquidation-remarks')?.value || '',
+        submittedAt: savedLiqState?.submittedAt || ('Today, ' + timeNow),
+        auditLogs: savedLiqState?.auditLogs || []
+      };
+    }
+
+    function saveLiquidationDraft() {
+      savedLiqState = collectFormPayload('draft');
+      writeLiqState(activeScenario.tt, savedLiqState);
+      applyPageState();
+      showToast('Liquidation draft saved for ' + activeScenario.tt + '.');
+    }
+
+    function handleLiquidationSubmit(e) {
+      e.preventDefault();
+      const noOdo = Boolean(document.getElementById('chk-no-odometer')?.checked);
+      const odoStart = parseFloat(document.getElementById('odo-start')?.value || '0');
+      const odoEnd = parseFloat(document.getElementById('odo-end')?.value || '0');
+      const fuelConsumed = parseFloat(document.getElementById('fuel-consumed-input')?.value || '0');
+      const totalTank = activeScenario.prevBalance + activeScenario.issuedQty;
+
+      if (!noOdo && odoEnd < odoStart) {
+        showToast('Ending odometer cannot be lower than starting odometer.');
+        document.getElementById('odo-end')?.focus();
+        return;
+      }
+      if (!hasSignedTtFile()) {
+        setSignedTtError(true);
+        showToast('Please attach the Signed Physical Trip Ticket Copy before submitting.');
+        document.getElementById('signed-tt-card')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        document.getElementById('btn-attach-signed-tt')?.focus();
+        return;
+      }
+      setSignedTtError(false);
+      if (fuelConsumed < 0 || fuelConsumed > totalTank) {
+        showToast('Fuel consumed must be between 0 and ' + totalTank.toFixed(1) + ' L.');
+        document.getElementById('fuel-consumed-input')?.focus();
+        return;
+      }
+
+      const timeNow = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const payload = collectFormPayload('submitted');
+      payload.auditLogs = [
+        {
+          title: 'Liquidation Encoded & Submitted by Requesting Office',
+          meta: 'Today, ' + timeNow + ' by Engr. Ana Santos (PEO)',
+          detail: 'Fuel consumed: ' + fuelConsumed.toFixed(1) + ' L • Ending balance carried over: ' + payload.endingBalance.toFixed(1) + ' L'
+        }
+      ];
+      savedLiqState = payload;
+      writeLiqState(activeScenario.tt, savedLiqState);
+      applyPageState();
+      showToast('Liquidation submitted for ' + activeScenario.tt + '. Next: forward the signed copy to PGSO.');
+    }
+
+    function simulatePgsoSignedCopyReceived() {
+      if (!savedLiqState) return;
+      const timeNow = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      savedLiqState.stage = 'verified';
+      savedLiqState.auditLogs = [
+        {
+          title: 'Signed Physical Copy Received & Verified',
+          meta: 'Today, ' + timeNow + ' by J. Reyes (PGSO Staff)',
+          detail: 'Physical duplicate received and liquidation closed.'
+        },
+        ...(savedLiqState.auditLogs || [])
+      ];
+      writeLiqState(activeScenario.tt, savedLiqState);
+      applyPageState();
+      showToast('PGSO marked Signed Copy Received. Trip is now Liquidated & Closed.');
+    }
+
+    function simulatePgsoAuditEdit() {
+      if (!savedLiqState) return;
+      const timeNow = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const oldConsumed = Number(savedLiqState.fuelConsumed || 0);
+      const newConsumed = Math.max(0, Number((oldConsumed - 1.5).toFixed(1)));
+      const totalTank = Number((activeScenario.prevBalance + activeScenario.issuedQty).toFixed(1));
+      savedLiqState.fuelConsumed = newConsumed;
+      savedLiqState.endingBalance = Number((totalTank - newConsumed).toFixed(1));
+      const fuelInput = document.getElementById('fuel-consumed-input');
+      if (fuelInput) fuelInput.value = newConsumed.toFixed(1);
+      savedLiqState.auditLogs = [
+        {
+          title: 'PGSO Adjusted Fuel Consumed (' + oldConsumed.toFixed(1) + ' L → ' + newConsumed.toFixed(1) + ' L)',
+          meta: 'Today, ' + timeNow + ' by J. Reyes (PGSO Staff)',
+          detail: 'Reason: Adjusted after checking gas station receipt and physical slip. Updated ending tank balance to ' + savedLiqState.endingBalance.toFixed(1) + ' L.'
+        },
+        ...(savedLiqState.auditLogs || [])
+      ];
+      writeLiqState(activeScenario.tt, savedLiqState);
+      applyPageState();
+      showToast('PGSO adjustment logged. Requesting Office can view the change history.');
+    }
+
+    function resetLiquidationDemo() {
+      writeLiqState(activeScenario.tt, null);
+      savedLiqState = null;
+      passengerRows = (activeScenario.passengers || []).map((p) => ({ ...p }));
+      itineraryRows = activeScenario.itinerary.map((r) => ({ ...r }));
+      odoPhotoFileName = activeScenario.odoPhotoFileName || '';
+      signedTtFileName = activeScenario.signedTtFileName || '';
+      receiptFileName = activeScenario.receiptFileName || '';
+      attachmentUrls = { odo: '', signedTt: '', receipt: '' };
+      ['input-odo-photo', 'input-signed-tt', 'input-receipt-file'].forEach((id) => {
+        const inp = document.getElementById(id);
+        if (inp) inp.value = '';
+      });
+      syncAttachmentUi();
+      setSignedTtError(false);
+      if (document.getElementById('odo-start')) document.getElementById('odo-start').value = activeScenario.odoStart;
+      if (document.getElementById('odo-end')) document.getElementById('odo-end').value = activeScenario.odoEnd;
+      if (document.getElementById('fuel-consumed-input')) document.getElementById('fuel-consumed-input').value = activeScenario.fuelConsumed;
+      if (document.getElementById('chk-no-odometer')) document.getElementById('chk-no-odometer').checked = false;
+      if (document.getElementById('ro-liquidation-remarks')) document.getElementById('ro-liquidation-remarks').value = '';
+      setDriverRating(5);
+      applyPageState();
+      showToast('Liquidation demo reset for ' + activeScenario.tt + '.');
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const params = new URLSearchParams(window.location.search);
+      const ttParam = params.get('tt');
+      if (ttParam && TICKET_SCENARIOS[ttParam]) {
+        activeScenario = TICKET_SCENARIOS[ttParam];
+      }
+
+      savedLiqState = readLiqState(activeScenario.tt);
+
+      document.getElementById('header-tt-code').textContent = activeScenario.tt;
+      document.getElementById('header-to-code').textContent = activeScenario.to;
+      document.getElementById('link-view-request-details').href = '05-ro-request-details.html?tt=' + encodeURIComponent(activeScenario.tt);
+      document.getElementById('ov-route').textContent = activeScenario.route;
+      document.getElementById('ov-office').textContent = activeScenario.office;
+      document.getElementById('ov-dates').textContent = activeScenario.dates;
+      document.getElementById('ov-span').textContent = activeScenario.spanNote;
+      document.getElementById('ov-vehicle').textContent = activeScenario.vehicle;
+      document.getElementById('ov-source').textContent = activeScenario.source;
+      document.getElementById('ov-driver').textContent = activeScenario.driver;
+      document.getElementById('ov-driver-note').textContent = activeScenario.driverNote;
+
+      const approvalBadge = document.getElementById('ov-approval-badge');
+      const isPaper = String(activeScenario.approvalType || '').toLowerCase().includes('paper');
+      if (approvalBadge) {
+        approvalBadge.textContent = activeScenario.approvalType || 'Digital Approval';
+        approvalBadge.className = isPaper
+          ? 'inline-flex items-center px-2 py-0.5 rounded-md text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200'
+          : 'inline-flex items-center px-2 py-0.5 rounded-md text-xs font-bold bg-blue-50 text-primary border border-blue-200';
+      }
+      document.getElementById('ov-approval-note').textContent = activeScenario.approvalNote || '';
+      document.getElementById('ov-charge-to').textContent = activeScenario.chargeTo || activeScenario.office;
+      document.getElementById('ov-charge-note').textContent = activeScenario.chargeNote || '';
+      document.getElementById('ov-prev-tt').textContent = activeScenario.prevTt || 'None';
+      document.getElementById('ov-prev-tt-note').textContent = activeScenario.prevTtNote || 'No prior balance';
+      const prevTtLink = document.getElementById('ov-prev-tt-link');
+      if (prevTtLink) {
+        if (activeScenario.prevTt && TICKET_SCENARIOS[activeScenario.prevTt]) {
+          prevTtLink.href = '06-ro-post-trip-liquidation.html?tt=' + encodeURIComponent(activeScenario.prevTt);
+          prevTtLink.className = 'text-xs font-mono font-bold text-primary hover:underline inline-flex items-center gap-1';
+        } else {
+          prevTtLink.removeAttribute('href');
+          prevTtLink.className = 'text-xs font-mono font-bold text-foreground inline-flex items-center gap-1';
+        }
+      }
+      document.getElementById('ov-purpose').textContent = activeScenario.purpose || '';
+      document.getElementById('rating-driver-name').textContent = activeScenario.driver;
+
+      const totalTank = Number((activeScenario.prevBalance + activeScenario.issuedQty).toFixed(1));
+      const risAmount = activeScenario.issuedQty * activeScenario.unitPrice;
+      document.getElementById('fuel-prev-balance').textContent = activeScenario.prevBalance.toFixed(1) + ' L';
+      document.getElementById('fuel-prev-tt-note').textContent = activeScenario.prevTt ? ('From ' + activeScenario.prevTt) : 'Carried from previous trip';
+      document.getElementById('fuel-ris-issued').textContent = activeScenario.issuedQty.toFixed(1) + ' L';
+      document.getElementById('fuel-ris-meta').textContent = activeScenario.ris + ' • ₱' + risAmount.toLocaleString('en-US', { minimumFractionDigits: 2 });
+      document.getElementById('fuel-total-tank').textContent = totalTank.toFixed(1) + ' L';
+      document.getElementById('fuel-rate-note').textContent = '(@ ₱' + activeScenario.unitPrice.toFixed(2) + '/L)';
+      document.getElementById('ris-control-readonly').value = activeScenario.ris;
+
+      passengerRows = (savedLiqState?.passengers && savedLiqState.passengers.length)
+        ? savedLiqState.passengers.map((p) => ({ ...p }))
+        : (activeScenario.passengers || []).map((p) => ({ ...p }));
+      itineraryRows = (savedLiqState?.itinerary && savedLiqState.itinerary.length)
+        ? savedLiqState.itinerary.map((r) => ({ ...r }))
+        : activeScenario.itinerary.map((r) => ({ ...r }));
+
+      odoPhotoFileName = savedLiqState?.odoPhotoFileName ?? (activeScenario.odoPhotoFileName || '');
+      signedTtFileName = savedLiqState?.signedTtFileName ?? (activeScenario.signedTtFileName || '');
+      receiptFileName = savedLiqState?.receiptFileName ?? (activeScenario.receiptFileName || '');
+      syncAttachmentUi();
+      setSignedTtError(false);
+
+      document.getElementById('chk-no-odometer').checked = Boolean(savedLiqState?.noOdo);
+      document.getElementById('odo-start').value = savedLiqState?.odoStart ?? activeScenario.odoStart;
+      document.getElementById('odo-end').value = savedLiqState?.odoEnd ?? activeScenario.odoEnd;
+      document.getElementById('fuel-consumed-input').value = savedLiqState?.fuelConsumed ?? activeScenario.fuelConsumed;
+      document.getElementById('ro-liquidation-remarks').value = savedLiqState?.remarks ?? (activeScenario.remarks || '');
+      if (savedLiqState?.station) document.getElementById('receipt-station').value = savedLiqState.station;
+      if (savedLiqState?.receiptOr) document.getElementById('receipt-or').value = savedLiqState.receiptOr;
+      if (savedLiqState?.ratingNote) document.getElementById('driver-rating-note').value = savedLiqState.ratingNote;
+      setDriverRating(savedLiqState?.rating || 5);
+
+      applyPageState();
+    });
+  </script>
+</body>
+</html>
+

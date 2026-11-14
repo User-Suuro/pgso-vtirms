@@ -1,0 +1,1444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PGSO-VTIRMS | Printable Official Slips (COA Appendix 63)</title>
+  
+  <!-- Inter & Plus Jakarta Sans Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            border: 'hsl(var(--border, 214.3 31.8% 91.4%))',
+            input: 'hsl(var(--input, 214.3 31.8% 91.4%))',
+            ring: 'hsl(var(--ring, 221.2 83.2% 53.3%))',
+            background: 'hsl(var(--background, 210 20% 98%))',
+            foreground: 'hsl(var(--foreground, 222.2 84% 4.9%))',
+            primary: {
+              DEFAULT: '#1b3fa1',
+              foreground: '#ffffff',
+            },
+            secondary: {
+              DEFAULT: 'hsl(var(--secondary, 210 40% 96.1%))',
+              foreground: 'hsl(var(--secondary-foreground, 222.2 47.4% 11.2%))',
+            },
+            muted: {
+              DEFAULT: 'hsl(var(--muted, 210 40% 96.1%))',
+              foreground: 'hsl(var(--muted-foreground, 215.4 16.3% 46.9%))',
+            },
+            card: {
+              DEFAULT: 'hsl(var(--card, 0 0% 100%))',
+              foreground: 'hsl(var(--card-foreground, 222.2 84% 4.9%))',
+            },
+          },
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          boxShadow: {
+            '2xs': '0 1px 2px 0 rgba(0, 0, 0, 0.05)',
+            'xs': '0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1)',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Print Documents Media Query Styles */
+    @page {
+      size: A4 portrait;
+      margin: 8mm 10mm;
+    }
+
+    @media print {
+      html, body {
+        background: white !important;
+        color: black !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        width: 100% !important;
+        height: auto !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+
+      /* Hide all UI elements, navigation, controls, headers, buttons, overlays */
+      header, nav, aside, .no-print, button, .carousel-overlay, 
+      #tt-arrow-left, #tt-arrow-right, #ris-arrow-left, #ris-arrow-right,
+      #tt-counter-pill, #ris-counter-pill, #tt-gradient-left, #tt-gradient-right,
+      #ris-gradient-left, #ris-gradient-right {
+        display: none !important;
+      }
+
+      main {
+        max-width: 100% !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        space-y: 0 !important;
+        gap: 0 !important;
+      }
+
+      section {
+        margin: 0 !important;
+        padding: 0 !important;
+        space-y: 0 !important;
+      }
+
+      /* Flatten carousel structure for clean multi-page document printing */
+      #tt-carousel-container, #ris-carousel-container, .relative {
+        overflow: visible !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        position: static !important;
+      }
+
+      #tt-track, #ris-track {
+        display: block !important;
+        transform: none !important;
+        width: 100% !important;
+        gap: 0 !important;
+      }
+
+      /* Each document slip is exactly ONE distinct A4 printed page */
+      #tt-slide-0, #tt-slide-1, #ris-slide-0 {
+        display: block !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        transform: none !important;
+        opacity: 1 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        page-break-after: always !important;
+        break-after: page !important;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+      }
+
+      /* The final slip (RIS Slide 1) does not force an empty trailing page */
+      #ris-slide-1 {
+        display: block !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        transform: none !important;
+        opacity: 1 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        page-break-after: auto !important;
+        break-after: auto !important;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+      }
+
+      /* Base Printable Sheet (shared) */
+      .printable-sheet {
+        width: 100% !important;
+        max-width: 100% !important;
+        margin: 0 !important;
+        border: 1.5px solid #000 !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+        box-sizing: border-box !important;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+      }
+
+      /* Ensure clear high-contrast black borders for all print tables */
+      .printable-sheet table,
+      .printable-sheet td,
+      .printable-sheet th,
+      .printable-sheet .border {
+        border-color: #000 !important;
+      }
+
+      /* =======================================================
+         TRIP TICKETS: FULL-PAGE A4 FORMAT (Fills the entire sheet)
+         ======================================================= */
+      #tt-slide-0 .printable-sheet, 
+      #tt-slide-1 .printable-sheet {
+        min-height: 268mm !important;
+        height: 268mm !important;
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: space-between !important;
+        padding: 7mm 8mm !important;
+        font-size: 11px !important;
+        line-height: 1.35 !important;
+      }
+
+      /* Natural, proportional section margins for Trip Ticket print */
+      #tt-slide-0 .printable-sheet > div,
+      #tt-slide-1 .printable-sheet > div {
+        margin-top: 0 !important;
+      }
+
+      /* Comfortable table cell heights for driver's handwriting logs */
+      #tt-slide-0 .printable-sheet table td, 
+      #tt-slide-0 .printable-sheet table th,
+      #tt-slide-1 .printable-sheet table td, 
+      #tt-slide-1 .printable-sheet table th {
+        padding-top: 4.5px !important;
+        padding-bottom: 4.5px !important;
+        font-size: 10.5px !important;
+      }
+
+      /* Spacious handwriting rows in the Itinerary of Travel table */
+      #tt-slide-0 .printable-sheet table tbody tr,
+      #tt-slide-1 .printable-sheet table tbody tr {
+        height: 20px !important;
+      }
+
+      /* Signature blocks vertical breathing room */
+      #tt-slide-0 .printable-sheet .grid-cols-2.gap-10,
+      #tt-slide-1 .printable-sheet .grid-cols-2.gap-10 {
+        padding-top: 6mm !important;
+      }
+
+      /* =======================================================
+         RIS VOUCHERS: COMPACT VOUCHER SLIP FORMAT (User confirmed OK)
+         ======================================================= */
+      #ris-slide-0 .printable-sheet, 
+      #ris-slide-1 .printable-sheet {
+        height: auto !important;
+        padding: 6mm 8mm !important;
+        font-size: 10.5px !important;
+        line-height: 1.3 !important;
+      }
+
+      #ris-slide-0 .printable-sheet .space-y-4 > * + *,
+      #ris-slide-1 .printable-sheet .space-y-4 > * + * {
+        margin-top: 3.5mm !important;
+      }
+
+      #ris-slide-0 .printable-sheet table td, 
+      #ris-slide-0 .printable-sheet table th,
+      #ris-slide-1 .printable-sheet table td, 
+      #ris-slide-1 .printable-sheet table th {
+        padding-top: 3px !important;
+        padding-bottom: 3px !important;
+      }
+    }
+
+    /* Peeking Carousel Slide Hover Interaction */
+    .carousel-peeking {
+      transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.4s ease-out !important;
+    }
+    .carousel-peeking:hover {
+      opacity: 0.92 !important;
+      transform: scale(0.93) !important;
+    }
+
+  </style>
+</head>
+<body class="bg-background text-foreground antialiased font-sans min-h-screen flex flex-col">
+
+  <!-- =====================================================
+       APP HEADER / NAVBAR (Exact match with 02-ro-new-request.html)
+       ===================================================== -->
+<header class="h-14 bg-primary text-primary-foreground px-4 sm:px-6 flex items-center justify-between gap-2 shadow-xs shrink-0">
+    <!-- Brand / Logo -->
+    <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+      <div class="size-8 rounded-full bg-white flex items-center justify-center p-1 shadow-xs shrink-0 overflow-hidden">
+        <img src="../../public/logo.svg" alt="PGSO Provincial Seal" class="size-full object-contain" onerror="this.onerror=null; this.src='/logo.svg';" />
+      </div>
+      <span class="font-bold text-xs sm:text-base tracking-wider text-primary-foreground">
+        PGSO-VTIRMS
+      </span>
+    </div>
+
+    <!-- Center Search Bar -->
+    <div class="flex-1 max-w-xs sm:max-w-xl mx-2 sm:mx-4 md:mx-8">
+      <div class="relative flex items-center">
+        <svg class="absolute left-3.5 size-4 text-muted-foreground pointer-events-none z-10" viewBox="0 0 256 256" fill="currentColor">
+          <path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"></path>
+        </svg>
+        <input
+          type="search"
+          placeholder="Search requests, travel orders, tickets..."
+          class="h-10 pl-10 pr-4 rounded-full bg-card text-foreground placeholder:text-muted-foreground text-xs sm:text-sm border-transparent focus:outline-none focus:ring-2 focus:ring-primary/40 shadow-xs w-full"
+        />
+      </div>
+    </div>
+
+    <!-- Right Controls: Notification, User Profile (Engr. Ana Santos - PEO), Sign Out -->
+    <div class="flex items-center gap-1.5 sm:gap-3 shrink-0">
+      <!-- Notification Button with badge 3 -->
+      <button
+        type="button"
+        aria-label="Notifications"
+        class="relative size-10 flex items-center justify-center text-primary-foreground/90 hover:text-primary-foreground transition-all duration-150 ease-out cursor-pointer shrink-0 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-foreground rounded-lg"
+      >
+        <svg class="size-5" viewBox="0 0 256 256" fill="currentColor">
+          <path d="M221.8,175.94C216.25,166.38,208,139.33,208,104a80,80,0,1,0-160,0c0,35.34-8.26,62.38-13.81,71.94A16,16,0,0,0,48,200H88.81a40,40,0,0,0,78.38,0H208a16,16,0,0,0,13.8-24.06ZM128,216a24,24,0,0,1-22.62-16h45.24A24,24,0,0,1,128,216ZM48,184c7.7-13.24,16-43.92,16-80a64,64,0,1,1,128,0c0,36.05,8.28,66.73,16,80Z"></path>
+        </svg>
+        <span class="absolute top-2.5 right-2.5 size-2 rounded-full bg-amber-400 ring-2 ring-primary"></span>
+      </button>
+
+      <!-- User Profile (Engr. Ana Santos - PEO Head) -->
+      <div class="flex items-center gap-2.5 pl-2.5 border-l border-primary-foreground/20">
+        <div class="size-8 rounded-full bg-primary-foreground text-primary font-bold text-xs flex items-center justify-center shadow-xs">
+          AS
+        </div>
+        <div class="text-left hidden sm:block">
+          <p class="text-xs font-bold text-primary-foreground leading-tight">Engr. Ana Santos</p>
+          <p class="text-xs text-primary-foreground/80 leading-tight mt-0.5">Requesting Office • PEO</p>
+        </div>
+      </div>
+
+      <!-- Sign Out Button -->
+      <button
+        type="button"
+        aria-label="Sign out"
+        title="Sign out"
+        class="relative size-10 flex items-center justify-center text-primary-foreground/80 hover:text-primary-foreground hover:bg-primary-foreground/10 transition-all duration-150 ease-out cursor-pointer shrink-0 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-foreground rounded-lg"
+      >
+        <svg class="size-4" viewBox="0 0 256 256" fill="currentColor">
+          <path d="M112,216a8,8,0,0,1-8,8H48a16,16,0,0,1-16-16V48A16,16,0,0,1,48,32h56a8,8,0,0,1,0,16H48V208h56A8,8,0,0,1,112,216Zm109.66-93.66-40-40a8,8,0,0,0-11.32,11.32L196.69,120H104a8,8,0,0,0,0,16h92.69l-26.35,26.34a8,8,0,0,0,11.32,11.32l40-40A8,8,0,0,0,221.66,122.34Z"></path>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- =====================================================
+       MAIN CONTENT: PRINTABLE SLIPS & 3D COVER-FLOW CAROUSEL
+       ===================================================== -->
+  <main class="flex-1 px-4 sm:px-8 lg:px-12 pt-14 sm:pt-16 pb-24 max-w-[1340px] w-full mx-auto space-y-14">
+
+    <!-- Top Action Bar (Back to Summary, Document Badge, Print Button) -->
+    <div class="flex items-center justify-between gap-3 no-print">
+      <div class="flex items-center gap-2">
+        <!-- Back Button (Left - returns to 03-ro-my-requests.html) -->
+        <a
+          href="03-ro-my-requests.html"
+          class="inline-flex items-center gap-2 h-9 px-3.5 rounded-lg border border-border bg-card text-xs font-semibold text-foreground hover:bg-muted transition-colors shadow-2xs cursor-pointer group"
+        >
+          <svg class="size-3.5 text-muted-foreground group-hover:text-foreground group-hover:-translate-x-0.5 transition-transform shrink-0" viewBox="0 0 256 256" fill="currentColor">
+            <path d="M165.66,202.34a8,8,0,0,1-11.32,11.32l-80-80a8,8,0,0,1,0-11.32l80-80a8,8,0,0,1,11.32,11.32L91.31,128Z"></path>
+          </svg>
+          <span>Back to My Requests</span>
+        </a>
+
+        <!-- Direct Link to Request Details -->
+        <a
+          href="05-ro-request-details.html"
+          class="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg border border-border bg-card text-xs font-semibold text-foreground hover:bg-muted transition-colors shadow-2xs cursor-pointer"
+        >
+          <svg class="size-3.5 text-muted-foreground" viewBox="0 0 256 256" fill="currentColor">
+            <path d="M247.31,124.76c-.35-.79-8.82-19.58-27.65-38.41C194.57,61.26,162.88,48,128,48S61.43,61.26,36.34,86.35C17.51,105.18,9,124,8.69,124.76a8,8,0,0,0,0,6.5c.35.79,8.82,19.57,27.65,38.4C61.43,194.74,93.12,208,128,208s66.57-13.26,91.66-38.35c18.82-18.83,27.3-37.61,27.65-38.4A8,8,0,0,0,247.31,124.76ZM128,192c-30.78,0-57.67-11.19-79.93-33.25A133.47,133.47,0,0,1,25,128,133.33,133.33,0,0,1,48.07,97.25C70.33,75.19,97.22,64,128,64s57.67,11.19,79.93,33.25A133.47,133.47,0,0,1,231,128,133.33,133.33,0,0,1,207.93,158.75C185.67,180.81,158.78,192,128,192Zm0-112a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Z"></path>
+          </svg>
+          <span>View Request Details</span>
+        </a>
+      </div>
+
+
+      <!-- Print Button (Right) -->
+      <button
+        type="button"
+        onclick="window.print()"
+        class="h-9 px-4 rounded-lg bg-primary text-white text-xs font-bold hover:bg-blue-800 transition-colors cursor-pointer inline-flex items-center gap-2 shadow-xs"
+      >
+        <svg class="size-4 shrink-0" viewBox="0 0 256 256" fill="currentColor">
+          <path d="M216,72H184V40a16,16,0,0,0-16-16H88A16,16,0,0,0,72,40V72H40A16,16,0,0,0,24,88v88a16,16,0,0,0,16,16H72v24a16,16,0,0,0,16,16h80a16,16,0,0,0,16-16V192h32a16,16,0,0,0,16-16V88A16,16,0,0,0,216,72ZM88,40h80V72H88ZM168,216H88V160h80Zm48-40H184V160a16,16,0,0,0-16-16H88a16,16,0,0,0-16,16v16H40V88H216v88Zm-32-56a12,12,0,1,1,12-12A12,12,0,0,1,184,120Z"></path>
+        </svg>
+        <span>Print Documents</span>
+      </button>
+    </div>
+
+    <!-- ==========================================
+         SECTION 1: DRIVER'S TRIP TICKETS (CAROUSEL)
+         ========================================== -->
+    <section class="space-y-4">
+      <!-- Section Header (Standard typography from Step 4) -->
+      <div class="flex items-center justify-between pb-3 border-b border-border no-print">
+        <div class="flex items-center gap-2.5">
+          <div class="size-8 sm:size-9 rounded-lg bg-primary text-white flex items-center justify-center font-bold font-mono text-xs sm:text-sm shadow-xs shrink-0">
+            TT
+          </div>
+          <div>
+            <h3 class="text-xs sm:text-sm font-bold text-foreground">1. Driver's Trip Tickets</h3>
+            <p class="text-[11px] text-muted-foreground">Office control vouchers and trip dispatch allocations (2 Units active)</p>
+          </div>
+        </div>
+
+        <!-- Single Line Status Pill -->
+        <span id="tt-counter-pill" class="whitespace-nowrap text-[11px] font-semibold tracking-wide px-3 py-1 rounded-full bg-blue-50 text-primary border border-blue-200/90 shrink-0 shadow-2xs">Unit 1 of 2: SAB-3412</span>
+      </div>
+
+      <!-- 3D Carousel Container with Side Navigation Arrows -->
+      <div class="relative w-full max-w-[1160px] mx-auto py-2">
+        <!-- Side Arrow: Left (<) -->
+        <button
+          type="button"
+          onclick="scrollTT(-1)"
+          id="tt-arrow-left" class="absolute -left-3 sm:-left-8 lg:-left-12 top-1/2 -translate-y-1/2 z-30 size-11 sm:size-12 rounded-full bg-card border border-border text-foreground hover:bg-muted shadow-md flex items-center justify-center cursor-pointer transition-all active:scale-95 no-print"
+          title="Previous Trip Ticket"
+          aria-label="Previous Trip Ticket"
+        >
+          <svg class="size-5" viewBox="0 0 256 256" fill="currentColor">
+            <path d="M165.66,202.34a8,8,0,0,1-11.32,11.32l-80-80a8,8,0,0,1,0-11.32l80-80a8,8,0,0,1,11.32,11.32L91.31,128Z"></path>
+          </svg>
+        </button>
+
+        <!-- Side Arrow: Right (>) -->
+        <button
+          type="button"
+          onclick="scrollTT(1)"
+          id="tt-arrow-right" class="absolute -right-3 sm:-right-8 lg:-right-12 top-1/2 -translate-y-1/2 z-30 size-11 sm:size-12 rounded-full bg-card border border-border text-foreground hover:bg-muted shadow-md flex items-center justify-center cursor-pointer transition-all active:scale-95 no-print"
+          title="Next Trip Ticket"
+          aria-label="Next Trip Ticket"
+        >
+          <svg class="size-5" viewBox="0 0 256 256" fill="currentColor">
+            <path d="M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z"></path>
+          </svg>
+        </button>
+
+        <!-- Carousel Window -->
+        <div id="tt-carousel-container" class="overflow-hidden relative w-full px-2 sm:px-6 pt-4 pb-12">
+          <div id="tt-track" class="flex transition-transform duration-500 ease-out gap-8 items-center" style="transform: translateX(0%);">
+
+            <!-- SLIDE 0: Unit #1 (Lead Vehicle: SAB-3412 - Toyota Hilux) -->
+            <div id="tt-slide-0" onclick="setTTIndex(0)" class="w-[82%] sm:w-[84%] max-w-[880px] shrink-0 transition-all duration-500 ease-out transform cursor-pointer">
+              <div class="printable-sheet bg-white text-slate-900 border border-slate-300 rounded-sm shadow-xl p-6 sm:p-8 space-y-4 font-sans text-xs">
+                <!-- Official Document Header (Exact PGSO Format from Photo) -->
+                <div class="flex items-start justify-between pb-3 border-b-2 border-slate-800 text-center">
+                  <div class="size-14 rounded-full border border-slate-300 p-1 flex items-center justify-center shrink-0">
+                    <img src="/logo.svg" alt="Camarines Norte Provincial Seal" class="size-full object-contain" onerror="this.onerror=null; this.src='../../public/logo.svg';" />
+                  </div>
+                  <div class="space-y-0.5 flex-1 px-2">
+                    <p class="text-[11px] font-medium tracking-wide uppercase">Republic of the Philippines</p>
+                    <h4 class="text-sm font-bold tracking-wider uppercase font-serif">Province of Camarines Norte</h4>
+                    <p class="text-[11px] font-semibold">Daet</p>
+                    <h5 class="text-xs font-bold uppercase tracking-wide">Provincial General Services Office</h5>
+                    <p class="text-[9px] text-slate-600">Tel. No. (054) 721-3877 / 440-2865 • Telefax No. (054) 571-2737</p>
+                  </div>
+                  <div class="size-14 rounded-full border border-slate-300 p-1 flex items-center justify-center shrink-0 bg-slate-50">
+                    <span class="font-bold font-mono text-2xs text-primary">PGSO</span>
+                  </div>
+                </div>
+
+                <!-- Title & Top Reference Grid -->
+                <div class="space-y-2">
+                  <div class="flex items-center justify-between">
+                    <div></div>
+                    <h3 class="text-base font-extrabold uppercase tracking-widest text-slate-900 font-serif border-b-2 border-slate-900 px-4 pb-0.5">
+                      Trip Ticket
+                    </h3>
+                    <div class="text-right">
+                      <span class="text-[10px] font-bold text-slate-600 uppercase">Date of Issuance:</span>
+                      <span class="font-bold text-xs font-mono ml-1">March 28, 2026</span>
+                    </div>
+                  </div>
+
+                  <!-- 3 Top Box Fields: Ticket No, Plate No, Charge To -->
+                  <div class="grid grid-cols-3 gap-2 pt-1 font-mono text-xs">
+                    <div class="p-1.5 border border-slate-700 rounded-2xs">
+                      <span class="text-[9px] font-bold block text-slate-600 uppercase">Trip Ticket No.</span>
+                      <span class="font-bold text-slate-900 text-sm">PEO-26-0001</span>
+                    </div>
+                    <div class="p-1.5 border border-slate-700 rounded-2xs">
+                      <span class="text-[9px] font-bold block text-slate-600 uppercase">Plate No.</span>
+                      <span class="font-bold text-slate-900 text-sm">SAB-3412</span>
+                    </div>
+                    <div class="p-1.5 border border-slate-700 rounded-2xs">
+                      <span class="text-[9px] font-bold block text-slate-600 uppercase">Charge To</span>
+                      <span class="font-bold text-slate-900 text-xs truncate block">Provincial Engineering Office (PEO)</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Fuel Requisition Table -->
+                <table class="w-full border-collapse border border-slate-700 text-center text-xs">
+                  <thead>
+                    <tr class="bg-slate-100 font-bold text-[10px] uppercase">
+                      <th class="border border-slate-700 p-1 w-16">Qty</th>
+                      <th class="border border-slate-700 p-1 w-16">Unit</th>
+                      <th class="border border-slate-700 p-1">Item Description</th>
+                      <th class="border border-slate-700 p-1 w-24">Unit Price</th>
+                      <th class="border border-slate-700 p-1 w-24">Amount</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td class="border border-slate-700 p-1.5 font-mono font-bold">40.00</td>
+                      <td class="border border-slate-700 p-1.5">Ltrs.</td>
+                      <td class="border border-slate-700 p-1.5 text-left font-medium">Diesel Fuel (Euro 4 / Provincial Depot)</td>
+                      <td class="border border-slate-700 p-1.5 font-mono">₱68.50</td>
+                      <td class="border border-slate-700 p-1.5 font-mono font-bold">₱2,740.00</td>
+                    </tr>
+                  </tbody>
+                </table>
+
+                <!-- Destination & Purpose -->
+                <div class="space-y-1.5 text-xs">
+                  <div class="flex gap-2">
+                    <span class="font-bold w-24 shrink-0 uppercase text-[10px] text-slate-700">Destination:</span>
+                    <span class="border-b border-slate-600 flex-1 font-medium">Labo, Camarines Norte (Brgy. Fundado &amp; Poblacion)</span>
+                  </div>
+                  <div class="flex gap-2">
+                    <span class="font-bold w-24 shrink-0 uppercase text-[10px] text-slate-700">Purpose:</span>
+                    <span class="border-b border-slate-600 flex-1 font-medium">Convey personnel re: Road &amp; Infrastructure Inspection per Travel Order TO-2026-0418</span>
+                  </div>
+                </div>
+
+                <!-- Passengers Signature Lines -->
+                <div class="space-y-1">
+                  <span class="font-bold text-[10px] uppercase text-slate-700 block">Passengers:</span>
+                  <div class="grid grid-cols-2 gap-6 pt-1 text-center">
+                    <div>
+                      <div class="border-b border-slate-800 pb-1 font-bold text-xs">Engr. Ana Santos (Provincial Engineer)</div>
+                      <span class="text-[9px] text-slate-500 uppercase tracking-wider block mt-0.5">Name &amp; Signature</span>
+                    </div>
+                    <div>
+                      <div class="border-b border-slate-800 pb-1 font-bold text-xs">Engr. Carlo D. Reyes (Engineer II)</div>
+                      <span class="text-[9px] text-slate-500 uppercase tracking-wider block mt-0.5">Name &amp; Signature</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Itinerary of Travel (Populated row + Multiple blank rows matching photo) -->
+                <div class="space-y-1 pt-1">
+                  <h5 class="text-center font-bold text-[10px] uppercase tracking-wider border-b border-slate-400 pb-0.5 font-serif">
+                    Itinerary of Travel
+                  </h5>
+                  <div class="grid grid-cols-2 gap-2 text-[10px]">
+                    <!-- Outbound Column -->
+                    <table class="w-full border-collapse border border-slate-700 text-center">
+                      <thead>
+                        <tr class="bg-slate-100 font-bold text-[9px]">
+                          <th class="border border-slate-700 p-1 w-20">Date &amp; Time</th>
+                          <th class="border border-slate-700 p-1">From</th>
+                          <th class="border border-slate-700 p-1">To</th>
+                          <th class="border border-slate-700 p-1 w-12">Kms.</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <td class="border border-slate-700 p-1.5 font-mono">3/28 07:30</td>
+                          <td class="border border-slate-700 p-1.5">Daet Capitol</td>
+                          <td class="border border-slate-700 p-1.5">Labo Sites</td>
+                          <td class="border border-slate-700 p-1.5 font-mono font-bold">42</td>
+                        </tr>
+                        
+                    <tr>
+                      <td class="border border-slate-700 p-1.5 font-mono text-center">&nbsp;</td>
+                      <td class="border border-slate-700 p-1.5 text-center">&nbsp;</td>
+                      <td class="border border-slate-700 p-1.5 text-center">&nbsp;</td>
+                      <td class="border border-slate-700 p-1.5 font-mono text-center">&nbsp;</td>
+                    </tr>
+                    <tr>
+                      <td class="border border-slate-700 p-1.5 font-mono text-center">&nbsp;</td>
+                      <td class="border border-slate-700 p-1.5 text-center">&nbsp;</td>
+                      <td class="border border-slate-700 p-1.5 text-center">&nbsp;</td>
+                      <td class="border border-slate-700 p-1.5 font-mono text-center">&nbsp;</td>
+                    </tr>
+                    <tr>
+                      <td class="border border-slate-700 p-1.5 font-mono text-center">&nbsp;</td>
+                      <td class="border border-slate-700 p-1.5 text-center">&nbsp;</td>
+                      <td class="border border-slate-700 p-1.5 text-center">&nbsp;</td>
+                      <td class="border border-slate-700 p-1.5 font-mono text-center">&nbsp;</td>
+                    </tr>
+                    <tr>
+                      <td class="border border-slate-700 p-1.5 font-mono text-center">&nbsp;</td>
+                      <td class="border border-slate-700 p-1.5 text-center">&nbsp;</td>
+                      <td class="border border-slate-700 p-1.5 text-center">&nbsp;</td>
+                      <td class="border border-slate-700 p-1.5 font-mono text-center">&nbsp;</td>
+                    </tr>
+                    <tr>
+                      <td class="border border-slate-700 p-1.5 font-mono text-center">&nbsp;</td>
+                      <td class="border border-slate-700 p-1.5 text-center">&nbsp;</td>
+                      <td class="border border-slate-700 p-1.5 text-center">&nbsp;</td>
+                      <td class="border border-slate-700 p-1.5 font-mono text-center">&nbsp;</td>
+                    </tr>
+                    <tr>
+                      <td class="border border-slate-700 p-1.5 font-mono text-center">&nbsp;</td>
+                      <td class="border border-slate-700 p-1.5 text-center">&nbsp;</td>
+                      <td class="border border-slate-700 p-1.5 text-center">&nbsp;</td>
+                      <td class="border border-slate-700 p-1.5 font-mono text-center">&nbsp;</td>
+                    </tr>
+
+                      </tbody>
+                    </table>
+
+                    <!-- Return Column -->
+                    <table class="w-full border-collapse border border-slate-700 text-center">
+                      <thead>
+                        <tr class="bg-slate-100 font-bold text-[9px]">
+                          <th class="border border-slate-700 p-1 w-20">Date &amp; Time</th>
+                          <th class="border border-slate-700 p-1">From</th>
+                          <th class="border border-slate-700 p-1">To</th>
+                          <th class="border border-slate-700 p-1 w-12">Kms.</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <td class="border border-slate-700 p-1.5 font-mono">3/28 17:00</td>
+                          <td class="border border-slate-700 p-1.5">Labo Sites</td>
+                          <td class="border border-slate-700 p-1.5">Daet Capitol</td>
+                          <td class="border border-slate-700 p-1.5 font-mono font-bold">42</td>
+                        </tr>
+                        
+                    <tr>
+                      <td class="border border-slate-700 p-1.5 font-mono text-center">&nbsp;</td>
+                      <td class="border border-slate-700 p-1.5 text-center">&nbsp;</td>
+                      <td class="border border-slate-700 p-1.5 text-center">&nbsp;</td>
+                      <td class="border border-slate-700 p-1.5 font-mono text-center">&nbsp;</td>
+                    </tr>
+                    <tr>
+                      <td class="border border-slate-700 p-1.5 font-mono text-center">&nbsp;</td>
+                      <td class="border border-slate-700 p-1.5 text-center">&nbsp;</td>
+                      <td class="border border-slate-700 p-1.5 text-center">&nbsp;</td>
+                      <td class="border border-slate-700 p-1.5 font-mono text-center">&nbsp;</td>
+                    </tr>
+                    <tr>
+                      <td class="border border-slate-700 p-1.5 font-mono text-center">&nbsp;</td>
+                      <td class="border border-slate-700 p-1.5 text-center">&nbsp;</td>
+                      <td class="border border-slate-700 p-1.5 text-center">&nbsp;</td>
+                      <td class="border border-slate-700 p-1.5 font-mono text-center">&nbsp;</td>
+                    </tr>
+                    <tr>
+                      <td class="border border-slate-700 p-1.5 font-mono text-center">&nbsp;</td>
+                      <td class="border border-slate-700 p-1.5 text-center">&nbsp;</td>
+                      <td class="border border-slate-700 p-1.5 text-center">&nbsp;</td>
+                      <td class="border border-slate-700 p-1.5 font-mono text-center">&nbsp;</td>
+                    </tr>
+                    <tr>
+                      <td class="border border-slate-700 p-1.5 font-mono text-center">&nbsp;</td>
+                      <td class="border border-slate-700 p-1.5 text-center">&nbsp;</td>
+                      <td class="border border-slate-700 p-1.5 text-center">&nbsp;</td>
+                      <td class="border border-slate-700 p-1.5 font-mono text-center">&nbsp;</td>
+                    </tr>
+                    <tr>
+                      <td class="border border-slate-700 p-1.5 font-mono text-center">&nbsp;</td>
+                      <td class="border border-slate-700 p-1.5 text-center">&nbsp;</td>
+                      <td class="border border-slate-700 p-1.5 text-center">&nbsp;</td>
+                      <td class="border border-slate-700 p-1.5 font-mono text-center">&nbsp;</td>
+                    </tr>
+
+                      </tbody>
+                    </table>
+                  </div>
+                  <div class="text-right text-[10px] font-bold pr-1 pt-0.5">
+                    Total Round-Trip Distance: <span class="font-mono text-xs">84 Kms.</span>
+                  </div>
+                </div>
+
+                <!-- Odometer & Fuel Consumption Box -->
+                <div class="border border-slate-700 p-2 text-xs space-y-1.5 bg-slate-50/50">
+                  <div class="flex items-center justify-between text-[10px] border-b border-slate-300 pb-1">
+                    <span>Odometer readings, if any:</span>
+                    <div class="flex gap-4">
+                      <span>At beginning of trip: <strong class="font-mono border-b border-slate-500 px-1">45,210</strong></span>
+                      <span>At end of trip: <strong class="font-mono border-b border-slate-500 px-1">45,294</strong></span>
+                    </div>
+                  </div>
+
+                  <div class="grid grid-cols-2 gap-4 text-[11px]">
+                    <div class="space-y-0.5 font-mono">
+                      <div class="flex justify-between"><span>Balance in Tank:</span> <span>15.00 Ltrs.</span></div>
+                      <div class="flex justify-between"><span>Issued on Stock:</span> <span>40.00 Ltrs.</span></div>
+                      <div class="flex justify-between font-bold border-t border-slate-400"><span>Total Fuel in Tank:</span> <span>55.00 Ltrs.</span></div>
+                    </div>
+                    <div class="space-y-0.5 font-mono">
+                      <div class="flex justify-between"><span>Less: Total Kms. Travelled:</span> <span>84 Kms.</span></div>
+                      <div class="flex justify-between"><span>Fuel Consumed:</span> <span>40.00 Ltrs.</span></div>
+                      <div class="flex justify-between font-bold border-t border-slate-400"><span>Ending Balance:</span> <span>15.00 Ltrs.</span></div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Certification & Signatures -->
+                <div class="space-y-3 pt-1">
+                  <p class="text-[10px] text-center italic text-slate-700 leading-tight">
+                    This is to certify that the above stated vehicle/equipment is in good running condition and the record of travel/schedule pertaining thereto is correct.
+                  </p>
+                  <div class="grid grid-cols-2 gap-10 pt-4 text-center">
+                    <div>
+                      <div class="border-b border-slate-800 pb-1 font-bold text-xs uppercase">Rodrigo Morales</div>
+                      <span class="text-[9px] text-slate-500 uppercase tracking-wider block mt-0.5">Driver (Lic. D02-88-99120)</span>
+                    </div>
+                    <div>
+                      <div class="border-b border-slate-800 pb-1 font-bold text-xs uppercase">Engr. Ana Santos</div>
+                      <span class="text-[9px] text-slate-500 uppercase tracking-wider block mt-0.5">Requisitioning Officer / Head of Office</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- SLIDE 1: Unit #2 (Secondary Convoy Vehicle: SAA-1234 - Toyota HiAce) -->
+            <div id="tt-slide-1" onclick="setTTIndex(1)" class="w-[82%] sm:w-[84%] max-w-[880px] shrink-0 transition-all duration-500 ease-out transform cursor-pointer">
+              <div class="printable-sheet bg-white text-slate-900 border border-slate-300 rounded-sm shadow-md p-6 sm:p-8 space-y-4 font-sans text-xs">
+                <!-- Official Document Header -->
+                <div class="flex items-start justify-between pb-3 border-b-2 border-slate-800 text-center">
+                  <div class="size-14 rounded-full border border-slate-300 p-1 flex items-center justify-center shrink-0">
+                    <img src="/logo.svg" alt="Camarines Norte Provincial Seal" class="size-full object-contain" onerror="this.onerror=null; this.src='../../public/logo.svg';" />
+                  </div>
+                  <div class="space-y-0.5 flex-1 px-2">
+                    <p class="text-[11px] font-medium tracking-wide uppercase">Republic of the Philippines</p>
+                    <h4 class="text-sm font-bold tracking-wider uppercase font-serif">Province of Camarines Norte</h4>
+                    <p class="text-[11px] font-semibold">Daet</p>
+                    <h5 class="text-xs font-bold uppercase tracking-wide">Provincial General Services Office</h5>
+                    <p class="text-[9px] text-slate-600">Tel. No. (054) 721-3877 / 440-2865 • Telefax No. (054) 571-2737</p>
+                  </div>
+                  <div class="size-14 rounded-full border border-slate-300 p-1 flex items-center justify-center shrink-0 bg-slate-50">
+                    <span class="font-bold font-mono text-2xs text-primary">PGSO</span>
+                  </div>
+                </div>
+
+                <!-- Title & Top Reference Grid -->
+                <div class="space-y-2">
+                  <div class="flex items-center justify-between">
+                    <div></div>
+                    <h3 class="text-base font-extrabold uppercase tracking-widest text-slate-900 font-serif border-b-2 border-slate-900 px-4 pb-0.5">
+                      Trip Ticket
+                    </h3>
+                    <div class="text-right">
+                      <span class="text-[10px] font-bold text-slate-600 uppercase">Date of Issuance:</span>
+                      <span class="font-bold text-xs font-mono ml-1">March 28, 2026</span>
+                    </div>
+                  </div>
+
+                  <div class="grid grid-cols-3 gap-2 pt-1 font-mono text-xs">
+                    <div class="p-1.5 border border-slate-700 rounded-2xs">
+                      <span class="text-[9px] font-bold block text-slate-600 uppercase">Trip Ticket No.</span>
+                      <span class="font-bold text-slate-900 text-sm">PEO-26-0002</span>
+                    </div>
+                    <div class="p-1.5 border border-slate-700 rounded-2xs">
+                      <span class="text-[9px] font-bold block text-slate-600 uppercase">Plate No.</span>
+                      <span class="font-bold text-slate-900 text-sm">SAA-1234</span>
+                    </div>
+                    <div class="p-1.5 border border-slate-700 rounded-2xs">
+                      <span class="text-[9px] font-bold block text-slate-600 uppercase">Charge To</span>
+                      <span class="font-bold text-slate-900 text-xs truncate block">Provincial Engineering Office (PEO)</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Fuel Requisition Table -->
+                <table class="w-full border-collapse border border-slate-700 text-center text-xs">
+                  <thead>
+                    <tr class="bg-slate-100 font-bold text-[10px] uppercase">
+                      <th class="border border-slate-700 p-1 w-16">Qty</th>
+                      <th class="border border-slate-700 p-1 w-16">Unit</th>
+                      <th class="border border-slate-700 p-1">Item Description</th>
+                      <th class="border border-slate-700 p-1 w-24">Unit Price</th>
+                      <th class="border border-slate-700 p-1 w-24">Amount</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td class="border border-slate-700 p-1.5 font-mono font-bold">45.00</td>
+                      <td class="border border-slate-700 p-1.5">Ltrs.</td>
+                      <td class="border border-slate-700 p-1.5 text-left font-medium">Diesel Fuel (Euro 4 / Provincial Depot)</td>
+                      <td class="border border-slate-700 p-1.5 font-mono">₱68.50</td>
+                      <td class="border border-slate-700 p-1.5 font-mono font-bold">₱3,082.50</td>
+                    </tr>
+                  </tbody>
+                </table>
+
+                <!-- Destination & Purpose -->
+                <div class="space-y-1.5 text-xs">
+                  <div class="flex gap-2">
+                    <span class="font-bold w-24 shrink-0 uppercase text-[10px] text-slate-700">Destination:</span>
+                    <span class="border-b border-slate-600 flex-1 font-medium">Labo, Camarines Norte (Convoy Vehicle)</span>
+                  </div>
+                  <div class="flex gap-2">
+                    <span class="font-bold w-24 shrink-0 uppercase text-[10px] text-slate-700">Purpose:</span>
+                    <span class="border-b border-slate-600 flex-1 font-medium">Mixed Convoy Support for Infrastructure Inspection per TO-2026-0418</span>
+                  </div>
+                </div>
+
+                <!-- Passengers Signature Lines -->
+                <div class="space-y-1">
+                  <span class="font-bold text-[10px] uppercase text-slate-700 block">Designated Chauffeur &amp; Staff:</span>
+                  <div class="grid grid-cols-2 gap-6 pt-1 text-center">
+                    <div>
+                      <div class="border-b border-slate-800 pb-1 font-bold text-xs">Danilo Ramos (Designated Driver)</div>
+                      <span class="text-[9px] text-slate-500 uppercase tracking-wider block mt-0.5">Assigned Chauffeur</span>
+                    </div>
+                    <div>
+                      <div class="border-b border-slate-800 pb-1 font-bold text-xs">Technical Staff &amp; Survey Team</div>
+                      <span class="text-[9px] text-slate-500 uppercase tracking-wider block mt-0.5">Authorized Passengers</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Itinerary of Travel (Populated row + Multiple blank rows matching photo) -->
+                <div class="space-y-1 pt-1">
+                  <h5 class="text-center font-bold text-[10px] uppercase tracking-wider border-b border-slate-400 pb-0.5 font-serif">
+                    Itinerary of Travel
+                  </h5>
+                  <div class="grid grid-cols-2 gap-2 text-[10px]">
+                    <table class="w-full border-collapse border border-slate-700 text-center">
+                      <thead>
+                        <tr class="bg-slate-100 font-bold text-[9px]">
+                          <th class="border border-slate-700 p-1 w-20">Date &amp; Time</th>
+                          <th class="border border-slate-700 p-1">From</th>
+                          <th class="border border-slate-700 p-1">To</th>
+                          <th class="border border-slate-700 p-1 w-12">Kms.</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <td class="border border-slate-700 p-1.5 font-mono">3/28 07:30</td>
+                          <td class="border border-slate-700 p-1.5">Daet Capitol</td>
+                          <td class="border border-slate-700 p-1.5">Labo Sites</td>
+                          <td class="border border-slate-700 p-1.5 font-mono font-bold">42</td>
+                        </tr>
+                        
+                    <tr>
+                      <td class="border border-slate-700 p-1.5 font-mono text-center">&nbsp;</td>
+                      <td class="border border-slate-700 p-1.5 text-center">&nbsp;</td>
+                      <td class="border border-slate-700 p-1.5 text-center">&nbsp;</td>
+                      <td class="border border-slate-700 p-1.5 font-mono text-center">&nbsp;</td>
+                    </tr>
+                    <tr>
+                      <td class="border border-slate-700 p-1.5 font-mono text-center">&nbsp;</td>
+                      <td class="border border-slate-700 p-1.5 text-center">&nbsp;</td>
+                      <td class="border border-slate-700 p-1.5 text-center">&nbsp;</td>
+                      <td class="border border-slate-700 p-1.5 font-mono text-center">&nbsp;</td>
+                    </tr>
+                    <tr>
+                      <td class="border border-slate-700 p-1.5 font-mono text-center">&nbsp;</td>
+                      <td class="border border-slate-700 p-1.5 text-center">&nbsp;</td>
+                      <td class="border border-slate-700 p-1.5 text-center">&nbsp;</td>
+                      <td class="border border-slate-700 p-1.5 font-mono text-center">&nbsp;</td>
+                    </tr>
+                    <tr>
+                      <td class="border border-slate-700 p-1.5 font-mono text-center">&nbsp;</td>
+                      <td class="border border-slate-700 p-1.5 text-center">&nbsp;</td>
+                      <td class="border border-slate-700 p-1.5 text-center">&nbsp;</td>
+                      <td class="border border-slate-700 p-1.5 font-mono text-center">&nbsp;</td>
+                    </tr>
+                    <tr>
+                      <td class="border border-slate-700 p-1.5 font-mono text-center">&nbsp;</td>
+                      <td class="border border-slate-700 p-1.5 text-center">&nbsp;</td>
+                      <td class="border border-slate-700 p-1.5 text-center">&nbsp;</td>
+                      <td class="border border-slate-700 p-1.5 font-mono text-center">&nbsp;</td>
+                    </tr>
+                    <tr>
+                      <td class="border border-slate-700 p-1.5 font-mono text-center">&nbsp;</td>
+                      <td class="border border-slate-700 p-1.5 text-center">&nbsp;</td>
+                      <td class="border border-slate-700 p-1.5 text-center">&nbsp;</td>
+                      <td class="border border-slate-700 p-1.5 font-mono text-center">&nbsp;</td>
+                    </tr>
+
+                      </tbody>
+                    </table>
+                    <table class="w-full border-collapse border border-slate-700 text-center">
+                      <thead>
+                        <tr class="bg-slate-100 font-bold text-[9px]">
+                          <th class="border border-slate-700 p-1 w-20">Date &amp; Time</th>
+                          <th class="border border-slate-700 p-1">From</th>
+                          <th class="border border-slate-700 p-1">To</th>
+                          <th class="border border-slate-700 p-1 w-12">Kms.</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <td class="border border-slate-700 p-1.5 font-mono">3/28 17:00</td>
+                          <td class="border border-slate-700 p-1.5">Labo Sites</td>
+                          <td class="border border-slate-700 p-1.5">Daet Capitol</td>
+                          <td class="border border-slate-700 p-1.5 font-mono font-bold">42</td>
+                        </tr>
+                        
+                    <tr>
+                      <td class="border border-slate-700 p-1.5 font-mono text-center">&nbsp;</td>
+                      <td class="border border-slate-700 p-1.5 text-center">&nbsp;</td>
+                      <td class="border border-slate-700 p-1.5 text-center">&nbsp;</td>
+                      <td class="border border-slate-700 p-1.5 font-mono text-center">&nbsp;</td>
+                    </tr>
+                    <tr>
+                      <td class="border border-slate-700 p-1.5 font-mono text-center">&nbsp;</td>
+                      <td class="border border-slate-700 p-1.5 text-center">&nbsp;</td>
+                      <td class="border border-slate-700 p-1.5 text-center">&nbsp;</td>
+                      <td class="border border-slate-700 p-1.5 font-mono text-center">&nbsp;</td>
+                    </tr>
+                    <tr>
+                      <td class="border border-slate-700 p-1.5 font-mono text-center">&nbsp;</td>
+                      <td class="border border-slate-700 p-1.5 text-center">&nbsp;</td>
+                      <td class="border border-slate-700 p-1.5 text-center">&nbsp;</td>
+                      <td class="border border-slate-700 p-1.5 font-mono text-center">&nbsp;</td>
+                    </tr>
+                    <tr>
+                      <td class="border border-slate-700 p-1.5 font-mono text-center">&nbsp;</td>
+                      <td class="border border-slate-700 p-1.5 text-center">&nbsp;</td>
+                      <td class="border border-slate-700 p-1.5 text-center">&nbsp;</td>
+                      <td class="border border-slate-700 p-1.5 font-mono text-center">&nbsp;</td>
+                    </tr>
+                    <tr>
+                      <td class="border border-slate-700 p-1.5 font-mono text-center">&nbsp;</td>
+                      <td class="border border-slate-700 p-1.5 text-center">&nbsp;</td>
+                      <td class="border border-slate-700 p-1.5 text-center">&nbsp;</td>
+                      <td class="border border-slate-700 p-1.5 font-mono text-center">&nbsp;</td>
+                    </tr>
+                    <tr>
+                      <td class="border border-slate-700 p-1.5 font-mono text-center">&nbsp;</td>
+                      <td class="border border-slate-700 p-1.5 text-center">&nbsp;</td>
+                      <td class="border border-slate-700 p-1.5 text-center">&nbsp;</td>
+                      <td class="border border-slate-700 p-1.5 font-mono text-center">&nbsp;</td>
+                    </tr>
+
+                      </tbody>
+                    </table>
+                  </div>
+                  <div class="text-right text-[10px] font-bold pr-1 pt-0.5">
+                    Total Round-Trip Distance: <span class="font-mono text-xs">84 Kms.</span>
+                  </div>
+                </div>
+
+                <!-- Fuel Consumption & Odometer Readings (Boxed Table - SAA-1234) -->
+                <div class="border border-slate-700 p-2 text-xs space-y-1.5 bg-slate-50/50">
+                  <div class="flex items-center justify-between text-[10px] border-b border-slate-300 pb-1">
+                    <span>Odometer readings, if any:</span>
+                    <div class="flex gap-4">
+                      <span>At beginning of trip: <strong class="font-mono border-b border-slate-500 px-1">68,140</strong></span>
+                      <span>At end of trip: <strong class="font-mono border-b border-slate-500 px-1">68,224</strong></span>
+                    </div>
+                  </div>
+
+                  <div class="grid grid-cols-2 gap-4 text-[11px]">
+                    <div class="space-y-0.5 font-mono">
+                      <div class="flex justify-between"><span>Balance in Tank:</span> <span>20.00 Ltrs.</span></div>
+                      <div class="flex justify-between"><span>Issued on Stock:</span> <span>45.00 Ltrs.</span></div>
+                      <div class="flex justify-between font-bold border-t border-slate-400"><span>Total Fuel in Tank:</span> <span>65.00 Ltrs.</span></div>
+                    </div>
+                    <div class="space-y-0.5 font-mono">
+                      <div class="flex justify-between"><span>Less: Total Kms. Travelled:</span> <span>84 Kms.</span></div>
+                      <div class="flex justify-between"><span>Fuel Consumed:</span> <span>45.00 Ltrs.</span></div>
+                      <div class="flex justify-between font-bold border-t border-slate-400"><span>Ending Balance:</span> <span>20.00 Ltrs.</span></div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Certification & Signatures -->
+                <div class="space-y-3 pt-3">
+                  <p class="text-[10px] text-center italic text-slate-700 leading-tight">
+                    This is to certify that the above stated vehicle/equipment is in good running condition and the record of travel/schedule pertaining thereto is correct.
+                  </p>
+                  <div class="grid grid-cols-2 gap-10 pt-4 text-center">
+                    <div>
+                      <div class="border-b border-slate-800 pb-1 font-bold text-xs uppercase">Danilo Ramos</div>
+                      <span class="text-[9px] text-slate-500 uppercase tracking-wider block mt-0.5">Driver (Lic. D02-91-88219)</span>
+                    </div>
+                    <div>
+                      <div class="border-b border-slate-800 pb-1 font-bold text-xs uppercase">Engr. Ana Santos</div>
+                      <span class="text-[9px] text-slate-500 uppercase tracking-wider block mt-0.5">Requisitioning Officer / Head of Office</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Subtle Right Fade Gradient Overlay -->
+          <div id="tt-gradient-left" class="pointer-events-none absolute left-0 top-0 bottom-12 w-28 sm:w-40 bg-gradient-to-r from-background via-background/70 to-transparent opacity-0 transition-opacity duration-500 z-25"></div>
+          <div id="tt-gradient-right" class="pointer-events-none absolute right-0 top-0 bottom-12 w-28 sm:w-40 bg-gradient-to-l from-background via-background/70 to-transparent opacity-100 transition-opacity duration-500 z-25"></div>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- ==========================================
+         SECTION 2: REQUISITION AND ISSUE SLIPS (RIS) (CAROUSEL)
+         ========================================== -->
+    <section class="space-y-4">
+      <!-- Section Header -->
+      <div class="flex items-center justify-between pb-3 border-b border-border no-print">
+        <div class="flex items-center gap-2.5">
+          <div class="size-8 sm:size-9 rounded-lg bg-amber-500 text-white flex items-center justify-center font-bold font-mono text-xs sm:text-sm shadow-xs shrink-0">
+            RIS
+          </div>
+          <div>
+            <h3 class="text-xs sm:text-sm font-bold text-foreground">2. Requisition and Issue Slips (RIS)</h3>
+            <p class="text-[11px] text-muted-foreground">COA Appendix 63 fuel vouchers for provincial motorpool depot withdrawal</p>
+          </div>
+        </div>
+
+        <!-- Single Line Status Pill -->
+        <span id="ris-counter-pill" class="whitespace-nowrap text-[11px] font-semibold tracking-wide px-3 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-300/90 shrink-0 shadow-2xs">Voucher 1 of 2: SAB-3412 (40.0L)</span>
+      </div>
+
+      <!-- 3D Carousel Container with Side Navigation Arrows -->
+      <div class="relative w-full max-w-[1160px] mx-auto py-2">
+        <!-- Side Arrow: Left (<) -->
+        <button
+          type="button"
+          onclick="scrollRIS(-1)"
+          id="ris-arrow-left" class="absolute -left-3 sm:-left-8 lg:-left-12 top-1/2 -translate-y-1/2 z-30 size-11 sm:size-12 rounded-full bg-card border border-border text-foreground hover:bg-muted shadow-md flex items-center justify-center cursor-pointer transition-all active:scale-95 no-print"
+          title="Previous RIS Voucher"
+          aria-label="Previous RIS Voucher"
+        >
+          <svg class="size-5" viewBox="0 0 256 256" fill="currentColor">
+            <path d="M165.66,202.34a8,8,0,0,1-11.32,11.32l-80-80a8,8,0,0,1,0-11.32l80-80a8,8,0,0,1,11.32,11.32L91.31,128Z"></path>
+          </svg>
+        </button>
+
+        <!-- Side Arrow: Right (>) -->
+        <button
+          type="button"
+          onclick="scrollRIS(1)"
+          id="ris-arrow-right" class="absolute -right-3 sm:-right-8 lg:-right-12 top-1/2 -translate-y-1/2 z-30 size-11 sm:size-12 rounded-full bg-card border border-border text-foreground hover:bg-muted shadow-md flex items-center justify-center cursor-pointer transition-all active:scale-95 no-print"
+          title="Next RIS Voucher"
+          aria-label="Next RIS Voucher"
+        >
+          <svg class="size-5" viewBox="0 0 256 256" fill="currentColor">
+            <path d="M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z"></path>
+          </svg>
+        </button>
+
+        <!-- Carousel Window -->
+        <div id="ris-carousel-container" class="overflow-hidden relative w-full px-2 sm:px-6 pt-4 pb-12">
+          <div id="ris-track" class="flex transition-transform duration-500 ease-out gap-8 items-center" style="transform: translateX(0%);">
+
+            <!-- SLIDE 0: RIS Voucher #1 (40.0L Diesel for SAB-3412) -->
+            <div id="ris-slide-0" onclick="setRISIndex(0)" class="w-[82%] sm:w-[84%] max-w-[880px] shrink-0 transition-all duration-500 ease-out transform cursor-pointer">
+              <div class="printable-sheet bg-white text-slate-900 border border-slate-300 rounded-sm shadow-xl p-6 sm:p-8 space-y-4 font-sans text-xs">
+                <!-- Title Header -->
+                <div class="text-center space-y-0.5 pb-2 border-b-2 border-slate-800">
+                  <h4 class="text-sm sm:text-base font-extrabold uppercase tracking-widest font-serif">
+                    Requisition and Issue Slip
+                  </h4>
+                  <p class="text-xs font-bold uppercase tracking-wider text-slate-700">
+                    Provincial Government of Camarines Norte
+                  </p>
+                </div>
+
+                <!-- Metadata Grid -->
+                <div class="grid grid-cols-2 gap-4 text-xs">
+                  <div class="space-y-1">
+                    <div class="flex gap-2">
+                      <span class="w-20 font-bold text-[10px] text-slate-600 uppercase">Division:</span>
+                      <span class="border-b border-slate-600 flex-1 font-medium">Infrastructure &amp; Project Monitoring</span>
+                    </div>
+                    <div class="flex gap-2">
+                      <span class="w-20 font-bold text-[10px] text-slate-600 uppercase">Office:</span>
+                      <span class="border-b border-slate-600 flex-1 font-bold">Provincial Engineering Office (PEO)</span>
+                    </div>
+                  </div>
+
+                  <div class="space-y-1 font-mono text-[11px]">
+                    <div class="flex justify-between">
+                      <span class="font-bold text-[10px] text-slate-600 uppercase font-sans">Resp. Center Code:</span>
+                      <span class="border-b border-slate-600 px-2 font-bold">761</span>
+                    </div>
+                    <div class="flex justify-between">
+                      <span class="font-bold text-[10px] text-slate-600 uppercase font-sans">RIS Control No.:</span>
+                      <span class="border-b border-slate-600 px-2 font-bold text-amber-800">Assigned by PGSO (e.g. 26-0001)</span>
+                    </div>
+                    <div class="flex justify-between">
+                      <span class="font-bold text-[10px] text-slate-600 uppercase font-sans">Date:</span>
+                      <span class="border-b border-slate-600 px-2">March 28, 2026</span>
+                    </div>
+                    <div class="flex justify-between">
+                      <span class="font-bold text-[10px] text-slate-600 uppercase font-sans">SAI No. &amp; Date:</span>
+                      <span class="border-b border-slate-600 px-2">SAI-2026-0418 • 3/28/2026</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Items Requisition Table -->
+                <table class="w-full border-collapse border border-slate-700 text-center text-xs">
+                  <thead>
+                    <tr class="bg-slate-100 font-bold text-[10px] uppercase">
+                      <th class="border border-slate-700 p-1 w-20">Stock No.</th>
+                      <th class="border border-slate-700 p-1 w-16">Unit</th>
+                      <th class="border border-slate-700 p-1">Item Description</th>
+                      <th class="border border-slate-700 p-1 w-28">Requisition Qty.</th>
+                      <th class="border border-slate-700 p-1 w-24">Issue Qty.</th>
+                      <th class="border border-slate-700 p-1 w-28">Remarks</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td class="border border-slate-700 p-2 font-mono">POL-01</td>
+                      <td class="border border-slate-700 p-2">Ltrs.</td>
+                      <td class="border border-slate-700 p-2 text-left">
+                        <div class="font-bold">Diesel Fuel (Euro 4 / Provincial Depot)</div>
+                        <div class="text-[10px] text-slate-600">Assigned Vehicle: SAB-3412 (Toyota Hilux) • Unit Price: ₱68.50</div>
+                      </td>
+                      <td class="border border-slate-700 p-2 font-mono font-bold text-sm">40.0</td>
+                      <td class="border border-slate-700 p-2 font-mono font-bold text-sm text-slate-400">40.0</td>
+                      <td class="border border-slate-700 p-2 text-[10px] text-slate-600 font-mono">Est. ₱2,740.00</td>
+                    </tr>
+                    <tr>
+                      <td class="border border-slate-700 p-2 font-mono text-center text-[10px] text-slate-400">---</td>
+                      <td class="border border-slate-700 p-2 text-center text-[10px] text-slate-400">---</td>
+                      <td class="border border-slate-700 p-2 text-center text-[10px] tracking-widest text-slate-400 font-semibold font-mono">*** NOTHING FOLLOWS ***</td>
+                      <td class="border border-slate-700 p-2 font-mono text-center text-[10px] text-slate-400">---</td>
+                      <td class="border border-slate-700 p-2 font-mono text-center text-[10px] text-slate-400">---</td>
+                      <td class="border border-slate-700 p-2 text-[10px] text-center text-slate-400 font-mono">---</td>
+                    </tr>
+
+
+                  </tbody>
+                </table>
+
+                <!-- Purpose & Plate Reference -->
+                <div class="space-y-1 text-xs">
+                  <div class="flex gap-2">
+                    <span class="font-bold w-16 shrink-0 uppercase text-[10px] text-slate-700">Purpose:</span>
+                    <span class="border-b border-slate-600 flex-1 font-medium">Fuel allocation for official travel to Labo, CN (Road &amp; Bridge Inspection) per Travel Order TO-2026-0418</span>
+                  </div>
+                  <div class="flex gap-2">
+                    <span class="font-bold w-16 shrink-0 uppercase text-[10px] text-slate-700">Plate No.:</span>
+                    <span class="border-b border-slate-600 flex-1 font-mono font-bold">SAB-3412 (Toyota Hilux 4x4)</span>
+                  </div>
+                </div>
+
+                <!-- Official 4-Column Signatories Grid -->
+                <div class="border border-slate-700 text-center text-xs">
+                  <div class="grid grid-cols-4 bg-slate-100 font-bold text-[10px] uppercase border-b border-slate-700 py-1">
+                    <div>Requested by:</div>
+                    <div>Approved by:</div>
+                    <div>Issued by:</div>
+                    <div>Received by:</div>
+                  </div>
+                  <div class="grid grid-cols-4 divide-x divide-slate-700 text-[10px] pt-8 pb-2">
+                    <div class="px-2 space-y-0.5">
+                      <div class="border-b border-slate-700 pb-0.5 font-bold uppercase text-[11px]">Engr. Ana Santos</div>
+                      <span class="text-slate-500 block text-[9px]">Requisitioning Officer / PEO Head</span>
+                    </div>
+                    <div class="px-2 space-y-0.5">
+                      <div class="border-b border-slate-700 pb-0.5 font-bold uppercase text-[11px]">Don Eduardo S. Padilla</div>
+                      <span class="text-slate-500 block text-[9px]">Prov. Admin (By Auth. of Gov.)</span>
+                    </div>
+                    <div class="px-2 space-y-0.5">
+                      <div class="border-b border-slate-700 pb-0.5 font-bold uppercase text-[11px]">PGSO Depot Custodian</div>
+                      <span class="text-slate-500 block text-[9px]">Supply Officer / Motorpool</span>
+                    </div>
+                    <div class="px-2 space-y-0.5">
+                      <div class="border-b border-slate-700 pb-0.5 font-bold uppercase text-[11px]">Rodrigo Morales</div>
+                      <span class="text-slate-500 block text-[9px]">Staff Chauffeur / Driver</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- SLIDE 1: RIS Voucher #2 (45.0L Diesel for SAA-1234) -->
+            <div id="ris-slide-1" onclick="setRISIndex(1)" class="w-[82%] sm:w-[84%] max-w-[880px] shrink-0 transition-all duration-500 ease-out transform cursor-pointer">
+              <div class="printable-sheet bg-white text-slate-900 border border-slate-300 rounded-sm shadow-md p-6 sm:p-8 space-y-4 font-sans text-xs">
+                <!-- Title Header -->
+                <div class="text-center space-y-0.5 pb-2 border-b-2 border-slate-800">
+                  <h4 class="text-sm sm:text-base font-extrabold uppercase tracking-widest font-serif">
+                    Requisition and Issue Slip
+                  </h4>
+                  <p class="text-xs font-bold uppercase tracking-wider text-slate-700">
+                    Provincial Government of Camarines Norte
+                  </p>
+                </div>
+
+                <!-- Metadata Grid -->
+                <div class="grid grid-cols-2 gap-4 text-xs">
+                  <div class="space-y-1">
+                    <div class="flex gap-2">
+                      <span class="w-20 font-bold text-[10px] text-slate-600 uppercase">Division:</span>
+                      <span class="border-b border-slate-600 flex-1 font-medium">Infrastructure &amp; Project Monitoring</span>
+                    </div>
+                    <div class="flex gap-2">
+                      <span class="w-20 font-bold text-[10px] text-slate-600 uppercase">Office:</span>
+                      <span class="border-b border-slate-600 flex-1 font-bold">Provincial Engineering Office (PEO)</span>
+                    </div>
+                  </div>
+
+                  <div class="space-y-1 font-mono text-[11px]">
+                    <div class="flex justify-between">
+                      <span class="font-bold text-[10px] text-slate-600 uppercase font-sans">Resp. Center Code:</span>
+                      <span class="border-b border-slate-600 px-2 font-bold">761</span>
+                    </div>
+                    <div class="flex justify-between">
+                      <span class="font-bold text-[10px] text-slate-600 uppercase font-sans">RIS Control No.:</span>
+                      <span class="border-b border-slate-600 px-2 font-bold text-amber-800">Assigned by PGSO (e.g. 26-0002)</span>
+                    </div>
+                    <div class="flex justify-between">
+                      <span class="font-bold text-[10px] text-slate-600 uppercase font-sans">Date:</span>
+                      <span class="border-b border-slate-600 px-2">March 28, 2026</span>
+                    </div>
+                    <div class="flex justify-between">
+                      <span class="font-bold text-[10px] text-slate-600 uppercase font-sans">SAI No. &amp; Date:</span>
+                      <span class="border-b border-slate-600 px-2">SAI-2026-0418 • 3/28/2026</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Items Requisition Table -->
+                <table class="w-full border-collapse border border-slate-700 text-center text-xs">
+                  <thead>
+                    <tr class="bg-slate-100 font-bold text-[10px] uppercase">
+                      <th class="border border-slate-700 p-1 w-20">Stock No.</th>
+                      <th class="border border-slate-700 p-1 w-16">Unit</th>
+                      <th class="border border-slate-700 p-1">Item Description</th>
+                      <th class="border border-slate-700 p-1 w-28">Requisition Qty.</th>
+                      <th class="border border-slate-700 p-1 w-24">Issue Qty.</th>
+                      <th class="border border-slate-700 p-1 w-28">Remarks</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td class="border border-slate-700 p-2 font-mono">POL-01</td>
+                      <td class="border border-slate-700 p-2">Ltrs.</td>
+                      <td class="border border-slate-700 p-2 text-left">
+                        <div class="font-bold">Diesel Fuel (Euro 4 / Provincial Depot)</div>
+                        <div class="text-[10px] text-slate-600">Assigned Vehicle: SAA-1234 (Toyota HiAce) • Unit Price: ₱68.50</div>
+                      </td>
+                      <td class="border border-slate-700 p-2 font-mono font-bold text-sm">45.0</td>
+                      <td class="border border-slate-700 p-2 font-mono font-bold text-sm text-slate-400">45.0</td>
+                      <td class="border border-slate-700 p-2 text-[10px] text-slate-600 font-mono">Est. ₱3,082.50</td>
+                    </tr>
+                    <tr>
+                      <td class="border border-slate-700 p-2 font-mono text-center text-[10px] text-slate-400">---</td>
+                      <td class="border border-slate-700 p-2 text-center text-[10px] text-slate-400">---</td>
+                      <td class="border border-slate-700 p-2 text-center text-[10px] tracking-widest text-slate-400 font-semibold font-mono">*** NOTHING FOLLOWS ***</td>
+                      <td class="border border-slate-700 p-2 font-mono text-center text-[10px] text-slate-400">---</td>
+                      <td class="border border-slate-700 p-2 font-mono text-center text-[10px] text-slate-400">---</td>
+                      <td class="border border-slate-700 p-2 text-[10px] text-center text-slate-400 font-mono">---</td>
+                    </tr>
+
+
+                  </tbody>
+                </table>
+
+                <!-- Purpose & Plate Reference -->
+                <div class="space-y-1 text-xs">
+                  <div class="flex gap-2">
+                    <span class="font-bold w-16 shrink-0 uppercase text-[10px] text-slate-700">Purpose:</span>
+                    <span class="border-b border-slate-600 flex-1 font-medium">Mixed Convoy Support for Labo, CN Infrastructure Inspection per TO-2026-0418</span>
+                  </div>
+                  <div class="flex gap-2">
+                    <span class="font-bold w-16 shrink-0 uppercase text-[10px] text-slate-700">Plate No.:</span>
+                    <span class="border-b border-slate-600 flex-1 font-mono font-bold">SAA-1234 (Toyota HiAce)</span>
+                  </div>
+                </div>
+
+                <!-- Official 4-Column Signatories Grid -->
+                <div class="border border-slate-700 text-center text-xs">
+                  <div class="grid grid-cols-4 bg-slate-100 font-bold text-[10px] uppercase border-b border-slate-700 py-1">
+                    <div>Requested by:</div>
+                    <div>Approved by:</div>
+                    <div>Issued by:</div>
+                    <div>Received by:</div>
+                  </div>
+                  <div class="grid grid-cols-4 divide-x divide-slate-700 text-[10px] pt-8 pb-2">
+                    <div class="px-2 space-y-0.5">
+                      <div class="border-b border-slate-700 pb-0.5 font-bold uppercase text-[11px]">Engr. Ana Santos</div>
+                      <span class="text-slate-500 block text-[9px]">Requisitioning Officer / PEO Head</span>
+                    </div>
+                    <div class="px-2 space-y-0.5">
+                      <div class="border-b border-slate-700 pb-0.5 font-bold uppercase text-[11px]">Don Eduardo S. Padilla</div>
+                      <span class="text-slate-500 block text-[9px]">Prov. Admin (By Auth. of Gov.)</span>
+                    </div>
+                    <div class="px-2 space-y-0.5">
+                      <div class="border-b border-slate-700 pb-0.5 font-bold uppercase text-[11px]">PGSO Depot Custodian</div>
+                      <span class="text-slate-500 block text-[9px]">Supply Officer / Motorpool</span>
+                    </div>
+                    <div class="px-2 space-y-0.5">
+                      <div class="border-b border-slate-700 pb-0.5 font-bold uppercase text-[11px]">Danilo Ramos</div>
+                      <span class="text-slate-500 block text-[9px]">Designated Chauffeur / Driver</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Subtle Right Fade Gradient Overlay -->
+          <div id="ris-gradient-left" class="pointer-events-none absolute left-0 top-0 bottom-12 w-28 sm:w-40 bg-gradient-to-r from-background via-background/70 to-transparent opacity-0 transition-opacity duration-500 z-25"></div>
+          <div id="ris-gradient-right" class="pointer-events-none absolute right-0 top-0 bottom-12 w-28 sm:w-40 bg-gradient-to-l from-background via-background/70 to-transparent opacity-100 transition-opacity duration-500 z-25"></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Interactive JavaScript Engine for Cover-Flow Carousel & Dynamic Transitions -->
+  <script>
+    let ttIndex = 0;
+    let risIndex = 0;
+
+    function setTTIndex(index) {
+      ttIndex = index;
+      updateTTView();
+    }
+
+    function scrollTT(direction) {
+      ttIndex = (ttIndex + direction + 2) % 2;
+      updateTTView();
+    }
+
+    function updateTTView() {
+      const container = document.getElementById('tt-carousel-container') || document.getElementById('tt-track')?.parentElement;
+      const track = document.getElementById('tt-track');
+      const slide0 = document.getElementById('tt-slide-0');
+      const slide1 = document.getElementById('tt-slide-1');
+      const pill = document.getElementById('tt-counter-pill');
+      const gradLeft = document.getElementById('tt-gradient-left');
+      const gradRight = document.getElementById('tt-gradient-right');
+
+      if (!container || !track || !slide0 || !slide1) return;
+
+      const containerWidth = container.clientWidth;
+      const slideWidth = slide0.offsetWidth;
+      const gap = 32;
+
+      // Calculate exact center offset so the active document is always 100% centered
+      const centerOffset = Math.round((containerWidth - slideWidth) / 2);
+
+      if (ttIndex === 0) {
+        // Slide 0: Centered, Spotlight, Full scale
+        track.style.transform = `translateX(${centerOffset}px)`;
+
+        slide0.style.transform = 'scale(1)';
+        slide0.style.opacity = '1';
+        slide0.style.zIndex = '20';
+        slide0.style.cursor = 'default';
+        slide0.classList.remove('carousel-peeking');
+        slide0.querySelector('.printable-sheet')?.classList.add('shadow-2xl');
+        slide0.querySelector('.printable-sheet')?.classList.remove('shadow-md');
+
+        // Slide 1: Peeking on right, receded, hoverable
+        slide1.style.transform = 'scale(0.90)';
+        slide1.style.opacity = '0.62';
+        slide1.style.zIndex = '10';
+        slide1.style.cursor = 'pointer';
+        slide1.classList.add('carousel-peeking');
+        slide1.querySelector('.printable-sheet')?.classList.remove('shadow-2xl');
+        slide1.querySelector('.printable-sheet')?.classList.add('shadow-md');
+
+        if (pill) pill.textContent = 'Unit 1 of 2: SAB-3412';
+        if (gradLeft) gradLeft.style.opacity = '0';
+        if (gradRight) gradRight.style.opacity = '1';
+      } else {
+        // Slide 1: Centered, Spotlight, Full scale
+        const targetTranslate = Math.round(centerOffset - slideWidth - gap);
+        track.style.transform = `translateX(${targetTranslate}px)`;
+
+        // Slide 0: Peeking on left, receded, hoverable
+        slide0.style.transform = 'scale(0.90)';
+        slide0.style.opacity = '0.62';
+        slide0.style.zIndex = '10';
+        slide0.style.cursor = 'pointer';
+        slide0.classList.add('carousel-peeking');
+        slide0.querySelector('.printable-sheet')?.classList.remove('shadow-2xl');
+        slide0.querySelector('.printable-sheet')?.classList.add('shadow-md');
+
+        // Slide 1 grows to full size
+        slide1.style.transform = 'scale(1)';
+        slide1.style.opacity = '1';
+        slide1.style.zIndex = '20';
+        slide1.style.cursor = 'default';
+        slide1.classList.remove('carousel-peeking');
+        slide1.querySelector('.printable-sheet')?.classList.add('shadow-2xl');
+        slide1.querySelector('.printable-sheet')?.classList.remove('shadow-md');
+
+        if (pill) pill.textContent = 'Unit 2 of 2: SAA-1234';
+        if (gradLeft) gradLeft.style.opacity = '1';
+        if (gradRight) gradRight.style.opacity = '0';
+      }
+    }
+
+    function setRISIndex(index) {
+      risIndex = index;
+      updateRISView();
+    }
+
+    function scrollRIS(direction) {
+      risIndex = (risIndex + direction + 2) % 2;
+      updateRISView();
+    }
+
+    function updateRISView() {
+      const container = document.getElementById('ris-carousel-container') || document.getElementById('ris-track')?.parentElement;
+      const track = document.getElementById('ris-track');
+      const slide0 = document.getElementById('ris-slide-0');
+      const slide1 = document.getElementById('ris-slide-1');
+      const pill = document.getElementById('ris-counter-pill');
+      const gradLeft = document.getElementById('ris-gradient-left');
+      const gradRight = document.getElementById('ris-gradient-right');
+
+      if (!container || !track || !slide0 || !slide1) return;
+
+      const containerWidth = container.clientWidth;
+      const slideWidth = slide0.offsetWidth;
+      const gap = 32;
+
+      const centerOffset = Math.round((containerWidth - slideWidth) / 2);
+
+      if (risIndex === 0) {
+        track.style.transform = `translateX(${centerOffset}px)`;
+
+        slide0.style.transform = 'scale(1)';
+        slide0.style.opacity = '1';
+        slide0.style.zIndex = '20';
+        slide0.style.cursor = 'default';
+        slide0.classList.remove('carousel-peeking');
+        slide0.querySelector('.printable-sheet')?.classList.add('shadow-2xl');
+        slide0.querySelector('.printable-sheet')?.classList.remove('shadow-md');
+
+        slide1.style.transform = 'scale(0.90)';
+        slide1.style.opacity = '0.62';
+        slide1.style.zIndex = '10';
+        slide1.style.cursor = 'pointer';
+        slide1.classList.add('carousel-peeking');
+        slide1.querySelector('.printable-sheet')?.classList.remove('shadow-2xl');
+        slide1.querySelector('.printable-sheet')?.classList.add('shadow-md');
+
+        if (pill) pill.textContent = 'Voucher 1 of 2: SAB-3412 (40.0L)';
+        if (gradLeft) gradLeft.style.opacity = '0';
+        if (gradRight) gradRight.style.opacity = '1';
+      } else {
+        const targetTranslate = Math.round(centerOffset - slideWidth - gap);
+        track.style.transform = `translateX(${targetTranslate}px)`;
+
+        slide0.style.transform = 'scale(0.90)';
+        slide0.style.opacity = '0.62';
+        slide0.style.zIndex = '10';
+        slide0.style.cursor = 'pointer';
+        slide0.classList.add('carousel-peeking');
+        slide0.querySelector('.printable-sheet')?.classList.remove('shadow-2xl');
+        slide0.querySelector('.printable-sheet')?.classList.add('shadow-md');
+
+        slide1.style.transform = 'scale(1)';
+        slide1.style.opacity = '1';
+        slide1.style.zIndex = '20';
+        slide1.style.cursor = 'default';
+        slide1.classList.remove('carousel-peeking');
+        slide1.querySelector('.printable-sheet')?.classList.add('shadow-2xl');
+        slide1.querySelector('.printable-sheet')?.classList.remove('shadow-md');
+
+        if (pill) pill.textContent = 'Voucher 2 of 2: SAA-1234 (45.0L)';
+        if (gradLeft) gradLeft.style.opacity = '1';
+        if (gradRight) gradRight.style.opacity = '0';
+      }
+    }
+
+    // Run immediately to avoid any layout flash
+    updateTTView();
+    updateRISView();
+
+    // Re-run on DOM ready and window resize
+    window.addEventListener('DOMContentLoaded', () => {
+      updateTTView();
+      updateRISView();
+    });
+
+    window.addEventListener('resize', () => {
+      updateTTView();
+      updateRISView();
+    });
+  </script>
+</body>
+</html>

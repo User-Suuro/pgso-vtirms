@@ -1,0 +1,1956 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Requests — Provincial Government of Camarines Norte</title>
+  
+  <!-- Fonts & Tailwind CSS CDN -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'ui-sans-serif', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
+          },
+          colors: {
+            border: '#e2e8f0',
+            input: '#e2e8f0',
+            ring: '#1b3fa1',
+            background: '#f8fafc',
+            foreground: '#0f172a',
+            primary: {
+              DEFAULT: '#1b3fa1',
+              foreground: '#ffffff',
+            },
+            secondary: {
+              DEFAULT: '#f1f5f9',
+              foreground: '#0f172a',
+            },
+            destructive: {
+              DEFAULT: '#ef4444',
+              foreground: '#ffffff',
+            },
+            muted: {
+              DEFAULT: '#f1f5f9',
+              foreground: '#64748b',
+            },
+            accent: {
+              DEFAULT: '#f1f5f9',
+              foreground: '#0f172a',
+            },
+            card: {
+              DEFAULT: '#ffffff',
+              foreground: '#0f172a',
+            },
+          },
+          boxShadow: {
+            '2xs': '0 1px 2px 0 rgb(0 0 0 / 0.03)',
+            xs: '0 1px 3px 0 rgb(0 0 0 / 0.05)',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Custom scrollbar discipline */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-background text-foreground min-h-screen flex flex-col font-sans antialiased selection:bg-blue-100 selection:text-primary">
+
+  <!-- =====================================================
+       TOP APP HEADER (Provincial System Bar)
+       ===================================================== -->
+  <header class="h-14 bg-primary text-primary-foreground px-4 sm:px-6 flex items-center justify-between gap-2 shadow-xs shrink-0">
+    <!-- Brand / Logo -->
+    <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+      <div class="size-8 rounded-full bg-white flex items-center justify-center p-1 shadow-xs shrink-0 overflow-hidden">
+        <img src="../../public/logo.svg" alt="PGSO Provincial Seal" class="size-full object-contain" onerror="this.onerror=null; this.src='/logo.svg';" />
+      </div>
+      <span class="font-bold text-xs sm:text-base tracking-wider text-primary-foreground">
+        PGSO-VTIRMS
+      </span>
+    </div>
+
+    <!-- Center Search Bar -->
+    <div class="flex-1 max-w-xs sm:max-w-xl mx-2 sm:mx-4 md:mx-8">
+      <div class="relative flex items-center">
+        <svg class="absolute left-3.5 size-4 text-muted-foreground pointer-events-none z-10" viewBox="0 0 256 256" fill="currentColor">
+          <path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"></path>
+        </svg>
+        <input
+          type="search"
+          id="global-search"
+          placeholder="Search requests, travel orders, tickets..."
+          class="h-10 pl-10 pr-4 rounded-full bg-card text-foreground placeholder:text-muted-foreground text-xs sm:text-sm border-transparent focus:outline-none focus:ring-2 focus:ring-primary/40 shadow-xs w-full"
+        />
+      </div>
+    </div>
+
+    <!-- Right Controls: Notification, User Profile (Engr. Ana Santos - PEO), Sign Out -->
+    <div class="flex items-center gap-1.5 sm:gap-3 shrink-0">
+      <!-- Notification Button with badge 3 -->
+      <button
+        type="button"
+        aria-label="Notifications"
+        class="relative size-10 flex items-center justify-center text-primary-foreground/90 hover:text-primary-foreground transition-all duration-150 ease-out cursor-pointer shrink-0 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-foreground rounded-lg"
+      >
+        <svg class="size-5" viewBox="0 0 256 256" fill="currentColor">
+          <path d="M221.8,175.94C216.25,166.38,208,139.33,208,104a80,80,0,1,0-160,0c0,35.34-8.26,62.38-13.81,71.94A16,16,0,0,0,48,200H88.81a40,40,0,0,0,78.38,0H208a16,16,0,0,0,13.8-24.06ZM128,216a24,24,0,0,1-22.62-16h45.24A24,24,0,0,1,128,216ZM48,184c7.7-13.24,16-43.92,16-80a64,64,0,1,1,128,0c0,36.05,8.28,66.73,16,80Z"></path>
+        </svg>
+        <span class="absolute top-2.5 right-2.5 size-2 rounded-full bg-amber-400 ring-2 ring-primary"></span>
+      </button>
+
+      <!-- User Profile (Engr. Ana Santos - PEO Head) -->
+      <div class="flex items-center gap-2.5 pl-2.5 border-l border-primary-foreground/20">
+        <div class="size-8 rounded-full bg-primary-foreground text-primary font-bold text-xs flex items-center justify-center shadow-xs">
+          AS
+        </div>
+        <div class="text-left hidden sm:block">
+          <p class="text-xs font-bold text-primary-foreground leading-tight">Engr. Ana Santos</p>
+          <p class="text-xs text-primary-foreground/80 leading-tight mt-0.5">Requesting Office • PEO</p>
+        </div>
+      </div>
+
+      <!-- Sign Out Button -->
+      <button
+        type="button"
+        aria-label="Sign out"
+        title="Sign out"
+        class="relative size-10 flex items-center justify-center text-primary-foreground/80 hover:text-primary-foreground hover:bg-primary-foreground/10 transition-all duration-150 ease-out cursor-pointer shrink-0 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-foreground rounded-lg"
+      >
+        <svg class="size-4" viewBox="0 0 256 256" fill="currentColor">
+          <path d="M112,216a8,8,0,0,1-8,8H48a16,16,0,0,1-16-16V48A16,16,0,0,1,48,32h56a8,8,0,0,1,0,16H48V208h56A8,8,0,0,1,112,216Zm109.66-93.66-40-40a8,8,0,0,0-11.32,11.32L196.69,120H104a8,8,0,0,0,0,16h92.69l-26.35,26.34a8,8,0,0,0,11.32,11.32l40-40A8,8,0,0,0,221.66,122.34Z"></path>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- =====================================================
+       MODULE NAVIGATION (Navbar for Requesting Office)
+       ===================================================== -->
+  <nav class="hidden md:flex bg-card border-b border-border px-6 items-center gap-8 text-sm font-semibold overflow-x-auto shadow-2xs shrink-0" aria-label="Requesting Office Module Navigation">
+    <a href="01-ro-dashboard.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground">
+      <span>Dashboard</span>
+    </a>
+    <a href="02-ro-new-request.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground">
+      <span>New Request</span>
+    </a>
+    <a href="03-ro-my-requests.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-primary font-bold">
+      <span>My Requests</span>
+      <span class="absolute bottom-0 left-0 right-0 h-0.5 bg-primary" aria-hidden="true"></span>
+    </a>
+    <a href="04-ro-my-fleet.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground">
+      <span>My Fleet</span>
+    </a>
+  </nav>
+
+  <!-- =====================================================
+       MAIN CONTENT: SUMMARY CARDS + REQUESTS DGV
+       ===================================================== -->
+  <main class="flex-1 px-4 sm:px-8 lg:px-12 pt-6 sm:pt-8 pb-16 max-w-[1340px] w-full mx-auto space-y-6">
+
+    <!-- 1. Page Title & Action Bar -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-border/60">
+      <div>
+        <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
+          My Requests
+        </h1>
+        <p class="text-xs sm:text-sm text-muted-foreground mt-0.5">
+          Track progress, download print documents, and submit post-trip liquidation.
+        </p>
+      </div>
+
+      <!-- + New Request Primary CTA -->
+      <a
+        href="02-ro-new-request.html"
+        class="h-10 px-4 rounded-lg bg-primary hover:bg-blue-800 text-white font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-2 shadow-xs transition-colors cursor-pointer shrink-0"
+      >
+        <svg class="size-4" viewBox="0 0 256 256" fill="currentColor">
+          <path d="M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z"></path>
+        </svg>
+        <span>New Request</span>
+      </a>
+    </div>
+
+    <!-- 2. Summary KPI Metric Cards (Numbers all black, icons unified blue) -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <!-- Card 1: Total Requisitions -->
+      <div class="border border-border bg-card shadow-2xs rounded-xl flex flex-col justify-between p-4 sm:p-5 transition-all duration-150 hover:shadow-xs">
+        <div class="flex items-center justify-between pb-2">
+          <span class="text-xs font-semibold text-muted-foreground">Total Requests</span>
+          <div class="size-8 rounded-lg bg-blue-50 text-primary border border-blue-100 flex items-center justify-center shrink-0">
+            <svg class="size-4" viewBox="0 0 256 256" fill="currentColor">
+              <path d="M213.66,82.34l-56-56A8,8,0,0,0,152,24H56A16,16,0,0,0,40,40V216a16,16,0,0,0,16,16H200a16,16,0,0,0,16-16V88A8,8,0,0,0,213.66,82.34ZM152,44l44,44H152ZM200,216H56V40h80V96a8,8,0,0,0,8,8h56V216Z"></path>
+            </svg>
+          </div>
+        </div>
+        <div class="space-y-1 pt-1">
+          <div class="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground font-mono tabular-nums">14</div>
+          <p class="text-[11px] text-muted-foreground">Encoded for March 2026</p>
+        </div>
+      </div>
+
+      <!-- Card 2: Pending Clearance -->
+      <div class="border border-border bg-card shadow-2xs rounded-xl flex flex-col justify-between p-4 sm:p-5 transition-all duration-150 hover:shadow-xs">
+        <div class="flex items-center justify-between pb-2">
+          <span class="text-xs font-semibold text-muted-foreground">Pending Clearance</span>
+          <div class="size-8 rounded-lg bg-blue-50 text-primary border border-blue-100 flex items-center justify-center shrink-0">
+            <svg class="size-4" viewBox="0 0 256 256" fill="currentColor">
+              <path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm64-88a8,8,0,0,1-8,8H128a8,8,0,0,1-8-8V72a8,8,0,0,1,16,0v48h48A8,8,0,0,1,192,128Z"></path>
+            </svg>
+          </div>
+        </div>
+        <div class="space-y-1 pt-1">
+          <div class="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground font-mono tabular-nums">2</div>
+          <p class="text-[11px] text-muted-foreground">Awaiting RIS voucher stamping</p>
+        </div>
+      </div>
+
+      <!-- Card 3: Approved / In Transit -->
+      <div class="border border-border bg-card shadow-2xs rounded-xl flex flex-col justify-between p-4 sm:p-5 transition-all duration-150 hover:shadow-xs">
+        <div class="flex items-center justify-between pb-2">
+          <span class="text-xs font-semibold text-muted-foreground">Approved / In Transit</span>
+          <div class="size-8 rounded-lg bg-blue-50 text-primary border border-blue-100 flex items-center justify-center shrink-0">
+            <svg class="size-4" viewBox="0 0 256 256" fill="currentColor">
+              <path d="M239.15,108.45,47.16,20.48A16,16,0,0,0,26.39,41.25L114.36,233.24a16,16,0,0,0,29.17,0l32.74-65.48,65.48-32.74a16,16,0,0,0,0-29.17ZM166.7,150.3a8,8,0,0,0-4,4L130,220,44,36l184,86Z"></path>
+            </svg>
+          </div>
+        </div>
+        <div class="space-y-1 pt-1">
+          <div class="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground font-mono tabular-nums">2</div>
+          <p class="text-[11px] text-muted-foreground">Units active on road travel</p>
+        </div>
+      </div>
+
+      <!-- Card 4: For Liquidation -->
+      <div class="border border-border bg-card shadow-2xs rounded-xl flex flex-col justify-between p-4 sm:p-5 transition-all duration-150 hover:shadow-xs">
+        <div class="flex items-center justify-between pb-2">
+          <span class="text-xs font-semibold text-muted-foreground">For Liquidation</span>
+          <div class="size-8 rounded-lg bg-blue-50 text-primary border border-blue-100 flex items-center justify-center shrink-0">
+            <svg class="size-4" viewBox="0 0 256 256" fill="currentColor">
+              <path d="M216,40H40A16,16,0,0,0,24,56V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40Zm0,160H40V56H216V200ZM184,96a8,8,0,0,1-8,8H80a8,8,0,0,1,0-16h96A8,8,0,0,1,184,96Zm0,32a8,8,0,0,1-8,8H80a8,8,0,0,1,0-16h96A8,8,0,0,1,184,128Zm-40,32a8,8,0,0,1-8,8H80a8,8,0,0,1,0-16h56A8,8,0,0,1,144,160Z"></path>
+            </svg>
+          </div>
+        </div>
+        <div class="space-y-1 pt-1">
+          <div class="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground font-mono tabular-nums">1</div>
+          <p class="text-[11px] text-muted-foreground">Trip done • Gas receipts due</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. Requests DataGrid Card (DGV Standards - No Horizontal Scroll) -->
+    <div class="rounded-xl border border-border bg-card shadow-xs overflow-hidden">
+
+      <!-- Header Controls: 6 Clean Tabs on Left, Search & Month Filter on Right -->
+      <div class="p-3.5 sm:p-4 border-b border-border bg-card flex flex-col xl:flex-row xl:items-center justify-between gap-3.5">
+        
+        <!-- Filter Tabs (Clean consistent button style matching Image 1) -->
+        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5 shrink-0">
+          <button
+            type="button"
+            onclick="setTab('all')"
+            id="tab-all"
+            class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer bg-primary text-white shadow-2xs whitespace-nowrap"
+          >
+            All (14)
+          </button>
+          <button
+            type="button"
+            onclick="setTab('pending')"
+            id="tab-pending"
+            class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer bg-card border border-border text-muted-foreground hover:text-foreground hover:bg-muted whitespace-nowrap"
+          >
+            Pending (2)
+          </button>
+          <button
+            type="button"
+            onclick="setTab('approved')"
+            id="tab-approved"
+            class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer bg-card border border-border text-muted-foreground hover:text-foreground hover:bg-muted whitespace-nowrap"
+          >
+            Approved / In Transit (2)
+          </button>
+          <button
+            type="button"
+            onclick="setTab('liquidation')"
+            id="tab-liquidation"
+            class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer bg-card border border-border text-muted-foreground hover:text-foreground hover:bg-muted whitespace-nowrap"
+          >
+            For Liquidation (1)
+          </button>
+          <button
+            type="button"
+            onclick="setTab('revision')"
+            id="tab-revision"
+            class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer bg-card border border-border text-muted-foreground hover:text-foreground hover:bg-muted whitespace-nowrap"
+          >
+            For Revision (1)
+          </button>
+          <button
+            type="button"
+            onclick="setTab('liquidated')"
+            id="tab-liquidated"
+            class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer bg-card border border-border text-muted-foreground hover:text-foreground hover:bg-muted whitespace-nowrap"
+          >
+            Liquidated (8)
+          </button>
+          <button
+            type="button"
+            onclick="setTab('cancelled')"
+            id="tab-cancelled"
+            class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer bg-card border border-border text-muted-foreground hover:text-foreground hover:bg-muted whitespace-nowrap"
+          >
+            Cancelled (0)
+          </button>
+        </div>
+
+        <!-- Right Side: Search Input & Month Selector -->
+        <div class="flex items-center gap-2.5 w-full xl:w-auto">
+          <!-- Live Search Input -->
+          <div class="relative flex-1 sm:w-64 lg:w-72">
+            <svg class="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground pointer-events-none" viewBox="0 0 256 256" fill="currentColor">
+              <path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"></path>
+            </svg>
+            <input
+              type="text"
+              id="dgv-search"
+              oninput="handleSearch(this.value)"
+              placeholder="Search TT #, Driver, or Destination..."
+              class="h-9 w-full pl-9 pr-3 rounded-lg border border-border bg-background text-xs placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30"
+            />
+          </div>
+
+          <!-- Month Selector -->
+          <select
+            id="month-filter"
+            onchange="handleMonthChange(this.value)"
+            class="h-9 px-3 rounded-lg border border-border bg-background text-xs font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 shrink-0 cursor-pointer"
+          >
+            <option value="2026-03" selected>March 2026</option>
+            <option value="2026-02">February 2026</option>
+            <option value="2026-01">January 2026</option>
+            <option value="all">All Months</option>
+          </select>
+
+          <button
+            id="btn-reset-demo"
+            type="button"
+            onclick="resetAllDemoChanges()"
+            class="hidden h-9 px-3 rounded-lg border border-border bg-card hover:bg-muted text-xs font-semibold text-foreground transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+            title="Clear prototype test edits and cancellations"
+          >
+            Reset Demo
+          </button>
+        </div>
+
+      </div>
+
+      <!-- DGV Table (Fits 100% full width, strictly single line headers, no horizontal scroll) -->
+      <div class="w-full">
+        <table class="w-full text-left border-collapse table-auto sm:table-fixed">
+          <thead class="bg-muted/40 border-b border-border">
+            <tr class="text-[11px] font-bold text-muted-foreground uppercase tracking-wider select-none">
+              <!-- Single line column headers with balanced spacing -->
+              <th class="h-10 pl-6 pr-3 w-44 whitespace-nowrap">Trip Ticket</th>
+              <th class="h-10 px-3 w-32 whitespace-nowrap">Travel Date</th>
+              <th class="h-10 px-3 w-64 whitespace-nowrap">Destination &amp; Purpose</th>
+              <th class="h-10 px-3 w-56 whitespace-nowrap">Vehicle &amp; Driver</th>
+              <th class="h-10 px-3 w-28 whitespace-nowrap">Fuel (RIS)</th>
+              <th class="h-10 px-3 w-40 whitespace-nowrap">Status</th>
+              <th class="h-10 pl-3 pr-6 w-48 whitespace-nowrap text-right">Recommended Action</th>
+            </tr>
+          </thead>
+          <tbody id="dgv-tbody" class="divide-y divide-border/60 text-xs">
+
+            <!-- ROW 1: Unit 1 of Multi-Vehicle Convoy (Shared TO-2026-0418) -->
+            <tr
+              onclick="openRowActions(0)"
+              class="request-row hover:bg-muted/30 transition-colors cursor-pointer group"
+              data-status="pending"
+            >
+              <td class="relative pl-6 pr-3 py-3.5">
+                <!-- Connected vertical line (Row 1 to Row 2) -->
+                <span class="absolute left-6 top-4 -bottom-px w-0.5 bg-primary z-10" aria-hidden="true"></span>
+                <div class="pl-3.5">
+                  <div class="flex items-center gap-1.5">
+                    <a href="05-ro-request-details.html?tt=PEO-26-0001" onclick="event.stopPropagation()" class="font-mono font-bold text-primary hover:underline whitespace-nowrap" title="View Request Details">PEO-26-0001</a>
+                    <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-blue-50 text-primary border border-blue-200 whitespace-nowrap">Unit 1</span>
+                  </div>
+                  <div class="text-[10px] text-muted-foreground font-mono mt-0.5 whitespace-nowrap">TO-2026-0418</div>
+                </div>
+              </td>
+              <td class="px-3 py-3.5 font-medium text-foreground whitespace-nowrap">
+                Mar 28, 2026
+              </td>
+              <td class="px-3 py-3.5 truncate">
+                <div class="font-bold text-foreground leading-snug truncate">Labo Project Sites (Fundado)</div>
+                <div class="text-[11px] text-muted-foreground leading-tight truncate">Road &amp; Infrastructure Inspection</div>
+              </td>
+              <td class="px-3 py-3.5">
+                <div class="font-bold text-foreground truncate">SAB-3412 <span class="font-normal text-muted-foreground text-[11px]">(Toyota Hilux 4x4)</span></div>
+                <div class="text-[11px] text-muted-foreground truncate">Driver: Rodrigo Morales</div>
+              </td>
+              <td class="px-3 py-3.5 font-mono whitespace-nowrap">
+                <span class="font-semibold text-foreground">40.0 L</span>
+                <span class="text-[10px] text-muted-foreground block">(Diesel)</span>
+              </td>
+              <td class="px-3 py-3.5 whitespace-nowrap">
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-300 whitespace-nowrap shrink-0">
+                  <span class="size-1.5 rounded-full bg-amber-500 animate-pulse"></span>
+                  <span>Pending PGSO</span>
+                </span>
+              </td>
+              <td class="pl-3 pr-6 py-3.5 text-right whitespace-nowrap" onclick="event.stopPropagation()">
+                <a
+                  href="05-ro-request-details.html?tt=PEO-26-0001"
+                  class="h-8 w-40 px-4 rounded-md border border-border bg-card text-foreground hover:bg-slate-200/75 hover:border-slate-300 text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors shadow-2xs whitespace-nowrap shrink-0"
+                  title="View Full Request Details & Status Timeline"
+                >
+                  <svg class="size-3.5 text-muted-foreground" viewBox="0 0 256 256" fill="currentColor">
+                    <path d="M247.31,124.76c-.35-.79-8.82-19.58-27.65-38.41C194.57,61.26,162.88,48,128,48S61.43,61.26,36.34,86.35C17.51,105.18,9,124,8.69,124.76a8,8,0,0,0,0,6.5c.35.79,8.82,19.57,27.65,38.4C61.43,194.74,93.12,208,128,208s66.57-13.26,91.66-38.35c18.82-18.83,27.3-37.61,27.65-38.4A8,8,0,0,0,247.31,124.76ZM128,192c-30.78,0-57.67-11.19-79.93-33.25A133.47,133.47,0,0,1,25,128,133.33,133.33,0,0,1,48.07,97.25C70.33,75.19,97.22,64,128,64s57.67,11.19,79.93,33.25A133.47,133.47,0,0,1,231,128,133.33,133.33,0,0,1,207.93,158.75C185.67,180.81,158.78,192,128,192Zm0-112a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Z"></path>
+                  </svg>
+                  <span>View Details</span>
+                </a>
+              </td>
+            </tr>
+
+            <!-- ROW 2: Unit 2 of Multi-Vehicle Convoy (Shared TO-2026-0418, linked by first column line) -->
+            <tr
+              onclick="openRowActions(1)"
+              class="request-row hover:bg-muted/30 transition-colors cursor-pointer group"
+              data-status="approved"
+            >
+              <td class="relative pl-6 pr-3 py-3.5">
+                <!-- Connected vertical line (Continuing from Row 1) -->
+                <span class="absolute left-6 -top-px bottom-4 w-0.5 bg-primary z-10" aria-hidden="true"></span>
+                <div class="pl-3.5">
+                  <div class="flex items-center gap-1.5">
+                    <a href="05-ro-request-details.html?tt=PEO-26-0002" onclick="event.stopPropagation()" class="font-mono font-bold text-primary hover:underline whitespace-nowrap" title="View Request Details">PEO-26-0002</a>
+                    <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-blue-50 text-primary border border-blue-200 whitespace-nowrap">Unit 2</span>
+                  </div>
+                  <div class="text-[10px] text-muted-foreground font-mono mt-0.5 whitespace-nowrap">TO-2026-0418</div>
+                </div>
+              </td>
+              <td class="px-3 py-3.5 font-medium text-foreground whitespace-nowrap">
+                Mar 28, 2026
+              </td>
+              <td class="px-3 py-3.5 truncate">
+                <div class="font-bold text-foreground leading-snug truncate">Labo Project Sites (Fundado)</div>
+                <div class="text-[11px] text-muted-foreground leading-tight truncate">Road &amp; Infrastructure Inspection</div>
+              </td>
+              <td class="px-3 py-3.5">
+                <div class="font-bold text-foreground truncate">SAA-1234 <span class="font-normal text-muted-foreground text-[11px]">(Toyota HiAce)</span></div>
+                <div class="text-[11px] text-muted-foreground truncate">Driver: Danilo Ramos</div>
+              </td>
+              <td class="px-3 py-3.5 font-mono whitespace-nowrap">
+                <span class="font-semibold text-foreground">45.0 L</span>
+                <span class="text-[10px] text-muted-foreground block">(Diesel)</span>
+              </td>
+              <td class="px-3 py-3.5 whitespace-nowrap">
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-300 whitespace-nowrap shrink-0">
+                  <span class="size-1.5 rounded-full bg-emerald-500"></span>
+                  <span>Approved / Dispatched</span>
+                </span>
+              </td>
+              <td class="pl-3 pr-6 py-3.5 text-right whitespace-nowrap" onclick="event.stopPropagation()">
+                <a
+                  href="04-ro-print-documents.html"
+                  class="h-8 w-40 px-4 rounded-md border border-border bg-card text-foreground hover:bg-slate-200/75 hover:border-slate-300 text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors shadow-2xs whitespace-nowrap shrink-0"
+                  title="Print Official Documents"
+                >
+                  <svg class="size-3.5 text-muted-foreground" viewBox="0 0 256 256" fill="currentColor">
+                    <path d="M216,72H184V40a16,16,0,0,0-16-16H88A16,16,0,0,0,72,40V72H40A16,16,0,0,0,24,88v88a16,16,0,0,0,16,16H72v24a16,16,0,0,0,16,16h80a16,16,0,0,0,16-16V192h32a16,16,0,0,0,16-16V88A16,16,0,0,0,216,72ZM88,40h80V72H88ZM168,216H88V160h80Zm48-40H184V160a16,16,0,0,0-16-16H88a16,16,0,0,0-16,16v16H40V88H216v88Zm-32-56a12,12,0,1,1,12-12A12,12,0,0,1,184,120Z"></path>
+                  </svg>
+                  <span>Print Documents</span>
+                </a>
+              </td>
+            </tr>
+
+            <!-- ROW 3: Capalonga Municipal Hall (Approved / In Transit) -->
+            <tr
+              onclick="openRowActions(2)"
+              class="request-row hover:bg-muted/30 transition-colors cursor-pointer group"
+              data-status="approved"
+            >
+              <td class="pl-6 pr-3 py-3.5">
+                <div class="pl-3.5">
+                  <a href="05-ro-request-details.html?tt=PEO-26-0003" onclick="event.stopPropagation()" class="font-mono font-bold text-primary hover:underline whitespace-nowrap" title="View Request Details">PEO-26-0003</a>
+                  <div class="text-[10px] text-muted-foreground font-mono mt-0.5 whitespace-nowrap">TO-2026-0390</div>
+                </div>
+              </td>
+              <td class="px-3 py-3.5 font-medium text-foreground whitespace-nowrap">
+                Mar 26, 2026
+              </td>
+              <td class="px-3 py-3.5 truncate">
+                <div class="font-bold text-foreground leading-snug truncate">Capalonga Municipal Hall</div>
+                <div class="text-[11px] text-muted-foreground leading-tight truncate">CDP Harmonization Planning Meeting</div>
+              </td>
+              <td class="px-3 py-3.5">
+                <div class="font-bold text-foreground truncate">SJA-1092 <span class="font-normal text-muted-foreground text-[11px]">(PGSO Innova)</span></div>
+                <div class="text-[11px] text-muted-foreground truncate">Driver: D. Navarro (PGSO)</div>
+              </td>
+              <td class="px-3 py-3.5 font-mono whitespace-nowrap">
+                <span class="font-semibold text-foreground">35.0 L</span>
+                <span class="text-[10px] text-muted-foreground block">(Diesel)</span>
+              </td>
+              <td class="px-3 py-3.5 whitespace-nowrap">
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-300 whitespace-nowrap shrink-0">
+                  <span class="size-1.5 rounded-full bg-emerald-500"></span>
+                  <span>Approved / In Transit</span>
+                </span>
+              </td>
+              <td class="pl-3 pr-6 py-3.5 text-right whitespace-nowrap" onclick="event.stopPropagation()">
+                <a
+                  href="04-ro-print-documents.html"
+                  class="h-8 w-40 px-4 rounded-md border border-border bg-card text-foreground hover:bg-slate-200/75 hover:border-slate-300 text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors shadow-2xs whitespace-nowrap shrink-0"
+                  title="Print Official Documents"
+                >
+                  <svg class="size-3.5 text-muted-foreground" viewBox="0 0 256 256" fill="currentColor">
+                    <path d="M216,72H184V40a16,16,0,0,0-16-16H88A16,16,0,0,0,72,40V72H40A16,16,0,0,0,24,88v88a16,16,0,0,0,16,16H72v24a16,16,0,0,0,16,16h80a16,16,0,0,0,16-16V192h32a16,16,0,0,0,16-16V88A16,16,0,0,0,216,72ZM88,40h80V72H88ZM168,216H88V160h80Zm48-40H184V160a16,16,0,0,0-16-16H88a16,16,0,0,0-16,16v16H40V88H216v88Zm-32-56a12,12,0,1,1,12-12A12,12,0,0,1,184,120Z"></path>
+                  </svg>
+                  <span>Print Documents</span>
+                </a>
+              </td>
+            </tr>
+
+            <!-- ROW 4: NEDA Region V, Legazpi City (For Liquidation) -->
+            <tr
+              onclick="openRowActions(3)"
+              class="request-row hover:bg-muted/30 transition-colors cursor-pointer group"
+              data-status="liquidation"
+            >
+              <td class="pl-6 pr-3 py-3.5">
+                <div class="pl-3.5">
+                  <a href="05-ro-request-details.html?tt=PEO-26-0004" onclick="event.stopPropagation()" class="font-mono font-bold text-primary hover:underline whitespace-nowrap" title="View Request Details">PEO-26-0004</a>
+                  <div class="text-[10px] text-muted-foreground font-mono mt-0.5 whitespace-nowrap">TO-2026-0365</div>
+                </div>
+              </td>
+              <td class="px-3 py-3.5 font-medium text-foreground whitespace-nowrap">
+                Mar 22–23, 2026
+              </td>
+              <td class="px-3 py-3.5 truncate">
+                <div class="font-bold text-foreground leading-snug truncate">NEDA Region V, Legazpi City</div>
+                <div class="text-[11px] text-muted-foreground leading-tight truncate">Regional Development Council Q1 Meeting</div>
+              </td>
+              <td class="px-3 py-3.5">
+                <div class="font-bold text-foreground truncate">SAB-5501 <span class="font-normal text-muted-foreground text-[11px]">(Borrowed Van)</span></div>
+                <div class="text-[11px] text-muted-foreground truncate">Driver: Rodrigo Morales</div>
+              </td>
+              <td class="px-3 py-3.5 font-mono whitespace-nowrap">
+                <span class="font-semibold text-foreground">60.0 L</span>
+                <span class="text-[10px] text-muted-foreground block">(Diesel)</span>
+              </td>
+              <td class="px-3 py-3.5 whitespace-nowrap">
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-800 border border-blue-300 whitespace-nowrap shrink-0">
+                  <span class="size-1.5 rounded-full bg-primary"></span>
+                  <span>For Liquidation</span>
+                </span>
+              </td>
+              <td class="pl-3 pr-6 py-3.5 text-right whitespace-nowrap" onclick="event.stopPropagation()">
+                <a
+                  href="06-ro-post-trip-liquidation.html?tt=PEO-26-0004"
+                  class="h-8 w-40 px-4 rounded-md border border-blue-300 bg-blue-50 hover:bg-blue-100 text-blue-800 text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors shadow-2xs cursor-pointer whitespace-nowrap shrink-0"
+                  title="Submit Post-Trip Liquidation"
+                >
+                  <svg class="w-4 h-4 text-blue-600 shrink-0" viewBox="0 0 256 256" fill="currentColor">
+                    <path d="M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z"></path>
+                  </svg>
+                  <span>Submit Liquidation</span>
+                </a>
+              </td>
+            </tr>
+
+            <!-- ROW 5: Vinzons Port (For Revision - Returned by PGSO with Note) -->
+            <tr
+              onclick="openRowActions(4)"
+              class="request-row hover:bg-muted/30 transition-colors cursor-pointer group bg-rose-50/15"
+              data-status="revision"
+            >
+              <td class="pl-6 pr-3 py-3.5">
+                <div class="pl-3.5">
+                  <a href="05-ro-request-details.html?tt=PEO-26-0005" onclick="event.stopPropagation()" class="font-mono font-bold text-rose-700 hover:underline whitespace-nowrap" title="View Request Details">PEO-26-0005</a>
+                  <div class="text-[10px] text-muted-foreground font-mono mt-0.5 whitespace-nowrap">TO-2026-0410</div>
+                </div>
+              </td>
+              <td class="px-3 py-3.5 font-medium text-foreground whitespace-nowrap">
+                Mar 20, 2026
+              </td>
+              <td class="px-3 py-3.5 truncate">
+                <div class="font-bold text-foreground leading-snug truncate">Vinzons Municipal Hall &amp; Port</div>
+                <div class="text-[11px] text-muted-foreground leading-tight truncate">Fishery Inspection &amp; Marine Survey</div>
+              </td>
+              <td class="px-3 py-3.5">
+                <div class="font-bold text-foreground truncate">SAB-3412 <span class="font-normal text-muted-foreground text-[11px]">(Toyota Hilux)</span></div>
+                <div class="text-[11px] text-muted-foreground truncate">Driver: Rodrigo Morales</div>
+              </td>
+              <td class="px-3 py-3.5 font-mono whitespace-nowrap">
+                <span class="font-semibold text-foreground">30.0 L</span>
+                <span class="text-[10px] text-muted-foreground block">(Diesel)</span>
+              </td>
+              <td class="px-3 py-3.5 whitespace-nowrap">
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-800 border border-rose-300 whitespace-nowrap shrink-0">
+                  <span class="size-1.5 rounded-full bg-rose-500"></span>
+                  <span>Needs Revision</span>
+                </span>
+              </td>
+              <td class="pl-3 pr-6 py-3.5 text-right whitespace-nowrap" onclick="event.stopPropagation()">
+                <button
+                  type="button"
+                  onclick="openRevisionNotice(4)"
+                  class="h-8 w-40 px-4 rounded-md border border-rose-300 bg-rose-50 hover:bg-rose-100 text-rose-800 text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors shadow-2xs cursor-pointer whitespace-nowrap shrink-0"
+                  title="Review Return Reason & Edit"
+                >
+                  <svg class="w-4 h-4 text-rose-600 shrink-0" viewBox="0 0 256 256" fill="currentColor">
+                    <path d="M128,24A104,104,0,0,0,36.18,176.88L24.83,210.93a16,16,0,0,0,20.24,20.24l34.05-11.35A104,104,0,1,0,128,24Zm0,192a87.87,87.87,0,0,1-44.06-11.81,8,8,0,0,0-4-1.08,8.16,8.16,0,0,0-2.53.41L40,216l12.47-37.4a8,8,0,0,0-.66-6.54A88,88,0,1,1,128,216Zm0-136a8,8,0,0,1,8,8v48a8,8,0,0,1-16,0V88A8,8,0,0,1,128,80Zm0,84a12,12,0,1,1-12,12A12,12,0,0,1,128,164Z"></path>
+                  </svg>
+                  <span>Review Return</span>
+                </button>
+              </td>
+            </tr>
+
+            <!-- ROW 6: Jose Panganiban & Paracale (Liquidated & Closed) -->
+            <tr
+              onclick="openRowActions(5)"
+              class="request-row hover:bg-muted/30 transition-colors cursor-pointer group"
+              data-status="liquidated"
+            >
+              <td class="pl-6 pr-3 py-3.5">
+                <div class="pl-3.5">
+                  <a href="05-ro-request-details.html?tt=PEO-26-0006" onclick="event.stopPropagation()" class="font-mono font-bold text-primary hover:underline whitespace-nowrap" title="View Request Details">PEO-26-0006</a>
+                  <div class="text-[10px] text-muted-foreground font-mono mt-0.5 whitespace-nowrap">TO-2026-0312</div>
+                </div>
+              </td>
+              <td class="px-3 py-3.5 font-medium text-foreground whitespace-nowrap">
+                Mar 15, 2026
+              </td>
+              <td class="px-3 py-3.5 truncate">
+                <div class="font-bold text-foreground leading-snug truncate">Jose Panganiban &amp; Paracale</div>
+                <div class="text-[11px] text-muted-foreground leading-tight truncate">Mining Community Social Assessment</div>
+              </td>
+              <td class="px-3 py-3.5">
+                <div class="font-bold text-foreground truncate">SAB-3412 <span class="font-normal text-muted-foreground text-[11px]">(Toyota Hilux 4x4)</span></div>
+                <div class="text-[11px] text-muted-foreground truncate">Driver: Rodrigo Morales</div>
+              </td>
+              <td class="px-3 py-3.5 font-mono whitespace-nowrap">
+                <span class="font-semibold text-foreground">45.0 L</span>
+                <span class="text-[10px] text-muted-foreground block">(Diesel)</span>
+              </td>
+              <td class="px-3 py-3.5 whitespace-nowrap">
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-300 whitespace-nowrap shrink-0">
+                  <span class="size-1.5 rounded-full bg-slate-400"></span>
+                  <span>Liquidated &amp; Closed</span>
+                </span>
+              </td>
+              <td class="pl-3 pr-6 py-3.5 text-right whitespace-nowrap" onclick="event.stopPropagation()">
+                <a
+                  href="06-ro-post-trip-liquidation.html?tt=PEO-26-0006"
+                  class="h-8 w-40 px-4 rounded-md border border-border bg-card text-muted-foreground hover:text-foreground hover:bg-slate-200/75 hover:border-slate-300 text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors shadow-2xs cursor-pointer whitespace-nowrap shrink-0"
+                  title="View Liquidated Archive"
+                >
+                  <span>View Archive</span>
+                </a>
+              </td>
+            </tr>
+
+          </tbody>
+        </table>
+      </div>
+
+      <!-- DGV Pagination Footer with "Show 10 per page" selector (Image 4 standard) -->
+      <div class="p-3.5 sm:p-4 border-t border-border bg-card flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted-foreground">
+        
+        <!-- Left: Showing Count & Show [10] per page selector -->
+        <div class="flex items-center gap-4">
+          <div>
+            Showing <span class="font-bold text-foreground font-mono">1</span> to <span class="font-bold text-foreground font-mono">6</span> of <span class="font-bold text-foreground font-mono">14</span> requests
+          </div>
+
+          <!-- Per-Page Selector from Image 4 -->
+          <div class="flex items-center gap-1.5">
+            <span class="text-xs text-muted-foreground">Show</span>
+            <select
+              id="page-size-selector"
+              class="h-8 px-2 rounded-md border border-border bg-background text-xs font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 cursor-pointer"
+            >
+              <option value="10" selected>10</option>
+              <option value="25">25</option>
+              <option value="50">50</option>
+            </select>
+            <span class="text-xs text-muted-foreground">per page</span>
+          </div>
+        </div>
+
+        <!-- Right: Pagination Buttons -->
+        <div class="flex items-center gap-1">
+          <button
+            type="button"
+            disabled
+            class="h-8 px-2.5 rounded-md border border-border bg-muted/40 text-muted-foreground/60 cursor-not-allowed inline-flex items-center gap-1 font-semibold"
+          >
+            <svg class="size-3.5" viewBox="0 0 256 256" fill="currentColor">
+              <path d="M165.66,202.34a8,8,0,0,1-11.32,11.32l-80-80a8,8,0,0,1,0-11.32l80-80a8,8,0,0,1,11.32,11.32L91.31,128Z"></path>
+            </svg>
+            <span>Previous</span>
+          </button>
+          
+          <button
+            type="button"
+            class="size-8 rounded-md bg-primary text-white font-bold flex items-center justify-center cursor-pointer shadow-2xs"
+          >
+            1
+          </button>
+          <button
+            type="button"
+            class="size-8 rounded-md border border-border bg-card text-foreground hover:bg-muted font-semibold flex items-center justify-center cursor-pointer transition-colors"
+          >
+            2
+          </button>
+
+          <button
+            type="button"
+            class="h-8 px-2.5 rounded-md border border-border bg-card text-foreground hover:bg-muted inline-flex items-center gap-1 font-semibold transition-colors cursor-pointer"
+          >
+            <span>Next</span>
+            <svg class="size-3.5" viewBox="0 0 256 256" fill="currentColor">
+              <path d="M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+    </div>
+
+  </main>
+
+  <!-- =====================================================
+       CLICKABLE ROW ACTION OPTIONS MODAL (component-structure.md)
+       ===================================================== -->
+  <div id="modal-row-actions" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-card border border-border rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4 animate-in fade-in zoom-in-95 duration-150">
+      
+      <!-- Modal Header -->
+      <div class="flex items-center justify-between pb-3 border-b border-border">
+        <div>
+          <h3 id="row-action-title" class="text-sm font-bold text-foreground">Trip Ticket Options</h3>
+          <p id="row-action-subtitle" class="text-[11px] text-muted-foreground font-mono">PEO-26-0001 • Mar 28, 2026</p>
+        </div>
+        <button
+          type="button"
+          onclick="closeRowActions()"
+          class="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
+        >
+          <svg class="size-5" viewBox="0 0 256 256" fill="currentColor">
+            <path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"></path>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Action Items Stack -->
+      <div class="space-y-2">
+        <!-- Action 1: View Full Details (Links dynamically to 05-ro-request-details.html?tt=...) -->
+        <a
+          id="row-action-view-details"
+          href="05-ro-request-details.html"
+          class="w-full p-3 rounded-xl border border-border bg-card hover:bg-muted/50 flex items-start gap-3 transition-colors text-left cursor-pointer group"
+        >
+          <div class="size-9 rounded-lg bg-blue-50 text-primary flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+            <svg class="size-4" viewBox="0 0 256 256" fill="currentColor">
+              <path d="M247.31,124.76c-.35-.79-8.82-19.58-27.65-38.41C194.57,61.26,162.88,48,128,48S61.43,61.26,36.34,86.35C17.51,105.18,9,124,8.69,124.76a8,8,0,0,0,0,6.5c.35.79,8.82,19.57,27.65,38.4C61.43,194.74,93.12,208,128,208s66.57-13.26,91.66-38.35c18.82-18.83,27.3-37.61,27.65-38.4A8,8,0,0,0,247.31,124.76ZM128,192c-30.78,0-57.67-11.19-79.93-33.25A133.47,133.47,0,0,1,25,128,133.33,133.33,0,0,1,48.07,97.25C70.33,75.19,97.22,64,128,64s57.67,11.19,79.93,33.25A133.47,133.47,0,0,1,231,128,133.33,133.33,0,0,1,207.93,158.75C185.67,180.81,158.78,192,128,192Zm0-112a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Z"></path>
+            </svg>
+          </div>
+          <div class="flex-1 min-w-0">
+            <h4 class="text-xs font-bold text-foreground">View Request Details &amp; Timeline</h4>
+            <p class="text-[11px] text-muted-foreground mt-0.5">Inspect full progress stepper, travel order, fuel slips, and audit log.</p>
+          </div>
+        </a>
+
+        <!-- Action 2: Edit Request (Shown for Pending PGSO & Needs Revision) -->
+        <a
+          id="row-action-edit"
+          href="02-ro-new-request.html?mode=edit"
+          class="w-full p-3 rounded-xl border border-blue-200 bg-blue-50/40 hover:bg-blue-50 flex items-start gap-3 transition-colors text-left cursor-pointer group hidden"
+        >
+          <div class="size-9 rounded-lg bg-blue-100/70 text-primary flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+            <svg class="size-4" viewBox="0 0 256 256" fill="currentColor">
+              <path d="M227.31,73.37,182.63,28.68a16,16,0,0,0-22.63,0L36.69,152A15.86,15.86,0,0,0,32,163.31V208a16,16,0,0,0,16,16H92.69A15.86,15.86,0,0,0,104,219.31L227.31,96a16,16,0,0,0,0-22.63ZM92.69,208H48V163.31l88-88L180.69,120ZM192,108.68,147.31,64l24-24L216,84.68Z"></path>
+            </svg>
+          </div>
+          <div class="flex-1 min-w-0">
+            <h4 id="row-action-edit-title" class="text-xs font-bold text-primary">Edit Request</h4>
+            <p id="row-action-edit-desc" class="text-[11px] text-muted-foreground mt-0.5">Modify Travel Order, Trip Ticket, or Fuel details and resubmit to PGSO.</p>
+          </div>
+        </a>
+
+        <!-- Action 2b: Open Post-Trip Liquidation (Shown for For Liquidation & Liquidated) -->
+        <a
+          id="row-action-liquidation"
+          href="06-ro-post-trip-liquidation.html?tt=PEO-26-0004"
+          class="w-full p-3 rounded-xl border border-blue-200 bg-blue-50/40 hover:bg-blue-50 flex items-start gap-3 transition-colors text-left cursor-pointer group hidden"
+        >
+          <div class="size-9 rounded-lg bg-blue-100/70 text-primary flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+            <svg class="size-4" viewBox="0 0 256 256" fill="currentColor">
+              <path d="M173.66,98.34a8,8,0,0,1,0,11.32l-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35A8,8,0,0,1,173.66,98.34ZM232,128A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z"></path>
+            </svg>
+          </div>
+          <div class="flex-1 min-w-0">
+            <h4 id="row-action-liq-title" class="text-xs font-bold text-primary">Submit Post-Trip Liquidation</h4>
+            <p id="row-action-liq-desc" class="text-[11px] text-muted-foreground mt-0.5">Encode odometer readings, itinerary stops, fuel consumption, and driver rating.</p>
+          </div>
+        </a>
+
+        <!-- Action 3: Print Documents -->
+        <a
+          id="row-action-print"
+          href="04-ro-print-documents.html"
+          class="w-full p-3 rounded-xl border border-border bg-card hover:bg-muted/50 flex items-start gap-3 transition-colors text-left cursor-pointer group"
+        >
+          <div class="size-9 rounded-lg bg-blue-50 text-primary flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+            <svg class="size-4" viewBox="0 0 256 256" fill="currentColor">
+              <path d="M216,72H184V40a16,16,0,0,0-16-16H88A16,16,0,0,0,72,40V72H40A16,16,0,0,0,24,88v88a16,16,0,0,0,16,16H72v24a16,16,0,0,0,16,16h80a16,16,0,0,0,16-16V192h32a16,16,0,0,0,16-16V88A16,16,0,0,0,216,72ZM88,40h80V72H88ZM168,216H88V160h80Zm48-40H184V160a16,16,0,0,0-16-16H88a16,16,0,0,0-16,16v16H40V88H216v88Zm-32-56a12,12,0,1,1,12-12A12,12,0,0,1,184,120Z"></path>
+            </svg>
+          </div>
+          <div class="flex-1 min-w-0">
+            <h4 class="text-xs font-bold text-foreground">Open Print Slips (TT &amp; RIS)</h4>
+            <p class="text-[11px] text-muted-foreground mt-0.5">Generate official printable slips (COA Appendix 63) with signature blocks.</p>
+          </div>
+        </a>
+
+        <!-- Action 3: Request Again with Same TO -->
+        <a
+          href="02-ro-new-request.html"
+          class="w-full p-3 rounded-xl border border-border bg-card hover:bg-muted/50 flex items-start gap-3 transition-colors text-left cursor-pointer group"
+        >
+          <div class="size-9 rounded-lg bg-blue-50 text-primary flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+            <svg class="size-4" viewBox="0 0 256 256" fill="currentColor">
+              <path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"></path>
+            </svg>
+          </div>
+          <div class="flex-1 min-w-0">
+            <h4 class="text-xs font-bold text-foreground">Request with Same Travel Order</h4>
+            <p class="text-[11px] text-muted-foreground mt-0.5">Add another vehicle or date under this approved Travel Order reference.</p>
+          </div>
+        </a>
+
+        <!-- Action 4: Cancel Request (Conditional: Without Letter vs. With Letter) -->
+        <button
+          type="button"
+          id="row-action-cancel"
+          onclick="openCancelFromRowActions()"
+          class="w-full p-3 rounded-xl border border-rose-200 bg-rose-50/40 hover:bg-rose-50 flex items-start gap-3 transition-colors text-left cursor-pointer group"
+        >
+          <div class="size-9 rounded-lg bg-rose-100/70 text-rose-600 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+            <svg class="size-4" viewBox="0 0 256 256" fill="currentColor">
+              <path d="M165.66,101.66,139.31,128l26.35,26.34a8,8,0,0,1-11.32,11.32L128,139.31l-26.34,26.35a8,8,0,0,1-11.32-11.32L116.69,128,90.34,101.66a8,8,0,0,1,11.32-11.32L128,116.69l26.34-26.35a8,8,0,0,1,11.32,11.32ZM232,128A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z"></path>
+            </svg>
+          </div>
+          <div class="flex-1 min-w-0">
+            <h4 class="text-xs font-bold text-rose-700">Cancel Request</h4>
+            <p id="row-action-cancel-desc" class="text-[11px] text-rose-700/80 mt-0.5">Submit cancellation to PGSO TTP Officer for approval or rejection.</p>
+          </div>
+        </button>
+
+        <!-- Action 5: Withdraw Cancellation (Shown when status is cancel_pending) -->
+        <button
+          type="button"
+          id="row-action-withdraw"
+          onclick="openWithdrawFromRowActions()"
+          class="w-full p-3 rounded-xl border border-amber-300 bg-amber-50/60 hover:bg-amber-50 flex items-start gap-3 transition-colors text-left cursor-pointer group hidden"
+        >
+          <div class="size-9 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+            <svg class="size-4" viewBox="0 0 256 256" fill="currentColor">
+              <path d="M224,128a96,96,0,0,1-96,96H48a8,8,0,0,1,0-16h80a80,80,0,0,0,0-160H67.31l26.35,26.34a8,8,0,0,1-11.32,11.32l-40-40a8,8,0,0,1,0-11.32l40-40a8,8,0,0,1,11.32,11.32L67.31,32H128A96.11,96.11,0,0,1,224,128Z"></path>
+            </svg>
+          </div>
+          <div class="flex-1 min-w-0">
+            <h4 class="text-xs font-bold text-amber-900">Withdraw Cancellation Request</h4>
+            <p class="text-[11px] text-amber-800 mt-0.5">Take back this cancellation before PGSO acts and return to the previous status.</p>
+          </div>
+        </button>
+
+        <!-- Action 6: Reset Cancelled Demo Row (Shown when status is cancelled) -->
+        <button
+          type="button"
+          id="row-action-reset"
+          onclick="resetRowDemoFromActions()"
+          class="w-full p-3 rounded-xl border border-border bg-muted/40 hover:bg-muted flex items-start gap-3 transition-colors text-left cursor-pointer group hidden"
+        >
+          <div class="size-9 rounded-lg bg-card border border-border text-foreground flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+            <svg class="size-4" viewBox="0 0 256 256" fill="currentColor">
+              <path d="M224,128a96,96,0,0,1-96,96H48a8,8,0,0,1,0-16h80a80,80,0,0,0,0-160H67.31l26.35,26.34a8,8,0,0,1-11.32,11.32l-40-40a8,8,0,0,1,0-11.32l40-40a8,8,0,0,1,11.32,11.32L67.31,32H128A96.11,96.11,0,0,1,224,128Z"></path>
+            </svg>
+          </div>
+          <div class="flex-1 min-w-0">
+            <h4 class="text-xs font-bold text-foreground">Reset Request to Active Status</h4>
+            <p class="text-[11px] text-muted-foreground mt-0.5">Restore this row back to its initial prototype state so you can test it again.</p>
+          </div>
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- =====================================================
+       DETAILED REQUEST SUMMARY MODAL
+       ===================================================== -->
+  <div id="modal-request-details" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-card border border-border rounded-2xl max-w-xl w-full p-6 shadow-xl space-y-5 animate-in fade-in zoom-in-95 duration-150 max-h-[90vh] overflow-y-auto">
+      
+      <!-- Modal Header -->
+      <div class="flex items-center justify-between pb-3 border-b border-border">
+        <div class="flex items-center gap-2.5">
+          <div class="size-9 rounded-lg bg-primary text-white flex items-center justify-center font-bold text-xs shadow-xs">
+            TT
+          </div>
+          <div>
+            <h3 class="text-sm font-bold text-foreground">Trip Ticket &amp; Requisition Details</h3>
+            <p class="text-[11px] text-muted-foreground">Ticket No: <strong id="modal-tt-ref" class="font-mono text-primary">PEO-26-0001</strong></p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onclick="closeDetailsModal()"
+          class="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
+        >
+          <svg class="size-5" viewBox="0 0 256 256" fill="currentColor">
+            <path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"></path>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Revision Reason Alert (Only shown if returned by PGSO) -->
+      <div id="modal-revision-banner" class="hidden p-3.5 rounded-xl border border-rose-300 bg-rose-50 text-rose-900 space-y-1">
+        <div class="flex items-center gap-2">
+          <svg class="size-4 text-rose-600 shrink-0" viewBox="0 0 256 256" fill="currentColor">
+            <path d="M236.8,188.09,149.35,36.22h0a24.76,24.76,0,0,0-42.7,0L19.2,188.09a23.51,23.51,0,0,0,0,23.72A24.35,24.35,0,0,0,40.55,224h174.9a24.35,24.35,0,0,0,21.33-12.19A23.51,23.51,0,0,0,236.8,188.09ZM120,104a8,8,0,0,1,16,0v40a8,8,0,0,1-16,0Zm8,88a12,12,0,1,1,12-12A12,12,0,0,1,128,192Z"></path>
+          </svg>
+          <span class="font-bold text-xs">Returned by PGSO Motorpool Dispatcher</span>
+        </div>
+        <p id="modal-revision-text" class="text-[11px] text-rose-800 pl-6 leading-relaxed">
+          Schedule conflict: Unit SAB-3412 is currently scheduled for PMS (Periodic Maintenance Service - Oil &amp; Filter Change). Please adjust vehicle assignment or move travel date.
+        </p>
+      </div>
+
+      <!-- Modal Body Details -->
+      <div class="space-y-4 text-xs">
+        
+        <!-- Section 1: Travel Order Reference Box -->
+        <div class="p-3.5 rounded-xl border border-blue-200/80 bg-blue-50/60 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-bold text-primary uppercase tracking-wider">Statutory Travel Order Anchor</span>
+            <span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold">Verified Scan Attached</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2 text-foreground pt-1">
+            <div>
+              <span class="text-[10px] text-muted-foreground block">Control Reference:</span>
+              <strong id="modal-to-ref" class="font-mono text-xs">TO-2026-0418</strong>
+            </div>
+            <div>
+              <span class="text-[10px] text-muted-foreground block">Approving Authority:</span>
+              <strong class="text-xs">Don Eduardo Padilla (Prov. Admin)</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section 2: Destination & Schedule -->
+        <div class="grid grid-cols-2 gap-3 p-3.5 rounded-xl border border-border bg-muted/20">
+          <div>
+            <span class="text-[10px] text-muted-foreground uppercase tracking-wider block">Official Destination:</span>
+            <strong id="modal-destination" class="text-xs text-foreground block mt-0.5">Labo Project Sites (Fundado)</strong>
+            <span id="modal-purpose" class="text-[11px] text-muted-foreground block mt-0.5">Road &amp; Infrastructure Inspection</span>
+          </div>
+          <div>
+            <span class="text-[10px] text-muted-foreground uppercase tracking-wider block">Authorized Schedule:</span>
+            <strong id="modal-date" class="text-xs text-foreground block mt-0.5">Mar 28, 2026 (07:30 – 17:00)</strong>
+            <span class="text-[11px] text-muted-foreground block mt-0.5">Official Time Only (Within Province)</span>
+          </div>
+        </div>
+
+        <!-- Section 3: Allocated Vehicle & Driver -->
+        <div class="p-3 rounded-xl border border-border bg-card space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Assigned Fleet Resource</span>
+            <span id="modal-vehicle-badge" class="font-mono text-[11px] font-bold text-primary">PEO-26-0001</span>
+          </div>
+          <div class="space-y-1">
+            <div class="font-bold text-foreground" id="modal-vehicle">SAB-3412 (Toyota Hilux 4x4)</div>
+            <div class="text-[11px] text-muted-foreground flex justify-between">
+              <span id="modal-driver">Chauffeur: Rodrigo Morales (Lic. D02-88-99120)</span>
+              <span id="modal-fuel" class="font-mono">40.0L Diesel (₱2,740.00)</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section 4: Authorized Manifest -->
+        <div class="p-3 rounded-xl border border-border bg-muted/20 space-y-1">
+          <span class="text-[10px] text-muted-foreground uppercase tracking-wider block">Authorized Traveling Manifest</span>
+          <p class="font-medium text-foreground">1. Engr. Ana Santos (PEO Head) • 2. Engr. Carlo D. Reyes (Engineer II) • 3. Technical Survey Staff</p>
+        </div>
+
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="pt-3 border-t border-border flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <a
+            id="modal-btn-edit"
+            href="02-ro-new-request.html?mode=edit"
+            class="hidden h-9 px-4 rounded-lg bg-primary hover:bg-blue-800 text-white font-semibold text-xs inline-flex items-center gap-2 transition-colors shadow-2xs"
+          >
+            <svg class="size-3.5" viewBox="0 0 256 256" fill="currentColor">
+              <path d="M227.31,73.37,182.63,28.68a16,16,0,0,0-22.63,0L36.69,152A15.86,15.86,0,0,0,32,163.31V208a16,16,0,0,0,16,16H92.69A15.86,15.86,0,0,0,104,219.31L227.31,96a16,16,0,0,0,0-22.63ZM92.69,208H48V163.31l88-88L180.69,120ZM192,108.68,147.31,64l24-24L216,84.68Z"></path>
+            </svg>
+            <span id="modal-btn-edit-label">Edit &amp; Resubmit Request</span>
+          </a>
+
+          <a
+            id="modal-btn-print"
+            href="04-ro-print-documents.html"
+            class="h-9 px-4 rounded-lg border border-border bg-card hover:bg-slate-200/75 hover:border-slate-300 text-foreground font-semibold text-xs inline-flex items-center gap-2 transition-colors shadow-2xs"
+          >
+            <svg class="size-3.5 text-muted-foreground" viewBox="0 0 256 256" fill="currentColor">
+              <path d="M216,72H184V40a16,16,0,0,0-16-16H88A16,16,0,0,0,72,40V72H40A16,16,0,0,0,24,88v88a16,16,0,0,0,16,16H72v24a16,16,0,0,0,16,16h80a16,16,0,0,0,16-16V192h32a16,16,0,0,0,16-16V88A16,16,0,0,0,216,72ZM88,40h80V72H88ZM168,216H88V160h80Zm48-40H184V160a16,16,0,0,0-16-16H88a16,16,0,0,0-16,16v16H40V88H216v88Zm-32-56a12,12,0,1,1,12-12A12,12,0,0,1,184,120Z"></path>
+            </svg>
+            <span>Print Documents</span>
+          </a>
+        </div>
+
+        <button
+          type="button"
+          onclick="closeDetailsModal()"
+          class="h-9 px-4 rounded-lg border border-border bg-card hover:bg-muted text-foreground text-xs font-semibold transition-colors cursor-pointer"
+        >
+          Close
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- =====================================================
+       CANCEL REQUEST MODAL (WITH / WITHOUT LETTER SCENARIOS)
+       ===================================================== -->
+  <div id="modal-cancel-request" class="fixed inset-0 z-50 bg-black/50 hidden flex items-center justify-center p-4 backdrop-blur-[1px]">
+    <div class="bg-card rounded-xl shadow-xl border border-border w-full max-w-lg overflow-hidden">
+
+      <!-- Modal Header -->
+      <div class="px-6 py-4 border-b border-border flex items-center justify-between bg-muted/20">
+        <div class="flex items-center gap-3">
+          <svg class="w-7 h-7 text-primary shrink-0" fill="currentColor" viewBox="0 0 256 256">
+            <path d="M165.66,101.66,139.31,128l26.35,26.34a8,8,0,0,1-11.32,11.32L128,139.31l-26.34,26.35a8,8,0,0,1-11.32-11.32L116.69,128,90.34,101.66a8,8,0,0,1,11.32-11.32L128,116.69l26.34-26.35a8,8,0,0,1,11.32,11.32ZM232,128A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z"/>
+          </svg>
+          <div>
+            <h3 class="text-base font-bold text-foreground">Cancel Trip Ticket Request</h3>
+            <p class="text-xs text-muted-foreground mt-1">
+              Target Ticket: <span id="cancel-target-tt" class="font-mono font-bold text-foreground">PEO-26-0001</span>
+            </p>
+          </div>
+        </div>
+        <button type="button" onclick="closeCancelModal()" class="p-2 text-muted-foreground hover:text-foreground rounded-lg hover:bg-muted transition-colors" aria-label="Close modal">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- Dynamic Protocol Notice Banner (Hidden when no letter is needed; shown when fuel already released) -->
+      <div id="cancel-notice-box" class="hidden px-6 py-4 bg-amber-500/10 border-b border-amber-500/20 flex items-start gap-3">
+        <svg id="cancel-notice-icon" class="w-5 h-5 text-amber-600 shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 256 256">
+          <path d="M236.8,188.09,149.35,36.22h0a24.76,24.76,0,0,0-42.7,0L19.2,188.09a23.51,23.51,0,0,0,0,23.72A24.35,24.35,0,0,0,40.55,224h174.9a24.35,24.35,0,0,0,21.33-12.19A23.51,23.51,0,0,0,236.8,188.09ZM120,104a8,8,0,0,1,16,0v40a8,8,0,0,1-16,0Zm8,88a12,12,0,1,1,12-12A12,12,0,0,1,128,192Z"/>
+        </svg>
+        <div>
+          <p id="cancel-notice-title" class="text-xs font-bold text-amber-900">Fuel Already Released — Signed Letter Required</p>
+          <p id="cancel-notice-body" class="text-xs text-amber-800 mt-1 leading-relaxed">
+            Fuel has already been issued under this voucher. Attach a signed cancellation letter for PGSO TTP Officer approval or rejection.
+          </p>
+        </div>
+      </div>
+
+      <!-- Cancellation Form -->
+      <form id="cancel-request-form" onsubmit="handleCancelSubmit(event)" class="p-6 space-y-4">
+        <!-- Convoy Scope Option (Shown only when 2+ open TTs share the same Travel Order) -->
+        <div id="cancel-convoy-section" class="hidden space-y-2 p-3 rounded-xl border border-border bg-muted/20">
+          <p id="cancel-convoy-heading" class="text-[11px] font-bold text-foreground">This Trip Ticket is part of a convoy under TO-2026-0418</p>
+          <div class="grid grid-cols-1 gap-2">
+            <label class="flex items-start gap-2.5 p-2.5 rounded-lg border border-border bg-card hover:bg-muted/30 cursor-pointer transition-colors">
+              <input type="radio" name="cancelScope" value="single" checked onchange="updateCancelScopeUI()" class="mt-0.5 accent-primary" />
+              <div class="text-xs">
+                <span id="cancel-scope-single-label" class="font-semibold text-foreground block">Cancel only this Trip Ticket (PEO-26-0001)</span>
+                <span class="text-[11px] text-muted-foreground">Leave the other vehicle(s) under this Travel Order active.</span>
+              </div>
+            </label>
+            <label class="flex items-start gap-2.5 p-2.5 rounded-lg border border-border bg-card hover:bg-muted/30 cursor-pointer transition-colors">
+              <input type="radio" name="cancelScope" value="convoy" onchange="updateCancelScopeUI()" class="mt-0.5 accent-primary" />
+              <div class="text-xs">
+                <span id="cancel-scope-convoy-label" class="font-semibold text-foreground block">Cancel entire convoy (PEO-26-0001, PEO-26-0002)</span>
+                <span id="cancel-scope-convoy-desc" class="text-[11px] text-muted-foreground">Applies to all still-open Trip Tickets sharing this Travel Order.</span>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <div>
+          <label for="cancel-reason" class="block text-xs font-semibold text-foreground mb-1">
+            Reason for Cancellation <span class="text-rose-600">*</span>
+          </label>
+          <select id="cancel-reason" required class="w-full h-10 px-3 bg-background border border-border rounded-lg text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring">
+            <option value="">Select official reason...</option>
+            <option value="schedule_postponed">Official Travel Postponed / Rescheduled</option>
+            <option value="to_revoked">Travel Order Superseded or Revoked by Governor/Admin</option>
+            <option value="vehicle_mechanical">Assigned Vehicle Mechanical Failure / Unavailability</option>
+            <option value="weather_calamity">Inclement Weather / Emergency Advisory</option>
+            <option value="other">Other Valid Operational Ground</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="cancel-notes" class="block text-xs font-semibold text-foreground mb-1">Explanatory Remarks</label>
+          <textarea id="cancel-notes" rows="4" placeholder="Provide brief context for PGSO TTP Officer review..." class="w-full min-h-[104px] p-3 bg-background border border-border rounded-lg text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring resize-y"></textarea>
+        </div>
+
+        <!-- Upload Signed Letter (Last Input — Shown Only When Fuel Already Released) -->
+        <div id="cancel-letter-section" class="hidden">
+          <label class="block text-xs font-semibold text-foreground mb-1">
+            Upload Signed Cancellation Letter / Memo <span class="text-rose-600">*</span>
+          </label>
+          <div id="cancel-dropzone" onclick="document.getElementById('cancel-file').click()" class="border border-dashed border-border hover:border-primary/60 bg-muted/20 hover:bg-muted/40 transition-colors rounded-lg p-4 text-center cursor-pointer">
+            <input type="file" id="cancel-file" accept=".pdf,.jpg,.jpeg,.png" class="hidden" onchange="updateCancelFileName(this)" />
+            <svg class="w-6 h-6 mx-auto text-muted-foreground mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
+            <p class="text-xs font-medium text-foreground" id="cancel-file-label">Click to select signed justification letter (PDF or JPG)</p>
+            <p class="text-[11px] text-muted-foreground mt-1">Must bear Requesting Office Head signature for PGSO TTP Officer review</p>
+          </div>
+        </div>
+
+        <div class="pt-4 border-t border-border flex items-center justify-end gap-3">
+          <button type="button" onclick="closeCancelModal()" class="px-4 py-2 text-xs font-semibold text-muted-foreground hover:text-foreground rounded-lg hover:bg-muted transition-colors">
+            Keep Request
+          </button>
+          <button type="submit" id="cancel-submit-btn" class="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold rounded-lg shadow-xs transition-colors">
+            Submit Cancellation to PGSO TTP
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Withdraw Cancellation Confirmation Modal -->
+  <div id="modal-withdraw-cancel" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-card border border-border rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h3 class="text-sm font-bold text-foreground">Withdraw Cancellation Request?</h3>
+          <p id="withdraw-modal-subtitle" class="text-[11px] text-muted-foreground mt-0.5">PEO-26-0001</p>
+        </div>
+        <button type="button" onclick="closeWithdrawModal()" class="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer">
+          <svg class="w-4 h-4" viewBox="0 0 256 256" fill="currentColor"><path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"></path></svg>
+        </button>
+      </div>
+      <p class="text-xs text-muted-foreground leading-relaxed">
+        Taking back this cancellation returns the trip ticket to its previous status before PGSO decides on it.
+      </p>
+      <div class="flex items-center justify-end gap-2 pt-2 border-t border-border">
+        <button type="button" onclick="closeWithdrawModal()" class="h-9 px-3.5 rounded-lg border border-border bg-card hover:bg-muted text-foreground text-xs font-semibold transition-colors cursor-pointer">
+          Keep Cancellation
+        </button>
+        <button type="button" onclick="confirmWithdrawCancel()" class="h-9 px-4 rounded-lg bg-primary hover:bg-blue-800 text-white text-xs font-semibold transition-colors cursor-pointer">
+          Yes, Withdraw Cancellation
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Non-Blocking Toast -->
+  <div id="toast-notification" class="fixed bottom-4 right-4 z-[60] hidden max-w-sm bg-foreground text-background px-4 py-3 rounded-lg shadow-lg border border-border/20 flex items-center gap-3 text-xs font-medium">
+    <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="currentColor" viewBox="0 0 256 256">
+      <path d="M173.66,98.34a8,8,0,0,1,0,11.32l-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35A8,8,0,0,1,173.66,98.34ZM232,128A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z"/>
+    </svg>
+    <span id="toast-message">Action completed.</span>
+  </div>
+
+  <!-- =====================================================
+       CLIENT JAVASCRIPT: 6 TABS, LIVE SEARCH & MODALS
+       ===================================================== -->
+  <script>
+    // Mock dataset for individual trip tickets (including multi-vehicle convoy and revision return)
+    const requestsData = [
+      {
+        tt: 'PEO-26-0001',
+        to: 'TO-2026-0418',
+        unitLabel: 'Unit 1 • Lead',
+        date: 'Mar 28, 2026',
+        destination: 'Labo Project Sites (Fundado)',
+        purpose: 'Road & Infrastructure Inspection',
+        vehicle: 'SAB-3412 (Toyota Hilux 4x4)',
+        driver: 'Rodrigo Morales (Lic. D02-88-99120)',
+        fuel: '40.0 L Diesel (₱2,740.00)',
+        status: 'pending',
+        revisionNote: null
+      },
+      {
+        tt: 'PEO-26-0002',
+        to: 'TO-2026-0418',
+        unitLabel: 'Unit 2 • Convoy',
+        date: 'Mar 28, 2026',
+        destination: 'Labo Project Sites (Fundado)',
+        purpose: 'Road & Infrastructure Inspection',
+        vehicle: 'SAA-1234 (Toyota HiAce Van)',
+        driver: 'Danilo Ramos (Staff Driver)',
+        fuel: '45.0 L Diesel (₱3,082.50)',
+        status: 'approved',
+        revisionNote: null
+      },
+      {
+        tt: 'PEO-26-0003',
+        to: 'TO-2026-0390',
+        unitLabel: 'Single Unit',
+        date: 'Mar 26, 2026',
+        destination: 'Capalonga Municipal Hall',
+        purpose: 'CDP Harmonization Planning Meeting',
+        vehicle: 'SJA-1092 (PGSO Pool Innova)',
+        driver: 'D. Navarro (PGSO Motorpool)',
+        fuel: '35.0 L Diesel (₱2,397.50)',
+        status: 'approved',
+        revisionNote: null
+      },
+      {
+        tt: 'PEO-26-0004',
+        to: 'TO-2026-0365',
+        unitLabel: 'Single Unit',
+        date: 'Mar 22–23, 2026',
+        destination: 'NEDA Region V, Legazpi City',
+        purpose: 'Regional Development Council Q1 Meeting',
+        vehicle: 'SAB-5501 (PHO Borrowed Van)',
+        driver: 'Rodrigo Morales (Staff Driver)',
+        fuel: '60.0 L Diesel (₱4,110.00)',
+        status: 'liquidation',
+        revisionNote: null
+      },
+      {
+        tt: 'PEO-26-0005',
+        to: 'TO-2026-0410',
+        unitLabel: 'Single Unit',
+        date: 'Mar 20, 2026',
+        destination: 'Vinzons Municipal Hall & Port',
+        purpose: 'Fishery Inspection & Marine Survey',
+        vehicle: 'SAB-3412 (Toyota Hilux 4x4)',
+        driver: 'Rodrigo Morales (Staff Driver)',
+        fuel: '30.0 L Diesel (₱2,055.00)',
+        status: 'revision',
+        revisionNote: 'Schedule conflict: Unit SAB-3412 is currently scheduled for PMS (Periodic Maintenance Service - Oil & Filter Change) on this date. Please adjust vehicle assignment or move travel date.'
+      },
+      {
+        tt: 'PEO-26-0006',
+        to: 'TO-2026-0312',
+        unitLabel: 'Single Unit',
+        date: 'Mar 15, 2026',
+        destination: 'Jose Panganiban & Paracale',
+        purpose: 'Mining Community Social Assessment',
+        vehicle: 'SAB-3412 (Toyota Hilux 4x4)',
+        driver: 'Rodrigo Morales (Staff Driver)',
+        fuel: '45.0 L Diesel (₱3,082.50)',
+        status: 'liquidated',
+        revisionNote: null
+      }
+    ];
+
+    let currentSelectedRowIndex = 0;
+    let activeTab = 'all';
+
+    // 7 Tab Filtering Engine
+    function setTab(tab) {
+      activeTab = tab;
+      const tabs = ['all', 'pending', 'approved', 'liquidation', 'revision', 'liquidated', 'cancelled'];
+      
+      tabs.forEach(t => {
+        const btn = document.getElementById('tab-' + t);
+        if (btn) {
+          if (t === tab) {
+            btn.className = 'tab-btn px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer bg-primary text-white shadow-2xs whitespace-nowrap';
+          } else {
+            btn.className = 'tab-btn px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer bg-card border border-border text-muted-foreground hover:text-foreground hover:bg-muted whitespace-nowrap';
+          }
+        }
+      });
+
+      filterRows();
+    }
+
+    // Search input
+    function handleSearch(query) {
+      filterRows();
+    }
+
+    // Month select
+    function handleMonthChange(month) {
+      filterRows();
+    }
+
+    // Combined filter function
+    function filterRows() {
+      const query = (document.getElementById('dgv-search')?.value || '').toLowerCase().trim();
+      const rows = document.querySelectorAll('.request-row');
+
+      rows.forEach((row) => {
+        const status = row.getAttribute('data-status');
+        const text = row.innerText.toLowerCase();
+
+        const matchesTab = (activeTab === 'all') ||
+          (activeTab === 'cancelled'
+            ? (status === 'cancelled' || status === 'cancel_pending')
+            : (activeTab === 'liquidation' ? (status === 'liquidation' || status === 'liq_submitted') : (status === activeTab)));
+        const matchesQuery = !query || text.includes(query);
+
+        if (matchesTab && matchesQuery) {
+          row.style.display = '';
+        } else {
+          row.style.display = 'none';
+        }
+      });
+    }
+
+    // Clickable Row Action Modal
+    function openRowActions(rowIndex) {
+      currentSelectedRowIndex = rowIndex;
+      const data = requestsData[rowIndex] || requestsData[0];
+
+      const title = document.getElementById('row-action-title');
+      const subtitle = document.getElementById('row-action-subtitle');
+      if (title) title.textContent = 'Trip Ticket Options: ' + data.tt;
+      if (subtitle) subtitle.textContent = data.destination + ' • ' + data.date;
+
+      const viewDetailsLink = document.getElementById('row-action-view-details');
+      if (viewDetailsLink) {
+        viewDetailsLink.href = '05-ro-request-details.html?tt=' + encodeURIComponent(data.tt);
+      }
+
+      const editLink = document.getElementById('row-action-edit');
+      const editTitle = document.getElementById('row-action-edit-title');
+      const editDesc = document.getElementById('row-action-edit-desc');
+      const printLink = document.getElementById('row-action-print');
+      if (editLink) {
+        if (data.status === 'pending' || data.status === 'revision') {
+          editLink.classList.remove('hidden');
+          editLink.href = '02-ro-new-request.html?mode=edit&tt=' + encodeURIComponent(data.tt) + '&from=list';
+          if (editTitle) {
+            editTitle.textContent = data.status === 'revision' ? 'Edit & Resubmit Request' : 'Edit Request Details';
+          }
+          if (editDesc) {
+            editDesc.textContent = data.status === 'revision'
+              ? 'Apply PGSO revision feedback across TO, Trip Ticket, or Fuel RIS and resubmit.'
+              : 'Update Travel Order, Trip Ticket, or Fuel details while pending PGSO acceptance.';
+          }
+        } else {
+          editLink.classList.add('hidden');
+        }
+      }
+      if (printLink) {
+        const hidePrint = data.status === 'revision' || data.status === 'cancel_pending' || data.status === 'cancelled';
+        printLink.classList.toggle('hidden', hidePrint);
+      }
+
+      const liqLink = document.getElementById('row-action-liquidation');
+      const liqTitle = document.getElementById('row-action-liq-title');
+      const liqDesc = document.getElementById('row-action-liq-desc');
+      if (liqLink) {
+        const showLiq = data.status === 'liquidation' || data.status === 'liq_submitted' || data.status === 'liquidated';
+        liqLink.classList.toggle('hidden', !showLiq);
+        liqLink.href = '06-ro-post-trip-liquidation.html?tt=' + encodeURIComponent(data.tt);
+        if (liqTitle) {
+          liqTitle.textContent = data.status === 'liquidated'
+            ? 'View Liquidation Archive'
+            : (data.status === 'liq_submitted' ? 'View Submitted Liquidation' : 'Submit Post-Trip Liquidation');
+        }
+        if (liqDesc) {
+          liqDesc.textContent = data.status === 'liquidated'
+            ? 'Inspect finalized odometer, fuel balance, and PGSO verification history.'
+            : (data.status === 'liq_submitted'
+              ? 'Submitted to PGSO. Forward signed duplicate copy or check PGSO verification status.'
+              : 'Encode odometer readings, itinerary stops, fuel consumption, and driver rating.');
+        }
+      }
+
+      const cancelBtn = document.getElementById('row-action-cancel');
+      const cancelDesc = document.getElementById('row-action-cancel-desc');
+      const withdrawBtn = document.getElementById('row-action-withdraw');
+      if (cancelBtn) {
+        if (data.status === 'pending' || data.status === 'revision') {
+          cancelBtn.classList.remove('hidden');
+          if (cancelDesc) cancelDesc.textContent = 'Send cancellation request to PGSO TTP Officer for approval or rejection';
+        } else if (data.status === 'approved') {
+          cancelBtn.classList.remove('hidden');
+          if (cancelDesc) cancelDesc.textContent = 'Fuel already released — requires signed cancellation letter for PGSO TTP approval';
+        } else {
+          cancelBtn.classList.add('hidden');
+        }
+      }
+      if (withdrawBtn) {
+        withdrawBtn.classList.toggle('hidden', data.status !== 'cancel_pending');
+      }
+      const resetRowBtn = document.getElementById('row-action-reset');
+      if (resetRowBtn) {
+        resetRowBtn.classList.toggle('hidden', data.status !== 'cancelled');
+      }
+
+      const modal = document.getElementById('modal-row-actions');
+      if (modal) modal.classList.remove('hidden');
+    }
+
+    function closeRowActions() {
+      const modal = document.getElementById('modal-row-actions');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function getOpenConvoyTargets(item) {
+      const openStatuses = ['pending', 'revision', 'approved'];
+      return requestsData.filter((r) => r.to === item.to && openStatuses.includes(r.status));
+    }
+
+    function updateCancelScopeUI() {
+      const data = requestsData[currentSelectedRowIndex] || requestsData[0];
+      const openConvoy = getOpenConvoyTargets(data);
+      const scope = document.querySelector('input[name="cancelScope"]:checked')?.value || 'single';
+      const targetList = (scope === 'convoy' && openConvoy.length > 1) ? openConvoy : [data];
+
+      const fueledItems = targetList.filter((t) => t.status === 'approved');
+      const requiresLetter = fueledItems.length > 0;
+
+      const noticeBox = document.getElementById('cancel-notice-box');
+      const noticeIcon = document.getElementById('cancel-notice-icon');
+      const noticeTitle = document.getElementById('cancel-notice-title');
+      const noticeBody = document.getElementById('cancel-notice-body');
+      const letterSection = document.getElementById('cancel-letter-section');
+      const fileInput = document.getElementById('cancel-file');
+      const submitBtn = document.getElementById('cancel-submit-btn');
+
+      if (requiresLetter) {
+        if (noticeBox) noticeBox.className = 'px-6 py-4 bg-amber-500/10 border-b border-amber-500/20 flex items-start gap-3';
+        if (noticeIcon) noticeIcon.className = 'w-5 h-5 text-amber-600 shrink-0 mt-0.5';
+        if (noticeTitle) {
+          noticeTitle.className = 'text-xs font-bold text-amber-900';
+          noticeTitle.textContent = 'Fuel Already Released — Signed Letter Required';
+        }
+        if (noticeBody) {
+          noticeBody.className = 'text-xs text-amber-800 mt-1 leading-relaxed';
+          const fueledNames = fueledItems.map((f) => f.tt + ' (' + f.fuel + ')').join(', ');
+          noticeBody.textContent = fueledNames + ' already has fuel issued. Attach one signed cancellation letter for PGSO TTP Officer approval or rejection.';
+        }
+        if (letterSection) letterSection.classList.remove('hidden');
+        if (fileInput) fileInput.required = true;
+        if (submitBtn) submitBtn.textContent = targetList.length > 1 ? 'Submit Convoy Cancellation with Letter' : 'Submit Cancellation with Letter';
+      } else {
+        if (noticeBox) noticeBox.classList.add('hidden');
+        if (letterSection) letterSection.classList.add('hidden');
+        if (fileInput) fileInput.required = false;
+        if (submitBtn) submitBtn.textContent = targetList.length > 1 ? 'Submit Convoy Cancellation' : 'Submit Cancellation to PGSO TTP';
+      }
+    }
+
+    function openCancelFromRowActions() {
+      closeRowActions();
+      const data = requestsData[currentSelectedRowIndex] || requestsData[0];
+
+      const targetTtEl = document.getElementById('cancel-target-tt');
+      if (targetTtEl) targetTtEl.textContent = data.tt;
+
+      const fileLabel = document.getElementById('cancel-file-label');
+      document.getElementById('cancel-request-form')?.reset();
+      if (fileLabel) fileLabel.textContent = 'Click to select signed justification letter (PDF or JPG)';
+
+      const convoySection = document.getElementById('cancel-convoy-section');
+      const convoyHeading = document.getElementById('cancel-convoy-heading');
+      const singleLabel = document.getElementById('cancel-scope-single-label');
+      const convoyLabel = document.getElementById('cancel-scope-convoy-label');
+      const convoyDesc = document.getElementById('cancel-scope-convoy-desc');
+      const openConvoy = getOpenConvoyTargets(data);
+
+      if (convoySection) {
+        if (openConvoy.length > 1) {
+          convoySection.classList.remove('hidden');
+          if (convoyHeading) convoyHeading.textContent = 'This Trip Ticket is part of a convoy under ' + data.to;
+          if (singleLabel) singleLabel.textContent = 'Cancel only this vehicle (' + data.tt + ')';
+          if (convoyLabel) convoyLabel.textContent = 'Cancel entire convoy (' + openConvoy.map((t) => t.tt).join(', ') + ')';
+          if (convoyDesc) convoyDesc.textContent = 'Cancels all ' + openConvoy.length + ' open Trip Tickets under ' + data.to + ' together.';
+          const singleRadio = document.querySelector('input[name="cancelScope"][value="single"]');
+          if (singleRadio) singleRadio.checked = true;
+        } else {
+          convoySection.classList.add('hidden');
+        }
+      }
+
+      updateCancelScopeUI();
+      document.getElementById('modal-cancel-request')?.classList.remove('hidden');
+    }
+
+    function closeCancelModal() {
+      document.getElementById('modal-cancel-request')?.classList.add('hidden');
+    }
+
+    function updateCancelFileName(input) {
+      const label = document.getElementById('cancel-file-label');
+      if (!label) return;
+      if (input.files && input.files.length > 0) {
+        label.textContent = 'Attached: ' + input.files[0].name;
+      } else {
+        label.textContent = 'Click to select signed justification letter (PDF or JPG)';
+      }
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast-notification');
+      const msgEl = document.getElementById('toast-message');
+      if (!toast || !msgEl) return;
+      msgEl.textContent = msg;
+      toast.classList.remove('hidden');
+      setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 4000);
+    }
+
+    function handleCancelSubmit(e) {
+      e.preventDefault();
+      const data = requestsData[currentSelectedRowIndex] || requestsData[0];
+      const openConvoy = getOpenConvoyTargets(data);
+      const scope = document.querySelector('input[name="cancelScope"]:checked')?.value || 'single';
+      const targetList = (scope === 'convoy' && openConvoy.length > 1) ? openConvoy : [data];
+      const convoyGroupCodes = targetList.length > 1 ? targetList.map((t) => t.tt) : null;
+
+      const reasonSelect = document.getElementById('cancel-reason');
+      const reasonLabel = reasonSelect?.selectedOptions?.[0]?.textContent?.trim() || 'Official Reason';
+      const remarks = document.getElementById('cancel-notes')?.value?.trim() || '';
+      const fileName = document.getElementById('cancel-file')?.files?.[0]?.name || '';
+      const timeNow = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const anyRequiresLetter = targetList.some((t) => t.status === 'approved');
+
+      targetList.forEach((target) => {
+        try {
+          sessionStorage.removeItem('pgso_cancel_' + target.tt);
+          sessionStorage.setItem('pgso_cancel_v2_' + target.tt, JSON.stringify({
+            stage: 'pending_review',
+            previousStatus: target.status,
+            hadFuel: target.status === 'approved',
+            requiresLetter: target.status === 'approved' || anyRequiresLetter,
+            convoyTo: targetList.length > 1 ? data.to : null,
+            convoyGroup: convoyGroupCodes,
+            reasonLabel,
+            remarks,
+            fileName,
+            submittedAt: timeNow
+          }));
+        } catch (err) {
+          // Ignore storage quota errors in preview browsers
+        }
+      });
+
+      closeCancelModal();
+      syncAllRowStatesFromStorage();
+      const targetNames = targetList.map((t) => t.tt).join(', ');
+      if (anyRequiresLetter) {
+        showToast('Cancellation for ' + targetNames + ' with letter sent to PGSO TTP Officer for approval or rejection.');
+      } else {
+        showToast('Cancellation for ' + targetNames + ' sent to PGSO TTP Officer for approval or rejection.');
+      }
+    }
+
+    function openWithdrawFromRowActions() {
+      closeRowActions();
+      const data = requestsData[currentSelectedRowIndex] || requestsData[0];
+      const sub = document.getElementById('withdraw-modal-subtitle');
+      if (sub) sub.textContent = data.tt + ' • ' + data.destination;
+      document.getElementById('modal-withdraw-cancel')?.classList.remove('hidden');
+    }
+
+    function closeWithdrawModal() {
+      document.getElementById('modal-withdraw-cancel')?.classList.add('hidden');
+    }
+
+    function confirmWithdrawCancel() {
+      closeWithdrawModal();
+      const data = requestsData[currentSelectedRowIndex] || requestsData[0];
+      let targetCodes = [data.tt];
+      try {
+        const raw = sessionStorage.getItem('pgso_cancel_v2_' + data.tt);
+        const parsed = raw ? JSON.parse(raw) : null;
+        if (Array.isArray(parsed?.convoyGroup) && parsed.convoyGroup.length > 1) {
+          targetCodes = parsed.convoyGroup;
+        }
+        targetCodes.forEach((code) => {
+          sessionStorage.removeItem('pgso_cancel_' + code);
+          sessionStorage.removeItem('pgso_cancel_v2_' + code);
+        });
+      } catch (err) {
+        // Ignore
+      }
+      syncAllRowStatesFromStorage();
+      showToast('Cancellation withdrawn. ' + targetCodes.join(', ') + ' returned to active status.');
+    }
+
+    function resetRowDemoFromActions() {
+      closeRowActions();
+      const data = requestsData[currentSelectedRowIndex] || requestsData[0];
+      let targetCodes = [data.tt];
+      try {
+        const raw = sessionStorage.getItem('pgso_cancel_v2_' + data.tt);
+        const parsed = raw ? JSON.parse(raw) : null;
+        if (Array.isArray(parsed?.convoyGroup) && parsed.convoyGroup.length > 1) {
+          targetCodes = parsed.convoyGroup;
+        }
+        targetCodes.forEach((code) => {
+          sessionStorage.removeItem('pgso_cancel_' + code);
+          sessionStorage.removeItem('pgso_cancel_v2_' + code);
+          sessionStorage.removeItem('pgso_edited_' + code);
+          sessionStorage.removeItem('pgso_liq_v1_' + code);
+        });
+      } catch (err) {
+        // Ignore
+      }
+      syncAllRowStatesFromStorage();
+      showToast(targetCodes.join(', ') + ' reset back to active status.');
+    }
+
+    function resetAllDemoChanges() {
+      requestsData.forEach((item) => {
+        try {
+          sessionStorage.removeItem('pgso_cancel_' + item.tt);
+          sessionStorage.removeItem('pgso_cancel_v2_' + item.tt);
+          sessionStorage.removeItem('pgso_edited_' + item.tt);
+          sessionStorage.removeItem('pgso_liq_v1_' + item.tt);
+        } catch (err) {
+          // Ignore
+        }
+      });
+      syncAllRowStatesFromStorage();
+      showToast('All prototype test changes have been reset.');
+    }
+
+    function triggerActionViewDetails() {
+      closeRowActions();
+      viewDetails(currentSelectedRowIndex);
+    }
+
+    // Detailed Request Summary Modal
+    function viewDetails(rowIndex) {
+      const data = requestsData[rowIndex] || requestsData[0];
+      
+      const ttRef = document.getElementById('modal-tt-ref');
+      const toRef = document.getElementById('modal-to-ref');
+      const dest = document.getElementById('modal-destination');
+      const purp = document.getElementById('modal-purpose');
+      const date = document.getElementById('modal-date');
+      const vehicle = document.getElementById('modal-vehicle');
+      const vehicleBadge = document.getElementById('modal-vehicle-badge');
+      const driver = document.getElementById('modal-driver');
+      const fuel = document.getElementById('modal-fuel');
+      const revBanner = document.getElementById('modal-revision-banner');
+      const revText = document.getElementById('modal-revision-text');
+
+      if (ttRef) ttRef.textContent = data.tt;
+      if (toRef) toRef.textContent = data.to;
+      if (dest) dest.textContent = data.destination;
+      if (purp) purp.textContent = data.purpose;
+      if (date) date.textContent = data.date;
+      if (vehicle) vehicle.textContent = data.vehicle;
+      if (vehicleBadge) vehicleBadge.textContent = data.unitLabel;
+      if (driver) driver.textContent = 'Chauffeur: ' + data.driver;
+      if (fuel) fuel.textContent = data.fuel;
+
+      if (data.status === 'revision' && data.revisionNote) {
+        if (revBanner) revBanner.classList.remove('hidden');
+        if (revText) revText.textContent = data.revisionNote;
+      } else {
+        if (revBanner) revBanner.classList.add('hidden');
+      }
+
+      const modalBtnEdit = document.getElementById('modal-btn-edit');
+      const modalBtnEditLabel = document.getElementById('modal-btn-edit-label');
+      const modalBtnPrint = document.getElementById('modal-btn-print');
+      if (modalBtnEdit) {
+        if (data.status === 'pending' || data.status === 'revision') {
+          modalBtnEdit.classList.remove('hidden');
+          modalBtnEdit.href = '02-ro-new-request.html?mode=edit&tt=' + encodeURIComponent(data.tt) + '&from=list';
+          if (modalBtnEditLabel) {
+            modalBtnEditLabel.textContent = data.status === 'revision' ? 'Edit & Resubmit Request' : 'Edit Request';
+          }
+        } else {
+          modalBtnEdit.classList.add('hidden');
+        }
+      }
+      if (modalBtnPrint) {
+        const hidePrint = data.status === 'revision' || data.status === 'cancel_pending' || data.status === 'cancelled';
+        modalBtnPrint.classList.toggle('hidden', hidePrint);
+      }
+
+      const modal = document.getElementById('modal-request-details');
+      if (modal) modal.classList.remove('hidden');
+    }
+
+    function closeDetailsModal() {
+      const modal = document.getElementById('modal-request-details');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function openRevisionNotice(rowIndex) {
+      viewDetails(rowIndex);
+    }
+
+    function openLiquidationNotice(rowIndex) {
+      const data = requestsData[rowIndex] || requestsData[0];
+      window.location.href = '06-ro-post-trip-liquidation.html?tt=' + encodeURIComponent(data.tt);
+    }
+
+    let initialRowSnapshots = null;
+
+    function captureInitialRowSnapshots() {
+      if (initialRowSnapshots) return;
+      const rows = document.querySelectorAll('#dgv-tbody .request-row');
+      initialRowSnapshots = requestsData.map((item, idx) => {
+        const row = rows[idx];
+        const cells = row ? row.querySelectorAll('td') : [];
+        return {
+          data: { ...item },
+          statusAttr: row ? row.getAttribute('data-status') : item.status,
+          hadRoseTint: row ? row.classList.contains('bg-rose-50/15') : false,
+          linkClass: cells[0]?.querySelector('a')?.className || '',
+          statusCellHtml: cells[5]?.innerHTML || '',
+          actionCellHtml: cells[6]?.innerHTML || ''
+        };
+      });
+    }
+
+    function viewDetailsButtonHtml(tt) {
+      return '<a href="05-ro-request-details.html?tt=' + encodeURIComponent(tt) + '" ' +
+        'class="h-8 w-40 px-4 rounded-md border border-border bg-card text-foreground hover:bg-slate-200/75 hover:border-slate-300 text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors shadow-2xs whitespace-nowrap shrink-0" ' +
+        'title="View Full Request Details & Status Timeline">' +
+        '<svg class="size-3.5 text-muted-foreground" viewBox="0 0 256 256" fill="currentColor">' +
+          '<path d="M247.31,124.76c-.35-.79-8.82-19.58-27.65-38.41C194.57,61.26,162.88,48,128,48S61.43,61.26,36.34,86.35C17.51,105.18,9,124,8.69,124.76a8,8,0,0,0,0,6.5c.35.79,8.82,19.57,27.65,38.4C61.43,194.74,93.12,208,128,208s66.57-13.26,91.66-38.35c18.82-18.83,27.3-37.61,27.65-38.4A8,8,0,0,0,247.31,124.76ZM128,192c-30.78,0-57.67-11.19-79.93-33.25A133.47,133.47,0,0,1,25,128,133.33,133.33,0,0,1,48.07,97.25C70.33,75.19,97.22,64,128,64s57.67,11.19,79.93,33.25A133.47,133.47,0,0,1,231,128,133.33,133.33,0,0,1,207.93,158.75C185.67,180.81,158.78,192,128,192Zm0-112a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Z"></path>' +
+        '</svg>' +
+        '<span>View Details</span>' +
+      '</a>';
+    }
+
+    function syncAllRowStatesFromStorage() {
+      captureInitialRowSnapshots();
+      const rows = document.querySelectorAll('#dgv-tbody .request-row');
+      let cancelledTabCount = 0;
+      let hasAnyDemoChange = false;
+
+      requestsData.forEach((item, idx) => {
+        const snap = initialRowSnapshots[idx];
+        const row = rows[idx];
+        if (!row || !snap) return;
+
+        // Restore baseline before layering edits or cancellation
+        Object.assign(item, snap.data);
+        row.setAttribute('data-status', snap.statusAttr);
+        row.classList.toggle('bg-rose-50/15', snap.hadRoseTint);
+        const cells = row.querySelectorAll('td');
+        if (cells[0]) {
+          const linkEl = cells[0].querySelector('a');
+          if (linkEl && snap.linkClass) linkEl.className = snap.linkClass;
+        }
+        if (cells[5]) cells[5].innerHTML = snap.statusCellHtml;
+        if (cells[6]) cells[6].innerHTML = snap.actionCellHtml;
+
+        let savedEdit = null;
+        let savedCancel = null;
+        let savedLiq = null;
+        try {
+          sessionStorage.removeItem('pgso_cancel_' + item.tt);
+          const rawEdit = sessionStorage.getItem('pgso_edited_' + item.tt);
+          if (rawEdit) savedEdit = JSON.parse(rawEdit);
+          const rawCancel = sessionStorage.getItem('pgso_cancel_v2_' + item.tt);
+          if (rawCancel) savedCancel = JSON.parse(rawCancel);
+          const rawLiq = sessionStorage.getItem('pgso_liq_v1_' + item.tt);
+          if (rawLiq) savedLiq = JSON.parse(rawLiq);
+        } catch (err) {
+          savedEdit = null;
+          savedCancel = null;
+          savedLiq = null;
+        }
+        if (savedEdit || savedCancel || savedLiq) hasAnyDemoChange = true;
+
+        if (savedEdit) {
+          item.status = 'pending';
+          if (savedEdit.toNumber) item.to = savedEdit.toNumber;
+          if (savedEdit.destinations) item.destination = savedEdit.destinations;
+          if (savedEdit.vehicle) item.vehicle = savedEdit.vehicle;
+          if (savedEdit.driver) item.driver = savedEdit.driver;
+          if (savedEdit.liters) item.fuel = savedEdit.liters + '.0 L Diesel';
+
+          row.setAttribute('data-status', 'pending');
+          row.classList.remove('bg-rose-50/15');
+
+          if (cells[0]) {
+            const linkEl = cells[0].querySelector('a');
+            if (linkEl) linkEl.className = 'font-mono font-bold text-primary hover:underline whitespace-nowrap';
+            const toEl = cells[0].querySelector('div.font-mono');
+            if (toEl && savedEdit.toNumber) toEl.textContent = savedEdit.toNumber;
+          }
+          if (cells[2] && savedEdit.destinations) {
+            const destEl = cells[2].querySelector('.font-bold');
+            if (destEl) destEl.textContent = savedEdit.destinations;
+          }
+          if (cells[3]) {
+            const vehEl = cells[3].querySelector('.font-bold');
+            const drvEl = cells[3].querySelector('.text-muted-foreground.truncate');
+            if (vehEl && savedEdit.vehicle) vehEl.textContent = savedEdit.vehicle;
+            if (drvEl && savedEdit.driver) drvEl.textContent = 'Driver: ' + savedEdit.driver;
+          }
+          if (cells[4] && savedEdit.liters) {
+            const qtyEl = cells[4].querySelector('.font-semibold');
+            if (qtyEl) qtyEl.textContent = savedEdit.liters + '.0 L';
+          }
+          if (cells[5]) {
+            cells[5].innerHTML =
+              '<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-300 whitespace-nowrap shrink-0">' +
+                '<span class="size-1.5 rounded-full bg-amber-500 animate-pulse"></span>' +
+                '<span>Pending PGSO</span>' +
+              '</span>';
+          }
+          if (cells[6]) cells[6].innerHTML = viewDetailsButtonHtml(item.tt);
+        }
+
+        if (savedCancel && savedCancel.stage === 'pending_review') {
+          item.status = 'cancel_pending';
+          cancelledTabCount += 1;
+          row.setAttribute('data-status', 'cancel_pending');
+          row.classList.remove('bg-rose-50/15');
+          if (cells[0]) {
+            const linkEl = cells[0].querySelector('a');
+            if (linkEl) linkEl.className = 'font-mono font-bold text-amber-800 hover:underline whitespace-nowrap';
+          }
+          if (cells[5]) {
+            cells[5].innerHTML =
+              '<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-300 whitespace-nowrap shrink-0">' +
+                '<span class="size-1.5 rounded-full bg-amber-500 animate-pulse"></span>' +
+                '<span>Cancellation Pending</span>' +
+              '</span>';
+          }
+          if (cells[6]) cells[6].innerHTML = viewDetailsButtonHtml(item.tt);
+        } else if (savedCancel && savedCancel.stage === 'approved') {
+          item.status = 'cancelled';
+          cancelledTabCount += 1;
+          row.setAttribute('data-status', 'cancelled');
+          row.classList.remove('bg-rose-50/15');
+          if (cells[0]) {
+            const linkEl = cells[0].querySelector('a');
+            if (linkEl) linkEl.className = 'font-mono font-bold text-slate-600 hover:underline whitespace-nowrap';
+          }
+          if (cells[5]) {
+            cells[5].innerHTML =
+              '<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-300 whitespace-nowrap shrink-0">' +
+                '<span class="size-1.5 rounded-full bg-slate-500"></span>' +
+                '<span>Cancelled</span>' +
+              '</span>';
+          }
+          if (cells[6]) cells[6].innerHTML = viewDetailsButtonHtml(item.tt);
+        } else if (savedLiq && savedLiq.stage === 'draft') {
+          if (cells[5]) {
+            cells[5].innerHTML =
+              '<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-300 whitespace-nowrap shrink-0">' +
+                '<span class="size-1.5 rounded-full bg-amber-500"></span>' +
+                '<span>Liquidation Draft</span>' +
+              '</span>';
+          }
+          if (cells[6]) {
+            cells[6].innerHTML =
+              '<a href="06-ro-post-trip-liquidation.html?tt=' + encodeURIComponent(item.tt) + '" ' +
+                'class="h-8 w-40 px-4 rounded-md border border-blue-300 bg-blue-50 hover:bg-blue-100 text-blue-800 text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors shadow-2xs whitespace-nowrap shrink-0">' +
+                '<span>Continue Draft</span>' +
+              '</a>';
+          }
+        } else if (savedLiq && savedLiq.stage === 'submitted') {
+          item.status = 'liq_submitted';
+          row.setAttribute('data-status', 'liq_submitted');
+          if (cells[5]) {
+            cells[5].innerHTML =
+              '<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-300 whitespace-nowrap shrink-0">' +
+                '<span class="size-1.5 rounded-full bg-amber-500 animate-pulse"></span>' +
+                '<span>Copy Pending PGSO</span>' +
+              '</span>';
+          }
+          if (cells[6]) {
+            cells[6].innerHTML =
+              '<a href="06-ro-post-trip-liquidation.html?tt=' + encodeURIComponent(item.tt) + '" ' +
+                'class="h-8 w-40 px-4 rounded-md border border-border bg-card text-foreground hover:bg-slate-200/75 text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors shadow-2xs whitespace-nowrap shrink-0">' +
+                '<span>View Liquidation</span>' +
+              '</a>';
+          }
+        } else if (savedLiq && savedLiq.stage === 'verified') {
+          item.status = 'liquidated';
+          row.setAttribute('data-status', 'liquidated');
+          if (cells[5]) {
+            cells[5].innerHTML =
+              '<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-300 whitespace-nowrap shrink-0">' +
+                '<span class="size-1.5 rounded-full bg-slate-400"></span>' +
+                '<span>Liquidated &amp; Closed</span>' +
+              '</span>';
+          }
+          if (cells[6]) {
+            cells[6].innerHTML =
+              '<a href="06-ro-post-trip-liquidation.html?tt=' + encodeURIComponent(item.tt) + '" ' +
+                'class="h-8 w-40 px-4 rounded-md border border-border bg-card text-muted-foreground hover:text-foreground hover:bg-slate-200/75 text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors shadow-2xs whitespace-nowrap shrink-0">' +
+                '<span>View Archive</span>' +
+              '</a>';
+          }
+        }
+      });
+
+      const cancelTabBtn = document.getElementById('tab-cancelled');
+      if (cancelTabBtn) cancelTabBtn.textContent = 'Cancelled (' + cancelledTabCount + ')';
+
+      const resetDemoBtn = document.getElementById('btn-reset-demo');
+      if (resetDemoBtn) resetDemoBtn.classList.toggle('hidden', !hasAnyDemoChange);
+
+      filterRows();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      syncAllRowStatesFromStorage();
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('revised') === '1') {
+        const tt = params.get('tt');
+        showToast(tt ? ('Changes saved and updated for ' + tt + '.') : 'Request changes saved.');
+      }
+    });
+
+    // Close modals on Esc or backdrop click
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeRowActions();
+        closeDetailsModal();
+        closeCancelModal();
+        closeWithdrawModal();
+      }
+    });
+
+    document.getElementById('modal-row-actions')?.addEventListener('click', (e) => {
+      if (e.target.id === 'modal-row-actions') closeRowActions();
+    });
+
+    document.getElementById('modal-request-details')?.addEventListener('click', (e) => {
+      if (e.target.id === 'modal-request-details') closeDetailsModal();
+    });
+
+    document.getElementById('modal-cancel-request')?.addEventListener('click', (e) => {
+      if (e.target.id === 'modal-cancel-request') closeCancelModal();
+    });
+
+    document.getElementById('modal-withdraw-cancel')?.addEventListener('click', (e) => {
+      if (e.target.id === 'modal-withdraw-cancel') closeWithdrawModal();
+    });
+  </script>
+</body>
+</html>
