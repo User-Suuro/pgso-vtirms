@@ -235,10 +235,10 @@ export function DispatchesTable({
           <CardAction>
             <Button
               variant="outline"
-              onClick={onViewQueue}
+              onClick={() => (onViewQueue ? onViewQueue() : router.push("/audit-reports"))}
               className="text-xs font-semibold h-10 sm:h-8 px-3 rounded-lg cursor-pointer active:scale-[0.98] transition-all duration-150 ease-out focus-visible:ring-2 focus-visible:ring-primary"
             >
-              View TTP Queue →
+              View Audit Reports →
             </Button>
           </CardAction>
         </CardHeader>

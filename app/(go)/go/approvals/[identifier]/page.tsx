@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
+import { getSession } from "@/lib/auth";
 import {
   getGoApprovalsDataAction,
   getGoRequestReviewAction,
@@ -28,6 +29,10 @@ export default async function GoApprovalReviewPage({
   params: Promise<{ identifier: string }>;
 }) {
   await connection();
+  const session = await getSession();
+  if (!session) redirect("/");
+  if (session.role !== "go") redirect("/unauthorized");
+
   const { identifier } = await params;
 
   const [reviewData, pageMeta] = await Promise.all([

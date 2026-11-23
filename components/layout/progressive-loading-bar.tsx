@@ -236,21 +236,22 @@ export function ProgressiveLoadingBar() {
   }, [startTrickle, complete]);
 
   useEffect(() => {
-    const handleStartEvent = () => start();
+    const schedule = (fn: () => void) => setTimeout(fn, 0);
+    const handleStartEvent = () => schedule(start);
     const handleCompleteEvent = () => {
       holdCountRef.current = 0;
-      complete();
+      schedule(complete);
     };
 
     const handleHoldEvent = () => {
       holdCountRef.current += 1;
-      start();
+      schedule(start);
     };
 
     const handleReleaseEvent = () => {
       holdCountRef.current = Math.max(0, holdCountRef.current - 1);
       if (holdCountRef.current === 0) {
-        complete();
+        schedule(complete);
       }
     };
 
@@ -259,15 +260,9 @@ export function ProgressiveLoadingBar() {
     window.addEventListener(PROGRESS_EVENT_HOLD, handleHoldEvent);
     window.addEventListener(PROGRESS_EVENT_RELEASE, handleReleaseEvent);
 
-    // Trigger immediately when user presses Reload (F5/Ctrl+R) or navigates away
-    const handleBeforeUnload = () => {
-      start();
-    };
-    window.addEventListener("beforeunload", handleBeforeUnload);
-
     // Listen to browser back/forward navigation
     const handlePopState = () => {
-      start();
+      schedule(start);
     };
     window.addEventListener("popstate", handlePopState);
 
@@ -331,7 +326,6 @@ export function ProgressiveLoadingBar() {
       window.removeEventListener(PROGRESS_EVENT_COMPLETE, handleCompleteEvent);
       window.removeEventListener(PROGRESS_EVENT_HOLD, handleHoldEvent);
       window.removeEventListener(PROGRESS_EVENT_RELEASE, handleReleaseEvent);
-      window.removeEventListener("beforeunload", handleBeforeUnload);
       window.removeEventListener("popstate", handlePopState);
       document.removeEventListener("click", handleDocumentClick, { capture: true });
     };

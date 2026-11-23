@@ -1,0 +1,122 @@
+import { eq, inArray } from "drizzle-orm";
+import { db } from "@/db";
+import * as schema from "@/db/schema";
+import type { ConvoyUnitSummary } from "@/types/trip-ticket.types";
+
+export function toISODateOnly(val: unknown): string {
+  if (!val) return "";
+  if (val instanceof Date) {
+    const y = val.getFullYear();
+    const m = String(val.getMonth() + 1).padStart(2, "0");
+    const d = String(val.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+  }
+  const str = String(val).trim();
+  const dateMatch = str.match(/^\d{4}-\d{2}-\d{2}/);
+  if (dateMatch) return dateMatch[0];
+  const parsed = new Date(str);
+  if (!isNaN(parsed.getTime())) {
+    const y = parsed.getFullYear();
+    const m = String(parsed.getMonth() + 1).padStart(2, "0");
+    const d = String(parsed.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+  }
+  return str;
+}
+
+export function parseTripDateTime(
+  dateVal: unknown,
+  timeVal?: string | null,
+  fallbackTime = "08:00"
+): Date {
+  const dateIso = toISODateOnly(dateVal);
+  if (!dateIso) return new Date();
+  const rawTime = (timeVal || fallbackTime).trim();
+  const ampmMatch = rawTime.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+  let hhmm = rawTime;
+  if (ampmMatch) {
+    let h = parseInt(ampmMatch[1], 10);
+    const m = ampmMatch[2];
+    const period = ampmMatch[3].toUpperCase();
+    if (period === "PM" && h < 12) h += 12;
+    if (period === "AM" && h === 12) h = 0;
+    hhmm = `${String(h).padStart(2, "0")}:${m}`;
+  }
+  const candidate = new Date(`${dateIso}T${hhmm.slice(0, 5)}:00`);
+  if (!isNaN(candidate.getTime())) return candidate;
+  const fallback = new Date(dateIso);
+  return !isNaN(fallback.getTime()) ? fallback : new Date();
+}
+
+export async function getFileMeta(fileId: number | null | undefined) {
+  if (!fileId) return { id: null, filename: null, url: null };
+  const [f] = await db.select().from(schema.files).where(eq(schema.files.id, fileId));
+  if (!f) return { id: null, filename: null, url: null };
+  return {
+    id: f.id,
+    filename: f.originalFilename,
+    url: `/api/files/${f.id}`,
+  };
+}
+
+/**
+ * Retrieves sibling convoy units sharing the same Travel Order number.
+ */
+export async function getConvoyUnitsForTravelOrder(
+  travelOrderNo: string | null | undefined,
+  currentRequestId: number
+): Promise<ConvoyUnitSummary[]> {
+  const cleanTo = (travelOrderNo || "").trim();
+  if (!cleanTo || cleanTo === "EMERGENCY-DISPATCH-PENDING") return [];
+
+  const rawSiblings = await db
+    .select({
+      req: schema.tripRequests,
+      veh: schema.vehicles,
+    })
+    .from(schema.tripRequests)
+    .leftJoin(schema.vehicles, eq(schema.tripRequests.requestedVehicleId, schema.vehicles.id))
+    .where(eq(schema.tripRequests.travelOrderNo, cleanTo))
+    .orderBy(schema.tripRequests.id);
+
+  const siblings = rawSiblings.filter((s) => s.req.status !== "draft");
+  if (siblings.length <= 1) return [];
+
+  const reqIds = siblings.map((s) => s.req.id);
+  const linkedTts = await db
+    .select({
+      tt: schema.tripTickets,
+      veh: schema.vehicles,
+      ris: schema.risIssuances,
+    })
+    .from(schema.tripTickets)
+    .leftJoin(schema.vehicles, eq(schema.tripTickets.vehicleId, schema.vehicles.id))
+    .leftJoin(schema.risIssuances, eq(schema.risIssuances.tripTicketId, schema.tripTickets.id))
+    .where(inArray(schema.tripTickets.tripRequestId, reqIds));
+
+  return siblings.map(({ req, veh }) => {
+    const matched = linkedTts.find((item) => item.tt.tripRequestId === req.id);
+    const activeVeh = matched?.veh || veh;
+    const vehicleLabel = activeVeh
+      ? `${activeVeh.plateNo} — ${activeVeh.brand} ${activeVeh.model}`
+      : req.borrowedPlateNo
+        ? `${req.borrowedPlateNo} — ${req.borrowedModel || "Borrowed Unit"}`
+        : "Awaiting PGSO Pool Assignment";
+    const identifier = matched?.tt.tripTicketNumber || req.requestNumber;
+
+    return {
+      id: req.id,
+      identifier,
+      requestNumber: req.requestNumber,
+      tripTicketNumber: matched?.tt.tripTicketNumber || null,
+      requestType: req.requestType,
+      isWalkIn: Boolean(req.isWalkIn),
+      vehicleLabel,
+      risNumber: matched?.ris?.risNumber || null,
+      href: matched?.tt.tripTicketNumber
+        ? `/trip-tickets/${encodeURIComponent(matched.tt.tripTicketNumber)}`
+        : `/trip-tickets/dispatch/${encodeURIComponent(req.requestNumber)}`,
+      isCurrent: req.id === currentRequestId,
+    };
+  });
+}

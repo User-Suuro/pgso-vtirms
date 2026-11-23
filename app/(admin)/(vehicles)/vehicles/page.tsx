@@ -40,6 +40,7 @@ export default async function VehiclesPage() {
     <VehicleManagementView
       initialVehicles={vehicles}
       isReadOnly={isTtpReadOnly}
+      showEventCalendar={session.role === "irp"}
       tripData={tripData}
     />
   );

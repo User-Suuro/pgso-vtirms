@@ -5,7 +5,7 @@ import { AppShell } from "@/components/layout/app-shell";
 
 export const instant = false;
 
-export default async function AdminLayout({
+export default async function AdminCoreLayout({
   children,
 }: {
   children: React.ReactNode;
@@ -19,10 +19,7 @@ export default async function AdminLayout({
   if (!session) {
     redirect("/");
   }
-  if (session.role === "irp") {
-    redirect("/dashboard");
-  }
-  if (session.role !== "admin" && session.role !== "ttp") {
+  if (session.role !== "admin") {
     redirect("/unauthorized");
   }
 

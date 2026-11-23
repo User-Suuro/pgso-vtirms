@@ -38,7 +38,7 @@ export default async function GoPrintTicketPage({
 
   const session = await getSession();
   if (!session) redirect("/");
-  if (session.role !== "go" && session.role !== "admin") redirect("/unauthorized");
+  if (session.role !== "go") redirect("/unauthorized");
 
   const { ticketNo } = await params;
   const decodedId = decodeURIComponent(ticketNo).trim();

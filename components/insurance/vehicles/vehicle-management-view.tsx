@@ -30,6 +30,7 @@ interface VehicleManagementViewProps {
   initialVehicles: VehicleWithDetails[];
   isLoading?: boolean;
   isReadOnly?: boolean;
+  showEventCalendar?: boolean;
   tripData?: TripTicketsPageData;
 }
 
@@ -42,6 +43,7 @@ export function VehicleManagementView({
   initialVehicles,
   isLoading = false,
   isReadOnly = false,
+  showEventCalendar = true,
   tripData,
 }: VehicleManagementViewProps) {
   const router = useRouter();
@@ -195,7 +197,11 @@ export function VehicleManagementView({
   return (
     <div className="space-y-4 sm:space-y-5">
       {/* Page Header */}
-      <VehicleHeader totalCount={filteredVehicles.length} isReadOnly={isReadOnly} />
+      <VehicleHeader
+        totalCount={filteredVehicles.length}
+        isReadOnly={isReadOnly}
+        showEventCalendar={showEventCalendar}
+      />
 
       {/* TTP KPI Cards + Directory/Schedule Sub-tabs matching 07-ttp-fleet-vehicles.html */}
       {isReadOnly && (
@@ -311,6 +317,7 @@ export function VehicleManagementView({
             vehicles={filteredVehicles}
             isLoading={isLoading}
             isReadOnly={isReadOnly}
+            canRenew={showEventCalendar && !isReadOnly}
             onViewProfile={(v) => {
               startRouteProgress();
               router.push(`/vehicles/${encodeURIComponent(v.chassisNo)}`);

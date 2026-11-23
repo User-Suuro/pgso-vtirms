@@ -323,6 +323,7 @@ export function ComplianceSettingsForm({
                             ₱
                           </span>
                           <Input
+                            name={field.name}
                             type="text"
                             inputMode="decimal"
                             maxLength={10}
@@ -359,6 +360,7 @@ export function ComplianceSettingsForm({
                             ₱
                           </span>
                           <Input
+                            name={field.name}
                             type="text"
                             inputMode="decimal"
                             maxLength={10}
@@ -408,6 +410,7 @@ export function ComplianceSettingsForm({
                       <FormControl>
                         <div className="w-full sm:w-44">
                           <Input
+                            name={field.name}
                             type="number"
                             min={1}
                             max={12}
@@ -510,6 +513,7 @@ export function ComplianceSettingsForm({
                       <FormControl>
                         <div className="w-full sm:w-44">
                           <Input
+                            name={field.name}
                             type="number"
                             min={7}
                             max={90}

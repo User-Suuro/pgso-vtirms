@@ -148,6 +148,17 @@ export function DriverManagementView({
 
         {/* View Scope Switcher (All | PGSO Pool | Other Offices) */}
         <div className="flex flex-wrap items-center gap-2">
+          {scope === "other" && (
+            <div className="w-full sm:w-72">
+              <OfficeCombobox
+                value={selectedOffice}
+                onChange={(val) => setSelectedOffice(val)}
+                offices={otherOfficeOptions}
+                placeholder="Search Capitol office..."
+              />
+            </div>
+          )}
+
           <div className="inline-flex items-center rounded-xl border border-border bg-card p-1 shadow-2xs text-xs font-semibold">
             <button
               type="button"
@@ -189,17 +200,6 @@ export function DriverManagementView({
               Other Offices
             </button>
           </div>
-
-          {scope === "other" && (
-            <div className="w-full sm:w-72">
-              <OfficeCombobox
-                value={selectedOffice}
-                onChange={(val) => setSelectedOffice(val)}
-                offices={otherOfficeOptions}
-                placeholder="Search Capitol office..."
-              />
-            </div>
-          )}
         </div>
       </div>
 

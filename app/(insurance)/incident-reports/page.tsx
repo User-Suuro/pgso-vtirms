@@ -20,6 +20,9 @@ export default async function IncidentReportsPage() {
   if (!session) {
     redirect("/");
   }
+  if (session.role !== "irp") {
+    redirect("/unauthorized");
+  }
 
   // Incident Reports are deferred/hidden from active deployment unless commissioned as paid extra scope.
   redirect("/insurance-dashboard");

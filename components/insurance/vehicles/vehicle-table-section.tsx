@@ -18,6 +18,7 @@ interface VehicleTableSectionProps {
   onRenewVehicle: (vehicle: VehicleWithDetails) => void;
   isLoading?: boolean;
   isReadOnly?: boolean;
+  canRenew?: boolean;
 }
 
 function getOfficeShortcut(officeName: string | null | undefined): string {
@@ -165,6 +166,7 @@ export function VehicleTableSection({
   onRenewVehicle,
   isLoading = false,
   isReadOnly = false,
+  canRenew = true,
 }: VehicleTableSectionProps) {
   const columns: DataGridColumn<VehicleWithDetails>[] = useMemo(
     () => [
@@ -447,7 +449,7 @@ export function VehicleTableSection({
       },
     ];
 
-    if (!isReadOnly) {
+    if (!isReadOnly && canRenew) {
       actions.push({
         id: "renew-vehicle",
         label: "Update Information / Document Renewal",
@@ -458,7 +460,7 @@ export function VehicleTableSection({
     }
 
     return actions;
-  }, [onViewProfile, onRenewVehicle, isReadOnly]);
+  }, [onViewProfile, onRenewVehicle, isReadOnly, canRenew]);
 
   return (
     <DataGrid<VehicleWithDetails>

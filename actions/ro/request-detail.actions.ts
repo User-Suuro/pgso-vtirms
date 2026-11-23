@@ -1,0 +1,727 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { desc, eq, inArray } from "drizzle-orm";
+import { db } from "@/db";
+import * as schema from "@/db/schema";
+import { formatDate } from "@/lib/format-date";
+import { getEncryptedFileUrl } from "@/lib/file-security";
+import { evaluateUnitAndDriverReadiness } from "@/lib/fleet-readiness";
+import { parseDeficiencyIssues } from "@/lib/deficiency-issues";
+import {
+  getTripRequestActivityLogs,
+  logTripRequestActivity,
+} from "@/lib/trip-request-activity";
+import {
+  roNewRequestSchema,
+  type RoNewRequestInput,
+} from "@/schemas/ro-request.schema";
+import type {
+  RoRequestDetailViewData,
+  RoRequestEditFileMeta,
+  RoRequestEditPayload,
+} from "@/types/ro.types";
+import {
+  resolveDraftNextStatus,
+  resolveRoOfficeContext,
+  resolveRoRequestUnitFields,
+  toIsoDateOnly,
+  validateRoRequestGuards,
+} from "./ro.helpers";
+import { getRoRequestsPageDataAction } from "./requests.actions";
+import { getRoNewRequestOptionsAction } from "./new-request.actions";
+
+export async function getRoRequestDetailByIdentifierAction(
+  identifier: string
+): Promise<RoRequestDetailViewData | null> {
+  const {
+    session,
+    dbUser,
+    officeName,
+    officeShort,
+    canActAsHead,
+    actingAsOic,
+  } = await resolveRoOfficeContext();
+
+  const decoded = decodeURIComponent(identifier).trim();
+  const requestsData = await getRoRequestsPageDataAction();
+  const match = requestsData.requests.find(
+    (r) =>
+      r.identifier.toLowerCase() === decoded.toLowerCase() ||
+      r.requestNumber.toLowerCase() === decoded.toLowerCase()
+  );
+  if (!match) return null;
+
+  const [req] = await db
+    .select()
+    .from(schema.tripRequests)
+    .where(eq(schema.tripRequests.id, match.requestId));
+  if (!req) return null;
+
+  const [settingsRows, linkedTt, fallbackVeh] = await Promise.all([
+    db.select().from(schema.systemSettings),
+    match.tripTicketId
+      ? db
+          .select({
+            tt: schema.tripTickets,
+            veh: schema.vehicles,
+            liq: schema.tripLiquidations,
+          })
+          .from(schema.tripTickets)
+          .leftJoin(schema.vehicles, eq(schema.tripTickets.vehicleId, schema.vehicles.id))
+          .leftJoin(schema.tripLiquidations, eq(schema.tripLiquidations.tripTicketId, schema.tripTickets.id))
+          .where(eq(schema.tripTickets.id, match.tripTicketId))
+          .then((r) => r[0] || null)
+      : Promise.resolve(null),
+    req.requestedVehicleId
+      ? db
+          .select()
+          .from(schema.vehicles)
+          .where(eq(schema.vehicles.id, req.requestedVehicleId))
+          .then((r) => r[0] || null)
+      : Promise.resolve(null),
+  ]);
+
+  const targetDriverId = linkedTt?.tt.driverId || req.requestedDriverId || null;
+  const veh = linkedTt?.veh || fallbackVeh || null;
+
+  const [drv, regRows, insRows] = await Promise.all([
+    targetDriverId
+      ? db
+          .select()
+          .from(schema.users)
+          .where(eq(schema.users.id, targetDriverId))
+          .then((r) => r[0] || null)
+      : Promise.resolve(null),
+    veh?.id
+      ? db
+          .select()
+          .from(schema.registrations)
+          .where(eq(schema.registrations.vehicleId, veh.id))
+          .orderBy(desc(schema.registrations.expiryDate), desc(schema.registrations.id))
+      : Promise.resolve([]),
+    veh?.id
+      ? db
+          .select()
+          .from(schema.insurances)
+          .where(eq(schema.insurances.vehicleId, veh.id))
+          .orderBy(desc(schema.insurances.expiryDate), desc(schema.insurances.id))
+      : Promise.resolve([]),
+  ]);
+
+  const dieselRateStr =
+    settingsRows.find((s) => s.settingKey === "fuel_price_diesel")?.value || "68.50";
+  const dieselRate = parseFloat(dieselRateStr) || 68.5;
+
+  const attachments: { label: string; url: string }[] = [];
+  const toUrl = getEncryptedFileUrl(req.travelOrderFileId, { scope: "trip_ticket_doc" });
+  if (toUrl) attachments.push({ label: "Signed Travel Order Scan", url: toUrl });
+  const moaUrl = getEncryptedFileUrl(req.borrowedAgreementFileId, { scope: "trip_ticket_doc" });
+  if (moaUrl) attachments.push({ label: "Borrowed Lending Authorization / MOA", url: moaUrl });
+  const orcrUrl = getEncryptedFileUrl(req.borrowedOrcrFileId, { scope: "trip_ticket_doc" });
+  if (orcrUrl) attachments.push({ label: "Borrowed Vehicle LTO OR/CR", url: orcrUrl });
+  const drvLicUrl = getEncryptedFileUrl(req.borrowedDriverLicenseFileId, {
+    scope: "trip_ticket_doc",
+  });
+  if (drvLicUrl) attachments.push({ label: "External Driver License Scan", url: drvLicUrl });
+
+  const {
+    vehicleValidityLabel,
+    vehicleValidityTone,
+    driverValidityLabel,
+    driverValidityTone,
+    vehicleLtoLabel,
+  } = evaluateUnitAndDriverReadiness({
+    vehicle: veh,
+    latestRegistration: regRows[0] || null,
+    latestInsurance: insRows[0] || null,
+    driver: drv,
+    borrowedPlateNo: req.borrowedPlateNo,
+    borrowedDriverName: req.borrowedDriverName,
+  });
+
+  const timeline: RoRequestDetailViewData["timeline"] = [
+    {
+      label: "Staff Submitted",
+      detail: `${req.requesterName} on ${formatDate(req.createdAt)}`,
+      tone: "done",
+    },
+    {
+      label: "Office Head Sign-Off",
+      detail: req.officeHeadApprovedAt
+        ? `Endorsed on ${formatDate(req.officeHeadApprovedAt)}`
+        : req.status === "deficiency_flagged" &&
+            (req.deficiencyReason || "").toLowerCase().includes("head")
+          ? `Returned by Head: ${req.deficiencyRemarks || "Correction needed"}`
+          : "Pending Department Head / OIC review",
+      tone: req.officeHeadApprovedAt
+        ? "done"
+        : req.status === "deficiency_flagged" &&
+            (req.deficiencyReason || "").toLowerCase().includes("head")
+          ? "error"
+          : req.status === "pending_office_head"
+            ? "active"
+            : "pending",
+    },
+    {
+      label: "PGSO TTP / Executive Sign-Off",
+      detail: linkedTt?.tt
+        ? `Issued ${linkedTt.tt.tripTicketNumber}`
+        : req.executiveApprovedAt
+          ? `Executive Signed (${formatDate(req.executiveApprovedAt)}) → Ready for PGSO TTP`
+          : req.status === "deficiency_flagged"
+            ? req.deficiencyRemarks || "Returned for correction"
+            : req.status === "pending_executive"
+              ? "Waiting Governor / PA executive sign-off"
+              : "Waiting PGSO TTP queue",
+      tone:
+        linkedTt?.tt || req.executiveApprovedAt
+          ? "done"
+          : req.status === "deficiency_flagged"
+            ? "error"
+            : req.status === "pending_executive" || req.status === "pending_dispatch"
+              ? "active"
+              : "pending",
+    },
+    {
+      label: "Print, Dispatch & Liquidation",
+      detail: linkedTt?.liq
+        ? `Liquidated on ${formatDate(linkedTt.liq.liquidatedAt)}`
+        : linkedTt?.tt
+          ? `Ticket ${linkedTt.tt.tripTicketNumber} (${linkedTt.tt.status.replace(/_/g, " ")})`
+          : "Awaiting ticket release",
+      tone: linkedTt?.liq
+        ? "done"
+        : linkedTt?.tt
+          ? "active"
+          : "pending",
+    },
+  ];
+
+  const isEmergencyMissingFollowUpTo = Boolean(
+    req.isEmergency &&
+      req.status !== "cancelled" &&
+      (!req.travelOrderNo ||
+        req.travelOrderNo === "FOLLOW-UP TO DUE" ||
+        req.travelOrderNo === "EMERGENCY-DISPATCH-PENDING")
+  );
+
+  return {
+    ...match,
+    officeName,
+    officeShort,
+    isOfficeHead: canActAsHead || session.role === "admin",
+    actingAsOic,
+    userName: dbUser?.fullName || session.fullName,
+    userPosition: dbUser?.position || "Department Official",
+    signatureImageUrl: dbUser?.signatureImageId
+      ? getEncryptedFileUrl(dbUser.signatureImageId, { scope: "trip_ticket_doc" })
+      : null,
+    isEmergencyMissingFollowUpTo,
+    dieselRate,
+    estimatedCostPeso: match.fuelLiters * dieselRate,
+    passengerNames: req.passengerNames || null,
+    approvingAuthorityTitle: req.executiveApprovedByTitle || null,
+    officeHeadApprovedAtLabel: req.officeHeadApprovedAt
+      ? formatDate(req.officeHeadApprovedAt)
+      : null,
+    executiveApprovedAtLabel: req.executiveApprovedAt
+      ? formatDate(req.executiveApprovedAt)
+      : null,
+    dispatchedAtLabel: linkedTt?.tt.createdAt ? formatDate(linkedTt.tt.createdAt) : null,
+    liquidatedAtLabel: linkedTt?.liq?.liquidatedAt
+      ? formatDate(linkedTt.liq.liquidatedAt)
+      : null,
+    createdAtLabel: formatDate(req.createdAt),
+    vehicleLtoLabel,
+    vehicleValidityLabel,
+    vehicleValidityTone,
+    driverValidityLabel,
+    driverValidityTone,
+    travelOrderFileUrl: toUrl,
+    attachments,
+    timeline,
+    activityLogs: await getTripRequestActivityLogs(req.id),
+  };
+}
+
+/**
+ * Loads an existing editable RO trip request into the 4-step New Request wizard.
+ */
+export async function getRoRequestEditPayloadAction(
+  identifier: string
+): Promise<RoRequestEditPayload | null> {
+  const { session, officeId, officeName, userName, userPosition } = await (async () => {
+    const ctx = await resolveRoOfficeContext();
+    return {
+      ...ctx,
+      userName: ctx.dbUser?.fullName || ctx.session.fullName,
+      userPosition: ctx.dbUser?.position || "Department Staff",
+    };
+  })();
+
+  const decoded = decodeURIComponent(identifier).trim();
+  if (!decoded) return null;
+
+  const [req] = await db
+    .select()
+    .from(schema.tripRequests)
+    .where(eq(schema.tripRequests.requestNumber, decoded));
+
+  if (!req) return null;
+
+  const sameOffice =
+    session.role === "admin" ||
+    (officeId && req.officeId === officeId) ||
+    req.requestingOffice.toLowerCase() === officeName.toLowerCase();
+  if (!sameOffice) return null;
+
+  if (
+    req.status === "dispatched" ||
+    req.status === "completed" ||
+    req.status === "liquidated" ||
+    req.status === "cancelled"
+  ) {
+    return null;
+  }
+
+  const options = await getRoNewRequestOptionsAction();
+  const fileIds = [
+    req.travelOrderFileId,
+    req.borrowedAgreementFileId,
+    req.borrowedOrcrFileId,
+    req.borrowedDriverLicenseFileId,
+  ].filter((id): id is number => typeof id === "number" && id > 0);
+
+  const fileRows =
+    fileIds.length > 0
+      ? await db
+          .select()
+          .from(schema.files)
+          .where(inArray(schema.files.id, fileIds))
+      : [];
+  const fileById = new Map(fileRows.map((f) => [f.id, f]));
+
+  const buildFileMeta = (fileId: number | null): RoRequestEditFileMeta | null => {
+    if (!fileId) return null;
+    const f = fileById.get(fileId);
+    const url = getEncryptedFileUrl(fileId, { scope: "trip_ticket_doc" });
+    if (!url) return null;
+    return {
+      fileId,
+      filename: f?.originalFilename || `Document #${fileId}`,
+      url,
+    };
+  };
+
+  // Parse officials list
+  const officials = (req.passengerNames || "")
+    .split(";")
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .map((part) => {
+      const m = part.match(/^(.*?)\s*\(([^)]+)\)\s*$/);
+      if (m) {
+        return { name: m[1].trim(), designation: m[2].trim() };
+      }
+      return { name: part, designation: "Department Staff" };
+    });
+  if (officials.length === 0) {
+    officials.push({ name: userName, designation: userPosition });
+  }
+
+  // Strip appended bracket metadata from purpose
+  let cleanPurpose = req.purpose || "";
+  let urgentReason = "";
+  let poolReason = "";
+  let poolTerrain = "Paved National Highway / Daet Town Center";
+
+  const urgentMatch = cleanPurpose.match(/\[Urgent Justification:\s*([^\]]*)\]/);
+  if (urgentMatch) {
+    urgentReason = urgentMatch[1].trim();
+    cleanPurpose = cleanPurpose.replace(urgentMatch[0], "").trim();
+  }
+  const poolMatch = cleanPurpose.match(/\[Pool [^\]]*\]/);
+  if (poolMatch) {
+    const inside = poolMatch[0];
+    const terrainM = inside.match(/Terrain:\s*([^•\]]+)/);
+    const reasonM = inside.match(/Reason:\s*([^•\]]+)/);
+    if (terrainM) poolTerrain = terrainM[1].trim();
+    if (reasonM) poolReason = reasonM[1].replace(/\]$/, "").trim();
+    cleanPurpose = cleanPurpose.replace(inside, "").trim();
+  }
+
+  const isBorrowed = req.requestType === "borrowed_unit" || Boolean(req.borrowedPlateNo);
+  const isPool = req.requestType === "pgso_pool";
+  const vehicleSource: RoNewRequestInput["vehicleSource"] = isBorrowed
+    ? "borrowed"
+    : isPool || !req.requestedVehicleId || !req.requestedDriverId
+      ? "pool"
+      : "own";
+
+  const poolProvision: RoNewRequestInput["poolProvision"] =
+    vehicleSource === "pool" && req.requestedVehicleId
+      ? "driver"
+      : vehicleSource === "pool" && req.requestedDriverId
+        ? "vehicle"
+        : "both";
+
+  const fuelStr = String(parseFloat(req.estimatedFuelLiters || "20") || 20);
+  const defaultVehId = options.officeVehicles[0]?.id ?? 0;
+  const defaultDrvId = options.officeDrivers[0]?.id ?? 0;
+
+  let borrowedModelName = req.borrowedModel || "";
+  let borrowedVehType = "15-Seater Passenger Van";
+  const borrowedMatch = borrowedModelName.match(/^(.*?)\s*\(([^)]+)\)\s*$/);
+  if (borrowedMatch) {
+    borrowedModelName = borrowedMatch[1].trim();
+    borrowedVehType = borrowedMatch[2].trim();
+  }
+
+  const values: RoNewRequestInput = {
+    isEmergency: Boolean(req.isEmergency),
+    urgentReason,
+    travelOrderNo:
+      req.travelOrderNo === "FOLLOW-UP TO DUE" ? "" : req.travelOrderNo || "",
+    travelOrderDateIssued: toIsoDateOnly(req.createdAt) || toIsoDateOnly(new Date()),
+    approvingAuthority:
+      req.executiveApprovedByTitle ||
+      "Don Eduardo S. Padilla (Provincial Administrator / By Authority)",
+    travelOrderFileId: req.travelOrderFileId || null,
+    officials,
+    destination: req.destination,
+    distanceKm: 21.0,
+    durationMinutes: 38,
+    baselineFuelLiters: 5.3,
+    purpose: cleanPurpose || req.purpose,
+    departureDate: toIsoDateOnly(req.departureDate),
+    departureTime: req.departureTime || "07:30",
+    returnDate: toIsoDateOnly(req.returnDate),
+    returnTime: req.returnTime || "17:00",
+    allowanceBasis: "official_time",
+    vehicleSource,
+    poolProvision,
+    poolReason: poolReason || cleanPurpose,
+    poolTerrain,
+    ownUnits: [
+      {
+        vehicleId: req.requestedVehicleId ?? defaultVehId,
+        driverId: req.requestedDriverId ?? defaultDrvId,
+        relayDriverId: null,
+        fuelLiters: fuelStr,
+      },
+    ],
+    poolUnits: [
+      {
+        seaterCount: 8,
+        preferredVehicleType: "Passenger Van (12-15 Seaters • HiAce)",
+        cargoSpecs: "",
+        vehicleId:
+          poolProvision === "driver"
+            ? req.requestedVehicleId ?? defaultVehId
+            : defaultVehId || null,
+        driverId:
+          poolProvision === "vehicle"
+            ? req.requestedDriverId ?? defaultDrvId
+            : defaultDrvId || null,
+        fuelLiters: fuelStr,
+      },
+    ],
+    borrowedUnits: [
+      {
+        lendingOffice: req.borrowedLendingOffice || "",
+        plateNo: req.borrowedPlateNo || "",
+        model: borrowedModelName,
+        vehicleType: borrowedVehType,
+        driverSource: req.requestedDriverId ? "own" : "external",
+        driverId: req.requestedDriverId ?? (defaultDrvId || null),
+        externalDriverName: req.requestedDriverId ? "" : req.borrowedDriverName || "",
+        externalDriverLicense: "",
+        agreementFileId: req.borrowedAgreementFileId || null,
+        orcrFileId: req.borrowedOrcrFileId || null,
+        driverLicenseFileId: req.borrowedDriverLicenseFileId || null,
+        fuelLiters: fuelStr,
+      },
+    ],
+    approvalMode: req.approvalMode,
+  };
+
+  const parsedDeficiency = parseDeficiencyIssues(req.deficiencyReason);
+
+  return {
+    requestId: req.id,
+    requestNumber: req.requestNumber,
+    status: req.status,
+    deficiencyReason: req.deficiencyReason || null,
+    deficiencyRemarks: req.deficiencyRemarks || null,
+    flaggedItems: parsedDeficiency.items,
+    flaggedSteps: parsedDeficiency.steps,
+    initialStep: parsedDeficiency.firstStep,
+    values,
+    toScan: buildFileMeta(req.travelOrderFileId),
+    borrowedFiles: {
+      agreement: buildFileMeta(req.borrowedAgreementFileId),
+      orcr: buildFileMeta(req.borrowedOrcrFileId),
+      license: buildFileMeta(req.borrowedDriverLicenseFileId),
+    },
+  };
+}
+
+/**
+ * Updates and resubmits an existing RO trip request via the full 4-step wizard.
+ */
+export async function resubmitRoFullRequestAction(
+  requestId: number,
+  input: RoNewRequestInput
+) {
+  const { session, officeId, officeName } = await resolveRoOfficeContext();
+  if (session.role !== "ro" && session.role !== "admin") {
+    return { success: false as const, error: "Unauthorized." };
+  }
+
+  const parsed = roNewRequestSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      success: false as const,
+      error: parsed.error.issues[0]?.message || "Please review the highlighted fields.",
+    };
+  }
+
+  const [req] = await db
+    .select()
+    .from(schema.tripRequests)
+    .where(eq(schema.tripRequests.id, requestId));
+
+  if (!req) {
+    return { success: false as const, error: "Trip request not found." };
+  }
+
+  const sameOffice =
+    (officeId && req.officeId === officeId) ||
+    req.requestingOffice.toLowerCase() === officeName.toLowerCase();
+  if (!sameOffice && session.role !== "admin") {
+    return {
+      success: false as const,
+      error: "You do not have permission to edit another office's request.",
+    };
+  }
+
+  if (
+    req.status === "dispatched" ||
+    req.status === "completed" ||
+    req.status === "liquidated" ||
+    req.status === "cancelled" ||
+    (req.approvalMode === "digital" &&
+      (req.status === "pending_executive" || req.status === "pending_dispatch"))
+  ) {
+    return {
+      success: false as const,
+      error:
+        req.status === "pending_executive" || req.status === "pending_dispatch"
+          ? "Digitally endorsed requests cannot be edited while awaiting GO / PGSO unless returned for revision."
+          : "This request has already been dispatched or closed and cannot be edited.",
+    };
+  }
+
+  const data = parsed.data;
+  const options = await getRoNewRequestOptionsAction();
+  const guardError = await validateRoRequestGuards(options, data, req.id);
+  if (guardError) {
+    return { success: false as const, error: guardError };
+  }
+
+  const unitResolved = resolveRoRequestUnitFields(options, data, 0, 1);
+  const passengerNames = data.officials
+    .map((o) => `${o.name} (${o.designation})`)
+    .join("; ");
+  const travelOrderNo = data.isEmergency
+    ? data.travelOrderNo?.trim() || null
+    : data.travelOrderNo?.trim() || null;
+
+  const updatedReqSnapshot = {
+    approvalMode: data.approvalMode,
+    isEmergency: data.isEmergency,
+    officeHeadApprovedAt: req.officeHeadApprovedAt,
+    executiveApprovedAt: req.executiveApprovedAt,
+  };
+  const nextStatus =
+    req.status === "deficiency_flagged" || req.status === "draft"
+      ? resolveDraftNextStatus(updatedReqSnapshot)
+      : req.status;
+
+  // Capture old vehicle/driver labels and compute exact field-level changes for audit log
+  let oldVehicleLabel = "PGSO Central Pool Request";
+  if (req.borrowedPlateNo) {
+    oldVehicleLabel = `${req.borrowedPlateNo}${req.borrowedModel ? ` (${req.borrowedModel})` : ""}`;
+  } else if (req.requestedVehicleId) {
+    const [oldVeh] = await db
+      .select({ plateNo: schema.vehicles.plateNo, brand: schema.vehicles.brand, model: schema.vehicles.model })
+      .from(schema.vehicles)
+      .where(eq(schema.vehicles.id, req.requestedVehicleId));
+    if (oldVeh) {
+      oldVehicleLabel = `${oldVeh.plateNo} (${oldVeh.brand} ${oldVeh.model})`;
+    }
+  }
+
+  let oldDriverLabel = req.borrowedDriverName || "PGSO Pool Chauffeur";
+  if (req.requestedDriverId) {
+    const [oldDrv] = await db
+      .select({ fullName: schema.users.fullName })
+      .from(schema.users)
+      .where(eq(schema.users.id, req.requestedDriverId));
+    if (oldDrv) {
+      oldDriverLabel = oldDrv.fullName;
+    }
+  }
+
+  const trimText = (val: string | null | undefined, max = 72) => {
+    const clean = (val || "").replace(/\s+/g, " ").trim();
+    if (!clean) return "None";
+    return clean.length > max ? `${clean.slice(0, max - 1)}…` : clean;
+  };
+
+  const changes: { field: string; before: string; after: string }[] = [];
+  const pushDiff = (field: string, before: string, after: string) => {
+    if (before.trim() !== after.trim()) {
+      changes.push({ field, before, after });
+    }
+  };
+
+  const oldTo = req.travelOrderNo || (req.isEmergency ? "Follow-Up Due" : "None");
+  const newTo = travelOrderNo || (data.isEmergency ? "Follow-Up Due" : "None");
+  pushDiff("Travel Order No.", oldTo, newTo);
+
+  if ((req.travelOrderFileId || null) !== (data.travelOrderFileId || null)) {
+    changes.push({
+      field: "Travel Order Scan",
+      before: req.travelOrderFileId ? "Previous file" : "None",
+      after: data.travelOrderFileId ? "Updated scan attached" : "Removed",
+    });
+  }
+
+  pushDiff(
+    "Routing Mode",
+    req.approvalMode === "digital" ? "Digital Routing" : "Paper Routing",
+    data.approvalMode === "digital" ? "Digital Routing" : "Paper Routing"
+  );
+  pushDiff(
+    "Urgent / Emergency",
+    req.isEmergency ? "Yes" : "No",
+    data.isEmergency ? "Yes" : "No"
+  );
+  pushDiff(
+    "Approving Authority",
+    req.executiveApprovedByTitle || "Not set",
+    data.approvingAuthority || "Not set"
+  );
+  pushDiff("Destination", trimText(req.destination), trimText(data.destination));
+
+  const oldSchedule = `${toIsoDateOnly(req.departureDate)} ${req.departureTime || "08:00"} – ${toIsoDateOnly(req.returnDate)} ${req.returnTime || "17:00"}`;
+  const newSchedule = `${data.departureDate} ${data.departureTime} – ${data.returnDate} ${data.returnTime}`;
+  pushDiff("Travel Schedule", oldSchedule, newSchedule);
+
+  pushDiff("Purpose", trimText(req.purpose), trimText(unitResolved.fullPurpose));
+  pushDiff(
+    "Passengers",
+    `${req.passengerCount} pax (${trimText(req.passengerNames, 44)})`,
+    `${data.officials.length} pax (${trimText(passengerNames, 44)})`
+  );
+
+  if (
+    (req.requestedVehicleId || null) !== (unitResolved.requestedVehicleId || null) ||
+    (req.borrowedPlateNo || null) !== (unitResolved.borrowedPlateNo || null) ||
+    req.requestType !== unitResolved.mappedType
+  ) {
+    pushDiff("Vehicle", trimText(oldVehicleLabel, 56), trimText(unitResolved.vehicleText, 56));
+  }
+
+  if (
+    (req.requestedDriverId || null) !== (unitResolved.requestedDriverId || null) ||
+    (req.borrowedDriverName || null) !== (unitResolved.borrowedDriverName || null)
+  ) {
+    pushDiff("Driver", trimText(oldDriverLabel, 56), trimText(unitResolved.driverText, 56));
+  }
+
+  const newFuelStr = `${(parseFloat(unitResolved.unitFuelLiters) || 0).toFixed(1)} L ${unitResolved.unitFuelType}`;
+  const oldFuelStr = `${(parseFloat(req.estimatedFuelLiters || "0") || 0).toFixed(1)} L ${req.fuelType || "Diesel"}`;
+  pushDiff("Estimated Fuel", oldFuelStr, newFuelStr);
+
+  if (
+    (req.borrowedAgreementFileId || null) !== (unitResolved.agreementFileId || null) ||
+    (req.borrowedOrcrFileId || null) !== (unitResolved.orcrFileId || null) ||
+    (req.borrowedDriverLicenseFileId || null) !== (unitResolved.driverLicenseFileId || null)
+  ) {
+    changes.push({
+      field: "Borrowed Unit Docs",
+      before: "Previous scans",
+      after: "Updated attachments",
+    });
+  }
+
+  await db
+    .update(schema.tripRequests)
+    .set({
+      requestType: unitResolved.mappedType,
+      purpose: unitResolved.fullPurpose,
+      destination: data.destination.trim(),
+      departureDate: new Date(data.departureDate),
+      departureTime: data.departureTime,
+      returnDate: new Date(data.returnDate),
+      returnTime: data.returnTime,
+      passengerCount: data.officials.length,
+      passengerNames,
+      requestedVehicleId: unitResolved.requestedVehicleId,
+      requestedDriverId: unitResolved.requestedDriverId,
+      borrowedLendingOffice: unitResolved.borrowedLendingOffice,
+      borrowedPlateNo: unitResolved.borrowedPlateNo,
+      borrowedModel: unitResolved.borrowedModel,
+      borrowedDriverName: unitResolved.borrowedDriverName,
+      travelOrderNo,
+      approvalMode: data.approvalMode,
+      executiveApprovedByTitle: data.approvingAuthority || null,
+      travelOrderFileId: data.travelOrderFileId || null,
+      borrowedAgreementFileId: unitResolved.agreementFileId,
+      borrowedOrcrFileId: unitResolved.orcrFileId,
+      borrowedDriverLicenseFileId: unitResolved.driverLicenseFileId,
+      estimatedFuelLiters: (parseFloat(unitResolved.unitFuelLiters) || 0).toFixed(1),
+      fuelType: unitResolved.unitFuelType,
+      isEmergency: data.isEmergency,
+      status: nextStatus,
+      ...(req.status === "deficiency_flagged"
+        ? { deficiencyReason: null, deficiencyRemarks: null }
+        : {}),
+    })
+    .where(eq(schema.tripRequests.id, req.id));
+
+  await logTripRequestActivity({
+    tripRequestId: req.id,
+    actionType: req.status === "deficiency_flagged" ? "resubmitted" : "updated",
+    actorName: session.fullName,
+    actorRole: "Requesting Office",
+    summary:
+      req.status === "deficiency_flagged"
+        ? "Updated & Resubmitted by RO"
+        : "Request Details Updated by RO",
+    note:
+      changes.length > 0
+        ? `${changes.length} field${changes.length === 1 ? "" : "s"} updated`
+        : "Confirmed & resubmitted without field changes",
+    changes,
+  });
+
+  revalidatePath("/dashboard");
+  revalidatePath("/ro/requests");
+  revalidatePath("/ro/approvals");
+  revalidatePath("/go/approvals");
+  revalidatePath("/trip-tickets");
+  revalidatePath(`/ro/requests/${encodeURIComponent(req.requestNumber)}`);
+
+  return {
+    success: true as const,
+    requestNumber: req.requestNumber,
+    message:
+      req.status === "deficiency_flagged"
+        ? `${req.requestNumber} updated and resubmitted.`
+        : `${req.requestNumber} details updated.`,
+  };
+}

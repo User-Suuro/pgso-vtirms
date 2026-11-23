@@ -19,7 +19,7 @@ export default async function GoLayout({
   if (!session) {
     redirect("/");
   }
-  if (session.role !== "go" && session.role !== "admin") {
+  if (session.role !== "go") {
     redirect("/unauthorized");
   }
 

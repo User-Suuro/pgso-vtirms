@@ -288,7 +288,7 @@ export function AddVehicleForm({ offices, existingBrands = [] }: AddVehicleFormP
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit, onInvalid)} className="space-y-6" noValidate>
         {/* Section 1: Vehicle Identification */}
-        <Card className="border-border bg-card shadow-xs rounded-xl overflow-visible relative z-40">
+        <Card className="border-border bg-card shadow-xs rounded-xl overflow-visible relative">
           <CardHeader className="p-4 sm:p-5 bg-muted/20 border-b border-border/80 flex flex-row items-center gap-3">
             <div className="size-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
               <FileText className="size-4" />
@@ -366,7 +366,7 @@ export function AddVehicleForm({ offices, existingBrands = [] }: AddVehicleFormP
         </Card>
 
         {/* Section 2: Classification & Specs */}
-        <Card className="border-border bg-card shadow-xs rounded-xl overflow-visible relative z-30">
+        <Card className="border-border bg-card shadow-xs rounded-xl overflow-visible relative z-20">
           <CardHeader className="p-4 sm:p-5 bg-muted/20 border-b border-border/80 flex flex-row items-center gap-3">
             <div className="size-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
               <Car className="size-4" />
@@ -568,7 +568,7 @@ export function AddVehicleForm({ offices, existingBrands = [] }: AddVehicleFormP
         </Card>
 
         {/* Section 3: Custody & Department Assignment */}
-        <Card className="border-border bg-card shadow-xs rounded-xl overflow-visible relative z-20">
+        <Card className="border-border bg-card shadow-xs rounded-xl overflow-visible relative z-10">
           <CardHeader className="p-4 sm:p-5 bg-muted/20 border-b border-border/80 flex flex-row items-center gap-3">
             <div className="size-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
               <Buildings className="size-4" />
@@ -646,7 +646,7 @@ export function AddVehicleForm({ offices, existingBrands = [] }: AddVehicleFormP
         </Card>
 
         {/* Section 4: Initial Readings & Acquisition */}
-        <Card className="border-border bg-card shadow-xs rounded-xl overflow-visible relative z-10">
+        <Card className="border-border bg-card shadow-xs rounded-xl overflow-visible relative">
           <CardHeader className="p-4 sm:p-5 bg-muted/20 border-b border-border/80 flex flex-row items-center gap-3">
             <div className="size-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
               <Gauge className="size-4" />

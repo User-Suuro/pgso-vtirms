@@ -28,7 +28,7 @@ export default async function NewVehiclePage() {
   if (!session) {
     redirect("/");
   }
-  if (session.role !== "irp") {
+  if (session.role !== "irp" && session.role !== "admin") {
     redirect("/unauthorized");
   }
 

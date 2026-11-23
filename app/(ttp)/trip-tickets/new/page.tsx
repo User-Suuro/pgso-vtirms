@@ -27,7 +27,7 @@ export default async function NewTripTicketPage() {
   if (!session) {
     redirect("/");
   }
-  if (session.role !== "ttp" && session.role !== "admin") {
+  if (session.role !== "ttp") {
     redirect("/unauthorized");
   }
 

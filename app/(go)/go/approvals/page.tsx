@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { connection } from "next/server";
+import { getSession } from "@/lib/auth";
 import { getGoApprovalsDataAction } from "@/actions/go.actions";
 import { GoApprovalsView } from "@/components/go/approvals/go-approvals-view";
 
@@ -17,6 +19,10 @@ export default async function GoApprovalsPage({
   searchParams: Promise<{ filter?: string }>;
 }) {
   await connection();
+  const session = await getSession();
+  if (!session) redirect("/");
+  if (session.role !== "go") redirect("/unauthorized");
+
   const [data, params] = await Promise.all([
     getGoApprovalsDataAction(),
     searchParams,

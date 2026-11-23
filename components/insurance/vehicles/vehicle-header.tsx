@@ -7,9 +7,14 @@ import { Button } from "@/components/ui/button";
 interface VehicleHeaderProps {
   totalCount?: number;
   isReadOnly?: boolean;
+  showEventCalendar?: boolean;
 }
 
-export function VehicleHeader({ totalCount, isReadOnly = false }: VehicleHeaderProps) {
+export function VehicleHeader({
+  totalCount,
+  isReadOnly = false,
+  showEventCalendar = true,
+}: VehicleHeaderProps) {
   return (
     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-1">
       <div className="space-y-1">
@@ -37,15 +42,17 @@ export function VehicleHeader({ totalCount, isReadOnly = false }: VehicleHeaderP
 
       {!isReadOnly ? (
         <div className="flex items-center gap-3 self-start sm:self-auto shrink-0">
-          <Link href="/event-calendar">
-            <Button
-              variant="outline"
-              className="h-10 px-4 text-xs sm:text-sm font-semibold gap-2 border-border cursor-pointer shadow-2xs"
-            >
-              <Calendar className="size-4 text-primary" />
-              <span>Event Calendar</span>
-            </Button>
-          </Link>
+          {showEventCalendar && (
+            <Link href="/event-calendar">
+              <Button
+                variant="outline"
+                className="h-10 px-4 text-xs sm:text-sm font-semibold gap-2 border-border cursor-pointer shadow-2xs"
+              >
+                <Calendar className="size-4 text-primary" />
+                <span>Event Calendar</span>
+              </Button>
+            </Link>
+          )}
 
           <Link href="/vehicles/new">
             <Button className="h-10 px-5 text-xs sm:text-sm font-semibold gap-2 bg-primary text-primary-foreground hover:bg-primary/90 shrink-0 shadow-xs cursor-pointer">

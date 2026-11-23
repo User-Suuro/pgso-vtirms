@@ -20,7 +20,7 @@ export default async function DriverLayout({
     redirect("/");
   }
 
-  if (session.role !== "driver" && !session.isDriver && session.role !== "admin") {
+  if (session.role !== "driver" && !session.isDriver) {
     redirect("/unauthorized");
   }
 
