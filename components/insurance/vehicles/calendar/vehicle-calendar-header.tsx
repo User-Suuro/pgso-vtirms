@@ -104,45 +104,45 @@ export function VehicleCalendarHeader({
           </div>
         </div>
 
-        {/* Right: View Mode Switcher (Month / Week / Agenda) */}
-        <div className="flex items-center gap-1 border border-border rounded-lg p-1 bg-muted/20 self-start md:self-auto">
+        {/* Right: View Mode Switcher (Agenda / Week / Month) */}
+        <div className="flex items-center gap-1 p-1 rounded-xl bg-muted border border-border shadow-2xs self-start md:self-auto">
           <button
             type="button"
-            onClick={() => onViewModeChange("month")}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
-              viewMode === "month"
-                ? "bg-background text-foreground shadow-xs border border-border/80"
-                : "text-muted-foreground hover:text-foreground"
+            onClick={() => onViewModeChange("agenda")}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs transition-all cursor-pointer ${
+              viewMode === "agenda"
+                ? "bg-card text-foreground font-bold shadow-xs"
+                : "text-muted-foreground hover:text-foreground font-semibold"
             }`}
           >
-            <CalendarIcon className="size-3.5" />
-            <span>Month</span>
+            <FunnelSimple className={`size-3.5 ${viewMode === "agenda" ? "text-primary" : ""}`} />
+            <span>Agenda</span>
           </button>
 
           <button
             type="button"
             onClick={() => onViewModeChange("week")}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs transition-all cursor-pointer ${
               viewMode === "week"
-                ? "bg-background text-foreground shadow-xs border border-border/80"
-                : "text-muted-foreground hover:text-foreground"
+                ? "bg-card text-foreground font-bold shadow-xs"
+                : "text-muted-foreground hover:text-foreground font-semibold"
             }`}
           >
-            <CalendarDots className="size-3.5" />
+            <CalendarDots className={`size-3.5 ${viewMode === "week" ? "text-primary" : ""}`} />
             <span>Week</span>
           </button>
 
           <button
             type="button"
-            onClick={() => onViewModeChange("agenda")}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
-              viewMode === "agenda"
-                ? "bg-background text-foreground shadow-xs border border-border/80"
-                : "text-muted-foreground hover:text-foreground"
+            onClick={() => onViewModeChange("month")}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs transition-all cursor-pointer ${
+              viewMode === "month"
+                ? "bg-card text-foreground font-bold shadow-xs"
+                : "text-muted-foreground hover:text-foreground font-semibold"
             }`}
           >
-            <FunnelSimple className="size-3.5" />
-            <span>Agenda</span>
+            <CalendarIcon className={`size-3.5 ${viewMode === "month" ? "text-primary" : ""}`} />
+            <span>Month</span>
           </button>
         </div>
       </div>

@@ -27,6 +27,16 @@ const MODULE_ICONS = {
   security: Key,
 };
 
+function formatActionLabel(raw: string): string {
+  if (!raw.includes("_")) return raw;
+  return raw
+    .toLowerCase()
+    .split("_")
+    .filter(Boolean)
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(" ");
+}
+
 export function UserLoggedActionsTable({
   loggedActions,
   userName,
@@ -39,13 +49,13 @@ export function UserLoggedActionsTable({
         header: "Timestamp",
         accessorKey: "timestamp",
         sortable: true,
-        className: "w-[30%] sm:w-[22%]",
+        className: "w-[28%] sm:w-[22%]",
         cell: (row) => {
           const formatted = formatDateTime(row.timestamp);
 
           return (
             <div className="py-1 min-w-0" title={formatted}>
-              <p className="text-xs font-mono text-foreground font-medium truncate">
+              <p className="text-xs text-foreground truncate">
                 {formatted}
               </p>
             </div>
@@ -55,8 +65,8 @@ export function UserLoggedActionsTable({
       {
         id: "module",
         header: "Module",
-        headerClassName: "hidden sm:table-cell w-[16%]",
-        className: "hidden sm:table-cell w-[16%]",
+        headerClassName: "hidden sm:table-cell w-[15%]",
+        className: "hidden sm:table-cell w-[15%]",
         cell: (row) => {
           const Icon =
             MODULE_ICONS[row.module as keyof typeof MODULE_ICONS] || ClipboardText;
@@ -67,7 +77,7 @@ export function UserLoggedActionsTable({
                 variant="outline"
                 className="capitalize text-[11px] gap-1.5 font-medium py-0.5 px-2 bg-muted/30"
               >
-                <Icon className="size-3 text-primary shrink-0" />
+                <Icon className="size-3 text-muted-foreground shrink-0" />
                 <span className="truncate">{row.module}</span>
               </Badge>
             </div>
@@ -79,19 +89,22 @@ export function UserLoggedActionsTable({
         header: "Action Recorded",
         accessorKey: "action",
         sortable: true,
-        className: "w-[26%]",
-        cell: (row) => (
-          <div className="py-1 min-w-0" title={row.action}>
-            <p className="text-xs font-mono font-semibold text-foreground truncate">
-              {row.action}
-            </p>
-          </div>
-        ),
+        className: "w-[36%] sm:w-[25%]",
+        cell: (row) => {
+          const displayAction = formatActionLabel(row.action);
+          return (
+            <div className="py-1 min-w-0" title={row.action}>
+              <p className="text-xs font-medium text-foreground truncate">
+                {displayAction}
+              </p>
+            </div>
+          );
+        },
       },
       {
         id: "details",
         header: "Logged Details / Summary",
-        className: "w-[36%]",
+        className: "w-[36%] sm:w-[38%]",
         cell: (row) => (
           <div className="py-1 text-xs text-muted-foreground truncate" title={row.details}>
             {row.details}
@@ -136,11 +149,11 @@ export function UserLoggedActionsTable({
     <Card className="border-border bg-card shadow-xs rounded-xl overflow-hidden p-0">
       <CardHeader className="p-4 sm:p-5 border-b border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <div className="size-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+          <div className="size-8 rounded-lg bg-muted text-muted-foreground border border-border flex items-center justify-center shrink-0">
             <ClockCounterClockwise className="size-4" />
           </div>
           <div>
-            <CardTitle className="text-sm sm:text-base font-bold text-foreground">
+            <CardTitle className="text-sm sm:text-base font-semibold text-foreground">
               Recent Logged Actions
             </CardTitle>
             <p className="text-xs text-muted-foreground">

@@ -1,11 +1,14 @@
 "use client";
 
+import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { ShieldWarning, SignIn, ArrowLeft } from "@phosphor-icons/react/dist/ssr";
+import { logoutAction } from "@/actions/auth.actions";
 import { cn } from "cn";
 
 interface UnauthorizedViewProps {
@@ -17,7 +20,14 @@ export function UnauthorizedView({
   isAuthenticated = false,
   userRole,
 }: UnauthorizedViewProps) {
-  const isDashboardRole = userRole === "admin" || userRole === "irp";
+  const router = useRouter();
+  const [isSigningOut, setIsSigningOut] = useState(false);
+
+  const isDashboardRole =
+    userRole === "admin" ||
+    userRole === "irp" ||
+    userRole === "ro" ||
+    userRole === "go";
   const targetUrl = !isAuthenticated
     ? "/"
     : isDashboardRole
@@ -32,7 +42,19 @@ export function UnauthorizedView({
       ? "Return to Dashboard"
       : userRole === "ttp"
         ? "Return to Trip Tickets"
-        : "Go back to login";
+        : isSigningOut
+          ? "Signing out..."
+          : "Sign out & return to login";
+
+  async function handleSignOutAndReturn() {
+    setIsSigningOut(true);
+    try {
+      await logoutAction();
+    } finally {
+      router.push("/");
+      router.refresh();
+    }
+  }
 
   return (
     <div className="w-full max-w-lg mx-auto space-y-6 text-center">
@@ -82,20 +104,32 @@ export function UnauthorizedView({
           </div>
 
           <div className="flex items-center justify-center w-full pt-2">
-            <Link
-              href={targetUrl}
-              className={cn(
-                buttonVariants({ variant: "default", size: "default" }),
-                "w-full sm:w-auto h-10 px-6 gap-2 bg-primary text-primary-foreground hover:bg-primary/90 font-bold text-xs sm:text-sm shadow-sm cursor-pointer"
-              )}
-            >
-              {!isAuthenticated ? (
+            {isAuthenticated && targetUrl === "/" ? (
+              <Button
+                type="button"
+                onClick={handleSignOutAndReturn}
+                disabled={isSigningOut}
+                className="w-full sm:w-auto h-10 px-6 gap-2 bg-primary text-primary-foreground hover:bg-primary/90 font-bold text-xs sm:text-sm shadow-sm cursor-pointer"
+              >
                 <SignIn className="size-4" />
-              ) : (
-                <ArrowLeft className="size-4" />
-              )}
-              <span>{buttonLabel}</span>
-            </Link>
+                <span>{buttonLabel}</span>
+              </Button>
+            ) : (
+              <Link
+                href={targetUrl}
+                className={cn(
+                  buttonVariants({ variant: "default", size: "default" }),
+                  "w-full sm:w-auto h-10 px-6 gap-2 bg-primary text-primary-foreground hover:bg-primary/90 font-bold text-xs sm:text-sm shadow-sm cursor-pointer"
+                )}
+              >
+                {!isAuthenticated ? (
+                  <SignIn className="size-4" />
+                ) : (
+                  <ArrowLeft className="size-4" />
+                )}
+                <span>{buttonLabel}</span>
+              </Link>
+            )}
           </div>
         </CardContent>
       </Card>

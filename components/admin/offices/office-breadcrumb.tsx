@@ -13,12 +13,12 @@ export function OfficeBreadcrumb({
     >
       <Link
         href="/dashboard"
-        className="font-bold text-muted-foreground hover:text-foreground transition-colors"
+        className="font-medium text-primary hover:underline transition-colors"
       >
         Dashboard
       </Link>
-      <CaretRight className="size-4 text-muted-foreground" aria-hidden="true" />
-      <span className="font-bold text-foreground">
+      <CaretRight className="size-3.5 text-muted-foreground shrink-0" aria-hidden="true" />
+      <span className="font-semibold text-foreground">
         Requester Office Management
       </span>
     </nav>

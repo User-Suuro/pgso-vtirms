@@ -25,7 +25,8 @@ export function ExecutiveHeader({
   className = "",
 }: ExecutiveHeaderProps) {
   const router = useRouter();
-  const handleProvisionUser = onProvisionUser || (() => router.push("/users"));
+  const handleProvisionUser = onProvisionUser || (() => router.push("/users/new"));
+  const handleGenerateReports = onGenerateReports || (() => router.push("/audit-reports"));
 
   return (
     <div
@@ -43,15 +44,15 @@ export function ExecutiveHeader({
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3 shrink-0">
         <Button
           onClick={handleProvisionUser}
-          className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold h-10 px-4 rounded-lg shadow-sm flex items-center justify-center gap-2 cursor-pointer w-full sm:w-auto active:scale-[0.98] transition-all duration-150 ease-out focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+          className="bg-primary hover:bg-primary/90 text-primary-foreground font-semibold h-10 px-4 rounded-lg shadow-2xs flex items-center justify-center gap-2 cursor-pointer w-full sm:w-auto"
         >
           <Plus className="size-4" />
           Provision User
         </Button>
         <Button
           variant="outline"
-          onClick={onGenerateReports}
-          className="border-input bg-card text-foreground hover:bg-muted font-semibold h-10 px-4 rounded-lg shadow-2xs flex items-center justify-center gap-2 cursor-pointer w-full sm:w-auto active:scale-[0.98] transition-all duration-150 ease-out focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+          onClick={handleGenerateReports}
+          className="border-input bg-card text-foreground hover:bg-muted font-semibold h-10 px-4 rounded-lg shadow-2xs flex items-center justify-center gap-2 cursor-pointer w-full sm:w-auto"
         >
           <FileText className="size-4 text-muted-foreground" />
           Generate Reports

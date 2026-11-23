@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from "react";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Eye, EyeSlash, WarningCircle } from "@phosphor-icons/react/dist/ssr";
@@ -19,6 +18,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { toast } from "@/lib/toast";
+import { ForgotPasswordDialog } from "@/components/login/forgot-password-dialog";
 import { loginSchema, type LoginFormData } from "@/schemas/login.schema";
 import { loginAction } from "@/actions/auth.actions";
 import {
@@ -31,8 +31,9 @@ import {
 } from "@/components/layout/progressive-loading-bar";
 
 export function LoginForm() {
-  const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
+  const [isForgotOpen, setIsForgotOpen] = useState(false);
+  const [forgotDefaultId, setForgotDefaultId] = useState("");
   const [serverError, setServerError] = useState<string | null>(null);
   const [isRedirecting, setIsRedirecting] = useState(false);
   const remembered = useRememberedCredentials();
@@ -121,9 +122,14 @@ export function LoginForm() {
       const destination =
         result.user?.role === "ttp"
           ? "/trip-tickets"
-          : result.user?.role === "admin" || result.user?.role === "irp"
-          ? "/dashboard"
-          : "/unauthorized";
+          : result.user?.role === "driver"
+            ? "/driver"
+            : result.user?.role === "admin" ||
+                result.user?.role === "irp" ||
+                result.user?.role === "ro" ||
+                result.user?.role === "go"
+              ? "/dashboard"
+              : "/unauthorized";
 
       // Store flash toast in sessionStorage with timestamp so if the page unloads or reloads,
       // the welcome toast will always be displayed on the destination page
@@ -148,8 +154,7 @@ export function LoginForm() {
         duration: 5000,
       });
 
-      router.push(destination);
-      router.refresh();
+      window.location.assign(destination);
     } catch (err) {
       setIsRedirecting(false);
       completeRouteProgress();
@@ -164,29 +169,30 @@ export function LoginForm() {
   }
 
   return (
-    <Card className="w-full max-w-sm sm:max-w-md bg-card border-border shadow-md rounded-2xl p-6 sm:p-8">
-      <CardContent className="p-0 space-y-6">
-        <div className="text-center space-y-2">
-          <div className="size-16 rounded-full bg-white border border-border p-1 flex items-center justify-center mx-auto shadow-xs overflow-hidden">
-            <Image
-              src="/logo.svg"
-              alt="PGSO Provincial Seal"
-              width={56}
-              height={56}
-              className="size-full object-contain"
-              priority
-            />
-          </div>
+    <>
+      <Card className="w-full max-w-sm sm:max-w-md bg-card border border-border shadow-xs rounded-2xl p-6 sm:p-8">
+        <CardContent className="p-0 space-y-6">
+          <div className="text-center space-y-2.5">
+            <div className="size-14 rounded-full bg-card border border-border p-1.5 flex items-center justify-center mx-auto shadow-2xs overflow-hidden">
+              <Image
+                src="/logo.svg"
+                alt="PGSO Provincial Seal"
+                width={52}
+                height={52}
+                className="size-full object-contain"
+                priority
+              />
+            </div>
 
-          <div className="space-y-1">
-            <h1 className="text-xl font-bold text-foreground tracking-tight">
-              PGSO-VTIRMS
-            </h1>
-            <p className="text-xs text-muted-foreground font-medium">
-              Camarines Norte · Provincial General Services Office
-            </p>
+            <div className="space-y-1">
+              <h1 className="text-xl font-bold text-foreground tracking-tight">
+                Sign in to PGSO-VTIRMS
+              </h1>
+              <p className="text-xs text-muted-foreground">
+                Camarines Norte · Provincial General Services Office
+              </p>
+            </div>
           </div>
-        </div>
 
         {serverError && (
           <div className="rounded-lg border border-destructive/20 bg-destructive/10 p-3 text-xs font-semibold text-destructive flex items-center gap-2">
@@ -229,6 +235,7 @@ export function LoginForm() {
                     <Input
                       {...field}
                       type="text"
+                      maxLength={120}
                       autoComplete="username"
                       placeholder="e.g. admin or EMP-ADMIN-0001"
                       className="h-10 px-3 text-xs sm:text-sm bg-card border-input placeholder:text-muted-foreground/70 rounded-lg focus-visible:ring-primary/30"
@@ -247,30 +254,33 @@ export function LoginForm() {
                   <FormLabel>
                     Password <span className="text-destructive">*</span>
                   </FormLabel>
-                  <FormControl>
-                    <div className="relative flex items-center">
+                  <div className="relative flex items-center">
+                    <FormControl>
                       <Input
                         {...field}
                         type={showPassword ? "text" : "password"}
+                        maxLength={128}
                         autoComplete="current-password"
                         placeholder="••••••••"
                         aria-invalid={fieldState.invalid}
-                        className="h-10 pl-3 pr-10 text-xs sm:text-sm bg-card border-input placeholder:text-muted-foreground/70 rounded-lg focus-visible:ring-primary/30"
+                        className="h-10 pl-3 pr-12 text-xs sm:text-sm bg-card border-input placeholder:text-muted-foreground/70 rounded-lg focus-visible:ring-primary/30"
                       />
-                      <button
-                        type="button"
-                        onClick={() => setShowPassword(!showPassword)}
-                        aria-label={showPassword ? "Hide password" : "Show password"}
-                        className="absolute right-0 h-10 w-10 flex items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
-                      >
-                        {showPassword ? (
-                          <EyeSlash className="size-4" />
-                        ) : (
-                          <Eye className="size-4" />
-                        )}
-                      </button>
-                    </div>
-                  </FormControl>
+                    </FormControl>
+                    <button
+                      type="button"
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      aria-label={showPassword ? "Hide password" : "Show password"}
+                      aria-pressed={showPassword}
+                      className="absolute right-0 top-0 z-20 h-10 w-10 flex items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer transition-colors touch-manipulation rounded-r-lg"
+                    >
+                      {showPassword ? (
+                        <EyeSlash className="size-4" />
+                      ) : (
+                        <Eye className="size-4" />
+                      )}
+                    </button>
+                  </div>
                   <FormMessage />
                 </FormItem>
               )}
@@ -288,22 +298,40 @@ export function LoginForm() {
                   Remember me
                 </span>
               </label>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setForgotDefaultId(form.getValues("username") || "");
+                  setIsForgotOpen(true);
+                }}
+                className="text-xs font-semibold text-primary hover:underline cursor-pointer"
+              >
+                Forgot password?
+              </button>
             </div>
 
             <Button
               type="submit"
               disabled={isSubmitting || isRedirecting}
-              className="w-full h-10 bg-primary hover:bg-primary/90 text-primary-foreground font-bold rounded-lg shadow-sm cursor-pointer active:scale-[0.98] transition-all duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+              className="w-full h-10 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold rounded-lg shadow-2xs cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
             >
               {isRedirecting
                 ? "Entering System..."
                 : isSubmitting
                 ? "Signing in..."
-                : "Log in"}
+                : "Sign in"}
             </Button>
           </form>
         </Form>
       </CardContent>
     </Card>
+
+    <ForgotPasswordDialog
+      open={isForgotOpen}
+      onOpenChange={setIsForgotOpen}
+      defaultIdentifier={forgotDefaultId}
+    />
+    </>
   );
 }

@@ -7,7 +7,12 @@ import { db } from "@/db";
 import { checkDatabaseConnection } from "@/lib/db-health";
 import { eq } from "drizzle-orm";
 import * as schema from "@/db/schema";
+import { revalidatePath } from "next/cache";
 import { loginSchema, type LoginFormData } from "@/schemas/login.schema";
+import {
+  updateOwnContactSchema,
+  type UpdateOwnContactInput,
+} from "@/schemas/profile.schema";
 import { createSession, deleteSession, getSession, type AuthSessionUser } from "@/lib/auth";
 
 export interface LoginResult {
@@ -81,6 +86,8 @@ export async function loginAction(data: LoginFormData): Promise<LoginResult> {
       email: user.email,
       role: user.role,
       capitolOffice: user.capitolOffice,
+      isDriver: user.isDriver,
+      isOfficeHead: user.isOfficeHead,
     };
 
     // Update lastActiveAt timestamp in database
@@ -220,6 +227,8 @@ export async function setupInitialAdminAction(
       email: email.trim().toLowerCase(),
       role: "admin",
       capitolOffice: capitolOffice.trim(),
+      isDriver: false,
+      isOfficeHead: false,
     };
 
     await createSession(sessionUser);
@@ -244,5 +253,40 @@ export async function logoutAction(): Promise<{ success: boolean }> {
 
 export async function getCurrentUserAction(): Promise<AuthSessionUser | null> {
   return getSession();
+}
+
+export async function updateOwnContactAction(input: UpdateOwnContactInput) {
+  const session = await getSession();
+  if (!session) {
+    return { success: false as const, error: "Unauthorized session." };
+  }
+
+  const parsed = updateOwnContactSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      success: false as const,
+      error: parsed.error.issues[0]?.message || "Enter a valid contact number.",
+    };
+  }
+
+  try {
+    await db
+      .update(schema.users)
+      .set({ contactNumber: parsed.data.contactNumber })
+      .where(eq(schema.users.id, session.id));
+
+    revalidatePath("/", "layout");
+
+    return {
+      success: true as const,
+      message: "Contact number updated.",
+    };
+  } catch (error) {
+    console.error("Failed to update own contact number:", error);
+    return {
+      success: false as const,
+      error: "Failed to save contact number. Please try again.",
+    };
+  }
 }
 

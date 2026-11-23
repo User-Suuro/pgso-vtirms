@@ -1,0 +1,438 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  CalendarBlank,
+  CheckCircle,
+  ClipboardText,
+  Clock,
+  Copy,
+  Eye,
+  FileText,
+  NavigationArrow,
+  PencilSimple,
+  Plus,
+  Printer,
+  XCircle,
+} from "@phosphor-icons/react/dist/ssr";
+import { KpiGrid, type KpiItem } from "@/components/shared/kpi-grid";
+import {
+  DataGrid,
+  type DataGridColumn,
+  type DataGridRowAction,
+} from "@/components/shared/data-grid";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+} from "@/components/ui/select";
+import {
+  RoRequestCategoryBadges,
+  RoRequestStatusPill,
+} from "@/components/ro/shared/ro-request-badges";
+import { RoCancelRequestModal } from "@/components/ro/requests/ro-cancel-request-modal";
+import { startRouteProgress } from "@/components/layout/progressive-loading-bar";
+import type {
+  RoMyRequestsPageData,
+  RoRequestFilterBucket,
+  RoRequestRecord,
+} from "@/types/ro.types";
+
+interface RoMyRequestsViewProps {
+  data: RoMyRequestsPageData;
+}
+
+type StatusTabKey = "all" | RoRequestFilterBucket;
+
+function formatMonthLabel(monthKey: string): string {
+  const [y, m] = monthKey.split("-").map(Number);
+  if (!y || !m) return monthKey;
+  return new Date(y, m - 1, 1).toLocaleDateString("en-US", {
+    month: "short",
+    year: "numeric",
+  });
+}
+
+export function RoMyRequestsView({ data }: RoMyRequestsViewProps) {
+  const router = useRouter();
+  const [activeTab, setActiveTab] = useState<StatusTabKey>("all");
+  const [monthFilter, setMonthFilter] = useState("all");
+  const [cancelTarget, setCancelTarget] = useState<RoRequestRecord | null>(null);
+  const [cancelOpen, setCancelOpen] = useState(false);
+
+  const monthOptions = useMemo(() => {
+    const unique = new Set<string>();
+    for (const r of data.requests) {
+      const m = r.departureDateIso.slice(0, 7);
+      if (/^\d{4}-\d{2}$/.test(m)) unique.add(m);
+    }
+    return Array.from(unique)
+      .sort((a, b) => b.localeCompare(a))
+      .map((val) => ({ value: val, label: formatMonthLabel(val) }));
+  }, [data.requests]);
+
+  const kpis: KpiItem[] = useMemo(
+    () => [
+      {
+        label: "Total Office Requests",
+        value: String(data.kpis.totalCount),
+        description: `All recorded ${data.officeShort} travel requests`,
+        icon: FileText,
+      },
+      {
+        label: "Pending Clearance",
+        value: String(data.kpis.pendingCount),
+        description: "Office Head, Governor / PA, or PGSO queue",
+        icon: Clock,
+      },
+      {
+        label: "Approved / In Transit",
+        value: String(data.kpis.approvedTransitCount),
+        description: "Scheduled & active missions on the road",
+        icon: NavigationArrow,
+      },
+      {
+        label: "For Liquidation",
+        value: String(data.kpis.forLiquidationCount),
+        description: `${data.kpis.forRevisionCount} flagged for revision`,
+        icon: CheckCircle,
+        isAlert: data.kpis.forLiquidationCount > 0 || data.kpis.forRevisionCount > 0,
+      },
+    ],
+    [data]
+  );
+
+  const tabs: { key: StatusTabKey; label: string; count: number }[] = [
+    { key: "all", label: "All", count: data.kpis.totalCount },
+    { key: "pending", label: "Pending", count: data.kpis.pendingCount },
+    { key: "approved", label: "Approved / In Transit", count: data.kpis.approvedTransitCount },
+    { key: "for_liquidation", label: "For Liquidation", count: data.kpis.forLiquidationCount },
+    { key: "for_revision", label: "For Revision", count: data.kpis.forRevisionCount },
+    { key: "liquidated", label: "Liquidated", count: data.kpis.liquidatedCount },
+    { key: "cancelled", label: "Cancelled", count: data.kpis.cancelledCount },
+  ];
+
+  const filteredRequests = useMemo(() => {
+    return data.requests.filter((item) => {
+      if (activeTab !== "all" && item.filterBucket !== activeTab) {
+        return false;
+      }
+      if (monthFilter !== "all" && !item.departureDateIso.startsWith(monthFilter)) {
+        return false;
+      }
+      return true;
+    });
+  }, [data.requests, activeTab, monthFilter]);
+
+  const columns: DataGridColumn<RoRequestRecord>[] = [
+    {
+      id: "identifier",
+      header: "Request #",
+      accessorKey: "identifier",
+      sortable: true,
+      className: "w-[32%] sm:w-[21%]",
+      cell: (item) => (
+        <div className="min-w-0 space-y-1">
+          <Link
+            href={`/ro/requests/${encodeURIComponent(item.identifier)}`}
+            onClick={(e) => e.stopPropagation()}
+            className="font-mono font-semibold text-xs sm:text-sm text-primary hover:underline block truncate"
+          >
+            {item.identifier}
+          </Link>
+          <div className="text-[11px] text-muted-foreground font-mono truncate">
+            TO: {item.travelOrderNo}
+          </div>
+          <div className="pt-0.5">
+            <RoRequestCategoryBadges
+              requestType={item.requestType}
+              approvalMode={item.approvalMode}
+            />
+          </div>
+        </div>
+      ),
+    },
+    {
+      id: "departureDateLabel",
+      header: "Travel Date",
+      accessorKey: "departureDateIso",
+      sortable: true,
+      className: "hidden md:table-cell md:w-[12%]",
+      headerClassName: "hidden md:table-cell",
+      cell: (item) => (
+        <div className="text-xs font-medium text-foreground whitespace-nowrap">
+          {item.departureDateLabel}
+        </div>
+      ),
+    },
+    {
+      id: "destination",
+      header: "Destination & Purpose",
+      accessorKey: "destination",
+      sortable: true,
+      className: "w-[38%] sm:w-[34%]",
+      cell: (item) => (
+        <div className="min-w-0 space-y-0.5">
+          <div className="text-xs font-medium text-foreground truncate" title={item.destination}>
+            {item.destination}
+          </div>
+          <div className="text-[11px] text-muted-foreground truncate" title={item.purpose}>
+            {item.purpose}
+          </div>
+        </div>
+      ),
+    },
+    {
+      id: "plateNo",
+      header: "Vehicle & Driver",
+      accessorKey: "plateNo",
+      sortable: true,
+      className: "hidden lg:table-cell lg:w-[19%]",
+      headerClassName: "hidden lg:table-cell",
+      cell: (item) => (
+        <div className="min-w-0 space-y-0.5">
+          <div className="font-mono font-semibold text-xs text-foreground truncate" title={item.vehicleLabel}>
+            {item.plateNo}
+          </div>
+          <div className="text-[11px] text-muted-foreground truncate" title={item.driverLabel}>
+            {item.driverLabel}
+          </div>
+        </div>
+      ),
+    },
+    {
+      id: "statusLabel",
+      header: "Status",
+      accessorKey: "statusLabel",
+      sortable: true,
+      align: "right",
+      className: "w-[30%] sm:w-[14%] text-right",
+      cell: (item) => (
+        <RoRequestStatusPill
+          label={item.statusLabel}
+          tone={item.statusTone}
+          subtext={item.statusSubtext}
+          alignRight
+        />
+      ),
+    },
+  ];
+
+  const getRowActions = (item: RoRequestRecord): DataGridRowAction<RoRequestRecord>[] => {
+    const actions: DataGridRowAction<RoRequestRecord>[] = [
+      {
+        id: "view",
+        label: "View Request Details",
+        description: "Inspect travel order, itinerary, vehicle, driver, and approval timeline",
+        icon: Eye,
+        onClick: (row) => {
+          startRouteProgress();
+          router.push(`/ro/requests/${encodeURIComponent(row.identifier)}`);
+        },
+      },
+    ];
+
+    if (item.canEdit) {
+      actions.push({
+        id: "edit-resubmit",
+        label: item.needsRevision ? "Edit & Resubmit Request" : "Edit Request Details",
+        description: item.needsRevision
+          ? "Jump directly to the flagged section on the request form to fix and resubmit"
+          : "Open the request form to update itinerary, vehicle, or fuel details",
+        icon: PencilSimple,
+        onClick: (row) => {
+          router.push(`/ro/requests/new?edit=${encodeURIComponent(row.requestNumber)}`);
+        },
+      });
+    }
+
+    if (item.needsLiquidation && item.tripTicketNumber) {
+      actions.push({
+        id: "liquidate",
+        label: "Submit Post-Trip Liquidation",
+        description: "Encode ending odometer, fuel consumed, and driver rating",
+        icon: ClipboardText,
+        onClick: (row) => {
+          if (row.tripTicketNumber) {
+            router.push(`/ro/liquidate/${encodeURIComponent(row.tripTicketNumber)}`);
+          }
+        },
+      });
+    }
+
+    if (item.canPrint && item.tripTicketNumber) {
+      actions.push({
+        id: "print",
+        label: "Print Ticket & RIS Voucher",
+        description: "Open printable Driver's Trip Ticket and Fuel RIS slip",
+        icon: Printer,
+        onClick: (row) => {
+          if (row.tripTicketNumber) {
+            router.push(`/ro/print/${encodeURIComponent(row.tripTicketNumber)}`);
+          }
+        },
+      });
+    } else if (item.filterBucket !== "cancelled") {
+      actions.push({
+        id: "preview-print",
+        label: "Preview Printables (Locked)",
+        description: "Inspect Trip Ticket & RIS layout while awaiting approval or release",
+        icon: Printer,
+        onClick: (row) => {
+          router.push(`/ro/print/${encodeURIComponent(row.identifier)}`);
+        },
+      });
+    }
+
+    if (item.travelOrderNo && !item.isEmergency) {
+      actions.push({
+        id: "same-to",
+        label: "Request with Same TO",
+        description: `Add another vehicle linked under ${item.travelOrderNo}`,
+        icon: Copy,
+        onClick: (row) => {
+          router.push(`/ro/requests/new?to=${encodeURIComponent(row.travelOrderNo)}`);
+        },
+      });
+    }
+
+    if (item.canCancel) {
+      actions.push({
+        id: "cancel",
+        label: "Cancel Request",
+        description: item.hasFuelIssued
+          ? "Cancel with signed Office Head cancellation memo"
+          : "Withdraw this trip request from active queue",
+        icon: XCircle,
+        variant: "destructive",
+        onClick: (row) => {
+          setCancelTarget(row);
+          setCancelOpen(true);
+        },
+      });
+    }
+
+    return actions;
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Page Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 sm:gap-6">
+        <div className="space-y-1 min-w-0 max-w-2xl">
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
+            My Requests
+          </h1>
+          <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+            Track, manage, and print trip ticket and fuel requests submitted by{" "}
+            {data.officeName}.
+          </p>
+        </div>
+
+        <Link
+          href="/ro/requests/new"
+          className="h-10 px-4 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-2 shadow-xs transition-colors shrink-0 self-start sm:self-center"
+        >
+          <Plus className="size-4" />
+          <span>New Request</span>
+        </Link>
+      </div>
+
+      {/* 4 KPI Cards */}
+      <KpiGrid items={kpis} />
+
+      {/* Main Filterable Queue Card */}
+      <div className="bg-card border border-border rounded-xl shadow-xs overflow-hidden">
+        <div className="px-4 sm:px-6 pt-8 sm:pt-10 pb-5 sm:pb-6 border-b border-border space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 className="text-base sm:text-lg font-bold text-foreground">
+                {data.officeShort} Request History &amp; Tracking
+              </h2>
+              <p className="text-xs sm:text-sm text-muted-foreground mt-1">
+                Click any row to view full details, print issued slips, or submit liquidation.
+              </p>
+            </div>
+          </div>
+
+          {/* 7 Status Filter Pills */}
+          <div className="flex items-center gap-2 flex-wrap">
+            {tabs.map((tab) => {
+              const active = activeTab === tab.key;
+              return (
+                <button
+                  key={tab.key}
+                  type="button"
+                  onClick={() => setActiveTab(tab.key)}
+                  className={`h-8 px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-2 border transition-colors cursor-pointer ${
+                    active
+                      ? "bg-primary text-primary-foreground border-primary shadow-2xs"
+                      : "bg-card text-muted-foreground border-border hover:bg-muted/60 hover:text-foreground"
+                  }`}
+                >
+                  <span>{tab.label}</span>
+                  <span
+                    className={`px-1.5 py-0.5 rounded-full text-[10px] font-mono ${
+                      active
+                        ? "bg-primary-foreground/20 text-primary-foreground"
+                        : "bg-muted text-muted-foreground"
+                    }`}
+                  >
+                    {tab.count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <DataGrid
+          data={filteredRequests}
+          columns={columns}
+          getRowKey={(item) => item.id}
+          searchPlaceholder="Search ticket, request no., TO, destination, or plate..."
+          searchKey={(item) =>
+            `${item.identifier} ${item.requestNumber} ${item.travelOrderNo} ${item.destination} ${item.vehicleLabel} ${item.driverLabel} ${item.requesterName}`
+          }
+          pageSize={10}
+          showPageSizeSelector={false}
+          borderless
+          rowActions={getRowActions}
+          rowActionTitle={(item) => `Actions for ${item.identifier}`}
+          rowActionSubtitle={(item) => `${item.destination} • ${item.statusLabel}`}
+          emptyMessage="No trip requests match this filter"
+          emptySubMessage="Try switching status tabs above or click New Request to start a trip requisition."
+          toolbarActions={
+            <Select value={monthFilter} onValueChange={(v) => setMonthFilter(v || "all")}>
+              <SelectTrigger className="h-9 w-40 text-xs bg-card gap-1.5">
+                <CalendarBlank className="size-3.5 text-primary shrink-0" />
+                <span data-slot="select-value" className="flex flex-1 text-left truncate">
+                  {monthFilter === "all"
+                    ? "All Months"
+                    : monthOptions.find((m) => m.value === monthFilter)?.label || monthFilter}
+                </span>
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Months</SelectItem>
+                {monthOptions.map((m) => (
+                  <SelectItem key={m.value} value={m.value}>
+                    {m.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          }
+        />
+      </div>
+
+      <RoCancelRequestModal
+        request={cancelTarget}
+        open={cancelOpen}
+        onOpenChange={setCancelOpen}
+      />
+    </div>
+  );
+}

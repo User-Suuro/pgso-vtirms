@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Requesting Office Dashboard — PGSO-VTIRMS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
+          },
+          colors: {
+            border: '#e2e8f0',
+            input: '#cbd5e1',
+            ring: '#1b3fa1',
+            background: '#f8fafc',
+            foreground: '#0f172a',
+            primary: { DEFAULT: '#1b3fa1', foreground: '#ffffff', hover: '#153282' },
+            secondary: { DEFAULT: '#f1f5f9', foreground: '#0f172a' },
+            destructive: { DEFAULT: '#dc2626', foreground: '#ffffff' },
+            muted: { DEFAULT: '#f1f5f9', foreground: '#64748b' },
+            accent: { DEFAULT: '#dbeafe', foreground: '#1b3fa1' },
+            card: { DEFAULT: '#ffffff', foreground: '#0f172a' },
+          },
+          boxShadow: {
+            '2xs': '0 1px 2px 0 rgb(0 0 0 / 0.04)',
+            xs: '0 1px 3px 0 rgb(0 0 0 / 0.08), 0 1px 2px -1px rgb(0 0 0 / 0.08)',
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="bg-background text-foreground min-h-screen flex flex-col font-sans antialiased">
+
+  <!-- Top App Header -->
+  <header class="h-14 bg-primary text-primary-foreground px-3 sm:px-6 flex items-center justify-between gap-2 shadow-xs shrink-0">
+    <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+      <button type="button" onclick="toggleMobileNav(true)" aria-label="Open navigation menu"
+        class="md:hidden size-10 flex items-center justify-center rounded-lg text-primary-foreground hover:bg-primary-foreground/10 cursor-pointer">
+        <svg class="size-5" viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="40" y1="128" x2="216" y2="128"></line>
+          <line x1="40" y1="72" x2="216" y2="72"></line>
+          <line x1="40" y1="184" x2="216" y2="184"></line>
+        </svg>
+      </button>
+      <div class="size-8 rounded-full bg-white flex items-center justify-center p-1 shadow-xs shrink-0 overflow-hidden">
+        <img src="../../public/logo.svg" alt="PGSO Provincial Seal" class="size-full object-contain" onerror="this.onerror=null; this.src='/logo.svg';" />
+      </div>
+      <span class="font-bold text-xs sm:text-base tracking-wider text-primary-foreground">PGSO-VTIRMS</span>
+    </div>
+
+    <!-- Global Search -->
+    <div class="flex-1 max-w-xs sm:max-w-xl mx-1 sm:mx-4 md:mx-8">
+      <div class="relative flex items-center">
+        <svg class="absolute left-3.5 size-4 text-muted-foreground pointer-events-none z-10" viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="112" cy="112" r="72"></circle>
+          <line x1="162.9" y1="162.9" x2="224" y2="224"></line>
+        </svg>
+        <input
+          id="global-search"
+          type="search"
+          oninput="setSearch(this.value)"
+          placeholder="Search PEO trip tickets, travel orders, plates..."
+          class="h-10 pl-10 pr-4 rounded-full bg-card text-foreground placeholder:text-muted-foreground text-xs sm:text-sm border-transparent focus:outline-none focus:ring-2 focus:ring-primary/40 shadow-xs w-full"
+        />
+      </div>
+    </div>
+
+    <!-- Right Controls -->
+    <div class="flex items-center gap-1.5 sm:gap-3 shrink-0">
+      <button
+        type="button"
+        onclick="showToast('2 items require PEO attention: PEO-26-0004 (Liquidation Due) and PEO-26-0005 (Returned by PGSO).')"
+        aria-label="Notifications"
+        class="relative size-10 flex items-center justify-center text-primary-foreground/90 hover:text-primary-foreground transition-all cursor-pointer shrink-0 rounded-lg"
+      >
+        <svg class="size-5" viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M56,104a72,72,0,0,1,144,0c0,35.8,8.3,64,14.1,74.2A8,8,0,0,1,207.2,190H48.8a8,8,0,0,1-6.9-11.8C47.7,168,56,139.8,56,104Z"></path>
+          <path d="M96,190v6a32,32,0,0,0,64,0v-6"></path>
+        </svg>
+        <span class="absolute top-2.5 right-2.5 size-2 rounded-full bg-amber-400 ring-2 ring-primary"></span>
+      </button>
+
+      <div class="flex items-center gap-2.5 pl-2.5 border-l border-primary-foreground/20">
+        <div class="size-8 rounded-full bg-primary-foreground text-primary font-bold text-xs flex items-center justify-center shadow-xs">AS</div>
+        <div class="text-left hidden sm:block">
+          <p class="text-xs font-semibold text-primary-foreground leading-tight">Engr. Ana Santos</p>
+          <p class="text-xs text-primary-foreground/80 leading-tight mt-0.5">Requesting Office • PEO</p>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        onclick="showToast('Session active as PEO Office Head / Encoder. Sign-out disabled in preview.')"
+        aria-label="Sign out"
+        title="Sign out"
+        class="relative size-10 flex items-center justify-center text-primary-foreground/80 hover:text-primary-foreground hover:bg-primary-foreground/10 transition-all cursor-pointer shrink-0 rounded-lg"
+      >
+        <svg class="size-4" viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="176 88 216 128 176 168"></polyline>
+          <line x1="104" y1="128" x2="216" y2="128"></line>
+          <path d="M104,216H48a8,8,0,0,1-8-8V48a8,8,0,0,1,8-8h56"></path>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Desktop Navigation -->
+  <nav class="hidden md:flex bg-card border-b border-border px-6 items-center gap-8 text-sm font-semibold overflow-x-auto shadow-2xs shrink-0" aria-label="Requesting Office Module Navigation">
+    <a href="01-ro-dashboard.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-primary font-bold">
+      <span>Dashboard</span>
+      <span class="absolute bottom-0 left-0 right-0 h-0.5 bg-primary" aria-hidden="true"></span>
+    </a>
+    <a href="02-ro-new-request.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground"><span>New Request</span></a>
+    <a href="03-ro-my-requests.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground"><span>My Requests</span></a>
+    <a href="04-ro-my-fleet.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground"><span>My Fleet</span></a>
+  </nav>
+
+  <!-- Mobile Navigation Drawer -->
+  <div id="mobile-nav-drawer" onclick="if (event.target === this) toggleMobileNav(false)"
+    class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs md:hidden">
+    <div class="w-72 max-w-[85vw] h-full bg-card border-r border-border shadow-xl p-4 flex flex-col gap-4">
+      <div class="flex items-center justify-between pb-3 border-b border-border">
+        <span class="font-bold text-sm text-foreground">PEO Office Portal</span>
+        <button type="button" onclick="toggleMobileNav(false)" class="size-9 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground flex items-center justify-center cursor-pointer">✕</button>
+      </div>
+      <div class="flex flex-col gap-1 text-sm font-semibold">
+        <a href="01-ro-dashboard.html" class="h-10 px-3 rounded-lg flex items-center bg-primary/10 text-primary font-bold">Dashboard</a>
+        <a href="02-ro-new-request.html" class="h-10 px-3 rounded-lg flex items-center text-muted-foreground hover:bg-muted hover:text-foreground">New Request</a>
+        <a href="03-ro-my-requests.html" class="h-10 px-3 rounded-lg flex items-center text-muted-foreground hover:bg-muted hover:text-foreground">My Requests</a>
+        <a href="04-ro-my-fleet.html" class="h-10 px-3 rounded-lg flex items-center text-muted-foreground hover:bg-muted hover:text-foreground">My Fleet</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <main class="flex-1 p-4 sm:p-6 lg:p-8 space-y-6 max-w-7xl w-full mx-auto">
+
+    <!-- Executive Header -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div>
+        <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
+          Provincial Engineering Office (PEO) — Trip Dashboard
+        </h1>
+        <p class="text-xs sm:text-sm text-muted-foreground mt-1">
+          Overview of office trip requests, Office Head endorsements, due post-trip liquidations, and assigned PEO fleet readiness.
+        </p>
+      </div>
+
+      <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 shrink-0">
+        <a
+          href="02-ro-new-request.html"
+          class="bg-primary hover:bg-primary-hover text-primary-foreground font-semibold text-xs sm:text-sm h-10 px-4 rounded-lg shadow-xs flex items-center justify-center gap-2 transition-colors"
+        >
+          <svg class="size-4" viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="18" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="128" y1="48" x2="128" y2="208"></line>
+            <line x1="48" y1="128" x2="208" y2="128"></line>
+          </svg>
+          <span>New Request</span>
+        </a>
+        <a
+          href="03-ro-my-requests.html"
+          class="border border-input bg-card text-foreground hover:bg-muted font-semibold text-xs sm:text-sm h-10 px-4 rounded-lg shadow-2xs flex items-center justify-center gap-2 transition-colors"
+        >
+          <span>View All Requests</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- 4 Minimal KPI Cards (Thin outline icons on top-right) -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <!-- KPI 1 -->
+      <div class="border border-border bg-card shadow-2xs rounded-xl p-4 sm:p-6 flex flex-col justify-between">
+        <div class="flex items-center justify-between pb-2">
+          <span class="text-xs font-medium text-muted-foreground">Active &amp; Scheduled Trips</span>
+          <svg class="size-4 text-muted-foreground shrink-0" viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="224 128 40 32 96 128 40 224 224 128"></polygon>
+          </svg>
+        </div>
+        <div class="space-y-1 pt-1">
+          <div id="kpi-active-count" class="text-3xl font-bold tracking-tight text-foreground font-mono">2</div>
+          <p class="text-xs text-muted-foreground">Dispatched &amp; in-transit PEO missions</p>
+        </div>
+      </div>
+
+      <!-- KPI 2 -->
+      <div class="border border-border bg-card shadow-2xs rounded-xl p-4 sm:p-6 flex flex-col justify-between">
+        <div class="flex items-center justify-between pb-2">
+          <span class="text-xs font-medium text-muted-foreground">Action Required</span>
+          <svg class="size-4 text-amber-600 shrink-0" viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M128,40,24,208H232Z"></path>
+            <line x1="128" y1="104" x2="128" y2="144"></line>
+            <circle cx="128" cy="176" r="6" fill="currentColor"></circle>
+          </svg>
+        </div>
+        <div class="space-y-1 pt-1">
+          <div id="kpi-attention-count" class="text-3xl font-bold tracking-tight text-amber-600 font-mono">2</div>
+          <p class="text-xs text-muted-foreground">1 due liquidation • 1 needs revision</p>
+        </div>
+      </div>
+
+      <!-- KPI 3 -->
+      <div class="border border-border bg-card shadow-2xs rounded-xl p-4 sm:p-6 flex flex-col justify-between">
+        <div class="flex items-center justify-between pb-2">
+          <span class="text-xs font-medium text-muted-foreground">For Office Head Approval</span>
+          <svg class="size-4 text-muted-foreground shrink-0" viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="88 136 112 160 168 104"></polyline>
+            <circle cx="128" cy="128" r="96"></circle>
+          </svg>
+        </div>
+        <div class="space-y-1 pt-1">
+          <div id="kpi-approval-count" class="text-3xl font-bold tracking-tight text-foreground font-mono">2</div>
+          <p class="text-xs text-muted-foreground">Staff submissions awaiting PEO Head</p>
+        </div>
+      </div>
+
+      <!-- KPI 4 -->
+      <div class="border border-border bg-card shadow-2xs rounded-xl p-4 sm:p-6 flex flex-col justify-between">
+        <div class="flex items-center justify-between pb-2">
+          <span class="text-xs font-medium text-muted-foreground">PEO Dedicated Fleet</span>
+          <svg class="size-4 text-muted-foreground shrink-0" viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M224,176H32V120l26-56A16,16,0,0,1,72.5,56h111A16,16,0,0,1,198,64l26,56Z"></path>
+            <circle cx="72" cy="176" r="24"></circle>
+            <circle cx="184" cy="176" r="24"></circle>
+          </svg>
+        </div>
+        <div class="space-y-1 pt-1">
+          <div class="text-3xl font-bold tracking-tight text-foreground font-mono">3</div>
+          <p class="text-xs text-muted-foreground">2 Standby • 1 Dispatched (LTO Valid)</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Queue Switcher (My Office Requests vs For Office Head Approval) -->
+    <div class="bg-card border border-border rounded-xl shadow-xs overflow-hidden">
+      <div class="px-4 sm:px-6 pt-8 sm:pt-10 pb-5 sm:pb-6 border-b border-border flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-foreground">Department Request Queue &amp; Approvals</h2>
+          <p class="text-xs sm:text-sm text-muted-foreground mt-1">Click any row to open quick actions (View Details, Submit Liquidation, Print Documents, or Endorse).</p>
+        </div>
+
+        <!-- Solid-Blue Pill Switcher -->
+        <div class="inline-flex items-center rounded-xl border border-border bg-muted/40 p-1 shadow-2xs self-start md:self-auto">
+          <button type="button" id="tab-office" onclick="switchQueueTab('office')"
+            class="px-3.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer bg-primary text-white shadow-xs">
+            Office Requests (5)
+          </button>
+          <button type="button" id="tab-approve" onclick="switchQueueTab('approve')"
+            class="px-3.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer text-muted-foreground hover:text-foreground">
+            For My Approval (2)
+          </button>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs table-fixed">
+          <thead>
+            <tr class="bg-muted/40 text-foreground font-bold border-b border-border select-none">
+              <th class="h-11 px-4 w-[24%] sm:w-[20%] truncate">Trip Ticket &amp; Date</th>
+              <th class="h-11 px-4 w-[34%] sm:w-[36%] truncate">Destination &amp; Travel Order</th>
+              <th class="hidden md:table-cell h-11 px-4 w-[24%] truncate">Vehicle &amp; Fuel</th>
+              <th class="h-11 px-4 text-right w-[42%] sm:w-[20%] truncate">Status</th>
+            </tr>
+          </thead>
+          <tbody id="ro-table-body" class="divide-y divide-border"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Side-by-Side Department Fleet Snapshot + Isolated Office Fuel Usage -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
+      <!-- Dedicated Fleet Snapshot -->
+      <div class="bg-card border border-border rounded-xl shadow-xs overflow-hidden flex flex-col">
+        <div class="px-4 sm:px-6 pt-8 sm:pt-10 pb-5 sm:pb-6 border-b border-border flex items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-foreground">PEO Dedicated Fleet Status</h2>
+            <p class="text-xs text-muted-foreground mt-1">Department-assigned vehicles (LTO/GSIS managed centrally by IRP)</p>
+          </div>
+          <a href="04-ro-my-fleet.html" class="text-xs font-semibold text-primary hover:underline shrink-0">Open My Fleet →</a>
+        </div>
+        <div class="px-4 sm:px-6 pt-6 pb-6 space-y-3 text-xs flex-1">
+          <div class="p-3.5 rounded-lg border border-border bg-muted/20 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <p class="font-bold font-mono text-foreground">SAB-3412 • Toyota Hilux 4x4</p>
+              <p class="text-[11px] text-muted-foreground mt-0.5 truncate">Driver: Ricardo T. Morales • LTO Valid (Dec 2026)</p>
+            </div>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-blue-500/10 text-primary border border-primary/20 whitespace-nowrap shrink-0">
+              <span class="size-1.5 rounded-full bg-primary"></span>
+              <span>On Trip</span>
+            </span>
+          </div>
+          <div class="p-3.5 rounded-lg border border-border bg-muted/20 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <p class="font-bold font-mono text-foreground">SAA-1234 • Toyota HiAce 12-Seater</p>
+              <p class="text-[11px] text-muted-foreground mt-0.5 truncate">Convoy Ready • LTO Valid (Oct 2026)</p>
+            </div>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-700 border border-emerald-500/20 whitespace-nowrap shrink-0">
+              <span class="size-1.5 rounded-full bg-emerald-500"></span>
+              <span>Standby</span>
+            </span>
+          </div>
+          <div class="p-3.5 rounded-lg border border-border bg-muted/20 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <p class="font-bold font-mono text-foreground">SAB-8821 • Isuzu D-Max 4x4</p>
+              <p class="text-[11px] text-muted-foreground mt-0.5 truncate">Field Inspection Backup • LTO Valid (Jan 2027)</p>
+            </div>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-700 border border-emerald-500/20 whitespace-nowrap shrink-0">
+              <span class="size-1.5 rounded-full bg-emerald-500"></span>
+              <span>Standby</span>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Isolated Department Fuel Summary -->
+      <div class="bg-card border border-border rounded-xl shadow-xs overflow-hidden flex flex-col">
+        <div class="px-4 sm:px-6 pt-8 sm:pt-10 pb-5 sm:pb-6 border-b border-border flex items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-foreground">PEO Fuel &amp; Travel Summary (March 2026)</h2>
+            <p class="text-xs text-muted-foreground mt-1">Department-isolated consumption at Daet Weekly Diesel Rate (₱68.50/L)</p>
+          </div>
+          <span class="text-xs font-mono font-bold text-emerald-700 shrink-0">● Within Quota</span>
+        </div>
+        <div class="px-4 sm:px-6 pt-6 pb-6 space-y-4 flex-1">
+          <div class="grid grid-cols-3 gap-3 text-xs">
+            <div class="p-3.5 rounded-lg border border-border bg-muted/20 space-y-1">
+              <p class="text-muted-foreground">March Dispatches</p>
+              <p class="text-lg font-bold font-mono text-foreground">14 Trips</p>
+            </div>
+            <div class="p-3.5 rounded-lg border border-border bg-muted/20 space-y-1">
+              <p class="text-muted-foreground">Fuel Consumed</p>
+              <p class="text-lg font-bold font-mono text-foreground">685.0 L</p>
+            </div>
+            <div class="p-3.5 rounded-lg border border-border bg-muted/20 space-y-1">
+              <p class="text-muted-foreground">PEO Fuel Outlay</p>
+              <p class="text-lg font-bold font-mono text-primary">₱46,922.50</p>
+            </div>
+          </div>
+
+          <div class="p-3.5 rounded-lg border border-border bg-card text-xs space-y-1">
+            <p class="font-semibold text-foreground">Post-Trip Liquidation Reminder</p>
+            <p class="text-muted-foreground leading-relaxed">
+              Trip <strong class="font-mono text-foreground">PEO-26-0004</strong> (NEDA Region V Legazpi) requires submitted fuel consumption &amp; driver star rating to close out PEO's March ledger.
+            </p>
+            <a href="06-ro-post-trip-liquidation.html?tt=PEO-26-0004" class="inline-block font-semibold text-primary hover:underline pt-1">
+              Submit Liquidation Now →
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Row Action Options Modal -->
+  <div id="roActionModal" onclick="if (event.target === this) closeRoModal()" class="fixed inset-0 z-50 bg-slate-950/40 backdrop-blur-xs hidden items-center justify-center p-4">
+    <div class="w-full max-w-md bg-card border border-border rounded-2xl shadow-xl overflow-hidden">
+      <div class="p-5 border-b border-border bg-muted/15 flex items-center justify-between">
+        <div>
+          <h3 id="mdl-tt" class="text-base font-bold text-foreground font-mono">PEO-26-0001</h3>
+          <p id="mdl-sub" class="text-xs text-muted-foreground mt-0.5 truncate">—</p>
+        </div>
+        <button type="button" onclick="closeRoModal()" class="size-8 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer">✕</button>
+      </div>
+
+      <div id="mdl-actions" class="p-4 space-y-2 text-xs"></div>
+
+      <div class="p-3.5 bg-muted/20 border-t border-border flex justify-end">
+        <button type="button" onclick="closeRoModal()" class="h-9 px-4 text-xs font-semibold rounded-lg border border-border bg-card hover:bg-muted cursor-pointer">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Banner -->
+  <div id="toast-banner" class="fixed bottom-4 right-4 z-[60] hidden max-w-sm rounded-xl border border-border bg-slate-900 text-white px-4 py-3 shadow-xl text-xs font-semibold flex items-center gap-2.5">
+    <span class="size-2 rounded-full bg-emerald-400 shrink-0"></span>
+    <span id="toast-message">Action completed.</span>
+  </div>
+
+  <script>
+    const OFFICE_REQUESTS = [
+      { tt: 'PEO-26-0004', date: 'Mar 22–23, 2026', dest: 'NEDA Region V, Legazpi City', toRef: 'TO-2026-0365', vehicle: 'SAB-5501 • Borrowed Van', fuel: '60.0 L Diesel', status: 'For Liquidation', statusTone: 'primary', type: 'liquidation' },
+      { tt: 'PEO-26-0005', date: 'Mar 20, 2026', dest: 'Vinzons Municipal Hall & Port', toRef: 'TO-2026-0410', vehicle: 'SAB-3412 • Toyota Hilux', fuel: '30.0 L Diesel', status: 'Needs Revision', statusTone: 'destructive', type: 'revision' },
+      { tt: 'PEO-26-0001', date: 'Mar 28, 2026', dest: 'Labo Project Sites (Convoy 1/2)', toRef: 'TO-2026-0418', vehicle: 'SAB-3412 • Toyota Hilux', fuel: '40.0 L Diesel', status: 'Pending PGSO', statusTone: 'amber', type: 'pending' },
+      { tt: 'PEO-26-0002', date: 'Mar 28, 2026', dest: 'Labo Project Sites (Convoy 2/2)', toRef: 'TO-2026-0418', vehicle: 'SAA-1234 • Toyota HiAce', fuel: '45.0 L Diesel', status: 'Approved / Dispatched', statusTone: 'emerald', type: 'approved' },
+      { tt: 'PEO-26-0003', date: 'Mar 26, 2026', dest: 'Capalonga Municipal Hall', toRef: 'TO-2026-0390', vehicle: 'SJA-1092 • PGSO Innova', fuel: '35.0 L Diesel', status: 'Approved / In Transit', statusTone: 'emerald', type: 'approved' }
+    ];
+
+    const APPROVAL_QUEUE = [
+      { tt: 'PEO-26-0007', date: 'Mar 30, 2026', dest: 'Basud Flood Control Inspection', toRef: 'TO-2026-0430', vehicle: 'SAB-8821 • Isuzu D-Max', fuel: '25.0 L Diesel', status: 'Waiting PEO Head', statusTone: 'amber', type: 'head_review', requester: 'Engr. R. Lim (PEO Staff)' },
+      { tt: 'PEO-26-0008', date: 'Mar 31, 2026', dest: 'Santa Elena Bridge Assessment', toRef: 'TO-2026-0431', vehicle: 'PGSO Pool Request', fuel: '50.0 L Diesel', status: 'Waiting PEO Head', statusTone: 'amber', type: 'head_review', requester: 'Arch. D. Torres (PEO Staff)' }
+    ];
+
+    let activeTab = 'office';
+    let searchQuery = '';
+
+    function toggleMobileNav(open) {
+      const el = document.getElementById('mobile-nav-drawer');
+      if (el) el.classList.toggle('hidden', !open);
+    }
+
+    function showToast(msg) {
+      const banner = document.getElementById('toast-banner');
+      const m = document.getElementById('toast-message');
+      if (!banner || !m) return;
+      m.textContent = msg;
+      banner.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => banner.classList.add('hidden'), 3200);
+    }
+
+    function setSearch(val) {
+      searchQuery = (val || '').trim().toLowerCase();
+      renderQueue();
+    }
+
+    function switchQueueTab(tab) {
+      activeTab = tab;
+      const bOff = document.getElementById('tab-office');
+      const bApp = document.getElementById('tab-approve');
+      const activeCls = 'px-3.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer bg-primary text-white shadow-xs';
+      const idleCls = 'px-3.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer text-muted-foreground hover:text-foreground';
+      bOff.className = tab === 'office' ? activeCls : idleCls;
+      bApp.className = tab === 'approve' ? activeCls : idleCls;
+      renderQueue();
+    }
+
+    function updateCounters() {
+      document.getElementById('tab-office').textContent = `Office Requests (${OFFICE_REQUESTS.length})`;
+      document.getElementById('tab-approve').textContent = `For My Approval (${APPROVAL_QUEUE.length})`;
+      document.getElementById('kpi-approval-count').textContent = APPROVAL_QUEUE.length;
+    }
+
+    function renderQueue() {
+      const source = activeTab === 'office' ? OFFICE_REQUESTS : APPROVAL_QUEUE;
+      const filtered = source.filter((item) => {
+        if (!searchQuery) return true;
+        return `${item.tt} ${item.dest} ${item.toRef} ${item.vehicle}`.toLowerCase().includes(searchQuery);
+      });
+
+      const tbody = document.getElementById('ro-table-body');
+      if (!filtered.length) {
+        tbody.innerHTML = '<tr><td colspan="4" class="p-8 text-center text-muted-foreground">No requests match your search.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtered.map((r) => {
+        const pillCls = r.statusTone === 'emerald'
+          ? 'bg-emerald-500/10 text-emerald-700 border-emerald-500/20'
+          : r.statusTone === 'destructive'
+            ? 'bg-rose-500/10 text-rose-700 border-rose-500/20'
+            : r.statusTone === 'primary'
+              ? 'bg-blue-500/10 text-primary border-primary/20'
+              : 'bg-amber-500/10 text-amber-700 border-amber-500/20';
+        const dotCls = r.statusTone === 'emerald'
+          ? 'bg-emerald-500'
+          : r.statusTone === 'destructive'
+            ? 'bg-rose-500'
+            : r.statusTone === 'primary'
+              ? 'bg-primary'
+              : 'bg-amber-500 animate-pulse';
+
+        return `
+          <tr tabindex="0"
+              onclick="openRoModal('${r.tt}')"
+              onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openRoModal('${r.tt}'); }"
+              class="hover:bg-muted/30 cursor-pointer transition-colors">
+            <td class="px-4 py-3.5 align-middle">
+              <a href="05-ro-request-details.html?tt=${encodeURIComponent(r.tt)}" onclick="event.stopPropagation()"
+                class="font-mono font-bold text-primary hover:underline block">${r.tt}</a>
+              <span class="text-[11px] text-muted-foreground">${r.date}</span>
+            </td>
+            <td class="px-4 py-3.5 align-middle">
+              <p class="font-semibold text-foreground truncate">${r.dest}</p>
+              <p class="text-[11px] font-mono text-muted-foreground truncate">${r.toRef}${r.requester ? ' • ' + r.requester : ''}</p>
+            </td>
+            <td class="hidden md:table-cell px-4 py-3.5 align-middle">
+              <p class="font-semibold text-foreground truncate">${r.vehicle}</p>
+              <p class="text-[11px] font-mono text-muted-foreground">${r.fuel}</p>
+            </td>
+            <td class="px-4 py-3.5 text-right align-middle whitespace-nowrap">
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border whitespace-nowrap shrink-0 ${pillCls}">
+                <span class="size-1.5 rounded-full ${dotCls}"></span>
+                <span>${r.status}</span>
+              </span>
+            </td>
+          </tr>`;
+      }).join('');
+    }
+
+    function openRoModal(tt) {
+      const item = [...OFFICE_REQUESTS, ...APPROVAL_QUEUE].find((x) => x.tt === tt);
+      if (!item) return;
+
+      document.getElementById('mdl-tt').textContent = item.tt;
+      document.getElementById('mdl-sub').textContent = `${item.dest} • ${item.date}`;
+      const host = document.getElementById('mdl-actions');
+
+      let html = `
+        <a href="05-ro-request-details.html?tt=${encodeURIComponent(item.tt)}"
+          class="block w-full p-3 rounded-xl border border-border bg-card hover:bg-muted/40 transition-colors">
+          <p class="font-semibold text-foreground">View Request Details</p>
+          <p class="text-[11px] text-muted-foreground">Inspect Travel Order, route itinerary, and approval timeline</p>
+        </a>`;
+
+      if (item.type === 'liquidation') {
+        html += `
+          <a href="06-ro-post-trip-liquidation.html?tt=${encodeURIComponent(item.tt)}"
+            class="block w-full p-3 rounded-xl border border-primary/30 bg-primary/5 hover:bg-primary/10 transition-colors">
+            <p class="font-semibold text-primary">Submit Post-Trip Liquidation</p>
+            <p class="text-[11px] text-muted-foreground">Encode mileage, fuel consumed, and post-trip driver rating</p>
+          </a>`;
+      } else if (item.type === 'approved') {
+        html += `
+          <a href="04-ro-print-documents.html"
+            class="block w-full p-3 rounded-xl border border-border bg-card hover:bg-muted/40 transition-colors">
+            <p class="font-semibold text-foreground">Print Triplicate Documents</p>
+            <p class="text-[11px] text-muted-foreground">Generate approved Trip Ticket &amp; RIS printout</p>
+          </a>`;
+      } else if (item.type === 'head_review') {
+        html += `
+          <button type="button" onclick="endorseHeadRequest('${item.tt}')"
+            class="w-full text-left p-3 rounded-xl border border-emerald-500/30 bg-emerald-500/5 hover:bg-emerald-500/10 transition-colors cursor-pointer">
+            <p class="font-semibold text-emerald-700">Approve &amp; Endorse to PGSO</p>
+            <p class="text-[11px] text-muted-foreground">Affix PEO Office Head clearance and forward to PGSO TTP queue</p>
+          </button>`;
+      }
+
+      host.innerHTML = html;
+      const m = document.getElementById('roActionModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeRoModal() {
+      const m = document.getElementById('roActionModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function endorseHeadRequest(tt) {
+      const idx = APPROVAL_QUEUE.findIndex((x) => x.tt === tt);
+      if (idx === -1) return;
+      const [item] = APPROVAL_QUEUE.splice(idx, 1);
+      item.type = 'pending';
+      item.status = 'Pending PGSO';
+      item.statusTone = 'amber';
+      delete item.requester;
+      OFFICE_REQUESTS.unshift(item);
+      updateCounters();
+      closeRoModal();
+      renderQueue();
+      showToast(`${tt} approved by PEO Office Head and forwarded to PGSO TTP.`);
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeRoModal();
+        toggleMobileNav(false);
+      }
+    });
+
+    updateCounters();
+    renderQueue();
+  </script>
+
+</body>
+</html>

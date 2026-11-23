@@ -13,7 +13,6 @@ import {
 } from "@/components/ui/dialog";
 import { Clock, Calendar, Warning, Eye, MapPin, ShieldCheck, CheckCircle, Car, User } from "@phosphor-icons/react/dist/ssr";
 import type { DispatchScheduleItem, DriverItem } from "@/types/driver.types";
-import { formatDate } from "@/lib/format-date";
 
 interface DriverScheduleGridProps {
   schedule: DispatchScheduleItem[];
@@ -33,7 +32,7 @@ export function DriverScheduleGrid({
       id: "dayLabel",
       header: "Date & Shift Day",
       sortable: true,
-      className: "w-[34%] sm:w-[24%]",
+      className: "w-[32%] sm:w-[22%]",
       cell: (row) => (
         <div className="space-y-0.5 min-w-0">
           <div className="flex items-center gap-1.5 flex-wrap">
@@ -59,7 +58,7 @@ export function DriverScheduleGrid({
       id: "destination",
       header: "Assignment & Notes",
       sortable: true,
-      className: "w-[42%] sm:w-[38%]",
+      className: "w-[44%] sm:w-[44%]",
       cell: (row) => (
         <div className="space-y-0.5 min-w-0">
           <p className="font-semibold text-foreground text-xs sm:text-sm truncate">
@@ -81,7 +80,7 @@ export function DriverScheduleGrid({
       header: "Duty Status",
       sortable: true,
       headerClassName: "hidden sm:table-cell",
-      className: "hidden sm:table-cell w-[22%]",
+      className: "hidden sm:table-cell w-[18%]",
       cell: (row) => {
         if (row.status === "on_leave") {
           return (

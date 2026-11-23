@@ -22,9 +22,12 @@ export const users = mysqlTable("users", {
   officeId: int("office_id").references(() => offices.id, { onDelete: "set null" }),
   capitolOffice: varchar("capitol_office", { length: 255 }).notNull(),
   position: varchar("position", { length: 100 }),
-  role: mysqlEnum("role", ["admin", "ro", "ttp", "irp", "driver"])
+  role: mysqlEnum("role", ["admin", "ro", "ttp", "irp", "driver", "go"])
     .notNull()
     .default("ro"),
+  isDriver: boolean("is_driver").notNull().default(false),
+  isOfficeHead: boolean("is_office_head").notNull().default(false),
+  signatureImageId: int("signature_image_id").references(() => files.id, { onDelete: "set null" }),
   licenseNo: varchar("license_no", { length: 50 }),
   licenseType: varchar("license_type", { length: 50 }),
   licenseExpiry: date("license_expiry"),
@@ -44,4 +47,25 @@ export const users = mysqlTable("users", {
   lastActiveAt: timestamp("last_active_at"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+});
+
+export const officeHeadDelegations = mysqlTable("office_head_delegations", {
+  id: int("id").autoincrement().primaryKey(),
+  officeId: int("office_id")
+    .notNull()
+    .references(() => offices.id, { onDelete: "cascade" }),
+  delegatedByUserId: int("delegated_by_user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  oicUserId: int("oic_user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  startDate: date("start_date").notNull(),
+  endDate: date("end_date").notNull(),
+  reason: varchar("reason", { length: 120 }).notNull(),
+  status: mysqlEnum("status", ["scheduled", "active", "completed", "revoked"])
+    .notNull()
+    .default("scheduled"),
+  revokedAt: timestamp("revoked_at"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
 });

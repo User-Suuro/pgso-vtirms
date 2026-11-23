@@ -26,14 +26,22 @@ import {
 interface OfficeManagementViewProps {
   initialOffices: OfficeWithEmployees[];
   isLoading?: boolean;
+  hideHeader?: boolean;
+  externalCreateOpen?: boolean;
+  onExternalCreateOpenChange?: (open: boolean) => void;
 }
 
 export function OfficeManagementView({
   initialOffices,
   isLoading = false,
+  hideHeader = false,
+  externalCreateOpen,
+  onExternalCreateOpenChange,
 }: OfficeManagementViewProps) {
   const router = useRouter();
-  const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [internalCreateOpen, setInternalCreateOpen] = useState(false);
+  const isCreateOpen = externalCreateOpen ?? internalCreateOpen;
+  const setIsCreateOpen = onExternalCreateOpenChange ?? setInternalCreateOpen;
   const [detailsOffice, setDetailsOffice] = useState<OfficeWithEmployees | null>(
     null
   );
@@ -68,10 +76,12 @@ export function OfficeManagementView({
 
   return (
     <div className="space-y-6">
-      <OfficeHeader
-        totalCount={initialOffices.length}
-        onAddOffice={() => setIsCreateOpen(true)}
-      />
+      {!hideHeader && (
+        <OfficeHeader
+          totalCount={initialOffices.length}
+          onAddOffice={() => setIsCreateOpen(true)}
+        />
+      )}
 
       <OfficeTableSection
         offices={initialOffices}

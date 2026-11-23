@@ -1,0 +1,2462 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>New Walk-In / Counter Request (PGSO TTP) — PGSO-VTIRMS</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'ui-sans-serif', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
+          },
+          colors: {
+            border: '#e2e8f0',
+            input: '#cbd5e1',
+            ring: '#1b3fa1',
+            background: '#f8fafc',
+            foreground: '#0f172a',
+            primary: {
+              DEFAULT: '#1b3fa1',
+              foreground: '#ffffff',
+              hover: '#153282',
+            },
+            secondary: {
+              DEFAULT: '#f1f5f9',
+              foreground: '#1e293b',
+            },
+            destructive: {
+              DEFAULT: '#dc2626',
+              foreground: '#ffffff',
+            },
+            muted: {
+              DEFAULT: '#f1f5f9',
+              foreground: '#64748b',
+            },
+            accent: {
+              DEFAULT: '#dbeafe',
+              foreground: '#1b3fa1',
+            },
+            card: {
+              DEFAULT: '#ffffff',
+              foreground: '#0f172a',
+            },
+          },
+          boxShadow: {
+            '2xs': '0 1px 2px 0 rgb(0 0 0 / 0.04)',
+            xs: '0 1px 3px 0 rgb(0 0 0 / 0.07), 0 1px 2px -1px rgb(0 0 0 / 0.06)',
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    @media print {
+      header, nav, .no-print { display: none !important; }
+      body { background: #ffffff !important; }
+    }
+  </style>
+</head>
+
+<body class="bg-background text-foreground min-h-screen flex flex-col font-sans antialiased selection:bg-blue-100 selection:text-primary">
+
+  <!-- =====================================================
+       TOP APP HEADER (Matching TTP & Admin Suite)
+       ===================================================== -->
+  <header class="h-14 bg-primary text-primary-foreground px-4 sm:px-6 flex items-center justify-between gap-2 shadow-xs shrink-0 no-print">
+    <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+      <div class="size-8 rounded-full bg-white flex items-center justify-center p-1 shadow-xs shrink-0 overflow-hidden">
+        <img src="../../public/logo.svg" alt="PGSO Provincial Seal" class="size-full object-contain" onerror="this.onerror=null; this.src='/logo.svg';" />
+      </div>
+      <span class="font-bold text-xs sm:text-base tracking-wider text-primary-foreground">PGSO-VTIRMS</span>
+    </div>
+
+    <div class="flex-1 max-w-xs sm:max-w-xl mx-2 sm:mx-4 md:mx-8">
+      <div class="relative flex items-center">
+        <svg class="absolute left-3.5 size-4 text-muted-foreground pointer-events-none z-10" viewBox="0 0 256 256" fill="currentColor">
+          <path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"></path>
+        </svg>
+        <input
+          type="search"
+          placeholder="Search tickets, RIS #, vehicles, drivers..."
+          class="h-10 pl-10 pr-4 rounded-full bg-card text-foreground placeholder:text-muted-foreground text-xs sm:text-sm border-transparent focus:outline-none focus:ring-2 focus:ring-primary/40 shadow-xs w-full"
+        />
+      </div>
+    </div>
+
+    <div class="flex items-center gap-1.5 sm:gap-3 shrink-0">
+      <div class="hidden lg:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/10 border border-white/20 text-[11px] font-mono">
+        <span class="text-blue-100">Next RIS #:</span>
+        <span class="font-bold text-white" id="header-next-ris">#3203</span>
+      </div>
+      <div class="flex items-center gap-2.5 pl-2.5 border-l border-primary-foreground/20">
+        <div class="size-8 rounded-full bg-primary-foreground text-primary font-bold text-xs flex items-center justify-center shadow-xs">MV</div>
+        <div class="text-left hidden sm:block">
+          <p class="text-xs font-bold text-primary-foreground leading-tight">Marco Villanueva</p>
+          <p class="text-xs text-primary-foreground/80 leading-tight mt-0.5">PGSO • Trip Ticket Officer</p>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- =====================================================
+       MODULE NAVIGATION (PGSO TTP)
+       ===================================================== -->
+  <nav class="hidden md:flex bg-card border-b border-border px-6 items-center gap-8 text-sm font-semibold overflow-x-auto shadow-2xs shrink-0 no-print">
+    <a href="00-ttp-dashboard.html" class="py-4 whitespace-nowrap text-muted-foreground hover:text-foreground">Dashboard</a>
+    <a href="01-ttp-requests-queue.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-primary font-bold">
+      <span>Trip Tickets</span>
+      <span class="absolute bottom-0 left-0 right-0 h-0.5 bg-primary" aria-hidden="true"></span>
+    </a>
+    <a href="05-ttp-dispatch-schedule.html" class="py-4 whitespace-nowrap text-muted-foreground hover:text-foreground">Dispatch</a>
+    <a href="07-ttp-fleet-vehicles.html" class="py-4 whitespace-nowrap text-muted-foreground hover:text-foreground">Fleet Vehicles</a>
+    <a href="08-ttp-driver-management.html" class="py-4 whitespace-nowrap text-muted-foreground hover:text-foreground">Driver Management</a>
+  </nav>
+
+  <!-- =====================================================
+       MAIN CONTENT (Exact RO Wizard Width & Card Framing)
+       ===================================================== -->
+  <main class="flex-1 p-4 sm:p-6 space-y-6 max-w-7xl w-full mx-auto pb-16">
+
+    <div id="walkin-wizard-container" class="space-y-6">
+      <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-xs sm:text-sm">
+        <a href="01-ttp-requests-queue.html" class="font-bold text-primary hover:underline transition-colors">Trip Tickets Queue</a>
+        <svg class="size-4 text-muted-foreground shrink-0" viewBox="0 0 256 256" fill="currentColor"><path d="M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z"></path></svg>
+        <span class="font-bold text-foreground truncate">New Walk-In / Counter Request</span>
+      </nav>
+
+      <!-- Page Header -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border/70">
+        <div>
+          <a href="01-ttp-requests-queue.html" class="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline mb-2">
+            <svg class="size-3.5" viewBox="0 0 256 256" fill="currentColor">
+              <path d="M224,128a8,8,0,0,1-8,8H59.31l58.35,58.34a8,8,0,0,1-11.32,11.32l-72-72a8,8,0,0,1,0-11.32l72-72a8,8,0,0,1,11.32,11.32L59.31,120H216A8,8,0,0,1,224,128Z"></path>
+            </svg>
+            <span>Back to Trip Tickets Management Queue</span>
+          </a>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-foreground">New Walk-In / Counter Request</h1>
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-primary border border-blue-200">PGSO Counter Mode</span>
+          </div>
+          <p class="text-xs sm:text-sm text-muted-foreground mt-1">
+            Matches the official 4-step RO workflow with counter options for Urgent (TO to Follow), Civilian Lending, Capitol Borrowed, Convoy, and Weekend Backdated trips.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onclick="loadSundayBackdatedDemo()"
+          class="h-9 px-3.5 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer shrink-0 transition-colors"
+        >
+          <svg class="size-4 text-amber-600" viewBox="0 0 256 256" fill="currentColor">
+            <path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm64-88a8,8,0,0,1-8,8H128a8,8,0,0,1-8-8V72a8,8,0,0,1,16,0v48h48A8,8,0,0,1,192,128Z"></path>
+          </svg>
+          <span>Demo: Weekend Backdated Trip</span>
+        </button>
+      </div>
+
+      <!-- 4-Step Visual Progress Stepper (Identical Card & Width to RO New Request) -->
+      <div class="rounded-xl border border-border bg-card p-4 sm:p-6 shadow-xs">
+        <div class="relative flex items-center justify-between max-w-4xl mx-auto">
+          <div class="absolute top-5 left-8 right-8 h-0.5 bg-border z-0 overflow-hidden">
+            <div id="stepper-progress" class="h-full bg-primary transition-all duration-300" style="width: 0%;"></div>
+          </div>
+
+          <button type="button" onclick="goToStep(1)" class="relative z-10 flex flex-col items-center gap-2 group cursor-pointer focus:outline-none">
+            <div id="step-circle-1" class="size-10 rounded-full bg-primary text-white font-bold text-sm flex items-center justify-center shadow-xs ring-4 ring-primary/20 transition-all">1</div>
+            <span id="step-label-1" class="text-xs font-bold text-primary">1. Mode &amp; Auth</span>
+          </button>
+          <button type="button" onclick="goToStep(2)" class="relative z-10 flex flex-col items-center gap-2 group cursor-pointer focus:outline-none">
+            <div id="step-circle-2" class="size-10 rounded-full bg-card border-2 border-border text-muted-foreground font-bold text-sm flex items-center justify-center transition-all">2</div>
+            <span id="step-label-2" class="text-xs font-semibold text-muted-foreground">2. Trip Ticket</span>
+          </button>
+          <button type="button" onclick="goToStep(3)" class="relative z-10 flex flex-col items-center gap-2 group cursor-pointer focus:outline-none">
+            <div id="step-circle-3" class="size-10 rounded-full bg-card border-2 border-border text-muted-foreground font-bold text-sm flex items-center justify-center transition-all">3</div>
+            <span id="step-label-3" class="text-xs font-semibold text-muted-foreground">3. Fuel (RIS)</span>
+          </button>
+          <button type="button" onclick="goToStep(4)" class="relative z-10 flex flex-col items-center gap-2 group cursor-pointer focus:outline-none">
+            <div id="step-circle-4" class="size-10 rounded-full bg-card border-2 border-border text-muted-foreground font-bold text-sm flex items-center justify-center transition-all">4</div>
+            <span id="step-label-4" class="text-xs font-semibold text-muted-foreground">4. Counter Action</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- ===================================================================== -->
+      <!-- STEP 1: COUNTER MODE, PASSENGERS, GIS MAP ROUTE & SCHEDULE            -->
+      <!-- ===================================================================== -->
+      <section id="panel-step-1" class="space-y-6">
+        <div class="rounded-xl border border-border bg-card p-5 sm:p-7 shadow-xs space-y-6">
+          <div class="flex items-center justify-between pb-4 border-b border-border">
+            <div class="flex items-center gap-2.5">
+              <div class="size-9 rounded-lg bg-blue-50 border border-blue-100 flex items-center justify-center text-primary">
+                <svg class="size-5" viewBox="0 0 256 256" fill="currentColor">
+                  <path d="M216,40H40A16,16,0,0,0,24,56V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40ZM40,56H216V72H40ZM216,200H40V88H216V200Z"></path>
+                </svg>
+              </div>
+              <div>
+                <h2 class="text-base font-bold text-foreground">Step 1: Walk-In Type &amp; Authorization Basis</h2>
+                <p class="text-xs text-muted-foreground">Select counter scenario, requesting office, authorized passengers, and route destination.</p>
+              </div>
+            </div>
+            <span id="step1-mode-badge" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-muted text-foreground">Standard Office Walk-In</span>
+          </div>
+
+          <!-- 3 Counter Mode Radio Cards -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+            <label id="mode-card-with-to" onclick="setWalkinMode('with-to')" class="rounded-xl border-2 border-primary bg-blue-50/25 p-4 cursor-pointer transition-all space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-foreground">1. Office Walk-In (With TO)</span>
+                <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-100 text-primary">Standard</span>
+              </div>
+              <p class="text-[11px] text-muted-foreground leading-relaxed">
+                Office brings a signed Travel Order (or physical TT/RIS packet) for encoding, printing, or RIS # issuance.
+              </p>
+            </label>
+
+            <label id="mode-card-urgent-no-to" onclick="setWalkinMode('urgent-no-to')" class="rounded-xl border border-border bg-card hover:border-amber-300 p-4 cursor-pointer transition-all space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-foreground">2. Urgent / Skip TO First</span>
+                <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800">TO Follows</span>
+              </div>
+              <p class="text-[11px] text-muted-foreground leading-relaxed">
+                Proceed to TT &amp; RIS without TO. Print for RO Head + GO/PA signatures, or issue urgent release (`Follow-Up TO Due`).
+              </p>
+            </label>
+
+            <label id="mode-card-civilian" onclick="setWalkinMode('civilian')" class="rounded-xl border border-border bg-card hover:border-primary/40 p-4 cursor-pointer transition-all space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-foreground">3. Civilian / Public Lending</span>
+                <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-700">GO Memo</span>
+              </div>
+              <p class="text-[11px] text-muted-foreground leading-relaxed">
+                Barangay, school, or NGO lending with GO Endorsement Memo. Assigns PGSO Pool vehicle/driver (`CIV-26-NNNN`).
+              </p>
+            </label>
+          </div>
+
+          <!-- Office vs Civilian Beneficiary Row -->
+          <div id="office-requester-fields" class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-border/70">
+            <div>
+              <label for="walkin-office" class="block text-xs font-bold text-foreground mb-1.5">
+                Requesting Provincial Office <span class="text-destructive">*</span>
+              </label>
+              <select id="walkin-office" onchange="handleOfficeChange()" class="h-10 px-3 rounded-lg border border-border bg-card text-xs font-semibold text-foreground w-full focus:outline-none focus:ring-2 focus:ring-primary/40 cursor-pointer">
+                <option value="PEO">PEO — Provincial Engineering Office</option>
+                <option value="MDRRMO">MDRRMO — Disaster Risk Reduction &amp; Rescue</option>
+                <option value="PPDO">PPDO — Provincial Planning &amp; Dev. Office</option>
+                <option value="PSWDO">PSWDO — Provincial Social Welfare &amp; Dev. Office</option>
+                <option value="PHO">PHO — Provincial Health Office</option>
+                <option value="PAgO">PAgO — Provincial Agriculturist’s Office</option>
+                <option value="PTO">PTO — Provincial Treasurer’s Office</option>
+                <option value="PBO">PBO — Provincial Budget Office</option>
+                <option value="PAssO">PAssO — Provincial Assessor’s Office</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-foreground mb-1.5">System Trip Ticket Control No. (Auto)</label>
+              <div class="h-10 px-3 rounded-lg border border-border bg-muted/40 flex items-center justify-between">
+                <span id="preview-tt-number" class="font-mono text-xs font-bold text-primary">PEO-26-0008</span>
+                <span id="preview-tt-sub" class="text-[11px] text-muted-foreground font-medium">Assigned per Office</span>
+              </div>
+            </div>
+          </div>
+
+          <div id="civilian-requester-fields" class="hidden grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 border-t border-border/70">
+            <div>
+              <label for="civ-org-name" class="block text-xs font-bold text-foreground mb-1.5">
+                Beneficiary Organization / Barangay <span class="text-destructive">*</span>
+              </label>
+              <input type="text" id="civ-org-name" value="Brgy. Camambugan Senior Citizens" oninput="syncAll()" class="h-10 px-3 rounded-lg border border-border bg-card text-xs w-full focus:outline-none focus:ring-2 focus:ring-primary/40" />
+            </div>
+            <div>
+              <label for="civ-rep-name" class="block text-xs font-bold text-foreground mb-1.5">
+                Representative &amp; Contact No. <span class="text-destructive">*</span>
+              </label>
+              <input type="text" id="civ-rep-name" value="Punong Brgy. R. Villamor • 0917-555-0192" oninput="syncAll()" class="h-10 px-3 rounded-lg border border-border bg-card text-xs w-full focus:outline-none focus:ring-2 focus:ring-primary/40" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-foreground mb-1.5">Public Lending TT Control No.</label>
+              <div class="h-10 px-3 rounded-lg border border-border bg-muted/40 flex items-center justify-between">
+                <span id="civ-tt-number" class="font-mono text-xs font-bold text-primary">CIV-26-0008</span>
+                <span class="text-[11px] text-muted-foreground font-medium">GO Endorsed</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Urgent Justification Banner -->
+          <div id="urgent-reason-panel" class="hidden p-4 rounded-xl border border-amber-300 bg-amber-50/70 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-bold text-amber-900">Urgent Dispatch Without Travel Order — Deadline: End of Next Working Day</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300">Pending Follow-Up TO</span>
+            </div>
+            <p class="text-[11px] text-amber-800 leading-relaxed">
+              The Travel Order will follow later, <strong>while TT &amp; RIS still require RO Office Head &amp; Governor/PA signatures</strong> (printed for runner or logged under emergency counter clearance).
+            </p>
+            <div>
+              <label for="urgent-reason-input" class="block text-xs font-bold text-amber-950 mb-1">
+                Urgent Dispatch Reason <span class="text-destructive">*</span>
+              </label>
+              <input type="text" id="urgent-reason-input" value="Flash flood emergency response — formal TO being routed separately" oninput="syncAll()" class="h-9 px-3 rounded-lg border border-amber-300 bg-card text-xs w-full focus:outline-none focus:ring-2 focus:ring-amber-500/40" />
+            </div>
+          </div>
+
+          <!-- Travel Order / GO Endorsement Reference Row -->
+          <div id="auth-doc-fields" class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label for="to-number" class="block text-xs font-bold text-foreground mb-1.5">
+                <span id="auth-ref-label">Travel Order No.</span> <span id="auth-ref-req" class="text-destructive">*</span>
+              </label>
+              <input type="text" id="to-number" value="TO-2026-0435" oninput="syncAll()" class="h-10 px-3 rounded-lg border border-border bg-card font-mono text-xs font-bold w-full focus:outline-none focus:ring-2 focus:ring-primary/40" />
+            </div>
+            <div>
+              <label for="to-date-issued" class="block text-xs font-bold text-foreground mb-1.5">Date Issued</label>
+              <input type="date" id="to-date-issued" value="2026-11-16" oninput="syncAll()" class="h-10 px-3 rounded-lg border border-border bg-card text-xs w-full focus:outline-none focus:ring-2 focus:ring-primary/40" />
+            </div>
+            <div>
+              <label for="to-approver" class="block text-xs font-bold text-foreground mb-1.5">Approving Authority</label>
+              <select id="to-approver" onchange="syncAll()" class="h-10 px-3 rounded-lg border border-border bg-card text-xs w-full focus:outline-none focus:ring-2 focus:ring-primary/40 cursor-pointer">
+                <option value="Hon. Joseph Ascutia (Provincial Governor)">Hon. Joseph Ascutia (Provincial Governor)</option>
+                <option value="Don Eduardo S. Padilla (Provincial Administrator)">Don Eduardo S. Padilla (Prov. Admin • By Authority)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Dynamic Multi-Row Passengers / Officials Directed to Travel (Exact RO UI) -->
+          <div class="pt-3 border-t border-border/70">
+            <div class="flex items-center justify-between mb-2">
+              <label class="block text-xs font-bold text-foreground">
+                Official(s) / Passenger(s) Directed to Travel <span class="text-destructive">*</span>
+              </label>
+              <span class="text-[11px] text-muted-foreground">Personnel authorized for official travel</span>
+            </div>
+
+            <div id="officials-list" class="space-y-2.5">
+              <div class="official-row flex items-center gap-2 p-2.5 rounded-lg border border-border bg-muted/20">
+                <div class="size-6 rounded bg-primary/10 text-primary flex items-center justify-center font-bold text-xs shrink-0">1</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 flex-1">
+                  <input type="text" name="officialName[]" value="Engr. Ana Santos" oninput="syncPassengersFromStep1()" placeholder="Full Name" class="h-9 px-3 rounded-md border border-border bg-card text-foreground text-xs focus:outline-none focus:ring-2 focus:ring-primary/40 shadow-2xs" />
+                  <input type="text" name="officialDesignation[]" value="Provincial Engineer (Department Head)" oninput="syncPassengersFromStep1()" placeholder="Designation / Position" class="h-9 px-3 rounded-md border border-border bg-card text-foreground text-xs focus:outline-none focus:ring-2 focus:ring-primary/40 shadow-2xs" />
+                </div>
+                <span class="text-[11px] font-semibold text-primary px-2 py-1 rounded bg-blue-50 border border-blue-200 shrink-0 hidden sm:inline-block">Head of Party</span>
+              </div>
+
+              <div class="official-row flex items-center gap-2 p-2.5 rounded-lg border border-border bg-muted/20">
+                <div class="size-6 rounded bg-muted text-muted-foreground flex items-center justify-center font-bold text-xs shrink-0">2</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 flex-1">
+                  <input type="text" name="officialName[]" value="Engr. Carlo D. Reyes" oninput="syncPassengersFromStep1()" placeholder="Full Name" class="h-9 px-3 rounded-md border border-border bg-card text-foreground text-xs focus:outline-none focus:ring-2 focus:ring-primary/40 shadow-2xs" />
+                  <input type="text" name="officialDesignation[]" value="Engineer II" oninput="syncPassengersFromStep1()" placeholder="Designation / Position" class="h-9 px-3 rounded-md border border-border bg-card text-foreground text-xs focus:outline-none focus:ring-2 focus:ring-primary/40 shadow-2xs" />
+                </div>
+                <button type="button" onclick="removeOfficialRow(this)" title="Remove passenger" class="size-9 rounded-md border border-border bg-card text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors flex items-center justify-center shrink-0 cursor-pointer">
+                  <svg class="size-4" viewBox="0 0 256 256" fill="currentColor"><path d="M216,48H176V40a24,24,0,0,0-24-24H104A24,24,0,0,0,80,40v8H40a8,8,0,0,0,0,16h8V208a16,16,0,0,0,16,16H192a16,16,0,0,0,16-16V64h8a8,8,0,0,0,0-16ZM96,40a8,8,0,0,1,8-8h48a8,8,0,0,1,8,8v8H96Zm96,168H64V64H192ZM112,104v64a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Zm48,0v64a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Z"></path></svg>
+                </button>
+              </div>
+            </div>
+
+            <button type="button" onclick="addOfficialRow()" class="mt-3 inline-flex items-center gap-2 text-xs font-semibold text-primary hover:text-primary-hover px-3.5 py-2 rounded-lg border border-dashed border-primary/40 bg-blue-50/40 hover:bg-blue-50 transition-colors cursor-pointer">
+              <svg class="size-4 shrink-0" viewBox="0 0 256 256" fill="currentColor"><path d="M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z"></path></svg>
+              <span>Add Another Personnel Directed to Travel</span>
+            </button>
+          </div>
+
+          <!-- Destination + Quick Select + GIS Vector Route Map (Exact RO Map UI) -->
+          <div class="space-y-4 pt-4 border-t border-border/80">
+            <div>
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2">
+                <label for="destination-input" class="block text-xs font-bold text-foreground">
+                  Official Place of Destination(s) <span class="text-destructive">*</span>
+                </label>
+                <div class="flex items-center gap-2">
+                  <label for="quick-select-municipality" class="text-xs font-semibold text-muted-foreground whitespace-nowrap">Quick Select:</label>
+                  <select id="quick-select-municipality" onchange="handleQuickSelectChange(this.value)" class="h-8 text-xs font-semibold px-2.5 rounded-lg border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40 shadow-2xs cursor-pointer">
+                    <option value="Labo" selected>Labo (21.0 km)</option>
+                    <option value="Basud">Basud (12.4 km)</option>
+                    <option value="Capalonga">Capalonga (72.5 km)</option>
+                    <option value="Jose Panganiban">Jose Panganiban (58.2 km)</option>
+                    <option value="Mercedes">Mercedes (8.5 km)</option>
+                    <option value="Paracale">Paracale (48.6 km)</option>
+                    <option value="San Lorenzo Ruiz">San Lorenzo Ruiz (14.2 km)</option>
+                    <option value="San Vicente">San Vicente (9.1 km)</option>
+                    <option value="Santa Elena">Santa Elena (94.0 km)</option>
+                    <option value="Talisay">Talisay (5.2 km)</option>
+                    <option value="Vinzons">Vinzons (10.8 km)</option>
+                    <option value="Daet">Daet (Provincial Capitol / Town Center - 4 km)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="relative">
+                <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-primary">
+                  <svg class="size-5 shrink-0" viewBox="0 0 256 256" fill="currentColor">
+                    <path d="M128,16a88.1,88.1,0,0,0-88,88c0,75.3,80,132.17,83.41,134.55a8,8,0,0,0,9.18,0C136,236.17,216,179.3,216,104A88.1,88.1,0,0,0,128,16Zm0,56a32,32,0,1,1-32,32A32,32,0,0,1,128,72Z"></path>
+                  </svg>
+                </div>
+                <input type="text" id="destination-input" value="Brgy. Fundado &amp; Poblacion, Labo, Camarines Norte" oninput="syncAll()" class="h-10 pl-11 pr-28 rounded-lg border border-border bg-card text-foreground text-xs focus:outline-none focus:ring-2 focus:ring-primary/40 w-full shadow-2xs font-medium" />
+                <button type="button" onclick="recalculateDistance()" class="absolute right-1.5 top-1.5 h-7 px-2.5 rounded-md bg-muted hover:bg-primary hover:text-white text-[11px] font-semibold text-muted-foreground transition-colors cursor-pointer inline-flex items-center gap-1 shadow-2xs">
+                  <svg class="size-3.5" viewBox="0 0 256 256" fill="currentColor"><path d="M224,128a96,96,0,0,1-96,96,95.14,95.14,0,0,1-67.88-28.12l-1.46-1.46L32,221.17A8,8,0,0,1,18.34,215.5V160a8,8,0,0,1,8-8H82.5a8,8,0,0,1,5.66,13.66l-26.75,26.75A79.91,79.91,0,0,0,128,208a80,80,0,1,0-77.78-98.39,8,8,0,0,1-15.63-3.22A96,96,0,1,1,224,128Z"></path></svg>
+                  <span>Recalculate</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Route Distance Matrix Card (GIS Vector Map + Metrics) -->
+            <div class="p-4 rounded-xl border border-primary/20 bg-blue-50/25 space-y-3">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-primary/15 pb-2.5">
+                <div class="flex items-center gap-2.5">
+                  <div class="size-7 rounded-lg bg-primary text-white flex items-center justify-center shrink-0 shadow-2xs">
+                    <svg class="size-4" viewBox="0 0 256 256" fill="currentColor"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Z"></path></svg>
+                  </div>
+                  <div>
+                    <div class="flex items-center gap-2">
+                      <span class="text-xs font-bold text-foreground">Route Distance Matrix (GIS &amp; Road Graph)</span>
+                      <span id="route-coordinates-badge" class="font-mono text-[10px] text-primary bg-primary/10 px-1.5 py-0.5 rounded border border-primary/20">14.1524° N, 122.8285° E</span>
+                    </div>
+                    <span id="route-dest-name" class="text-[11px] text-muted-foreground">Daet Capitol Base Compound → Labo, Camarines Norte</span>
+                  </div>
+                </div>
+                <span class="px-2.5 py-1 rounded-md bg-blue-100/70 border border-blue-200 text-primary text-[11px] font-bold inline-flex items-center gap-1.5 shrink-0 self-start sm:self-auto shadow-2xs">
+                  <span class="size-1.5 rounded-full bg-primary animate-pulse"></span>
+                  <span id="route-via-badge">Standard Round-Trip (via Daet-Labo Rd / Maharlika Hwy)</span>
+                </span>
+              </div>
+
+              <div class="relative w-full h-64 sm:h-72 rounded-lg overflow-hidden border border-border bg-slate-100 shadow-inner">
+                <div id="route-map" class="size-full z-0"></div>
+                <div class="absolute bottom-3 left-3 z-10 bg-card/95 backdrop-blur-xs px-3 py-1.5 rounded-md border border-border shadow-2xs flex items-center gap-3 text-[11px] font-semibold text-foreground">
+                  <div class="flex items-center gap-1.5">
+                    <span class="size-2.5 rounded-full bg-emerald-600 ring-2 ring-emerald-200"></span>
+                    <span>Origin: Daet Capitol</span>
+                  </div>
+                  <div class="flex items-center gap-1.5">
+                    <span class="size-2.5 rounded-full bg-primary ring-2 ring-primary/30"></span>
+                    <span id="map-legend-dest">Dest: Labo</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                <div class="p-2.5 rounded-lg bg-card border border-border shadow-2xs">
+                  <span class="text-[10px] font-bold text-muted-foreground uppercase tracking-wider block">Estimated Distance</span>
+                  <div class="flex items-baseline gap-1 mt-0.5">
+                    <span id="metric-distance-val" class="text-lg font-bold font-mono text-foreground">42.0</span>
+                    <span class="text-xs font-semibold text-muted-foreground">km</span>
+                  </div>
+                  <span id="metric-distance-sub" class="text-[10px] text-muted-foreground block mt-0.5">Round-Trip (21.0 km each leg)</span>
+                </div>
+                <div class="p-2.5 rounded-lg bg-card border border-border shadow-2xs">
+                  <span class="text-[10px] font-bold text-muted-foreground uppercase tracking-wider block">Estimated Travel Time</span>
+                  <div class="flex items-baseline gap-1 mt-0.5">
+                    <span id="metric-time-val" class="text-lg font-bold font-mono text-foreground">1h 16m</span>
+                  </div>
+                  <span id="metric-time-sub" class="text-[10px] text-muted-foreground block mt-0.5">Both legs (38 mins each way)</span>
+                </div>
+                <div class="p-2.5 rounded-lg bg-card border border-border shadow-2xs">
+                  <span class="text-[10px] font-bold text-muted-foreground uppercase tracking-wider block">Fuel Consumption Anchor</span>
+                  <div class="flex items-baseline gap-1 mt-0.5">
+                    <span id="metric-fuel-val" class="text-lg font-bold font-mono text-primary">~10.6</span>
+                    <span class="text-xs font-semibold text-primary font-mono">Liters</span>
+                  </div>
+                  <span class="text-[10px] text-muted-foreground block mt-0.5">Auto-feeds Step 3 RIS Requisition</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Purpose & Schedule + Auto Weekend Detection -->
+          <div>
+            <label for="purpose-input" class="block text-xs font-bold text-foreground mb-1.5">Authorized Purpose of Travel <span class="text-destructive">*</span></label>
+            <textarea id="purpose-input" rows="2" oninput="syncAll()" class="p-3 rounded-lg border border-border bg-card text-xs w-full focus:outline-none focus:ring-2 focus:ring-primary/40 leading-relaxed">Site inspection and structural quality monitoring of provincial road widening project at Labo; coordinate with Municipal Engineering Office.</textarea>
+          </div>
+
+          <div class="space-y-4 pt-2 border-t border-border/70">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-bold text-foreground mb-1.5">Departure Date &amp; Time <span class="text-destructive">*</span></label>
+                <div class="grid grid-cols-2 gap-2">
+                  <input type="date" id="dep-date" value="2026-11-16" onchange="evaluateWeekendOrBackdated(); syncAll()" class="h-10 px-3 rounded-lg border border-border bg-card text-xs focus:outline-none focus:ring-2 focus:ring-primary/40" />
+                  <input type="time" id="dep-time" value="08:00" onchange="syncAll()" class="h-10 px-3 rounded-lg border border-border bg-card text-xs focus:outline-none focus:ring-2 focus:ring-primary/40" />
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-foreground mb-1.5">Expected Return Date &amp; Time <span class="text-destructive">*</span></label>
+                <div class="grid grid-cols-2 gap-2">
+                  <input type="date" id="arr-date" value="2026-11-16" onchange="evaluateWeekendOrBackdated(); syncAll()" class="h-10 px-3 rounded-lg border border-border bg-card text-xs focus:outline-none focus:ring-2 focus:ring-primary/40" />
+                  <input type="time" id="arr-time" value="17:00" onchange="syncAll()" class="h-10 px-3 rounded-lg border border-border bg-card text-xs focus:outline-none focus:ring-2 focus:ring-primary/40" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Auto-Detected Weekend / Backdated Audit Panel -->
+            <div id="weekend-audit-panel" class="hidden rounded-xl border border-amber-300 bg-amber-50/70 p-4 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="size-2.5 rounded-full bg-amber-600"></span>
+                  <h3 class="text-xs font-bold text-amber-950">Backdated / Weekend Trip Detected</h3>
+                </div>
+                <span id="weekend-day-badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300">Sunday • Audit Tag</span>
+              </div>
+              <p class="text-[11px] text-amber-900 leading-relaxed">
+                Because the travel date is on a weekend or earlier than today, PGSO automatically attaches a <strong>Backdated / Weekend Audit Tag</strong>. Retroactive RO Head / PA signatures + Follow-Up TO remain required before liquidation closes.
+              </p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label for="backdated-proof-channel" class="block text-[11px] font-bold text-amber-950 mb-1">Weekend Coordination Proof <span class="text-destructive">*</span></label>
+                  <select id="backdated-proof-channel" onchange="syncAll()" class="h-9 px-3 rounded-lg border border-amber-300 bg-card text-xs w-full">
+                    <option value="Executive / Duty Officer Messenger Clearance">Executive / Duty Officer Messenger Clearance</option>
+                    <option value="Verbal Clearance + Gas Station Slip">Verbal Executive Clearance + Pump Receipt</option>
+                    <option value="MDRRMO Emergency Dispatch Log">MDRRMO Emergency Duty Log</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="backdated-actual-odo" class="block text-[11px] font-bold text-amber-950 mb-1">Actual Trip Odometer / Pump Note (If Completed)</label>
+                  <input type="text" id="backdated-actual-odo" value="44,812 km → 44,860 km (48 km) • 08:15 AM – 03:40 PM" oninput="syncAll()" class="h-9 px-3 rounded-lg border border-amber-300 bg-card text-xs w-full" />
+                </div>
+              </div>
+              <div>
+                <label for="backdated-reason" class="block text-[11px] font-bold text-amber-950 mb-1">Reason Recorded on Counter Log <span class="text-destructive">*</span></label>
+                <input type="text" id="backdated-reason" value="Dispatched Sunday when PGSO counter was closed; logged Monday morning with Messenger screenshot." oninput="syncAll()" class="h-9 px-3 rounded-lg border border-amber-300 bg-card text-xs w-full" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Travel Allowance Basis (Matching RO Step 1) -->
+          <div class="pt-3 border-t border-border/70">
+            <label class="block text-xs font-bold text-foreground mb-2">Travel Allowance Basis <span class="text-destructive">*</span></label>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <label class="flex items-start gap-2.5 p-3 rounded-lg border border-border bg-muted/30 hover:bg-muted/60 cursor-pointer transition-colors">
+                <input type="radio" name="toEntitlement" value="Official Time Only (Local travel within province)" checked onchange="syncAll()" class="size-4 text-primary mt-0.5 accent-primary" />
+                <div class="text-xs">
+                  <span class="font-bold text-foreground block">Official Time Only</span>
+                  <span class="text-muted-foreground text-[11px] block mt-0.5">Local travel within Camarines Norte; vehicle/fuel provided, no cash per diem claimed.</span>
+                </div>
+              </label>
+              <label class="flex items-start gap-2.5 p-3 rounded-lg border border-border bg-muted/30 hover:bg-muted/60 cursor-pointer transition-colors">
+                <input type="radio" name="toEntitlement" value="Entitled to Per Diems / Allowances (COA EO 77)" onchange="syncAll()" class="size-4 text-primary mt-0.5 accent-primary" />
+                <div class="text-xs">
+                  <span class="font-bold text-foreground block">Entitled to Per Diems / Allowances</span>
+                  <span class="text-muted-foreground text-[11px] block mt-0.5">Authorized for meals/lodging reimbursements per COA Memo #021220-02 &amp; EO 77.</span>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <!-- Supporting Scan Upload -->
+          <div class="pt-3 border-t border-border/70">
+            <label class="block text-xs font-bold text-foreground mb-1.5">
+              <span id="scan-box-label">Supporting Document Scan (Signed TO / Paper Packet)</span>
+              <span id="scan-box-req" class="text-destructive">*</span>
+            </label>
+            <div class="rounded-xl border-2 border-dashed border-primary/30 bg-blue-50/20 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <p id="scan-filename" class="text-xs font-bold text-foreground">TO_2026_0435_Counter_Scan.pdf</p>
+                <p id="scan-meta" class="text-[11px] text-muted-foreground mt-0.5">Scanned at PGSO counter (1.1 MB)</p>
+              </div>
+              <input type="file" id="counter-scan-input" class="hidden" accept=".pdf,.jpg,.jpeg,.png" onchange="handleScanUpload(this)" />
+              <button type="button" onclick="document.getElementById('counter-scan-input').click()" class="h-8 px-3 rounded-lg border border-border bg-card hover:bg-muted text-xs font-semibold cursor-pointer shrink-0">
+                Attach / Replace File
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between pt-2">
+          <a href="01-ttp-requests-queue.html" class="h-10 px-4 rounded-lg border border-border bg-card hover:bg-muted text-xs font-semibold inline-flex items-center">Cancel</a>
+          <button type="button" onclick="goToStep(2)" class="h-10 px-6 rounded-lg bg-primary hover:bg-blue-800 text-white text-xs font-bold inline-flex items-center gap-2 shadow-xs cursor-pointer">
+            <span>Proceed to Step 2: Trip Ticket</span>
+            <svg class="size-4" viewBox="0 0 256 256" fill="currentColor"><path d="M221.66,133.66l-72,72a8,8,0,0,1-11.32-11.32L196.69,136H40a8,8,0,0,1,0-16H196.69L138.34,61.66a8,8,0,0,1,11.32-11.32l72,72A8,8,0,0,1,221.66,133.66Z"></path></svg>
+          </button>
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- STEP 2: PASSENGER MANIFEST, VEHICLE SOURCING, CONVOY & INLINE BADGES  -->
+      <!-- ===================================================================== -->
+      <section id="panel-step-2" class="space-y-6 hidden">
+        <div class="rounded-xl border border-border bg-card p-5 sm:p-7 shadow-xs space-y-6">
+          <div class="flex items-center justify-between pb-4 border-b border-border">
+            <div>
+              <h2 class="text-base font-bold text-foreground">Step 2: Driver's Trip Ticket Configuration</h2>
+              <p class="text-xs text-muted-foreground">Configure single or multi-vehicle convoy assignment, pool drivers, and compliance verification.</p>
+            </div>
+            <div class="text-right">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-muted-foreground block">Trip Ticket Control No.</span>
+              <span id="step2-tt-pill" class="text-xs font-mono font-bold text-primary bg-blue-50 border border-blue-200 px-2.5 py-1 rounded-md inline-block">PEO-26-0008</span>
+            </div>
+          </div>
+
+          <!-- Authorized Passengers & Traveling Manifest Chips (Exact RO UI) -->
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <label class="block text-xs font-bold text-foreground">Authorized Passengers &amp; Traveling Manifest <span class="text-destructive">*</span></label>
+              <span id="seat-capacity-badge" class="px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold inline-flex items-center gap-1.5 shrink-0">
+                <span class="size-1.5 rounded-full bg-emerald-500"></span>
+                <span>2 of 5 Seats Occupied</span>
+              </span>
+            </div>
+            <div class="p-3.5 rounded-xl border border-border bg-muted/20 space-y-2">
+              <div class="flex items-center gap-2 flex-wrap" id="synced-passengers-list"></div>
+              <div class="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 border-t border-border/60 text-[11px] text-muted-foreground">
+                <span>Names automatically populate signature lines on the COA Driver's Trip Ticket.</span>
+                <button type="button" onclick="goToStep(1)" class="text-[11px] font-bold text-primary hover:underline cursor-pointer self-start sm:self-auto">Manage Roster in Step 1</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Vehicle Unit Cards Container (Supports Multi-Vehicle Convoy: 1..3 Units) -->
+          <div id="convoy-units-container" class="space-y-5"></div>
+
+          <!-- Add Companion Vehicle / Multi-Vehicle Convoy Card -->
+          <div id="convoy-add-bar" class="rounded-xl border border-blue-200/90 bg-gradient-to-r from-blue-50/70 via-blue-50/30 to-card p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 shadow-2xs">
+            <div class="flex items-start sm:items-center gap-3.5">
+              <div class="size-10 rounded-xl bg-blue-100 text-primary flex items-center justify-center shrink-0 shadow-2xs">
+                <svg class="size-5" viewBox="0 0 256 256" fill="currentColor"><path d="M240,112H228.74L200.63,44.53A16,16,0,0,0,185.89,34H70.11A16,16,0,0,0,55.37,44.53L27.26,112H16a8,8,0,0,0,0,16h8v80a16,16,0,0,0,16,16H64a16,16,0,0,0,16-16V192h96v16a16,16,0,0,0,16,16h24a16,16,0,0,0,16-16V128h8a8,8,0,0,0,0-16ZM70.11,50H185.89l23.33,56H46.78ZM64,176a16,16,0,1,1,16-16A16,16,0,0,1,64,176Zm128,0a16,16,0,1,1,16-16A16,16,0,0,1,192,176Z"></path></svg>
+              </div>
+              <div>
+                <div class="flex items-center gap-2">
+                  <h4 class="text-xs sm:text-sm font-bold text-foreground">Multi-Vehicle Convoy under Same Authorization</h4>
+                  <span class="text-[10px] font-mono font-bold text-primary bg-primary/10 px-2 py-0.5 rounded border border-primary/20" id="convoy-count-badge">1 Unit</span>
+                </div>
+                <p class="text-xs text-muted-foreground mt-0.5 leading-relaxed">
+                  Add a companion unit (e.g., Office’s own pickup + PGSO Pool van, or 2 Pool coasters). Each unit gets its own sequential TT # and RIS #.
+                </p>
+              </div>
+            </div>
+            <button type="button" id="btn-add-convoy-unit" onclick="addConvoyUnit()" class="h-9 px-4 rounded-lg bg-primary hover:bg-blue-800 text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-2xs cursor-pointer shrink-0 whitespace-nowrap">
+              <svg class="size-4" viewBox="0 0 256 256" fill="currentColor"><path d="M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z"></path></svg>
+              <span>Add Companion Vehicle Unit</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between pt-2">
+          <button type="button" onclick="goToStep(1)" class="h-10 px-4 rounded-lg border border-border bg-card hover:bg-muted text-xs font-semibold cursor-pointer">Back to Step 1</button>
+          <button type="button" onclick="goToStep(3)" class="h-10 px-6 rounded-lg bg-primary hover:bg-blue-800 text-white text-xs font-bold inline-flex items-center gap-2 shadow-xs cursor-pointer">
+            <span>Proceed to Step 3: Fuel (RIS)</span>
+            <svg class="size-4" viewBox="0 0 256 256" fill="currentColor"><path d="M221.66,133.66l-72,72a8,8,0,0,1-11.32-11.32L196.69,136H40a8,8,0,0,1,0-16H196.69L138.34,61.66a8,8,0,0,1,11.32-11.32l72,72A8,8,0,0,1,221.66,133.66Z"></path></svg>
+          </button>
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- STEP 3: FUEL REQUISITION (RIS) PER UNIT                               -->
+      <!-- ===================================================================== -->
+      <section id="panel-step-3" class="space-y-6 hidden">
+        <div class="rounded-xl border border-border bg-card p-5 sm:p-7 shadow-xs space-y-6">
+          <div class="flex items-center justify-between pb-4 border-b border-border">
+            <div>
+              <h2 class="text-base font-bold text-foreground">Step 3: Fuel Requisition &amp; Issue Slip (RIS) Details</h2>
+              <p class="text-xs text-muted-foreground">Sequential RIS numbers are generated centrally by PGSO in Step 4 (one sequential RIS # per vehicle unit).</p>
+            </div>
+            <span id="step3-ris-preview" class="px-2.5 py-1 rounded-md font-mono text-xs font-bold bg-blue-50 text-primary border border-blue-200">Next Queue: #3203</span>
+          </div>
+
+          <!-- Compact GIS Route Anchor Summary (Matching RO Step 3) -->
+          <div class="p-3.5 rounded-xl border border-primary/20 bg-blue-50/25 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+            <div class="flex items-center gap-2.5">
+              <div class="size-7 rounded-lg bg-primary text-white flex items-center justify-center shrink-0">
+                <svg class="size-4" viewBox="0 0 256 256" fill="currentColor"><path d="M128,16a88.1,88.1,0,0,0-88,88c0,75.3,80,132.17,83.41,134.55a8,8,0,0,0,9.18,0C136,236.17,216,179.3,216,104A88.1,88.1,0,0,0,128,16Zm0,56a32,32,0,1,1-32,32A32,32,0,0,1,128,72Z"></path></svg>
+              </div>
+              <div>
+                <span class="font-bold text-foreground block" id="step3-route-title">Daet Capitol Base Compound → Labo, Camarines Norte</span>
+                <span class="text-[11px] text-muted-foreground" id="step3-route-sub">Baseline round-trip consumption anchored from Step 1 GIS matrix</span>
+              </div>
+            </div>
+            <span id="step3-fuel-anchor-badge" class="px-2.5 py-1 rounded-md bg-blue-100/70 border border-blue-200 text-primary font-mono text-[11px] font-bold shrink-0">Baseline: ~10.6 L</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 p-4 rounded-xl border border-border bg-muted/25">
+            <div>
+              <span class="text-[10px] font-bold uppercase tracking-wider text-muted-foreground block">GIS Round-Trip Distance</span>
+              <span id="step3-distance-display" class="text-lg font-bold font-mono text-foreground mt-0.5 block">42.0 km</span>
+            </div>
+            <div>
+              <span class="text-[10px] font-bold uppercase tracking-wider text-muted-foreground block">Official Fuel Price (Tuesday Update)</span>
+              <span class="text-lg font-bold font-mono text-foreground mt-0.5 block">₱68.50 / L</span>
+            </div>
+            <div>
+              <span class="text-[10px] font-bold uppercase tracking-wider text-muted-foreground block">Total Requisition Amount</span>
+              <span id="step3-cost-display" class="text-lg font-bold font-mono text-primary mt-0.5 block">₱1,918.00</span>
+              <span id="step3-total-liters-sub" class="text-[11px] text-muted-foreground block mt-0.5">28.0 Liters across 1 vehicle</span>
+            </div>
+          </div>
+
+          <!-- Per-Unit Fuel Rows Rendered Dynamically -->
+          <div id="step3-fuel-units-list" class="space-y-4"></div>
+        </div>
+
+        <div class="flex items-center justify-between pt-2">
+          <button type="button" onclick="goToStep(2)" class="h-10 px-4 rounded-lg border border-border bg-card hover:bg-muted text-xs font-semibold cursor-pointer">Back to Step 2</button>
+          <button type="button" onclick="goToStep(4)" class="h-10 px-6 rounded-lg bg-primary hover:bg-blue-800 text-white text-xs font-bold inline-flex items-center gap-2 shadow-xs cursor-pointer">
+            <span>Proceed to Step 4: Counter Action</span>
+            <svg class="size-4" viewBox="0 0 256 256" fill="currentColor"><path d="M221.66,133.66l-72,72a8,8,0,0,1-11.32-11.32L196.69,136H40a8,8,0,0,1,0-16H196.69L138.34,61.66a8,8,0,0,1,11.32-11.32l72,72A8,8,0,0,1,221.66,133.66Z"></path></svg>
+          </button>
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- STEP 4: STACKED SUMMARY CARDS (MATCHING RO STEP 4) & COUNTER ACTIONS  -->
+      <!-- ===================================================================== -->
+      <section id="panel-step-4" class="space-y-6 hidden">
+
+        <!-- Status Flags Bar -->
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-foreground">Step 4: Final Review &amp; Counter Disposition</h2>
+            <p class="text-xs text-muted-foreground">Review stacked authorization, Trip Tickets, and fuel RIS vouchers before choosing counter action.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2" id="review-flags"></div>
+        </div>
+
+        <!-- Card 1: 1. Travel Order / Authorization Summary (Matching RO Green 'TO' Card) -->
+        <div class="rounded-xl border border-border bg-card p-5 sm:p-6 shadow-xs space-y-4">
+          <div class="flex items-center justify-between pb-3 border-b border-border">
+            <div class="flex items-center gap-2.5">
+              <div class="size-8 sm:size-9 rounded-lg bg-emerald-600 text-white flex items-center justify-center font-bold font-mono text-xs sm:text-sm shadow-xs shrink-0">TO</div>
+              <div>
+                <h3 class="text-xs sm:text-sm font-bold text-foreground">1. Authorization &amp; Walk-In Basis Summary</h3>
+                <p class="text-[11px] text-muted-foreground mt-0.5" id="rev-office-label">PEO — Provincial Engineering Office</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <span id="rev-to-status-badge" class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 shadow-2xs">Scan Attached (Verified)</span>
+              <button type="button" onclick="goToStep(1)" title="Edit Step 1" class="p-1 rounded-md hover:bg-muted text-primary transition-colors cursor-pointer">
+                <svg class="size-4" viewBox="0 0 256 256" fill="currentColor"><path d="M227.31,73.37,182.63,28.68a16,16,0,0,0-22.63,0L36.69,152A15.86,15.86,0,0,0,32,163.31V208a16,16,0,0,0,16,16H92.69A15.86,15.86,0,0,0,104,219.31L227.31,96a16,16,0,0,0,0-22.63ZM92.69,208H48V163.31l88-88L180.69,120ZM192,108.68,147.31,64l24-24L216,84.68Z"></path></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+            <div>
+              <span class="text-[11px] text-muted-foreground block">Control Reference:</span>
+              <span id="rev-to" class="font-bold font-mono text-primary text-xs sm:text-sm block mt-0.5">TO-2026-0435</span>
+            </div>
+            <div>
+              <span class="text-[11px] text-muted-foreground block">Trip Ticket Range:</span>
+              <span id="rev-tt" class="font-bold font-mono text-foreground block mt-0.5">PEO-26-0008</span>
+            </div>
+            <div>
+              <span class="text-[11px] text-muted-foreground block">Authorized Period:</span>
+              <span id="rev-schedule" class="font-medium text-foreground block mt-0.5">2026-11-16 (08:00 – 17:00)</span>
+            </div>
+            <div>
+              <span class="text-[11px] text-muted-foreground block">Approving Authority:</span>
+              <span id="rev-approver" class="font-medium text-foreground block mt-0.5">Hon. Joseph Ascutia</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs border-t border-border/60 pt-3">
+            <div>
+              <span class="text-[11px] text-muted-foreground block">Destination &amp; Purpose:</span>
+              <span id="rev-dest-purpose" class="font-medium text-foreground block mt-0.5">Brgy. Fundado &amp; Poblacion, Labo</span>
+            </div>
+            <div>
+              <span class="text-[11px] text-muted-foreground block">Allowance Basis:</span>
+              <span id="rev-allowance" class="font-medium text-foreground block mt-0.5">Official Time Only (Local travel within province)</span>
+            </div>
+            <div>
+              <span class="text-[11px] text-muted-foreground block">Authorized Passenger Manifest:</span>
+              <span id="rev-manifest" class="font-medium text-foreground block mt-0.5">Engr. Ana Santos, Engr. Carlo D. Reyes</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 2: 2. Driver's Trip Tickets Stacked Full-Width (Matching RO Blue 'TT' Card) -->
+        <div class="rounded-xl border border-border bg-card p-5 sm:p-6 shadow-xs space-y-4">
+          <div class="flex items-center justify-between pb-3 border-b border-border">
+            <div class="flex items-center gap-2.5">
+              <div class="size-8 sm:size-9 rounded-lg bg-primary text-white flex items-center justify-center font-bold font-mono text-xs sm:text-sm shadow-xs shrink-0">TT</div>
+              <div>
+                <h3 class="text-xs sm:text-sm font-bold text-foreground">2. Driver's Trip Tickets</h3>
+                <p id="rev-tt-subtitle" class="text-[11px] text-muted-foreground">Office control vouchers and trip dispatch allocations (1 Unit active)</p>
+              </div>
+            </div>
+            <button type="button" onclick="goToStep(2)" title="Edit Step 2" class="p-1 rounded-md hover:bg-muted text-primary transition-colors cursor-pointer">
+              <svg class="size-4" viewBox="0 0 256 256" fill="currentColor"><path d="M227.31,73.37,182.63,28.68a16,16,0,0,0-22.63,0L36.69,152A15.86,15.86,0,0,0,32,163.31V208a16,16,0,0,0,16,16H92.69A15.86,15.86,0,0,0,104,219.31L227.31,96a16,16,0,0,0,0-22.63ZM92.69,208H48V163.31l88-88L180.69,120ZM192,108.68,147.31,64l24-24L216,84.68Z"></path></svg>
+            </button>
+          </div>
+          <div id="rev-tt-cards" class="space-y-3"></div>
+        </div>
+
+        <!-- Card 3: 3. Requisition and Issue Slips Stacked Full-Width (Matching RO Yellow 'RIS' Card) -->
+        <div class="rounded-xl border border-border bg-card p-5 sm:p-6 shadow-xs space-y-4">
+          <div class="flex items-center justify-between pb-3 border-b border-border">
+            <div class="flex items-center gap-2.5">
+              <div class="size-8 sm:size-9 rounded-lg bg-amber-500 text-white flex items-center justify-center font-bold font-mono text-xs sm:text-sm shadow-xs shrink-0">RIS</div>
+              <div>
+                <h3 class="text-xs sm:text-sm font-bold text-foreground">3. Requisition and Issue Slips (RIS)</h3>
+                <p class="text-[11px] text-muted-foreground">COA Appendix 63 fuel vouchers for provincial motorpool depot withdrawal</p>
+              </div>
+            </div>
+            <button type="button" onclick="goToStep(3)" title="Edit Step 3" class="p-1 rounded-md hover:bg-muted text-primary transition-colors cursor-pointer">
+              <svg class="size-4" viewBox="0 0 256 256" fill="currentColor"><path d="M227.31,73.37,182.63,28.68a16,16,0,0,0-22.63,0L36.69,152A15.86,15.86,0,0,0,32,163.31V208a16,16,0,0,0,16,16H92.69A15.86,15.86,0,0,0,104,219.31L227.31,96a16,16,0,0,0,0-22.63ZM92.69,208H48V163.31l88-88L180.69,120ZM192,108.68,147.31,64l24-24L216,84.68Z"></path></svg>
+            </button>
+          </div>
+          <div id="rev-ris-cards" class="space-y-3"></div>
+          <div class="p-3.5 rounded-lg border border-border bg-card flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-2xs">
+            <span class="text-xs font-bold text-foreground">Combined Fuel Appropriation (<span id="rev-ris-unit-count">1 Vehicle</span>):</span>
+            <div class="flex items-center gap-3">
+              <span id="rev-ris-total-liters" class="text-xs text-muted-foreground">28.0 Liters Total</span>
+              <span id="rev-ris-total-cost" class="text-base sm:text-lg font-extrabold font-mono text-primary">₱1,918.00</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 4: Physical Signatory Verification & Counter Actions -->
+        <div class="rounded-xl border border-border bg-card p-5 sm:p-6 shadow-xs space-y-5">
+          <div class="space-y-2.5">
+            <p class="text-xs font-bold text-foreground">Physical Signatory Check Before Fuel / RIS Release</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <label class="flex items-start gap-2.5 p-3 rounded-lg border border-border bg-muted/20 cursor-pointer">
+                <input type="checkbox" id="chk-head-signed" onchange="updateStep4ButtonStates()" class="mt-0.5 size-4 accent-primary cursor-pointer shrink-0" />
+                <div>
+                  <span class="font-bold text-foreground block">RO Head Signature Verified (TT + RIS Requested By)</span>
+                  <span class="text-[11px] text-muted-foreground">Checked when the signed physical packet is already at the counter right now.</span>
+                </div>
+              </label>
+
+              <label class="flex items-start gap-2.5 p-3 rounded-lg border border-border bg-muted/20 cursor-pointer">
+                <input type="checkbox" id="chk-exec-signed" onchange="updateStep4ButtonStates()" class="mt-0.5 size-4 accent-primary cursor-pointer shrink-0" />
+                <div>
+                  <span class="font-bold text-foreground block">Governor / Prov. Admin Approval Verified (RIS Approved By)</span>
+                  <span class="text-[11px] text-muted-foreground">Required before issuing sequential RIS # (except Emergency Release).</span>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <div id="step4-irp-notice" class="hidden p-3.5 rounded-xl border border-amber-300 bg-amber-50/80 text-xs text-amber-900">
+            <strong>External Unit IRP Hold:</strong> At least one unit uses an <strong>External Borrowed Vehicle</strong> that has not cleared PGSO IRP OR/CR &amp; license checks yet. Cleared Capitol units receive their RIS #s immediately, while unverified External units save as <strong>Waiting PGSO IRP Clearance (0 RIS consumed)</strong>.
+          </div>
+
+          <div class="pt-4 border-t border-border space-y-3">
+            <p class="text-xs font-bold text-foreground">Choose Counter Disposition</p>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <button type="button" id="btn-print-pending" onclick="completeWalkinSubmission('print-pending')" class="p-4 rounded-xl border border-border bg-card hover:bg-muted/50 text-left space-y-1 transition-colors cursor-pointer">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold text-foreground">Save &amp; Print for Signatures</span>
+                  <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-700">0 RIS #</span>
+                </div>
+                <p id="btn-print-pending-sub" class="text-[11px] text-muted-foreground leading-relaxed">Saves ticket as <strong>Pending Paper Signatures</strong> and prints blank slips for runner. When returned signed, stamp RIS # inside Review Queue.</p>
+              </button>
+
+              <button type="button" id="btn-issue-ris-counter" onclick="completeWalkinSubmission('issued')" class="p-4 rounded-xl border-2 border-primary bg-primary hover:bg-blue-800 text-white text-left space-y-1 transition-colors cursor-pointer shadow-xs">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold" id="btn-issue-ris-title">Issue RIS #3203 &amp; Dispatch</span>
+                  <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-white/20 text-white">Verified Now</span>
+                </div>
+                <p id="btn-issue-ris-sub" class="text-[11px] text-blue-100 leading-relaxed">Requires both signature boxes checked above. Generates RIS # so PGSO stamps the already-signed physical paper and releases fuel.</p>
+              </button>
+
+              <button type="button" onclick="completeWalkinSubmission('emergency')" class="p-4 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-950 text-left space-y-1 transition-colors cursor-pointer">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold">Immediate Emergency / Log Release</span>
+                  <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-200 text-amber-900">Follow-Up Due</span>
+                </div>
+                <p class="text-[11px] text-amber-800 leading-relaxed">Issues sequential RIS # right away (life-safety or Sunday catch-up) and locks liquidation close-out until signed TO &amp; approvals arrive.</p>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between pt-2">
+          <button type="button" onclick="goToStep(3)" class="h-10 px-4 rounded-lg border border-border bg-card hover:bg-muted text-xs font-semibold cursor-pointer">Back to Step 3</button>
+        </div>
+      </section>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- COUNTER COMPLETION SCREEN (EXACT MATCH TO RO SUBMITTED SCREEN UI)     -->
+    <!-- ===================================================================== -->
+    <div id="screen-counter-done" class="hidden space-y-4 max-w-lg mx-auto py-2 sm:py-6">
+      <div class="flex items-center justify-between gap-3">
+        <a href="01-ttp-requests-queue.html" class="inline-flex items-center gap-2 h-9 px-3.5 rounded-lg border border-border bg-card text-xs font-semibold text-foreground hover:bg-muted transition-colors shadow-2xs cursor-pointer group">
+          <svg class="size-3.5 text-muted-foreground group-hover:text-foreground transition-transform shrink-0" viewBox="0 0 256 256" fill="currentColor"><path d="M165.66,202.34a8,8,0,0,1-11.32,11.32l-80-80a8,8,0,0,1,0-11.32l80-80a8,8,0,0,1,11.32,11.32L91.31,128Z"></path></svg>
+          <span>Back to TTP Queue</span>
+        </a>
+
+        <div id="done-status-pill" class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 shadow-2xs">
+          <span id="done-status-dot" class="size-2 rounded-full bg-emerald-500"></span>
+          <span id="done-status-text">Approved / Ready to Dispatch</span>
+        </div>
+      </div>
+
+      <div class="rounded-2xl border border-border bg-card p-5 sm:p-7 pt-8 sm:pt-9 shadow-xs space-y-5 text-center">
+        <div id="done-icon-circle" class="w-12 h-12 rounded-full bg-emerald-600 text-white flex items-center justify-center mx-auto shadow-xs shrink-0">
+          <svg class="w-6 h-6 shrink-0" viewBox="0 0 256 256" fill="currentColor"><path d="M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z"></path></svg>
+        </div>
+
+        <div class="space-y-1 max-w-sm mx-auto">
+          <h2 id="done-title" class="text-xl sm:text-2xl font-bold tracking-tight text-foreground">Counter Request Issued</h2>
+          <p id="done-subtitle" class="text-xs text-muted-foreground leading-relaxed"></p>
+        </div>
+
+        <div class="rounded-xl border border-border bg-muted/30 p-4 text-left text-xs divide-y divide-border/60">
+          <div class="flex items-center justify-between py-2 first:pt-0 gap-3">
+            <span class="text-muted-foreground font-medium">Trip Ticket Control No.</span>
+            <span id="done-sum-tt" class="font-mono font-bold text-primary text-right">PEO-26-0008</span>
+          </div>
+          <div class="flex items-center justify-between py-2 gap-3">
+            <span class="text-muted-foreground font-medium">Sequential RIS No.</span>
+            <span id="done-sum-ris" class="font-mono font-bold text-foreground text-right">#3203</span>
+          </div>
+          <div class="flex items-center justify-between py-2 gap-3">
+            <span class="text-muted-foreground font-medium">Authorization Ref</span>
+            <span id="done-sum-to" class="font-mono font-bold text-foreground text-right">TO-2026-0435</span>
+          </div>
+          <div class="flex items-start justify-between py-2 gap-3">
+            <span class="text-muted-foreground font-medium shrink-0">Assigned Vehicle(s)</span>
+            <div id="done-sum-vehicles" class="text-right font-bold text-foreground"></div>
+          </div>
+          <div class="flex items-start justify-between py-2 gap-3">
+            <span class="text-muted-foreground font-medium shrink-0">Assigned Driver(s)</span>
+            <div id="done-sum-drivers" class="text-right font-bold text-foreground"></div>
+          </div>
+          <div class="flex items-center justify-between py-2 last:pb-0 gap-3">
+            <span class="text-muted-foreground font-medium">Fuel Requisition Total</span>
+            <span id="done-sum-fuel" class="font-bold text-foreground text-right">28.0 L • ₱1,918.00</span>
+          </div>
+        </div>
+
+        <div class="space-y-3 pt-0.5">
+          <a id="btn-done-primary" href="02-ttp-request-review.html?case=walkin-civ" class="w-full h-10 rounded-lg bg-primary text-white text-xs font-bold hover:bg-blue-800 transition-colors cursor-pointer shadow-xs inline-flex items-center justify-center gap-2">
+            <svg class="size-4" viewBox="0 0 256 256" fill="currentColor"><path d="M247.31,124.76c-.35-.79-8.82-19.58-27.65-38.41C194.57,61.26,162.88,48,128,48S61.43,61.26,36.34,86.35C17.51,105.18,9,124,8.69,124.76a8,8,0,0,0,0,6.48c.35.79,8.82,19.58,27.65,38.41C61.43,194.74,93.12,208,128,208s66.57-13.26,91.66-38.35c18.83-18.83,27.3-37.62,27.65-38.41A8,8,0,0,0,247.31,124.76ZM128,192c-30.78,0-57.67-11.19-79.93-33.25A133.47,133.47,0,0,1,25,128,133.33,133.33,0,0,1,48.07,97.25C70.33,75.19,97.22,64,128,64s57.67,11.19,79.93,33.25A133.47,133.47,0,0,1,231,128,133.33,133.33,0,0,1,207.93,158.75C185.67,180.81,158.78,192,128,192Zm0-112a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Z"></path></svg>
+            <span id="btn-done-primary-label">Open in PGSO Review Screen</span>
+          </a>
+
+          <div class="relative flex items-center justify-center py-1">
+            <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-border"></div></div>
+            <div class="relative bg-card px-3 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Quick Options</div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <button type="button" onclick="window.location.reload()" class="h-10 px-4 rounded-lg border border-border bg-card text-foreground hover:bg-muted text-xs font-bold transition-colors cursor-pointer inline-flex items-center justify-center gap-2 shadow-2xs">
+              <svg class="size-4 text-primary shrink-0" viewBox="0 0 256 256" fill="currentColor"><path d="M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z"></path></svg>
+              <span>Encode Another Walk-In</span>
+            </button>
+            <button type="button" id="btn-done-print" onclick="openPrintPreview(!pendingSignatureMode)" class="h-10 px-4 rounded-lg border border-border bg-card text-foreground hover:bg-muted text-xs font-bold transition-colors cursor-pointer inline-flex items-center justify-center gap-2 shadow-2xs">
+              <svg class="size-4 text-primary shrink-0" viewBox="0 0 256 256" fill="currentColor"><path d="M216,72H184V40a16,16,0,0,0-16-16H88A16,16,0,0,0,72,40V72H40A16,16,0,0,0,24,88v88a16,16,0,0,0,16,16H72v24a16,16,0,0,0,16,16h80a16,16,0,0,0,16-16V192h32a16,16,0,0,0,16-16V88A16,16,0,0,0,216,72ZM88,40h80V72H88ZM168,216H88V160h80Zm48-40H184V160a16,16,0,0,0-16-16H88a16,16,0,0,0-16,16v16H40V88H216v88Z"></path></svg>
+              <span id="btn-done-print-label">Print Documents</span>
+            </button>
+          </div>
+          <a id="btn-done-liquidation" href="04-ttp-liquidation-audit.html?case=urgent-weekend-lock" class="hidden w-full h-10 px-4 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-bold transition-colors inline-flex items-center justify-center gap-2">
+            <span>Completed Weekend Trip Logged — Go to Post-Trip Liquidation Review</span>
+          </a>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Toast Banner -->
+  <div id="toast-banner" class="fixed bottom-5 right-5 z-50 hidden bg-slate-900 text-white text-xs font-medium px-4 py-3 rounded-xl shadow-lg border border-slate-700 max-w-sm no-print"></div>
+
+  <script>
+    const TODAY_ISO = '2026-11-16';
+    const DAET_CAPITOL_COORDS = [14.1122, 122.9553];
+    const MUNICIPALITY_PRESETS = {
+      'Labo': { name: 'Labo', fullName: 'Brgy. Fundado & Poblacion, Labo, Camarines Norte', coords: [14.1524, 122.8285], oneWayKm: 21.0, oneWayMins: 38, oneWayFuel: 5.3, via: 'via Daet-Labo Rd / Maharlika Hwy (AH26)', routeWaypoints: [[14.1122, 122.9553], [14.1350, 122.8900], [14.1524, 122.8285]] },
+      'Basud': { name: 'Basud', fullName: 'Basud Landslide Assessment Site / Poblacion, Camarines Norte', coords: [14.0622, 122.9628], oneWayKm: 12.4, oneWayMins: 22, oneWayFuel: 3.1, via: 'via Maharlika Hwy (Southbound)', routeWaypoints: [[14.1122, 122.9553], [14.0850, 122.9600], [14.0622, 122.9628]] },
+      'Capalonga': { name: 'Capalonga', fullName: 'Capalonga Municipal Hall & Poblacion, Camarines Norte', coords: [14.3310, 122.4925], oneWayKm: 72.5, oneWayMins: 115, oneWayFuel: 18.1, via: 'via Maharlika Hwy & Bagong Silang-Capalonga Rd', routeWaypoints: [[14.1122, 122.9553], [14.1524, 122.8285], [14.2200, 122.6800], [14.3310, 122.4925]] },
+      'Jose Panganiban': { name: 'Jose Panganiban', fullName: 'Jose Panganiban Port & Municipal Compound, Camarines Norte', coords: [14.2982, 122.6953], oneWayKm: 58.2, oneWayMins: 92, oneWayFuel: 14.5, via: 'via Maharlika Hwy & Talisay-Vinzons-JP Rd', routeWaypoints: [[14.1122, 122.9553], [14.1524, 122.8285], [14.2300, 122.7500], [14.2982, 122.6953]] },
+      'Mercedes': { name: 'Mercedes', fullName: 'Mercedes Fish Port & Processing Center, Camarines Norte', coords: [14.1084, 123.0125], oneWayKm: 8.5, oneWayMins: 16, oneWayFuel: 2.1, via: 'via Daet-Mercedes Provincial Rd', routeWaypoints: [[14.1122, 122.9553], [14.1100, 122.9850], [14.1084, 123.0125]] },
+      'Paracale': { name: 'Paracale', fullName: 'Paracale Poblacion & Coastal Barangay, Camarines Norte', coords: [14.2801, 122.7884], oneWayKm: 48.6, oneWayMins: 78, oneWayFuel: 12.1, via: 'via Daet-Paracale Rd & Maharlika Hwy', routeWaypoints: [[14.1122, 122.9553], [14.1524, 122.8285], [14.2200, 122.8100], [14.2801, 122.7884]] },
+      'San Lorenzo Ruiz': { name: 'San Lorenzo Ruiz', fullName: 'San Lorenzo Ruiz Municipal Hall, Camarines Norte', coords: [14.1166, 122.8750], oneWayKm: 14.2, oneWayMins: 26, oneWayFuel: 3.6, via: 'via Daet-San Lorenzo Ruiz Provincial Rd', routeWaypoints: [[14.1122, 122.9553], [14.1140, 122.9100], [14.1166, 122.8750]] },
+      'San Vicente': { name: 'San Vicente', fullName: 'San Vicente Municipal Compound, Camarines Norte', coords: [14.1147, 122.8683], oneWayKm: 9.1, oneWayMins: 18, oneWayFuel: 2.3, via: 'via Daet-San Vicente Rd', routeWaypoints: [[14.1122, 122.9553], [14.1135, 122.9050], [14.1147, 122.8683]] },
+      'Santa Elena': { name: 'Santa Elena', fullName: 'Santa Elena Boundary & Poblacion, Camarines Norte', coords: [14.1732, 122.3912], oneWayKm: 94.0, oneWayMins: 145, oneWayFuel: 23.5, via: 'via Maharlika Highway (AH26 - Gateway)', routeWaypoints: [[14.1122, 122.9553], [14.1524, 122.8285], [14.2200, 122.6500], [14.1732, 122.3912]] },
+      'Talisay': { name: 'Talisay', fullName: 'Talisay Municipal Hall & Poblacion, Camarines Norte', coords: [14.1528, 122.9589], oneWayKm: 5.2, oneWayMins: 11, oneWayFuel: 1.3, via: 'via Daet-Talisay Road', routeWaypoints: [[14.1122, 122.9553], [14.1350, 122.9570], [14.1528, 122.9589]] },
+      'Vinzons': { name: 'Vinzons', fullName: 'Vinzons Municipal Hall & Port, Camarines Norte', coords: [14.1804, 122.9082], oneWayKm: 10.8, oneWayMins: 19, oneWayFuel: 2.7, via: 'via Daet-Vinzons Provincial Rd', routeWaypoints: [[14.1122, 122.9553], [14.1450, 122.9300], [14.1804, 122.9082]] },
+      'Daet': { name: 'Daet', fullName: 'Within Daet Municipality / Commercial District', coords: [14.1122, 122.9553], oneWayKm: 4.0, oneWayMins: 10, oneWayFuel: 1.0, via: 'within Provincial Capital District', routeWaypoints: [[14.1122, 122.9553], [14.1200, 122.9500]] }
+    };
+
+    const OFFICE_META = {
+      PEO: { ttNum: 8, fleet: [{ plate: 'SAB-3412', model: 'Toyota Hilux 4×4 Pick-up', seats: 5, odo: '48,210 km', tank: '14.5 Liters (Diesel)', lto: 'LTO Valid (Oct 2026)' }, { plate: 'SKB-8901', model: 'Isuzu D-Max Double Cab', seats: 5, odo: '31,420 km', tank: '22.0 Liters (Diesel)', lto: 'LTO Valid (Nov 2026)' }], drivers: [{ name: 'Rodrigo Morales', lic: 'D02-88-99120 (Prof)' }, { name: 'Efren Castro', lic: 'D04-92-33120 (Prof)' }] },
+      MDRRMO: { ttNum: 32, fleet: [{ plate: 'SKR-8812', model: 'Rescue 4×4 Utility (MDRRMO)', seats: 7, odo: '19,840 km', tank: '38.0 Liters (Diesel)', lto: 'LTO Valid (Jan 2027)' }], drivers: [{ name: 'R. Balon', lic: 'D03-11-44019 (Prof)' }] },
+      PPDO: { ttNum: 6, fleet: [{ plate: 'SKF-2019', model: 'Toyota Rush G-Spec (PPDO)', seats: 7, odo: '28,110 km', tank: '18.5 Liters (Gasoline)', lto: 'LTO Valid (Dec 2026)' }], drivers: [{ name: 'N. Imperial', lic: 'D02-95-11022 (Prof)' }] },
+      PSWDO: { ttNum: 15, fleet: [{ plate: 'SGV-1140', model: 'Hyundai H-100 Shuttle (PSWDO)', seats: 12, odo: '52,300 km', tank: '20.0 Liters (Diesel)', lto: 'LTO Valid (Sep 2026)' }], drivers: [{ name: 'L. Mendoza', lic: 'D01-90-77412 (Prof)' }] },
+      PHO: { ttNum: 20, fleet: [{ plate: 'SJN-636', model: 'Mitsubishi L300 Exceed (PHO)', seats: 14, odo: '64,190 km', tank: '16.0 Liters (Diesel)', lto: 'LTO Valid (Nov 2026)' }], drivers: [{ name: 'M. Alano', lic: 'D02-87-61209 (Prof)' }] },
+      PAgO: { ttNum: 12, fleet: [{ plate: 'SLC-2209', model: 'Isuzu D-Max LT 4×4 (PAgO)', seats: 5, odo: '39,050 km', tank: '21.5 Liters (Diesel)', lto: 'LTO Valid (Feb 2027)' }], drivers: [{ name: 'J. Chavez', lic: 'D03-93-55210 (Prof)' }] },
+      PTO: { ttNum: 9, fleet: [{ plate: 'SLD-4410', model: 'Nissan Urvan NV350 (PTO)', seats: 15, odo: '41,770 km', tank: '25.0 Liters (Diesel)', lto: 'LTO Valid (Oct 2026)' }], drivers: [{ name: 'D. Bautista', lic: 'D02-91-38120 (Prof)' }] },
+      PBO: { ttNum: 4, fleet: [{ plate: 'SKD-5120', model: 'Mitsubishi Montero Sport (PBO)', seats: 7, odo: '33,900 km', tank: '19.0 Liters (Diesel)', lto: 'LTO Valid (Jan 2027)' }], drivers: [{ name: 'C. Reyes', lic: 'D01-89-20933 (Prof)' }] },
+      PAssO: { ttNum: 11, fleet: [{ plate: 'SKB-2104', model: 'Toyota Innova 2.8E (PAssO)', seats: 7, odo: '27,640 km', tank: '24.0 Liters (Diesel)', lto: 'LTO Valid (Dec 2026)' }], drivers: [{ name: 'G. De Leon', lic: 'D02-94-88211 (Prof)' }] }
+    };
+
+    const ALL_CAPITOL_RO_FLEET = Object.entries(OFFICE_META).flatMap(([off, info]) =>
+      info.fleet.map(v => ({ office: off, ...v }))
+    );
+
+    const POOL_DRIVERS = [
+      { name: 'D. Navarro', lic: 'D02-91-44102 (Prof)' },
+      { name: 'Jerome Salazar', lic: 'D01-89-77315 (Prof)' },
+      { name: 'Efren Castro', lic: 'D04-92-33120 (Prof)' },
+      { name: 'N. Ocampo', lic: 'D03-94-66201 (Prof)' }
+    ];
+
+    const ALL_CAPITOL_DRIVERS = [
+      ...Object.entries(OFFICE_META).flatMap(([off, info]) =>
+        info.drivers.map(d => ({ office: off, ...d }))
+      ),
+      ...POOL_DRIVERS.map(d => ({ office: 'PGSO Pool', ...d }))
+    ];
+
+    const POOL_FLEET = [
+      { plate: 'SJA-1092', model: 'PGSO Toyota Innova (Central Pool)', seats: 7, odo: '22,450 km', tank: '28.0 Liters (Diesel)', lto: 'LTO Valid (Jan 2027)' },
+      { plate: 'SAA-8011', model: 'Toyota Coaster 28-Seater (Pool)', seats: 28, odo: '71,120 km', tank: '45.0 Liters (Diesel)', lto: 'LTO Valid (Dec 2026)' },
+      { plate: 'SKB-8901', model: 'Mitsubishi L300 Van (Pool)', seats: 14, odo: '36,900 km', tank: '24.0 Liters (Diesel)', lto: 'LTO Valid (Nov 2026)' },
+      { plate: 'SGC-4012', model: 'Ford Ranger 4×4 (Pool)', seats: 5, odo: '18,220 km', tank: '32.0 Liters (Diesel)', lto: 'LTO Valid (Feb 2027)' }
+    ];
+
+    let currentStep = 1;
+    let walkinMode = 'with-to';
+    let isWeekendOrBackdated = false;
+    let isPastTrip = false;
+    let selectedMunicipalityKey = 'Labo';
+    let currentOneWayKm = 21.0;
+    let issuedRisRange = null;
+
+    let convoyUnits = [
+      createDefaultUnit('own')
+    ];
+
+    function getBaselineFuelLiters() {
+      const preset = MUNICIPALITY_PRESETS[selectedMunicipalityKey];
+      return preset ? Math.max(5, Math.round(preset.oneWayFuel * 2)) : 11;
+    }
+
+    function createDefaultUnit(src) {
+      const off = document.getElementById('walkin-office')?.value || 'PEO';
+      return {
+        source: src,
+        ownVehicleIdx: 0,
+        ownDriverIdx: 0,
+        reliefEnabled: false,
+        reliefDriverName: '',
+        capitolLendingOffice: 'PAssO',
+        capitolVehicleIdx: 0,
+        capitolDriver: 'L. Mendoza',
+        capitolMemoFile: 'Lending_Head_Memo_Signed.pdf',
+        capitolMemoChecked: true,
+        poolSubmode: 'vehicle-and-driver',
+        poolVehicleIdx: 0,
+        roDriverOnlyPlate: 'SLC-2209',
+        poolDriverIdx: 0,
+        extVehicle: 'SJA-9920 — DPWH Mitsubishi Strada',
+        extDriverMode: 'own',
+        extOwnDriverIdx: 0,
+        extDriver: 'D. Cruz (DPWH External Driver)',
+        extConsentFile: '',
+        extOrcrFile: '',
+        extLicenseFile: '',
+        extIrpCleared: false,
+        noFuelNeeded: false,
+        fuelGrade: 'Automotive Diesel',
+        liters: getBaselineFuelLiters(),
+        prevLiters: getBaselineFuelLiters(),
+        litersManuallyEdited: false,
+        chargeTo: walkinMode === 'civilian' ? 'PGSO Central Pool' : `${off} Budget`,
+        activeCombo: null,
+        comboQuery: ''
+      };
+    }
+
+    function validateStepBeforeAdvance(targetStep) {
+      if (targetStep > 1) {
+        if (walkinMode === 'civilian') {
+          if (!document.getElementById('civ-org-name').value.trim() || !document.getElementById('civ-rep-name').value.trim()) {
+            showToast('Enter Beneficiary Organization and Representative Contact before continuing.');
+            return false;
+          }
+        } else if (walkinMode === 'with-to' && !document.getElementById('to-number').value.trim()) {
+          showToast('Enter the Travel Order No. before continuing.');
+          document.getElementById('to-number').focus();
+          return false;
+        } else if (walkinMode === 'urgent-no-to' && !document.getElementById('urgent-reason-input').value.trim()) {
+          showToast('Enter the Urgent Dispatch Reason before continuing.');
+          document.getElementById('urgent-reason-input').focus();
+          return false;
+        }
+        const leadName = document.querySelector('#officials-list input[name="officialName[]"]')?.value.trim();
+        if (!leadName) {
+          showToast('Enter at least one Authorized Passenger before continuing.');
+          return false;
+        }
+        if (!document.getElementById('destination-input').value.trim() || !document.getElementById('purpose-input').value.trim()) {
+          showToast('Enter both Destination and Purpose of Travel before continuing.');
+          return false;
+        }
+        if (isWeekendOrBackdated && !document.getElementById('backdated-reason').value.trim()) {
+          showToast('Enter the Counter Log Reason for the weekend/backdated trip.');
+          document.getElementById('backdated-reason').focus();
+          return false;
+        }
+      }
+      if (targetStep > 2) {
+        const usedPlates = [];
+        for (let i = 0; i < convoyUnits.length; i++) {
+          const det = resolveUnitDetails(convoyUnits[i]);
+          if (convoyUnits[i].source !== 'external' && usedPlates.includes(det.plate)) {
+            showToast(`Duplicate vehicle detected (${det.plate}). Choose a different unit for Unit #${i + 1}.`);
+            return false;
+          }
+          usedPlates.push(det.plate);
+        }
+      }
+      return true;
+    }
+
+    function goToStep(step) {
+      if (step < 1 || step > 4) return;
+      if (step > currentStep && !validateStepBeforeAdvance(step)) return;
+      for (let i = 1; i <= 4; i++) {
+        document.getElementById(`panel-step-${i}`).classList.toggle('hidden', i !== step);
+        const c = document.getElementById(`step-circle-${i}`);
+        const l = document.getElementById(`step-label-${i}`);
+        if (i < step) {
+          c.className = 'size-10 rounded-full bg-primary text-white font-bold text-sm flex items-center justify-center shadow-xs transition-all';
+          c.innerHTML = '<svg class="size-4" viewBox="0 0 256 256" fill="currentColor"><path d="M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z"></path></svg>';
+          l.className = 'text-xs font-bold text-primary';
+        } else if (i === step) {
+          c.className = 'size-10 rounded-full bg-primary text-white font-bold text-sm flex items-center justify-center shadow-xs ring-4 ring-primary/20 transition-all';
+          c.textContent = String(i);
+          l.className = 'text-xs font-bold text-primary';
+        } else {
+          c.className = 'size-10 rounded-full bg-card border-2 border-border text-muted-foreground font-bold text-sm flex items-center justify-center transition-all';
+          c.textContent = String(i);
+          l.className = 'text-xs font-semibold text-muted-foreground';
+        }
+      }
+      document.getElementById('stepper-progress').style.width = `${((step - 1) / 3) * 100}%`;
+      currentStep = step;
+      if (step === 1) renderGisSvgMap(selectedMunicipalityKey);
+      if (step === 2) { syncPassengersFromStep1(); renderConvoyUnits(); }
+      if (step === 3) renderStep3FuelUnits();
+      if (step === 4) syncAll();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function coordsToSvg(lon, lat) {
+      return {
+        x: Math.round(((lon - 122.25) / 0.90) * 700 + 50),
+        y: Math.round(((14.42 - lat) / 0.42) * 250 + 35)
+      };
+    }
+
+    function renderGisSvgMap(targetKey) {
+      const container = document.getElementById('route-map');
+      if (!container) return;
+      const target = MUNICIPALITY_PRESETS[targetKey] || MUNICIPALITY_PRESETS['Labo'];
+      const originPt = coordsToSvg(DAET_CAPITOL_COORDS[1], DAET_CAPITOL_COORDS[0]);
+      const destPt = coordsToSvg(target.coords[1], target.coords[0]);
+      const pathPts = (target.routeWaypoints || [DAET_CAPITOL_COORDS, target.coords]).map(pt => {
+        const p = coordsToSvg(pt[1], pt[0]);
+        return `${p.x},${p.y}`;
+      });
+
+      let townMarkers = '';
+      Object.keys(MUNICIPALITY_PRESETS).forEach(key => {
+        if (key === 'Daet' || key === targetKey) return;
+        const m = MUNICIPALITY_PRESETS[key];
+        const pt = coordsToSvg(m.coords[1], m.coords[0]);
+        townMarkers += `<g opacity="0.55"><circle cx="${pt.x}" cy="${pt.y}" r="3.5" fill="#64748b" /><text x="${pt.x + 6}" y="${pt.y + 3}" font-size="9" font-family="'Plus Jakarta Sans', sans-serif" font-weight="600" fill="#475569">${m.name}</text></g>`;
+      });
+
+      container.innerHTML = `
+        <svg viewBox="0 0 800 320" class="size-full w-full h-full select-none" style="background: linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%);">
+          <defs>
+            <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M 40 0 L 0 0 0 40" fill="none" stroke="#cbd5e1" stroke-width="0.5" stroke-dasharray="2 2" /></pattern>
+          </defs>
+          <rect width="100%" height="100%" fill="url(#grid)" />
+          <path d="M 520,30 Q 640,60 760,110 L 760,20 L 520,20 Z" fill="#dbeafe" opacity="0.6" />
+          <path d="M 120,185 L 240,90 L 400,110 L 505,200 L 605,220 L 610,255" fill="none" stroke="#cbd5e1" stroke-width="3" stroke-linecap="round" />
+          ${townMarkers}
+          <path d="M ${pathPts.join(' L ')}" fill="none" stroke="#93c5fd" stroke-width="8" stroke-linecap="round" opacity="0.75" />
+          <path d="M ${pathPts.join(' L ')}" fill="none" stroke="#1b3fa1" stroke-width="4" stroke-linecap="round" stroke-dasharray="8 6">
+            <animate attributeName="stroke-dashoffset" values="28;0" dur="1.2s" repeatCount="indefinite" />
+          </path>
+          <g transform="translate(${originPt.x}, ${originPt.y})">
+            <circle r="7" fill="#15803d" stroke="#ffffff" stroke-width="2" />
+            <rect x="-45" y="-28" width="90" height="18" rx="4" fill="#15803d" />
+            <text x="0" y="-16" text-anchor="middle" font-size="9" font-family="'Plus Jakarta Sans', sans-serif" font-weight="bold" fill="#ffffff">DAET (CAPITOL)</text>
+          </g>
+          <g transform="translate(${destPt.x}, ${destPt.y})">
+            <circle r="8" fill="#1b3fa1" stroke="#ffffff" stroke-width="2" />
+            <rect x="-42" y="-30" width="84" height="20" rx="4" fill="#1b3fa1" />
+            <text x="0" y="-16" text-anchor="middle" font-size="9" font-family="'Plus Jakarta Sans', sans-serif" font-weight="bold" fill="#ffffff">${target.name.toUpperCase()}</text>
+          </g>
+        </svg>
+      `;
+    }
+
+    function handleQuickSelectChange(municipalityKey) {
+      selectedMunicipalityKey = municipalityKey;
+      const preset = MUNICIPALITY_PRESETS[municipalityKey];
+      if (!preset) return;
+      document.getElementById('destination-input').value = preset.fullName;
+      document.getElementById('route-coordinates-badge').textContent = `${preset.coords[0].toFixed(4)}° N, ${preset.coords[1].toFixed(4)}° E`;
+      document.getElementById('route-dest-name').textContent = `Daet Capitol Base Compound → ${preset.name}, Camarines Norte`;
+      document.getElementById('route-via-badge').textContent = `Standard Round-Trip (${preset.via})`;
+      document.getElementById('map-legend-dest').textContent = `Dest: ${preset.name}`;
+
+      currentOneWayKm = preset.oneWayKm;
+      const totalKm = (preset.oneWayKm * 2).toFixed(1);
+      const minsTotal = preset.oneWayMins * 2;
+      const h = Math.floor(minsTotal / 60), m = minsTotal % 60;
+      const totalFuel = (preset.oneWayFuel * 2).toFixed(1);
+      document.getElementById('metric-distance-val').textContent = totalKm;
+      document.getElementById('metric-distance-sub').textContent = `Round-Trip (${preset.oneWayKm.toFixed(1)} km each leg)`;
+      document.getElementById('metric-time-val').textContent = h > 0 ? `${h}h ${m}m` : `${m} mins`;
+      document.getElementById('metric-time-sub').textContent = `Both legs (${preset.oneWayMins} mins each way)`;
+      document.getElementById('metric-fuel-val').textContent = `~${totalFuel}`;
+      document.getElementById('step3-distance-display').textContent = `${totalKm} km`;
+      document.getElementById('step3-route-title').textContent = `Daet Capitol Base Compound → ${preset.name}, Camarines Norte`;
+      document.getElementById('step3-fuel-anchor-badge').textContent = `Baseline: ~${totalFuel} L`;
+      convoyUnits.forEach(u => {
+        const baseline = Math.max(5, Math.round(preset.oneWayFuel * 2));
+        if (!u.litersManuallyEdited && !u.noFuelNeeded) u.liters = baseline;
+        if (!u.litersManuallyEdited) u.prevLiters = baseline;
+      });
+      if (currentStep === 3) renderStep3FuelUnits();
+      renderGisSvgMap(municipalityKey);
+      syncAll();
+    }
+
+    function recalculateDistance() {
+      renderGisSvgMap(selectedMunicipalityKey);
+      showToast('GIS route & distance matrix recalculated cleanly.');
+    }
+
+    function addOfficialRow() {
+      const list = document.getElementById('officials-list');
+      const idx = list.querySelectorAll('.official-row').length + 1;
+      const div = document.createElement('div');
+      div.className = 'official-row flex items-center gap-2 p-2.5 rounded-lg border border-border bg-muted/20';
+      div.innerHTML = `
+        <div class="size-6 rounded bg-muted text-muted-foreground flex items-center justify-center font-bold text-xs shrink-0">${idx}</div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 flex-1">
+          <input type="text" name="officialName[]" oninput="syncPassengersFromStep1()" placeholder="Full Name" class="h-9 px-3 rounded-md border border-border bg-card text-foreground text-xs focus:outline-none focus:ring-2 focus:ring-primary/40 shadow-2xs" />
+          <input type="text" name="officialDesignation[]" oninput="syncPassengersFromStep1()" placeholder="Designation / Position" class="h-9 px-3 rounded-md border border-border bg-card text-foreground text-xs focus:outline-none focus:ring-2 focus:ring-primary/40 shadow-2xs" />
+        </div>
+        <button type="button" onclick="removeOfficialRow(this)" title="Remove passenger" class="size-9 rounded-md border border-border bg-card text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors flex items-center justify-center shrink-0 cursor-pointer">
+          <svg class="size-4" viewBox="0 0 256 256" fill="currentColor"><path d="M216,48H176V40a24,24,0,0,0-24-24H104A24,24,0,0,0,80,40v8H40a8,8,0,0,0,0,16h8V208a16,16,0,0,0,16,16H192a16,16,0,0,0,16-16V64h8a8,8,0,0,0,0-16ZM96,40a8,8,0,0,1,8-8h48a8,8,0,0,1,8,8v8H96Zm96,168H64V64H192ZM112,104v64a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Zm48,0v64a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Z"></path></svg>
+        </button>
+      `;
+      list.appendChild(div);
+      syncPassengersFromStep1();
+    }
+
+    function removeOfficialRow(btn) {
+      const row = btn.closest('.official-row');
+      if (row) row.remove();
+      document.querySelectorAll('#officials-list .official-row').forEach((r, i) => {
+        const badge = r.querySelector('div:first-child');
+        if (badge) badge.textContent = String(i + 1);
+      });
+      syncPassengersFromStep1();
+    }
+
+    function getPassengerEntries() {
+      return Array.from(document.querySelectorAll('#officials-list .official-row')).map((row, idx) => {
+        const name = row.querySelector('input[name="officialName[]"]')?.value.trim() || `Passenger ${idx + 1}`;
+        const role = row.querySelector('input[name="officialDesignation[]"]')?.value.trim() || '';
+        return { name, role, isLead: idx === 0 };
+      });
+    }
+
+    function syncPassengersFromStep1() {
+      const listEl = document.getElementById('synced-passengers-list');
+      if (!listEl) return;
+      const entries = getPassengerEntries();
+      listEl.innerHTML = entries.map(p => `
+        <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border ${p.isLead ? 'border-blue-200 bg-blue-50 text-primary' : 'border-border bg-card text-foreground'} text-xs font-semibold">
+          <svg class="size-3.5 ${p.isLead ? 'text-primary' : 'text-muted-foreground'}" viewBox="0 0 256 256" fill="currentColor"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm40-80a40,40,0,1,1-40-40A40,40,0,0,1,168,136Z"></path></svg>
+          <span>${p.name}${p.role ? ` (${p.role})` : ''}</span>
+          ${p.isLead ? '<span class="px-1.5 py-0.2 rounded bg-primary text-white text-[10px] font-bold">Lead</span>' : ''}
+        </span>
+      `).join('');
+
+      const totalSeats = convoyUnits.reduce((acc, u) => acc + resolveUnitDetails(u).seats, 0);
+      const seatBadge = document.getElementById('seat-capacity-badge');
+      const over = entries.length > totalSeats;
+      seatBadge.className = over
+        ? 'px-2.5 py-1 rounded-md bg-rose-50 text-rose-700 border border-rose-200 text-[11px] font-bold inline-flex items-center gap-1.5 shrink-0'
+        : 'px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold inline-flex items-center gap-1.5 shrink-0';
+      seatBadge.innerHTML = `<span class="size-1.5 rounded-full ${over ? 'bg-rose-500' : 'bg-emerald-500'}"></span><span>${entries.length} of ${totalSeats} Total Convoy Seats Occupied</span>`;
+    }
+
+    function setWalkinMode(mode) {
+      walkinMode = mode;
+      ['with-to', 'urgent-no-to', 'civilian'].forEach(k => {
+        const el = document.getElementById(`mode-card-${k}`);
+        if (!el) return;
+        el.className = k === mode
+          ? 'rounded-xl border-2 border-primary bg-blue-50/25 p-4 cursor-pointer transition-all space-y-1.5'
+          : 'rounded-xl border border-border bg-card hover:border-primary/40 p-4 cursor-pointer transition-all space-y-1.5';
+      });
+
+      const isCiv = mode === 'civilian';
+      const isUrgent = mode === 'urgent-no-to';
+      document.getElementById('office-requester-fields').classList.toggle('hidden', isCiv);
+      document.getElementById('civilian-requester-fields').classList.toggle('hidden', !isCiv);
+      document.getElementById('urgent-reason-panel').classList.toggle('hidden', !isUrgent);
+      document.getElementById('auth-doc-fields').classList.toggle('hidden', isUrgent);
+
+      if (isCiv) {
+        document.getElementById('step1-mode-badge').textContent = 'Civilian / Public Lending';
+        document.getElementById('auth-ref-label').textContent = 'GO Endorsement Memo No.';
+        document.getElementById('to-number').value = 'GO-MEMO-2026-104';
+        document.getElementById('scan-box-label').textContent = 'Approved Governor’s Office Endorsement Memo';
+        document.getElementById('scan-filename').textContent = 'GO_Endorsement_Memo_Camambugan.pdf';
+        convoyUnits.forEach(u => {
+          u.source = 'pool';
+          u.poolSubmode = 'vehicle-and-driver';
+          u.chargeTo = 'PGSO Central Pool';
+        });
+        const firstLeadName = document.querySelector('#officials-list input[name="officialName[]"]');
+        const firstLeadRole = document.querySelector('#officials-list input[name="officialDesignation[]"]');
+        if (firstLeadName && firstLeadName.value === 'Engr. Ana Santos') {
+          firstLeadName.value = 'Punong Brgy. R. Villamor';
+          if (firstLeadRole) firstLeadRole.value = 'Barangay Representative (Lead)';
+          document.getElementById('purpose-input').value = 'Barangay community outreach & medical assistance transport (GO Endorsed)';
+        }
+      } else if (isUrgent) {
+        document.getElementById('step1-mode-badge').textContent = 'Urgent • TO to Follow';
+        document.getElementById('scan-box-label').textContent = 'Optional Counter / Emergency Log Photo (Signed TO Due Next Working Day)';
+        document.getElementById('scan-box-req').classList.add('hidden');
+        document.getElementById('scan-filename').textContent = 'Pending Signed Travel Order (Follow-Up Due Next Working Day)';
+      } else {
+        document.getElementById('step1-mode-badge').textContent = 'Standard Office Walk-In';
+        document.getElementById('auth-ref-label').textContent = 'Travel Order No.';
+        document.getElementById('to-number').value = 'TO-2026-0435';
+        document.getElementById('scan-box-label').textContent = 'Supporting Document Scan (Signed TO / Paper Packet)';
+        document.getElementById('scan-box-req').classList.remove('hidden');
+        document.getElementById('scan-filename').textContent = 'TO_2026_0435_Counter_Scan.pdf';
+      }
+      handleOfficeChange();
+      syncPassengersFromStep1();
+    }
+
+    function getUnitTtCode(index) {
+      if (walkinMode === 'civilian') return `CIV-26-000${8 + index}`;
+      const off = document.getElementById('walkin-office').value;
+      const base = OFFICE_META[off].ttNum;
+      return `${off}-26-${String(base + index).padStart(4, '0')}`;
+    }
+
+    function handleOfficeChange() {
+      const off = document.getElementById('walkin-office').value;
+      const ttText = getUnitTtCode(0);
+      document.getElementById('preview-tt-number').textContent = convoyUnits.length > 1
+        ? `${ttText} – ${String(parseInt(ttText.split('-').pop(), 10) + convoyUnits.length - 1).padStart(4, '0')}`
+        : ttText;
+      document.getElementById('step2-tt-pill').textContent = document.getElementById('preview-tt-number').textContent;
+      convoyUnits.forEach(u => {
+        u.ownVehicleIdx = 0;
+        u.ownDriverIdx = 0;
+        u.extOwnDriverIdx = 0;
+        if (walkinMode !== 'civilian' && !u.noFuelNeeded) u.chargeTo = `${off} Budget`;
+      });
+      if (currentStep === 2) renderConvoyUnits();
+      if (currentStep === 3) renderStep3FuelUnits();
+      syncAll();
+    }
+
+    function inferFuelType(tankStr) {
+      return (tankStr || '').toLowerCase().includes('gasoline')
+        ? 'Unleaded Gasoline (91)'
+        : 'Automotive Diesel';
+    }
+
+    function resolveUnitDetails(u) {
+      const off = document.getElementById('walkin-office').value;
+      if (u.source === 'capitol') {
+        const lendingInfo = OFFICE_META[u.capitolLendingOffice] || OFFICE_META['PAssO'];
+        const veh = lendingInfo.fleet[u.capitolVehicleIdx] || lendingInfo.fleet[0];
+        const drvObj = ALL_CAPITOL_DRIVERS.find(d => d.name === u.capitolDriver);
+        const fuelType = inferFuelType(veh.tank);
+        u.fuelGrade = fuelType;
+        return {
+          sourceLabel: `Capitol Inter-Office Borrowed (${u.capitolLendingOffice})`,
+          plate: veh.plate, vehicleText: `${veh.plate} — ${veh.model}`,
+          seats: veh.seats, odo: veh.odo, tank: veh.tank, lto: veh.lto,
+          fuelType, fuelLocked: true,
+          primaryDriverName: u.capitolDriver,
+          driverText: u.capitolDriver,
+          driverLic: drvObj ? drvObj.lic : 'Capitol Active License (Prof)',
+          complianceOk: true
+        };
+      }
+      if (u.source === 'pool') {
+        const offInfo = OFFICE_META[off] || OFFICE_META['PEO'];
+        const pDriver = POOL_DRIVERS[u.poolDriverIdx] || POOL_DRIVERS[0];
+        if (u.poolSubmode === 'driver-only') {
+          const roVeh = ALL_CAPITOL_RO_FLEET.find(v => v.plate === u.roDriverOnlyPlate) || ALL_CAPITOL_RO_FLEET[0];
+          const fuelType = inferFuelType(roVeh.tank);
+          u.fuelGrade = fuelType;
+          return {
+            sourceLabel: 'PGSO Pool Driver(s) Only',
+            plate: roVeh.plate, vehicleText: `${roVeh.plate} — ${roVeh.model} (${roVeh.office})`,
+            seats: roVeh.seats, odo: roVeh.odo, tank: roVeh.tank, lto: roVeh.lto,
+            fuelType, fuelLocked: true,
+            primaryDriverName: pDriver.name,
+            driverText: u.reliefEnabled && u.reliefDriverName ? `${pDriver.name} + Relief: ${u.reliefDriverName}` : pDriver.name,
+            driverLic: pDriver.lic, complianceOk: true
+          };
+        }
+        const pVeh = POOL_FLEET[u.poolVehicleIdx] || POOL_FLEET[0];
+        const fuelType = inferFuelType(pVeh.tank);
+        u.fuelGrade = fuelType;
+        if (u.poolSubmode === 'vehicle-only') {
+          const offDrv = offInfo.drivers[u.ownDriverIdx] || offInfo.drivers[0];
+          return {
+            sourceLabel: `PGSO Pool Vehicle + ${off} Driver`,
+            plate: pVeh.plate, vehicleText: `${pVeh.plate} — ${pVeh.model}`,
+            seats: pVeh.seats, odo: pVeh.odo, tank: pVeh.tank, lto: pVeh.lto,
+            fuelType, fuelLocked: true,
+            primaryDriverName: offDrv.name,
+            driverText: u.reliefEnabled && u.reliefDriverName ? `${offDrv.name} (${off} Staff) + Relief: ${u.reliefDriverName}` : `${offDrv.name} (${off} Staff)`,
+            driverLic: offDrv.lic, complianceOk: true
+          };
+        }
+        return {
+          sourceLabel: walkinMode === 'civilian' ? 'PGSO Central Pool (Civilian)' : 'PGSO Central Pool',
+          plate: pVeh.plate, vehicleText: `${pVeh.plate} — ${pVeh.model}`,
+          seats: pVeh.seats, odo: pVeh.odo, tank: pVeh.tank, lto: pVeh.lto,
+          fuelType, fuelLocked: true,
+          primaryDriverName: pDriver.name,
+          driverText: u.reliefEnabled && u.reliefDriverName ? `${pDriver.name} + Relief: ${u.reliefDriverName}` : pDriver.name,
+          driverLic: pDriver.lic, complianceOk: true
+        };
+      }
+      if (u.source === 'external') {
+        const irpOk = Boolean(u.extIrpCleared);
+        const extDrvMode = u.extDriverMode || 'own';
+        const offInfo = OFFICE_META[off] || OFFICE_META['PEO'];
+        const ownDrv = offInfo.drivers[u.extOwnDriverIdx] || offInfo.drivers[0];
+        const isOwnDrv = extDrvMode === 'own';
+        return {
+          sourceLabel: 'External Borrowed (IRP Gate)',
+          plate: (u.extVehicle || 'EXTERNAL').split('—')[0].trim(),
+          vehicleText: u.extVehicle,
+          seats: 5, odo: 'External Unit', tank: 'Verify Pre-Trip',
+          lto: irpOk ? 'IRP Verified Valid (OR/CR)' : 'Pending PGSO IRP Check',
+          fuelType: u.fuelGrade || 'Automotive Diesel', fuelLocked: false,
+          primaryDriverName: isOwnDrv ? ownDrv.name : u.extDriver,
+          driverText: isOwnDrv
+            ? (u.reliefEnabled && u.reliefDriverName ? `${ownDrv.name} (${off} Staff) + Relief: ${u.reliefDriverName}` : `${ownDrv.name} (${off} Staff)`)
+            : u.extDriver,
+          driverLic: isOwnDrv ? ownDrv.lic : (irpOk ? 'IRP Verified License' : 'Pending IRP License Check'),
+          complianceOk: irpOk
+        };
+      }
+      const offInfo = OFFICE_META[off];
+      const veh = offInfo.fleet[u.ownVehicleIdx] || offInfo.fleet[0];
+      const drv = offInfo.drivers[u.ownDriverIdx] || offInfo.drivers[0];
+      const fuelType = inferFuelType(veh.tank);
+      u.fuelGrade = fuelType;
+      return {
+        sourceLabel: `${off}’s Own Vehicle`,
+        plate: veh.plate, vehicleText: `${veh.plate} — ${veh.model}`,
+        seats: veh.seats, odo: veh.odo, tank: veh.tank, lto: veh.lto,
+        fuelType, fuelLocked: true,
+        primaryDriverName: drv.name,
+        driverText: u.reliefEnabled && u.reliefDriverName ? `${drv.name} + Relief: ${u.reliefDriverName}` : drv.name,
+        driverLic: drv.lic, complianceOk: true
+      };
+    }
+
+    function renderVehicleBadgesHtml(det) {
+      return `
+        <div class="flex items-center gap-1.5 flex-wrap pt-0.5">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-bold ${det.complianceOk ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-800 border-amber-300'} border shadow-2xs">
+            <span class="size-1.5 rounded-full ${det.complianceOk ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'}"></span>
+            <span>${det.complianceOk ? 'Active Unit' : 'Pending IRP Verification'}</span>
+          </span>
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-bold bg-blue-50 text-primary border border-blue-200 shadow-2xs">
+            <span class="size-1.5 rounded-full bg-primary"></span>
+            <span>Available for Dispatch</span>
+          </span>
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold bg-card text-muted-foreground border border-border shadow-2xs">
+            <span>${det.seats}-Passenger Seater</span>
+          </span>
+        </div>
+      `;
+    }
+
+    function renderDriverBadgesHtml(det, unitIndex, reliefEnabled, reliefName) {
+      const eligibleReliefDrivers = ALL_CAPITOL_DRIVERS.filter(d => d.name !== det.primaryDriverName);
+      const effectiveRelief = (reliefName && reliefName !== det.primaryDriverName)
+        ? reliefName
+        : (eligibleReliefDrivers[0]?.name || 'D. Navarro');
+      if (reliefEnabled && convoyUnits[unitIndex] && convoyUnits[unitIndex].reliefDriverName !== effectiveRelief) {
+        convoyUnits[unitIndex].reliefDriverName = effectiveRelief;
+      }
+
+      return `
+        <div class="flex items-center gap-1.5 flex-wrap pt-0.5">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-bold ${det.complianceOk ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-800 border-amber-300'} border shadow-2xs">
+            <span class="size-1.5 rounded-full ${det.complianceOk ? 'bg-emerald-500' : 'bg-amber-500'}"></span>
+            <span>${det.complianceOk ? 'Cleared &amp; Eligible' : 'IRP License Check'}</span>
+          </span>
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-mono font-bold bg-card text-foreground border border-border shadow-2xs">
+            <span>${det.driverLic}</span>
+          </span>
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-bold bg-blue-50 text-primary border border-blue-200 shadow-2xs">
+            <span class="size-1.5 rounded-full bg-primary"></span>
+            <span>Available on Schedule</span>
+          </span>
+        </div>
+        <div class="pt-1.5">
+          ${!reliefEnabled ? `
+            <button type="button" onclick="updateUnit(${unitIndex}, { reliefEnabled: true, reliefDriverName: '${effectiveRelief.replace(/'/g, "\\'")}' })" class="text-xs text-primary font-bold hover:underline inline-flex items-center gap-1.5 cursor-pointer py-1">
+              <svg class="size-3.5" viewBox="0 0 256 256" fill="currentColor"><path d="M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z"></path></svg>
+              <span>Add Alternate / Relief Driver</span>
+            </button>
+          ` : `
+            <div class="p-3 rounded-lg bg-blue-50/30 border border-blue-100 space-y-2 mt-1 relative" data-unit-combo>
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-foreground">Alternate / Relief Driver</span>
+                <button type="button" onclick="updateUnit(${unitIndex}, { reliefEnabled: false })" class="text-[10px] font-semibold text-destructive hover:underline cursor-pointer">Remove</button>
+              </div>
+              ${renderSearchCombobox({
+                unitIdx: unitIndex,
+                comboKey: 'reliefDriver',
+                triggerHtml: `<strong>${effectiveRelief}</strong>`,
+                placeholder: 'Search Capitol or PGSO relief driver...',
+                items: eligibleReliefDrivers.map(d => ({ value: d.name, label: `${d.name} (${d.lic})`, tag: d.office })),
+                activeValue: effectiveRelief,
+                onSelectCall: (val) => `selectUnitCombo(${unitIndex}, 'reliefDriver', '${val.replace(/'/g, "\\'")}')`
+              })}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function renderTelemetryStrip(det) {
+      return `
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 text-xs">
+          <div class="p-2.5 rounded-lg bg-muted/30 border border-border shadow-2xs">
+            <span class="text-[11px] text-muted-foreground block">Current Odometer:</span>
+            <span class="font-mono font-bold text-foreground">${det.odo}</span>
+          </div>
+          <div class="p-2.5 rounded-lg bg-muted/30 border border-border shadow-2xs">
+            <span class="text-[11px] text-muted-foreground block">Tank Balance:</span>
+            <span class="font-mono font-bold text-emerald-700">${det.tank}</span>
+          </div>
+          <div class="p-2.5 rounded-lg bg-muted/30 border border-border shadow-2xs">
+            <span class="text-[11px] text-muted-foreground block">Compliance Status:</span>
+            <span class="font-bold ${det.complianceOk ? 'text-emerald-700' : 'text-amber-700'} flex items-center gap-1.5">
+              <span class="size-1.5 rounded-full ${det.complianceOk ? 'bg-emerald-500' : 'bg-amber-500'}"></span>
+              <span>${det.lto}</span>
+            </span>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderSearchCombobox({ unitIdx, comboKey, triggerHtml, placeholder, items, activeValue, onSelectCall }) {
+      const u = convoyUnits[unitIdx];
+      const isOpen = u.activeCombo === comboKey;
+      const query = (u.comboQuery || '').trim().toLowerCase();
+      const filtered = items.filter(it => `${it.label} ${it.tag || ''}`.toLowerCase().includes(query));
+
+      return `
+        <div class="relative" data-unit-combo>
+          <button type="button" onclick="toggleUnitCombo(${unitIdx}, '${comboKey}')" class="h-10 px-3 rounded-lg border border-border bg-card text-xs font-medium w-full flex items-center justify-between gap-2 hover:border-primary/50 cursor-pointer text-left">
+            <span class="truncate">${triggerHtml}</span>
+            <svg class="size-4 text-muted-foreground shrink-0" viewBox="0 0 256 256" fill="currentColor"><path d="M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z"></path></svg>
+          </button>
+          ${isOpen ? `
+            <div class="absolute z-30 left-0 right-0 mt-1 rounded-xl border border-border bg-card shadow-xl p-2 space-y-2">
+              <div class="relative">
+                <svg class="size-3.5 text-muted-foreground absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 256 256" fill="currentColor"><path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"></path></svg>
+                <input type="text" id="combo-input-${unitIdx}-${comboKey}" value="${u.comboQuery || ''}" oninput="filterUnitCombo(${unitIdx}, '${comboKey}', this.value)" placeholder="${placeholder}" class="h-9 pl-8 pr-3 rounded-lg border border-input bg-muted/30 text-xs w-full focus:outline-none focus:ring-2 focus:ring-primary/40" />
+              </div>
+              <div class="max-h-48 overflow-y-auto space-y-1">
+                ${filtered.length ? filtered.map(it => `
+                  <button type="button" onclick="${onSelectCall(it.value)}" class="w-full px-2.5 py-2 rounded-lg text-left text-xs flex items-center justify-between gap-2 hover:bg-blue-50 cursor-pointer ${String(it.value) === String(activeValue) ? 'bg-blue-50 text-primary font-bold' : 'text-foreground'}">
+                    <span class="truncate">${it.label}</span>
+                    ${it.tag ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-muted text-muted-foreground shrink-0">${it.tag}</span>` : ''}
+                  </button>
+                `).join('') : '<p class="text-[11px] text-muted-foreground text-center py-3">No matching record found.</p>'}
+              </div>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    function renderConvoyUnits() {
+      const container = document.getElementById('convoy-units-container');
+      const off = document.getElementById('walkin-office').value;
+      const offInfo = OFFICE_META[off];
+      const isCiv = walkinMode === 'civilian';
+
+      container.innerHTML = convoyUnits.map((u, idx) => {
+        const ttCode = getUnitTtCode(idx);
+        const det = resolveUnitDetails(u);
+        const selectedRoVeh = ALL_CAPITOL_RO_FLEET.find(v => v.plate === u.roDriverOnlyPlate) || ALL_CAPITOL_RO_FLEET[0];
+        const selectedPoolVeh = POOL_FLEET[u.poolVehicleIdx] || POOL_FLEET[0];
+        const selectedPoolDrv = POOL_DRIVERS[u.poolDriverIdx] || POOL_DRIVERS[0];
+
+        return `
+          <div class="p-4 sm:p-5 rounded-xl border ${idx === 0 ? 'border-border' : 'border-blue-200'} bg-card space-y-5 shadow-xs">
+            <div class="flex items-center justify-between pb-3 border-b border-border">
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded bg-primary text-white text-[11px] font-bold">Vehicle Unit #${idx + 1}</span>
+                <span class="text-xs font-bold text-foreground">${idx === 0 ? 'Lead / Primary Vehicle' : 'Companion Convoy Vehicle'}</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="text-[11px] font-mono font-bold text-primary bg-blue-50 border border-blue-200 px-2.5 py-0.5 rounded">${ttCode}</span>
+                ${idx > 0 ? `<button type="button" onclick="removeConvoyUnit(${idx})" class="text-[11px] font-semibold text-destructive hover:underline cursor-pointer">Remove</button>` : ''}
+              </div>
+            </div>
+
+            <!-- Dynamic Vehicle Source Switcher (Dynamic [OFFICE]'s Own Assigned Vehicle) -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <button type="button" ${isCiv ? 'disabled' : ''} onclick="updateUnit(${idx}, { source: 'own' })" class="text-left rounded-xl p-3.5 transition-all space-y-1 ${isCiv ? 'opacity-45 cursor-not-allowed border border-border bg-muted/40' : (u.source === 'own' ? 'border-2 border-primary bg-blue-50/25 cursor-pointer' : 'border border-border bg-card hover:border-primary/40 cursor-pointer')}">
+                <span class="text-xs font-bold text-foreground block">${isCiv ? 'Office Own Vehicle (N/A)' : `${off}’s Own Assigned Vehicle`}</span>
+                <span class="text-[11px] text-muted-foreground block">${isCiv ? 'Civilian uses PGSO Pool' : `Units permanently assigned to ${off}`}</span>
+              </button>
+
+              <button type="button" ${isCiv ? 'disabled' : ''} onclick="updateUnit(${idx}, { source: 'capitol' })" class="text-left rounded-xl p-3.5 transition-all space-y-1 ${isCiv ? 'opacity-45 cursor-not-allowed border border-border bg-muted/40' : (u.source === 'capitol' ? 'border-2 border-primary bg-blue-50/25 cursor-pointer' : 'border border-border bg-card hover:border-primary/40 cursor-pointer')}">
+                <span class="text-xs font-bold text-foreground block">Capitol Inter-Office Borrowed</span>
+                <span class="text-[11px] text-muted-foreground block">Borrow another Capitol office’s unit</span>
+              </button>
+
+              <button type="button" onclick="updateUnit(${idx}, { source: 'pool' })" class="text-left rounded-xl p-3.5 transition-all space-y-1 ${u.source === 'pool' ? 'border-2 border-primary bg-blue-50/25 cursor-pointer' : 'border border-border bg-card hover:border-primary/40 cursor-pointer'}">
+                <span class="text-xs font-bold text-foreground block">PGSO Central Pool</span>
+                <span class="text-[11px] text-muted-foreground block">Pool Vehicle + Driver OR Driver(s) Only</span>
+              </button>
+
+              <button type="button" ${isCiv ? 'disabled' : ''} onclick="updateUnit(${idx}, { source: 'external' })" class="text-left rounded-xl p-3.5 transition-all space-y-1 ${isCiv ? 'opacity-45 cursor-not-allowed border border-border bg-muted/40' : (u.source === 'external' ? 'border-2 border-primary bg-blue-50/25 cursor-pointer' : 'border border-border bg-card hover:border-primary/40 cursor-pointer')}">
+                <span class="text-xs font-bold text-foreground block">External Borrowed Vehicle</span>
+                <span class="text-[11px] text-muted-foreground block">Requires PGSO IRP OR/CR verification</span>
+              </button>
+            </div>
+
+            <!-- Source-Specific Inputs with Exact Square Status Pills & Telemetry Strip -->
+            ${u.source === 'own' ? `
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-border/70">
+                <div class="space-y-2">
+                  <label class="block text-xs font-bold text-foreground">Select ${off} Assigned Vehicle <span class="text-destructive">*</span></label>
+                  <select onchange="updateUnit(${idx}, { ownVehicleIdx: parseInt(this.value, 10) })" class="h-10 px-3 rounded-lg border border-border bg-card text-xs font-medium w-full cursor-pointer">
+                    ${offInfo.fleet.map((v, vi) => `<option value="${vi}" ${vi === u.ownVehicleIdx ? 'selected' : ''}>${v.plate} — ${v.model}</option>`).join('')}
+                  </select>
+                  ${renderVehicleBadgesHtml(det)}
+                </div>
+                <div class="space-y-2">
+                  <label class="block text-xs font-bold text-foreground">Designated ${off} Driver <span class="text-destructive">*</span></label>
+                  <select onchange="updateUnit(${idx}, { ownDriverIdx: parseInt(this.value, 10) })" class="h-10 px-3 rounded-lg border border-border bg-card text-xs font-medium w-full cursor-pointer">
+                    ${offInfo.drivers.map((d, di) => `<option value="${di}" ${di === u.ownDriverIdx ? 'selected' : ''}>${d.name}</option>`).join('')}
+                  </select>
+                  ${renderDriverBadgesHtml(det, idx, u.reliefEnabled, u.reliefDriverName)}
+                </div>
+              </div>
+              ${renderTelemetryStrip(det)}
+            ` : ''}
+
+            ${u.source === 'capitol' ? `
+              <div class="space-y-4 pt-2 border-t border-border/70">
+                <div class="p-3.5 rounded-xl border border-blue-200 bg-blue-50/40 text-xs text-slate-700">
+                  <strong class="text-primary">Capitol Inter-Office Borrowing:</strong> Both units belong to Provincial Capitol offices (LTO/GSIS auto-verified — no IRP gate). Attach the signed <strong>Lending Office Head Consent Memo</strong> below.
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div>
+                    <label class="block text-xs font-bold text-foreground mb-1.5">Lending Capitol Office <span class="text-destructive">*</span></label>
+                    <select onchange="updateUnit(${idx}, { capitolLendingOffice: this.value, capitolVehicleIdx: 0 })" class="h-10 px-3 rounded-lg border border-border bg-card text-xs w-full cursor-pointer">
+                      ${Object.keys(OFFICE_META).filter(o => o !== off).map(o => `<option value="${o}" ${o === u.capitolLendingOffice ? 'selected' : ''}>${o}</option>`).join('')}
+                    </select>
+                  </div>
+                  <div class="space-y-2">
+                    <label class="block text-xs font-bold text-foreground">Lending Office Unit <span class="text-destructive">*</span></label>
+                    <select onchange="updateUnit(${idx}, { capitolVehicleIdx: parseInt(this.value, 10) })" class="h-10 px-3 rounded-lg border border-border bg-card text-xs w-full cursor-pointer">
+                      ${(OFFICE_META[u.capitolLendingOffice]?.fleet || []).map((v, vi) => `<option value="${vi}" ${vi === u.capitolVehicleIdx ? 'selected' : ''}>${v.plate} — ${v.model}</option>`).join('')}
+                    </select>
+                    ${renderVehicleBadgesHtml(det)}
+                  </div>
+                  <div class="space-y-2">
+                    <label class="block text-xs font-bold text-foreground">Capitol Staff Driver <span class="text-destructive">*</span></label>
+                    ${renderSearchCombobox({
+                      unitIdx: idx,
+                      comboKey: 'capitolDriver',
+                      triggerHtml: `<strong>${u.capitolDriver}</strong> <span class="text-muted-foreground">(Capitol Staff)</span>`,
+                      placeholder: 'Search Capitol staff driver by name or office...',
+                      items: ALL_CAPITOL_DRIVERS.map(d => ({ value: d.name, label: `${d.name} (${d.lic})`, tag: d.office })),
+                      activeValue: u.capitolDriver,
+                      onSelectCall: (val) => `selectUnitCombo(${idx}, 'capitolDriver', '${val.replace(/'/g, "\\'")}')`
+                    })}
+                    ${renderDriverBadgesHtml(det, idx, false, '')}
+                  </div>
+                </div>
+                <!-- Lending Head Memo Attachment Dropzone -->
+                <div class="rounded-xl border-2 border-dashed border-primary/30 bg-blue-50/20 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <p class="text-xs font-bold text-foreground">Lending Office Head Consent Memo: <span class="text-primary font-mono">${u.capitolMemoFile}</span></p>
+                    <p class="text-[11px] text-muted-foreground mt-0.5">Signed consent from ${u.capitolLendingOffice} Head authorizing inter-office use</p>
+                  </div>
+                  <div class="flex items-center gap-2 shrink-0">
+                    <input type="file" id="capitol-memo-file-${idx}" class="hidden" accept=".pdf,.jpg,.jpeg,.png" onchange="handleCapitolMemoUpload(${idx}, this)" />
+                    <button type="button" onclick="document.getElementById('capitol-memo-file-${idx}').click()" class="h-8 px-3 rounded-lg border border-border bg-card hover:bg-muted text-xs font-semibold cursor-pointer">Attach Memo</button>
+                  </div>
+                </div>
+                ${renderTelemetryStrip(det)}
+              </div>
+            ` : ''}
+
+            ${u.source === 'pool' ? `
+              <div class="space-y-4 pt-2 border-t border-border/70">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-border/60">
+                  <div>
+                    <span class="text-xs font-bold text-foreground block">Dispatch Provision / Sourcing Requirement <span class="text-destructive">*</span></span>
+                    <span class="text-[11px] text-muted-foreground">${u.poolSubmode === 'vehicle-only' ? `PGSO provides the pool unit; ${off} deploys its own staff driver.` : (u.poolSubmode === 'driver-only' ? `PGSO assigns a certified pool driver to operate a Capitol/RO vehicle.` : 'PGSO allocates both a pool vehicle and certified pool chauffeur.')}</span>
+                  </div>
+                  <div class="inline-flex items-center gap-1 bg-muted p-1 rounded-lg border border-border text-[11px] font-semibold flex-wrap self-start sm:self-auto">
+                    <button type="button" onclick="updateUnit(${idx}, { poolSubmode: 'vehicle-and-driver' })" class="px-3 py-1.5 rounded-md transition-all cursor-pointer ${u.poolSubmode === 'vehicle-and-driver' ? 'bg-primary text-white shadow-xs font-bold' : 'text-muted-foreground hover:text-foreground'}">
+                      Both Vehicle &amp; Driver
+                    </button>
+                    ${!isCiv ? `
+                      <button type="button" onclick="updateUnit(${idx}, { poolSubmode: 'vehicle-only' })" class="px-3 py-1.5 rounded-md transition-all cursor-pointer ${u.poolSubmode === 'vehicle-only' ? 'bg-primary text-white shadow-xs font-bold' : 'text-muted-foreground hover:text-foreground'}">
+                        Pool Vehicle Only (${off} Driver)
+                      </button>
+                      <button type="button" onclick="updateUnit(${idx}, { poolSubmode: 'driver-only' })" class="px-3 py-1.5 rounded-md transition-all cursor-pointer ${u.poolSubmode === 'driver-only' ? 'bg-primary text-white shadow-xs font-bold' : 'text-muted-foreground hover:text-foreground'}">
+                        Driver / Drivers Only (RO Vehicle + PGSO Assigns Drivers)
+                      </button>
+                    ` : ''}
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  ${u.poolSubmode === 'driver-only' ? `
+                    <div class="space-y-2">
+                      <label class="block text-xs font-bold text-foreground">Searchable RO Vehicle (All Capitol Fleet) <span class="text-destructive">*</span></label>
+                      ${renderSearchCombobox({
+                        unitIdx: idx,
+                        comboKey: 'roVehicle',
+                        triggerHtml: `<strong class="font-mono text-primary">${selectedRoVeh.plate}</strong> — ${selectedRoVeh.model} <span class="text-muted-foreground">(${selectedRoVeh.office})</span>`,
+                        placeholder: 'Search plate, model, or office (e.g. PAgO, PHO)...',
+                        items: ALL_CAPITOL_RO_FLEET.map(v => ({ value: v.plate, label: `${v.plate} — ${v.model}`, tag: v.office })),
+                        activeValue: u.roDriverOnlyPlate,
+                        onSelectCall: (val) => `selectUnitCombo(${idx}, 'roVehicle', '${val}')`
+                      })}
+                      ${renderVehicleBadgesHtml(det)}
+                    </div>
+                  ` : `
+                    <div class="space-y-2">
+                      <label class="block text-xs font-bold text-foreground">Assign PGSO Pool Vehicle <span class="text-destructive">*</span></label>
+                      ${renderSearchCombobox({
+                        unitIdx: idx,
+                        comboKey: 'poolVehicle',
+                        triggerHtml: `<strong class="font-mono text-primary">${selectedPoolVeh.plate}</strong> — ${selectedPoolVeh.model}`,
+                        placeholder: 'Search pool plate, model, or capacity (e.g. Coaster, Innova)...',
+                        items: POOL_FLEET.map((v, vi) => ({ value: vi, label: `${v.plate} — ${v.model}`, tag: `${v.seats}-Seater` })),
+                        activeValue: u.poolVehicleIdx,
+                        onSelectCall: (val) => `selectUnitCombo(${idx}, 'poolVehicle', ${val})`
+                      })}
+                      ${renderVehicleBadgesHtml(det)}
+                    </div>
+                  `}
+
+                  ${u.poolSubmode === 'vehicle-only' ? `
+                    <div class="space-y-2">
+                      <label class="block text-xs font-bold text-foreground">Designated ${off} Driver <span class="text-destructive">*</span></label>
+                      <select onchange="updateUnit(${idx}, { ownDriverIdx: parseInt(this.value, 10) })" class="h-10 px-3 rounded-lg border border-border bg-card text-xs font-medium w-full cursor-pointer">
+                        ${offInfo.drivers.map((d, di) => `<option value="${di}" ${di === u.ownDriverIdx ? 'selected' : ''}>${d.name} (${off} Staff)</option>`).join('')}
+                      </select>
+                      ${renderDriverBadgesHtml(det, idx, u.reliefEnabled, u.reliefDriverName)}
+                    </div>
+                  ` : `
+                    <div class="space-y-2">
+                      <label class="block text-xs font-bold text-foreground">Assign Primary PGSO Pool Driver <span class="text-destructive">*</span></label>
+                      ${renderSearchCombobox({
+                        unitIdx: idx,
+                        comboKey: 'poolDriver',
+                        triggerHtml: `<strong>${selectedPoolDrv.name}</strong> <span class="text-muted-foreground">(PGSO Pool)</span>`,
+                        placeholder: 'Search PGSO pool driver name or license...',
+                        items: POOL_DRIVERS.map((d, di) => ({ value: di, label: `${d.name} (${d.lic})`, tag: 'Pool Clear' })),
+                        activeValue: u.poolDriverIdx,
+                        onSelectCall: (val) => `selectUnitCombo(${idx}, 'poolDriver', ${val})`
+                      })}
+                      ${renderDriverBadgesHtml(det, idx, u.reliefEnabled, u.reliefDriverName)}
+                    </div>
+                  `}
+                </div>
+                ${renderTelemetryStrip(det)}
+              </div>
+            ` : ''}
+
+            ${u.source === 'external' ? `
+              <div class="space-y-4 pt-2 border-t border-border/70">
+                <div class="p-3.5 rounded-xl border border-amber-300 bg-amber-50/70 text-xs text-amber-900 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <strong>IRP Clearance Required:</strong> ${u.extDriverMode === 'external'
+                      ? 'External borrowed vehicles with an outside chauffeur require <strong>3 files</strong> (Lending Auth Memo, External LTO OR/CR, and External Driver License) verified by PGSO IRP before RIS issuance.'
+                      : `External borrowed vehicles driven by <strong>${off} Staff</strong> require <strong>2 files</strong> (Lending Auth Memo &amp; External LTO OR/CR). External driver license exempted for verified Capitol staff.`}
+                  </div>
+                  <button type="button" onclick="updateUnit(${idx}, { extIrpCleared: !convoyUnits[${idx}].extIrpCleared })" class="h-8 px-3 rounded-lg ${u.extIrpCleared ? 'bg-emerald-600 text-white' : 'bg-white border border-amber-400 text-amber-900 hover:bg-amber-100'} text-[11px] font-bold cursor-pointer shrink-0 whitespace-nowrap">
+                    ${u.extIrpCleared ? '✓ IRP Cleared (Click to Reset)' : 'Mark IRP Verified at Counter'}
+                  </button>
+                </div>
+
+                <!-- Driver Sourcing Toggle: Office's Own Driver vs External Agency Driver -->
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-border/60">
+                  <div>
+                    <span class="text-xs font-bold text-foreground block">Driver Assignment Source <span class="text-destructive">*</span></span>
+                    <span class="text-[11px] text-muted-foreground">${u.extDriverMode === 'external' ? 'Lending agency provides external chauffeur (requires IRP license scan).' : `Using verified ${off} staff driver (cross-checked in system).`}</span>
+                  </div>
+                  <div class="flex items-center gap-1 bg-muted p-1 rounded-lg border border-border text-[11px] font-semibold self-start sm:self-auto">
+                    <button type="button" onclick="updateUnit(${idx}, { extDriverMode: 'own' })" class="px-3 py-1.5 rounded-md transition-all cursor-pointer ${u.extDriverMode !== 'external' ? 'bg-primary text-white shadow-xs font-bold' : 'text-muted-foreground hover:text-foreground'}">
+                      Office’s Own Driver (${off} Staff)
+                    </button>
+                    <button type="button" onclick="updateUnit(${idx}, { extDriverMode: 'external' })" class="px-3 py-1.5 rounded-md transition-all cursor-pointer ${u.extDriverMode === 'external' ? 'bg-primary text-white shadow-xs font-bold' : 'text-muted-foreground hover:text-foreground'}">
+                      External Driver (Lending Agency)
+                    </button>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div class="space-y-2">
+                    <label class="block text-xs font-bold text-foreground">External Plate &amp; Model <span class="text-destructive">*</span></label>
+                    <input type="text" value="${u.extVehicle}" oninput="updateUnitSilent(${idx}, { extVehicle: this.value })" class="h-10 px-3 rounded-lg border border-border bg-card text-xs w-full" />
+                    ${renderVehicleBadgesHtml(det)}
+                  </div>
+                  ${u.extDriverMode !== 'external' ? `
+                    <div class="space-y-2">
+                      <label class="block text-xs font-bold text-foreground">Designated ${off} Staff Driver <span class="text-destructive">*</span></label>
+                      <select onchange="updateUnit(${idx}, { extOwnDriverIdx: parseInt(this.value, 10) })" class="h-10 px-3 rounded-lg border border-border bg-card text-xs font-medium w-full cursor-pointer">
+                        ${offInfo.drivers.map((d, di) => `<option value="${di}" ${di === (u.extOwnDriverIdx || 0) ? 'selected' : ''}>${d.name}</option>`).join('')}
+                      </select>
+                      ${renderDriverBadgesHtml(det, idx, u.reliefEnabled, u.reliefDriverName)}
+                    </div>
+                  ` : `
+                    <div class="space-y-2">
+                      <label class="block text-xs font-bold text-foreground">External Driver &amp; License <span class="text-destructive">*</span></label>
+                      <input type="text" value="${u.extDriver}" oninput="updateUnitSilent(${idx}, { extDriver: this.value })" class="h-10 px-3 rounded-lg border border-border bg-card text-xs w-full" />
+                      ${renderDriverBadgesHtml(det, idx, false, '')}
+                    </div>
+                  `}
+                </div>
+                <!-- External Compliance Upload Dropzones (2 when Office Staff driver, 3 when External driver) -->
+                <div class="grid grid-cols-1 ${u.extDriverMode === 'external' ? 'sm:grid-cols-3' : 'sm:grid-cols-2'} gap-3 pt-1">
+                  ${[
+                    { field: 'extConsentFile', label: 'Lending Consent Letter', fallback: 'Agency_Consent.pdf' },
+                    { field: 'extOrcrFile', label: 'External LTO OR / CR', fallback: 'Ext_ORCR_Scan.pdf' },
+                    ...(u.extDriverMode === 'external' ? [{ field: 'extLicenseFile', label: 'External Driver License', fallback: 'Ext_Driver_Lic.jpg' }] : [])
+                  ].map(doc => `
+                    <div class="rounded-xl border-2 border-dashed border-primary/30 bg-blue-50/20 p-3.5 flex items-center justify-between gap-2 text-xs">
+                      <div class="min-w-0">
+                        <span class="font-bold text-foreground block text-[11px]">${doc.label} <span class="text-destructive">*</span></span>
+                        <span class="text-[10px] ${u[doc.field] ? 'text-primary font-mono' : 'text-muted-foreground'} truncate block">${u[doc.field] || 'Attach scan (' + doc.fallback + ')'}</span>
+                      </div>
+                      <input type="file" id="${doc.field}-${idx}" class="hidden" accept=".pdf,.jpg,.jpeg,.png" onchange="handleExternalDocUpload(${idx}, '${doc.field}', this)" />
+                      <button type="button" onclick="document.getElementById('${doc.field}-${idx}').click()" class="h-8 px-3 rounded-lg border border-border bg-card hover:bg-muted text-[11px] font-semibold cursor-pointer shrink-0">Attach</button>
+                    </div>
+                  `).join('')}
+                </div>
+                ${renderTelemetryStrip(det)}
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('convoy-count-badge').textContent = `${convoyUnits.length} ${convoyUnits.length === 1 ? 'Unit' : 'Units'}`;
+      document.getElementById('convoy-add-bar').classList.toggle('hidden', convoyUnits.length >= 3);
+      syncPassengersFromStep1();
+    }
+
+    function updateUnit(idx, patch) {
+      Object.assign(convoyUnits[idx], patch);
+      renderConvoyUnits();
+      syncAll();
+    }
+    function updateUnitSilent(idx, patch) {
+      Object.assign(convoyUnits[idx], patch);
+      syncAll();
+    }
+    function toggleUnitCombo(idx, comboKey) {
+      const target = convoyUnits[idx];
+      const nextOpen = target.activeCombo === comboKey ? null : comboKey;
+      convoyUnits.forEach((u, i) => { u.activeCombo = i === idx ? nextOpen : null; u.comboQuery = ''; });
+      renderConvoyUnits();
+      if (nextOpen) {
+        setTimeout(() => document.getElementById(`combo-input-${idx}-${nextOpen}`)?.focus(), 20);
+      }
+    }
+    function filterUnitCombo(idx, comboKey, q) {
+      convoyUnits[idx].activeCombo = comboKey;
+      convoyUnits[idx].comboQuery = q;
+      renderConvoyUnits();
+      setTimeout(() => {
+        const inp = document.getElementById(`combo-input-${idx}-${comboKey}`);
+        if (inp) { inp.focus(); inp.setSelectionRange(q.length, q.length); }
+      }, 10);
+    }
+    function selectUnitCombo(idx, comboKey, val) {
+      const u = convoyUnits[idx];
+      if (comboKey === 'roVehicle') u.roDriverOnlyPlate = val;
+      else if (comboKey === 'poolVehicle') u.poolVehicleIdx = parseInt(val, 10);
+      else if (comboKey === 'poolDriver') u.poolDriverIdx = parseInt(val, 10);
+      else if (comboKey === 'capitolDriver') u.capitolDriver = val;
+      else if (comboKey === 'reliefDriver') u.reliefDriverName = val;
+      u.activeCombo = null;
+      u.comboQuery = '';
+      renderConvoyUnits();
+      syncAll();
+    }
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('[data-unit-combo]') && convoyUnits.some(u => u.activeCombo)) {
+        convoyUnits.forEach(u => { u.activeCombo = null; u.comboQuery = ''; });
+        renderConvoyUnits();
+      }
+    });
+    function handleCapitolMemoUpload(idx, input) {
+      const f = input.files && input.files[0];
+      if (!f) return;
+      updateUnit(idx, { capitolMemoFile: f.name });
+    }
+
+    function addConvoyUnit() {
+      if (convoyUnits.length >= 3) return;
+      convoyUnits.push(createDefaultUnit(walkinMode === 'civilian' ? 'pool' : 'pool'));
+      handleOfficeChange();
+      renderConvoyUnits();
+      showToast(`Added Companion Vehicle Unit #${convoyUnits.length} (${getUnitTtCode(convoyUnits.length - 1)}).`);
+    }
+    function removeConvoyUnit(idx) {
+      if (convoyUnits.length <= 1) return;
+      convoyUnits.splice(idx, 1);
+      handleOfficeChange();
+      renderConvoyUnits();
+    }
+
+    function toggleUnitNoFuel(idx, checked) {
+      const u = convoyUnits[idx];
+      if (!u) return;
+      if (checked) {
+        u.prevLiters = (parseFloat(u.liters) || 0) > 0 ? u.liters : (u.prevLiters || getBaselineFuelLiters());
+        u.noFuelNeeded = true;
+        u.liters = 0;
+      } else {
+        u.noFuelNeeded = false;
+        u.liters = u.prevLiters || getBaselineFuelLiters();
+      }
+      renderStep3FuelUnits();
+    }
+
+    function renderStep3FuelUnits() {
+      const list = document.getElementById('step3-fuel-units-list');
+      if (!list) return;
+      const off = document.getElementById('walkin-office').value;
+      const plan = getRisPlan();
+      list.innerHTML = convoyUnits.map((u, idx) => {
+        const det = resolveUnitDetails(u);
+        const tt = getUnitTtCode(idx);
+        const unitPlan = plan[idx];
+        const effLiters = u.noFuelNeeded ? 0 : (parseFloat(u.liters) || 0);
+        const cost = effLiters * 68.50;
+        const badgeHtml = u.noFuelNeeded
+          ? '<span class="px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-300 font-mono text-[11px] font-bold">No RIS Issued (0 L)</span>'
+          : (unitPlan.ris
+            ? `<span class="px-2.5 py-0.5 rounded-md bg-blue-50 text-primary border border-blue-200 font-mono text-[11px] font-bold">RIS on Issue: ${unitPlan.ris}</span>`
+            : '<span class="px-2.5 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-300 font-mono text-[11px] font-bold">RIS Held (Pending IRP)</span>');
+        return `
+          <div class="p-4 sm:p-5 rounded-xl border ${u.noFuelNeeded ? 'border-border bg-muted/20' : 'border-border bg-card'} space-y-4 shadow-2xs transition-colors">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-border/70">
+              <div>
+                <span class="font-mono text-xs font-bold text-primary">${tt}</span>
+                <span class="text-xs font-bold text-foreground ml-2">${det.vehicleText}</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <label class="inline-flex items-center gap-2 px-2.5 py-1 rounded-lg border ${u.noFuelNeeded ? 'border-slate-400 bg-slate-100 text-slate-900' : 'border-border bg-muted/30 text-foreground hover:bg-muted/60'} text-[11px] font-semibold cursor-pointer transition-colors">
+                  <input type="checkbox" ${u.noFuelNeeded ? 'checked' : ''} onchange="toggleUnitNoFuel(${idx}, this.checked)" class="accent-primary rounded cursor-pointer" />
+                  <span>No Fuel Needed / Skip RIS</span>
+                </label>
+                ${badgeHtml}
+              </div>
+            </div>
+            ${u.noFuelNeeded ? `
+              <div class="p-3.5 rounded-lg border border-dashed border-slate-300 bg-card flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                <div class="text-muted-foreground">
+                  <strong class="text-foreground">Fuel Withdrawn: None (Tank Already Sufficient)</strong> — Only the Driver’s Trip Ticket (<span class="font-mono font-bold text-primary">${tt}</span>) will be issued. Zero sequential RIS numbers will be consumed.
+                </div>
+                <span class="font-mono font-bold text-slate-700 shrink-0">0.0 L • ₱0.00</span>
+              </div>
+            ` : `
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label class="block text-xs font-bold text-foreground mb-1.5">Fuel Type <span class="text-destructive">*</span></label>
+                  ${det.fuelLocked ? `
+                    <div class="relative">
+                      <input type="text" readonly value="${det.fuelType}" class="h-10 px-3 pr-24 rounded-lg border border-border bg-muted/60 text-foreground text-xs font-bold w-full cursor-not-allowed" />
+                      <span class="absolute right-2.5 top-2.5 text-[10px] font-bold text-primary bg-blue-100 px-1.5 py-0.5 rounded">Auto-Locked</span>
+                    </div>
+                    <p class="text-[11px] text-muted-foreground mt-1">Matched automatically from registered vehicle specs (${det.plate}).</p>
+                  ` : `
+                    <select onchange="convoyUnits[${idx}].fuelGrade = this.value; syncAll()" class="h-10 px-3 rounded-lg border border-amber-300 bg-card text-xs font-semibold w-full cursor-pointer">
+                      <option value="Automotive Diesel" ${u.fuelGrade === 'Automotive Diesel' ? 'selected' : ''}>Automotive Diesel</option>
+                      <option value="Unleaded Gasoline (91)" ${u.fuelGrade === 'Unleaded Gasoline (91)' ? 'selected' : ''}>Unleaded Gasoline (91)</option>
+                    </select>
+                    <p class="text-[11px] text-amber-800 mt-1">External unit: verify against attached LTO OR/CR <strong>Fuel</strong> field (Diesel / Gas).</p>
+                  `}
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-foreground mb-1.5">Quantity Requested (Liters) <span class="text-destructive">*</span></label>
+                  <input type="number" min="1" step="0.5" value="${u.liters}" oninput="convoyUnits[${idx}].liters = parseFloat(this.value) || 0; convoyUnits[${idx}].prevLiters = convoyUnits[${idx}].liters; convoyUnits[${idx}].litersManuallyEdited = true; syncFuelTotalsOnly()" class="h-10 px-3 rounded-lg border border-border bg-card font-mono text-xs font-bold w-full" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-foreground mb-1.5">Charge-To Fund</label>
+                  <select onchange="convoyUnits[${idx}].chargeTo = this.value; syncAll()" class="h-10 px-3 rounded-lg border border-border bg-card text-xs w-full cursor-pointer">
+                    <option value="${off} Budget" ${u.chargeTo.includes('Budget') ? 'selected' : ''}>${off} Fuel Budget</option>
+                    <option value="PGSO Central Pool" ${u.chargeTo === 'PGSO Central Pool' ? 'selected' : ''}>PGSO Central Pool</option>
+                  </select>
+                </div>
+              </div>
+              <div class="text-right text-xs text-muted-foreground">Subtotal: <strong id="unit-cost-${idx}" class="text-foreground font-mono">₱${cost.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong></div>
+            `}
+          </div>
+        `;
+      }).join('');
+      syncFuelTotalsOnly();
+    }
+
+    function syncFuelTotalsOnly() {
+      let totalLiters = 0;
+      let fueledUnits = 0;
+      convoyUnits.forEach((u, idx) => {
+        const eff = u.noFuelNeeded ? 0 : (parseFloat(u.liters) || 0);
+        if (!u.noFuelNeeded && eff > 0) fueledUnits += 1;
+        totalLiters += eff;
+        const sub = document.getElementById(`unit-cost-${idx}`);
+        if (sub) sub.textContent = `₱${(eff * 68.50).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      });
+      const plan = getRisPlan();
+      const issuedNums = plan.filter(p => p.ris).map(p => p.ris);
+      const totalCost = totalLiters * 68.50;
+      document.getElementById('step3-cost-display').textContent = `₱${totalCost.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      document.getElementById('step3-total-liters-sub').textContent = fueledUnits === 0
+        ? `0.0 Liters • No Fuel Needed (Trip Ticket Only)`
+        : `${totalLiters.toFixed(1)} Liters across ${fueledUnits} of ${convoyUnits.length} ${convoyUnits.length === 1 ? 'vehicle' : 'vehicles'}`;
+      document.getElementById('step3-ris-preview').textContent = issuedNums.length > 1
+        ? `Next Queue: ${issuedNums[0]}–${issuedNums[issuedNums.length - 1]}`
+        : (issuedNums.length === 1 ? `Next Queue: ${issuedNums[0]}` : 'Next Queue: None (0 RIS Used)');
+      syncAll();
+    }
+
+    function handleExternalDocUpload(idx, field, input) {
+      const f = input.files && input.files[0];
+      if (!f) return;
+      updateUnit(idx, { [field]: f.name });
+    }
+
+    function evaluateWeekendOrBackdated() {
+      const depStr = document.getElementById('dep-date').value;
+      const arrStr = document.getElementById('arr-date').value || depStr;
+      if (!depStr) return;
+
+      const dStart = new Date(depStr + 'T00:00:00');
+      const dEnd = new Date(arrStr + 'T00:00:00');
+      let hasWeekend = false;
+      let weekendDays = [];
+      for (let dt = new Date(dStart); dt <= dEnd; dt.setDate(dt.getDate() + 1)) {
+        const day = dt.getDay();
+        if (day === 0 || day === 6) {
+          hasWeekend = true;
+          const name = day === 0 ? 'Sunday' : 'Saturday';
+          if (!weekendDays.includes(name)) weekendDays.push(name);
+        }
+      }
+
+      isPastTrip = depStr < TODAY_ISO;
+      isWeekendOrBackdated = hasWeekend || isPastTrip;
+      document.getElementById('weekend-audit-panel').classList.toggle('hidden', !isWeekendOrBackdated);
+      if (isWeekendOrBackdated) {
+        const parts = [...weekendDays];
+        if (isPastTrip) parts.push('Backdated');
+        document.getElementById('weekend-day-badge').textContent = `${parts.join(' • ')} • Audit Tag`;
+      }
+    }
+
+    function loadSundayBackdatedDemo() {
+      setWalkinMode('urgent-no-to');
+      document.getElementById('walkin-office').value = 'PPDO';
+      document.getElementById('dep-date').value = '2026-11-15';
+      document.getElementById('arr-date').value = '2026-11-15';
+      document.getElementById('dep-time').value = '08:15';
+      document.getElementById('arr-time').value = '15:40';
+      document.getElementById('quick-select-municipality').value = 'Basud';
+      handleQuickSelectChange('Basud');
+      document.getElementById('purpose-input').value = 'Emergency geohazard assessment coordinated Sunday via Messenger';
+      convoyUnits = [createDefaultUnit('pool')];
+      evaluateWeekendOrBackdated();
+      handleOfficeChange();
+      renderConvoyUnits();
+      showToast('Loaded Sunday Backdated PPDO demo! Check Step 1 Weekend panel.');
+    }
+
+    function handleScanUpload(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      document.getElementById('scan-filename').textContent = file.name;
+      document.getElementById('scan-meta').textContent = `${Math.max(1, Math.round(file.size / 1024))} KB • Attached at PGSO Counter`;
+    }
+
+    function getRisPlan() {
+      let counter = 3203;
+      return convoyUnits.map(u => {
+        const det = resolveUnitDetails(u);
+        if (u.noFuelNeeded || (parseFloat(u.liters) || 0) <= 0) {
+          return { ris: null, skippedFuel: true, status: 'No Fuel Needed (0 RIS Used)' };
+        }
+        if (u.source === 'external' && !det.complianceOk) {
+          return { ris: null, skippedFuel: false, status: 'Pending PGSO IRP Clearance (0 RIS Used)' };
+        }
+        const assigned = `#${counter}`;
+        counter += 1;
+        return { ris: assigned, skippedFuel: false, status: 'Ready / Cleared' };
+      });
+    }
+
+    function updateStep4ButtonStates() {
+      const ready = document.getElementById('chk-head-signed').checked && document.getElementById('chk-exec-signed').checked;
+      const plan = getRisPlan();
+      const issuedNums = plan.filter(p => p.ris).map(p => p.ris);
+      const irpHeldCount = plan.filter(p => !p.ris && !p.skippedFuel).length;
+      const allNoFuel = plan.every(p => p.skippedFuel);
+      const risRangeLabel = issuedNums.length > 1 ? `${issuedNums[0]}–${issuedNums[issuedNums.length - 1]}` : (issuedNums[0] || '');
+
+      const btnIssue = document.getElementById('btn-issue-ris-counter');
+      btnIssue.disabled = !ready;
+      btnIssue.className = ready
+        ? 'p-4 rounded-xl border-2 border-primary bg-primary hover:bg-blue-800 text-white text-left space-y-1 transition-colors cursor-pointer shadow-xs'
+        : 'p-4 rounded-xl border border-border bg-slate-200 text-slate-500 text-left space-y-1 cursor-not-allowed';
+      document.getElementById('btn-issue-ris-sub').className = ready ? 'text-[11px] text-blue-100 leading-relaxed' : 'text-[11px] text-slate-500 leading-relaxed';
+      document.getElementById('btn-issue-ris-title').textContent = issuedNums.length > 0
+        ? `Issue RIS ${risRangeLabel} & Dispatch`
+        : (allNoFuel ? 'Approve & Dispatch (No RIS Needed)' : 'Save as Waiting IRP Check');
+
+      const btnPrintPending = document.getElementById('btn-print-pending');
+      const btnPrintPendingSub = document.getElementById('btn-print-pending-sub');
+      if (btnPrintPending) {
+        btnPrintPending.disabled = isPastTrip;
+        btnPrintPending.className = isPastTrip
+          ? 'p-4 rounded-xl border border-border bg-slate-100 text-slate-400 text-left space-y-1 cursor-not-allowed'
+          : 'p-4 rounded-xl border border-border bg-card hover:bg-muted/50 text-left space-y-1 transition-colors cursor-pointer';
+      }
+      if (btnPrintPendingSub) {
+        btnPrintPendingSub.innerHTML = isPastTrip
+          ? 'Disabled for past/completed trips — use <strong>Immediate Emergency / Log Release</strong> instead.'
+          : 'Saves ticket as <strong>Pending Paper Signatures</strong> and prints blank slips for runner. When returned signed, stamp RIS # inside Review Queue.';
+      }
+    }
+
+    let pendingSignatureMode = false;
+
+    function syncAll() {
+      const ttText = document.getElementById('preview-tt-number').textContent;
+      const office = walkinMode === 'civilian'
+        ? `${document.getElementById('civ-org-name').value || 'Civilian Group'} (GO Endorsed)`
+        : document.getElementById('walkin-office').selectedOptions[0].textContent;
+      const toRef = walkinMode === 'urgent-no-to' ? 'FOLLOW-UP TO DUE (Next Working Day)' : document.getElementById('to-number').value;
+      const destText = document.getElementById('destination-input').value;
+      const purposeText = document.getElementById('purpose-input').value;
+      const allowanceText = document.querySelector('input[name="toEntitlement"]:checked')?.value || 'Official Time Only';
+      const passengersText = getPassengerEntries().map(p => p.name).join(', ');
+      const plan = getRisPlan();
+      const hasUnverifiedExternal = plan.some(p => !p.ris && !p.skippedFuel);
+      const hasNoFuelUnits = plan.some(p => p.skippedFuel);
+      const allNoFuelUnits = plan.every(p => p.skippedFuel);
+
+      document.getElementById('rev-office-label').textContent = office;
+      document.getElementById('rev-tt').textContent = ttText;
+      document.getElementById('rev-to').textContent = toRef;
+      document.getElementById('rev-schedule').textContent = `${document.getElementById('dep-date').value} → ${document.getElementById('arr-date').value} (${document.getElementById('dep-time').value}–${document.getElementById('arr-time').value})`;
+      document.getElementById('rev-approver').textContent = walkinMode === 'urgent-no-to' ? 'Pending Follow-Up TO' : document.getElementById('to-approver').value;
+      document.getElementById('rev-dest-purpose').textContent = `${destText} — ${purposeText}`;
+      document.getElementById('rev-allowance').textContent = allowanceText;
+      document.getElementById('rev-manifest').textContent = passengersText;
+      document.getElementById('step4-irp-notice').classList.toggle('hidden', !hasUnverifiedExternal);
+
+      const toBadge = document.getElementById('rev-to-status-badge');
+      if (walkinMode === 'urgent-no-to') {
+        toBadge.className = 'px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300 shadow-2xs';
+        toBadge.textContent = 'Urgent • Follow-Up TO Due';
+      } else {
+        toBadge.className = 'px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 shadow-2xs';
+        toBadge.textContent = 'Scan Attached (Verified)';
+      }
+
+      document.getElementById('rev-tt-subtitle').textContent = `Office control vouchers and trip dispatch allocations (${convoyUnits.length} ${convoyUnits.length === 1 ? 'Unit' : 'Units'} active)`;
+
+      document.getElementById('rev-tt-cards').innerHTML = convoyUnits.map((u, idx) => {
+        const det = resolveUnitDetails(u);
+        const tt = getUnitTtCode(idx);
+        return `
+          <div class="p-4 rounded-lg border border-border bg-muted/20 space-y-2.5 text-xs">
+            <div class="flex items-center justify-between pb-2 border-b border-border/80">
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded bg-primary text-white text-[10px] font-bold">Unit #${idx + 1} ${idx === 0 ? '(Lead)' : '(Convoy)'}</span>
+                <span class="text-xs sm:text-sm font-bold text-foreground">${det.vehicleText}</span>
+              </div>
+              <span class="font-mono font-bold text-primary text-[11px] bg-blue-50 border border-blue-200 px-2 py-0.5 rounded">${tt}</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs text-muted-foreground">
+              <div><span class="text-[11px] block">Assigned Chauffeur:</span><span class="font-medium text-foreground">${det.driverText}</span></div>
+              <div><span class="text-[11px] block">Route &amp; Destination:</span><span class="font-medium text-foreground truncate block">${destText}</span></div>
+              <div><span class="text-[11px] block">Vehicle Sourcing:</span><span class="font-medium text-foreground">${det.sourceLabel}</span></div>
+              <div><span class="text-[11px] block">Compliance Status:</span><span class="${det.complianceOk ? 'text-emerald-600' : 'text-amber-700'} font-semibold">${det.complianceOk ? 'Verified Active Unit' : 'Pending IRP Verification'}</span></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      let totalLiters = 0;
+      document.getElementById('rev-ris-cards').innerHTML = convoyUnits.map((u, idx) => {
+        const det = resolveUnitDetails(u);
+        const liters = u.noFuelNeeded ? 0 : (parseFloat(u.liters) || 0);
+        totalLiters += liters;
+        const cost = liters * 68.50;
+        const unitPlan = plan[idx];
+        const statusBadge = unitPlan.skippedFuel
+          ? '<span class="font-mono text-xs text-slate-700 bg-slate-100 border-slate-300 border px-2.5 py-0.5 rounded-md font-semibold inline-block mt-0.5 shadow-2xs">Skipped — No Fuel Requested</span>'
+          : (unitPlan.ris
+            ? `<span class="font-mono text-xs text-amber-800 bg-amber-50 border-amber-300 border px-2.5 py-0.5 rounded-md font-semibold inline-block mt-0.5 shadow-2xs">Assigned on Issue (${unitPlan.ris})</span>`
+            : '<span class="font-mono text-xs text-rose-700 bg-rose-50 border-rose-200 border px-2.5 py-0.5 rounded-md font-semibold inline-block mt-0.5 shadow-2xs">Held — IRP Check First</span>');
+        return `
+          <div class="p-4 rounded-lg border border-border ${unitPlan.skippedFuel ? 'bg-muted/10' : 'bg-muted/20'} space-y-2.5 text-xs">
+            <div class="flex items-center justify-between pb-2 border-b border-border/80">
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded ${unitPlan.skippedFuel ? 'bg-slate-500' : 'bg-amber-500'} text-white text-[10px] font-bold">Voucher #${idx + 1}</span>
+                <span class="text-xs sm:text-sm font-bold text-foreground">${det.vehicleText}</span>
+              </div>
+              <div class="text-right">
+                <span class="text-[10px] font-bold text-primary/70 tracking-wider block uppercase">RIS CONTROL NO.</span>
+                ${statusBadge}
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs text-muted-foreground">
+              <div><span class="text-[11px] block">Fuel Type:</span><span class="font-medium text-foreground">${unitPlan.skippedFuel ? 'None (Tank Sufficient)' : det.fuelType}</span></div>
+              <div><span class="text-[11px] block">Charge-To Fund:</span><span class="font-medium text-foreground">${unitPlan.skippedFuel ? 'No RIS Charge' : u.chargeTo}</span></div>
+              <div><span class="text-[11px] block">Receiving Driver:</span><span class="font-medium text-foreground">${det.driverText}</span></div>
+              <div><span class="text-[11px] block">Estimated Appropriation:</span><span class="font-bold text-foreground font-mono">₱${cost.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} <span class="text-[11px] text-muted-foreground font-normal">(${liters.toFixed(1)} L)</span></span></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const totalCost = totalLiters * 68.50;
+      const fueledCount = plan.filter(p => !p.skippedFuel).length;
+      document.getElementById('rev-ris-unit-count').textContent = allNoFuelUnits
+        ? 'No Fuel RIS Needed (Trip Ticket Only)'
+        : `${fueledCount} of ${convoyUnits.length} ${convoyUnits.length === 1 ? 'Vehicle' : 'Vehicles'} Fueling`;
+      document.getElementById('rev-ris-total-liters').textContent = `${totalLiters.toFixed(1)} Liters Total`;
+      document.getElementById('rev-ris-total-cost').textContent = `₱${totalCost.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+      const flags = [];
+      if (convoyUnits.length > 1) flags.push(`<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-50 text-primary border border-blue-200">Convoy (${convoyUnits.length} Units)</span>`);
+      if (walkinMode === 'urgent-no-to') flags.push('<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-300">Urgent • Follow-Up TO Due</span>');
+      if (walkinMode === 'civilian') flags.push('<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-50 text-primary border border-blue-200">Civilian Lending</span>');
+      if (isWeekendOrBackdated) flags.push('<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-800 border border-rose-200">Backdated / Weekend Audit Tag</span>');
+      if (hasNoFuelUnits) flags.push(`<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-300">${allNoFuelUnits ? 'No Fuel RIS (TT Only)' : 'Mixed Fuel / No-RIS Convoy'}</span>`);
+      if (hasUnverifiedExternal) flags.push('<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-900 border border-amber-300">IRP Gate on External Unit</span>');
+      document.getElementById('review-flags').innerHTML = flags.join('');
+
+      updateStep4ButtonStates();
+    }
+
+    function formatPrintDate(isoStr) {
+      if (!isoStr) return 'November 16, 2026';
+      const d = new Date(isoStr + 'T00:00:00');
+      if (isNaN(d.getTime())) return isoStr;
+      return d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+    }
+
+    function formatShortSlashDate(isoStr) {
+      if (!isoStr) return '11/16';
+      const parts = isoStr.split('-');
+      return parts.length === 3 ? `${parseInt(parts[1], 10)}/${parseInt(parts[2], 10)}` : isoStr;
+    }
+
+    function savePrintPacket(hasIssuedRis) {
+      const officeSelect = document.getElementById('walkin-office');
+      const officeCode = officeSelect ? officeSelect.value : 'PEO';
+      const officeFull = walkinMode === 'civilian'
+        ? `${document.getElementById('civ-org-name').value || 'Civilian Organization'} (GO Endorsed)`
+        : (officeSelect?.selectedOptions[0]?.textContent || 'Provincial Engineering Office (PEO)');
+      const toRef = walkinMode === 'urgent-no-to'
+        ? 'URGENT — FOLLOW-UP TO DUE'
+        : (document.getElementById('to-number').value || 'TO-2026-0435');
+      const approverName = walkinMode === 'urgent-no-to'
+        ? 'Pending Follow-Up TO'
+        : (document.getElementById('to-approver').value || 'Governor / Prov. Admin');
+      const depDate = document.getElementById('dep-date').value;
+      const arrDate = document.getElementById('arr-date').value || depDate;
+      const depTime = document.getElementById('dep-time').value || '08:00';
+      const arrTime = document.getElementById('arr-time').value || '17:00';
+      const destText = document.getElementById('destination-input').value || 'Labo, Camarines Norte';
+      const purposeText = document.getElementById('purpose-input').value || 'Official provincial field travel';
+
+      const issued = Boolean(hasIssuedRis || issuedRisRange);
+      const plan = getRisPlan();
+      const reviewHref = document.getElementById('btn-done-primary')?.getAttribute('href') || '02-ttp-request-review.html?case=walkin-civ';
+
+      const packet = {
+        officeCode,
+        officeFull,
+        toRef,
+        approverName,
+        issueDateLong: formatPrintDate(depDate),
+        depShort: `${formatShortSlashDate(depDate)} ${depTime}`,
+        arrShort: `${formatShortSlashDate(arrDate)} ${arrTime}`,
+        destText,
+        purposeText,
+        oneWayKmFmt: currentOneWayKm.toFixed(1).replace(/\.0$/, ''),
+        roundTripKm: (currentOneWayKm * 2).toFixed(1).replace(/\.0$/, ''),
+        weekendTag: isWeekendOrBackdated ? `${document.getElementById('backdated-proof-channel').value} — ${document.getElementById('backdated-reason').value}` : '',
+        issued,
+        reviewHref,
+        passengers: getPassengerEntries(),
+        units: convoyUnits.map((u, idx) => {
+          const det = resolveUnitDetails(u);
+          const unitPlan = plan[idx];
+          const liters = unitPlan.skippedFuel ? 0 : (parseFloat(u.liters) || 0);
+          const priorMatch = String(det.tank || '').match(/([\d.]+)/);
+          return {
+            tt: getUnitTtCode(idx),
+            plate: det.plate,
+            vehicleText: det.vehicleText,
+            sourceLabel: det.sourceLabel,
+            driverName: det.primaryDriverName,
+            driverLic: det.driverLic,
+            odo: det.odo,
+            priorTankL: priorMatch ? parseFloat(priorMatch[1]) : 0,
+            fuelType: det.fuelType,
+            chargeTo: u.chargeTo,
+            liters,
+            skippedFuel: Boolean(unitPlan.skippedFuel),
+            ris: unitPlan.ris || '',
+            unitIssued: Boolean(issued && (unitPlan.ris || unitPlan.skippedFuel))
+          };
+        })
+      };
+
+      try {
+        sessionStorage.setItem('pgso_ttp_print_packet_v1', JSON.stringify(packet));
+      } catch (err) {
+        // Ignore storage errors
+      }
+      return packet;
+    }
+
+    function openPrintPreview(hasIssuedRis) {
+      savePrintPacket(hasIssuedRis);
+      window.location.href = '06-ttp-print-documents.html';
+    }
+
+    function completeWalkinSubmission(kind) {
+      pendingSignatureMode = kind === 'print-pending';
+      if (pendingSignatureMode && isPastTrip) {
+        showToast('Past/completed trips should use Immediate Emergency / Log Release.');
+        return;
+      }
+
+      const plan = getRisPlan();
+      const issuedNums = plan.filter(p => p.ris).map(p => p.ris);
+      const heldCount = plan.filter(p => !p.ris && !p.skippedFuel).length;
+      const allNoFuel = plan.every(p => p.skippedFuel);
+      const range = issuedNums.length > 1
+        ? `${issuedNums[0]}–${issuedNums[issuedNums.length - 1]}`
+        : (issuedNums[0] || (allNoFuel ? 'None Required (0 RIS Used)' : '0 RIS Consumed (Waiting IRP)'));
+      issuedRisRange = pendingSignatureMode ? null : (issuedNums.length ? range : null);
+
+      const ttText = document.getElementById('preview-tt-number').textContent;
+      const toText = walkinMode === 'urgent-no-to' ? 'FOLLOW-UP TO DUE' : document.getElementById('to-number').value;
+      const totalLiters = convoyUnits.reduce((acc, u) => acc + (u.noFuelNeeded ? 0 : (parseFloat(u.liters) || 0)), 0);
+      const totalCost = totalLiters * 68.50;
+
+      document.getElementById('walkin-wizard-container').classList.add('hidden');
+      document.getElementById('screen-counter-done').classList.remove('hidden');
+
+      document.getElementById('done-sum-tt').textContent = ttText;
+      document.getElementById('done-sum-ris').textContent = pendingSignatureMode
+        ? 'None Yet (0 RIS Consumed)'
+        : (heldCount > 0 && issuedNums.length ? `${range} (${heldCount} unit on IRP hold)` : range);
+      document.getElementById('done-sum-to').textContent = toText;
+      document.getElementById('done-sum-vehicles').innerHTML = convoyUnits.map((u, idx) => `<div>${resolveUnitDetails(u).vehicleText} ${!pendingSignatureMode && !plan[idx].ris && !plan[idx].skippedFuel ? '<span class="text-amber-700 font-normal">(IRP Hold)</span>' : (plan[idx].skippedFuel ? '<span class="text-slate-500 font-normal">(No Fuel RIS)</span>' : '')}</div>`).join('');
+      document.getElementById('done-sum-drivers').innerHTML = convoyUnits.map(u => `<div>${resolveUnitDetails(u).driverText}</div>`).join('');
+      document.getElementById('done-sum-fuel').textContent = allNoFuel
+        ? '0.0 L • ₱0.00 (No Fuel Needed)'
+        : `${totalLiters.toFixed(1)} L • ₱${totalCost.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+      const pill = document.getElementById('done-status-pill');
+      const dot = document.getElementById('done-status-dot');
+      const pillText = document.getElementById('done-status-text');
+      const circle = document.getElementById('done-icon-circle');
+      document.getElementById('btn-done-liquidation').classList.toggle('hidden', !isPastTrip || pendingSignatureMode);
+
+      if (pendingSignatureMode) {
+        pill.className = 'inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-300 shadow-2xs';
+        dot.className = 'size-2 rounded-full bg-amber-500 animate-pulse';
+        pillText.textContent = 'Pending Paper Signatures (0 RIS Used)';
+        circle.className = 'w-12 h-12 rounded-full bg-amber-500 text-white flex items-center justify-center mx-auto shadow-xs shrink-0';
+        document.getElementById('done-title').textContent = 'Walk-In Saved — Ready to Print for Signatures';
+        document.getElementById('done-subtitle').innerHTML = `Saved under <strong class="text-primary font-mono">${ttText}</strong> with <strong>0 RIS # consumed</strong>. Print the blank-signature packet for the runner; when returned signed, open this ticket in Review to stamp sequential RIS #.`;
+        document.getElementById('btn-done-primary').href = '02-ttp-request-review.html?case=convoy';
+        document.getElementById('btn-done-primary-label').textContent = 'Verify Signed Return & Issue RIS #';
+        document.getElementById('btn-done-print-label').textContent = 'Print Unsigned TT Packet';
+        savePrintPacket(false);
+        showToast('Saved with 0 RIS # consumed. Click "Print Unsigned TT Packet" to open printable carousel.');
+      } else {
+        const isFollowUp = kind === 'emergency' || walkinMode === 'urgent-no-to' || isWeekendOrBackdated || heldCount > 0;
+        pill.className = isFollowUp
+          ? 'inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-300 shadow-2xs'
+          : 'inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 shadow-2xs';
+        dot.className = `size-2 rounded-full ${isFollowUp ? 'bg-amber-500 animate-pulse' : 'bg-emerald-500'}`;
+        pillText.textContent = heldCount > 0 ? 'Partial Issue • External Unit Waiting IRP' : (isFollowUp ? 'Issued • Follow-Up Docs Due' : (allNoFuel ? 'Approved • No RIS Needed' : 'Approved / Ready to Dispatch'));
+        circle.className = 'w-12 h-12 rounded-full bg-emerald-600 text-white flex items-center justify-center mx-auto shadow-xs shrink-0';
+        document.getElementById('done-title').textContent = heldCount > 0 && !issuedNums.length
+          ? 'Saved — Waiting PGSO IRP Clearance'
+          : (allNoFuel ? 'Trip Ticket Approved (No Fuel RIS Required)' : (isFollowUp ? 'Urgent / Backdated Counter Release Logged' : 'Counter Request Approved & RIS Issued'));
+        document.getElementById('done-subtitle').innerHTML = issuedNums.length
+          ? `Control <strong class="text-primary font-mono">${ttText}</strong> assigned <strong class="text-foreground font-mono">RIS ${range}</strong>${heldCount > 0 ? ` (${heldCount} external unit queued for IRP with 0 RIS consumed)` : ''}. Stamp or write <strong class="font-mono">${range}</strong> on the signed physical copy.`
+          : (allNoFuel
+            ? `Control <strong class="text-primary font-mono">${ttText}</strong> approved for dispatch with <strong>No Fuel RIS issued (0 RIS # consumed)</strong>.`
+            : `Control <strong class="text-primary font-mono">${ttText}</strong> saved for PGSO IRP verification with <strong>0 RIS # consumed</strong>.`);
+        document.getElementById('btn-done-primary').href = heldCount > 0 ? '02-ttp-request-review.html?case=external-irp' : (isFollowUp ? '02-ttp-request-review.html?case=urgent-docs' : '02-ttp-request-review.html?case=walkin-civ');
+        document.getElementById('btn-done-primary-label').textContent = 'View in PGSO Review & Timeline';
+        document.getElementById('btn-done-print-label').textContent = 'Print Dispatch / Filing Copy';
+        document.getElementById('header-next-ris').textContent = `#${3203 + issuedNums.length}`;
+        savePrintPacket(true);
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast-banner');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 3500);
+    }
+
+    renderGisSvgMap(selectedMunicipalityKey);
+    evaluateWeekendOrBackdated();
+    handleOfficeChange();
+    renderConvoyUnits();
+    syncPassengersFromStep1();
+  </script>
+</body>
+
+</html>

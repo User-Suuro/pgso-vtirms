@@ -43,6 +43,21 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+
+const DISPATCH_DEFICIENCY_REASONS = [
+  { value: "unreadable_scan", label: "Unreadable Travel Order Scan" },
+  { value: "missing_travel_order", label: "Missing Official Travel Order" },
+  { value: "unauthorized_signatory", label: "Unauthorized Signatory / Missing Endorsement" },
+  { value: "schedule_conflict", label: "Schedule Conflict / No Available Central Pool Unit" },
+  { value: "incomplete_passenger_manifest", label: "Incomplete Passenger Manifest Details" },
+];
+import {
   dispatchTripTicketSchema,
   deficiencyNoticeSchema,
   type DispatchTripTicketInput,
@@ -766,17 +781,24 @@ export function DispatchPageView({ request, vehicles, drivers }: DispatchPageVie
                               <label className="text-[11px] font-semibold text-foreground block mb-1">
                                 Deficiency Reason <span className="text-destructive">*</span>
                               </label>
-                              <select
-                                className="w-full h-8 px-2.5 text-xs bg-background border border-border rounded-md text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                              <Select
                                 value={deficiencyForm.watch("reasonCategory")}
-                                onChange={(e) => deficiencyForm.setValue("reasonCategory", e.target.value)}
+                                items={DISPATCH_DEFICIENCY_REASONS}
+                                onValueChange={(val) => {
+                                  if (val !== null) deficiencyForm.setValue("reasonCategory", val);
+                                }}
                               >
-                                <option value="unreadable_scan">Unreadable Travel Order Scan</option>
-                                <option value="missing_travel_order">Missing Official Travel Order</option>
-                                <option value="unauthorized_signatory">Unauthorized Signatory / Missing Endorsement</option>
-                                <option value="schedule_conflict">Schedule Conflict / No Available Central Pool Unit</option>
-                                <option value="incomplete_passenger_manifest">Incomplete Passenger Manifest Details</option>
-                              </select>
+                                <SelectTrigger size="sm" className="h-8 text-xs">
+                                  <SelectValue placeholder="Select deficiency reason" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {DISPATCH_DEFICIENCY_REASONS.map((item) => (
+                                    <SelectItem key={item.value} value={item.value} className="text-xs">
+                                      {item.label}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
                             </div>
 
                             <div>

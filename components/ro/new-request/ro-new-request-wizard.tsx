@@ -1,0 +1,692 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { FormProvider, useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { CaretRight, Check, ListBullets, Warning } from "@phosphor-icons/react/dist/ssr";
+import { toast } from "@/lib/toast";
+import { Form } from "@/components/ui/form";
+import {
+  resubmitRoFullRequestAction,
+  submitRoRequestAction,
+} from "@/actions/ro.actions";
+import { finalizeRoBatchRequestsAction } from "@/actions/trip-ticket.actions";
+import {
+  roNewRequestSchema,
+  type RoNewRequestInput,
+} from "@/schemas/ro-request.schema";
+import type { UploadedScanMeta } from "@/components/trip-tickets/new/walkin-wizard-types";
+import type {
+  RoNewRequestOptions,
+  RoRequestEditPayload,
+  RoSubmittedBatchSummary,
+} from "@/types/ro.types";
+import { Step1TravelOrder } from "@/components/ro/new-request/step1-travel-order";
+import {
+  Step2TripTicket,
+  type BorrowedFileMap,
+} from "@/components/ro/new-request/step2-trip-ticket";
+import { Step3FuelRis } from "@/components/ro/new-request/step3-fuel-ris";
+import { Step4ReviewSubmit } from "@/components/ro/new-request/step4-review-submit";
+import { RoSubmittedScreen } from "@/components/ro/new-request/ro-submitted-screen";
+
+interface RoNewRequestWizardProps {
+  options: RoNewRequestOptions;
+  initialTravelOrderNo?: string;
+  initialVehicleId?: number;
+  editPayload?: RoRequestEditPayload | null;
+}
+
+const STEP_LABELS = [
+  { id: 1, title: "1. Approved TO" },
+  { id: 2, title: "2. Trip Ticket (TT)" },
+  { id: 3, title: "3. Fuel Requisition (RIS)" },
+  { id: 4, title: "4. Review & Submit" },
+];
+
+export function RoNewRequestWizard({
+  options,
+  initialTravelOrderNo,
+  initialVehicleId,
+  editPayload,
+}: RoNewRequestWizardProps) {
+  const router = useRouter();
+  const [currentStep, setCurrentStep] = useState(editPayload?.initialStep ?? 1);
+  const [toScan, setToScan] = useState<UploadedScanMeta | null>(
+    editPayload?.toScan || null
+  );
+  const [borrowedFiles, setBorrowedFiles] = useState<Record<number, BorrowedFileMap>>(
+    editPayload
+      ? {
+          0: {
+            agreement: editPayload.borrowedFiles.agreement || null,
+            orcr: editPayload.borrowedFiles.orcr || null,
+            license: editPayload.borrowedFiles.license || null,
+          },
+        }
+      : {}
+  );
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isFinalizing, setIsFinalizing] = useState(false);
+  const [isSameToLocked, setIsSameToLocked] = useState(false);
+  const [submittedSummary, setSubmittedSummary] =
+    useState<RoSubmittedBatchSummary | null>(null);
+  const [batchRequestNumbers, setBatchRequestNumbers] = useState<string[]>([]);
+  const [draftTravelOrderNo, setDraftTravelOrderNo] = useState<string>("");
+  const activeDraftToRef = useRef<string>("");
+  const activeDraftReqNosRef = useRef<string[]>([]);
+
+  const preselectedVeh = initialVehicleId
+    ? options.officeVehicles.find((v) => v.id === initialVehicleId)
+    : undefined;
+  const defaultVehicleId = preselectedVeh?.id ?? options.officeVehicles[0]?.id ?? 0;
+
+  const todayIso = new Date().toISOString().slice(0, 10);
+
+  const form = useForm<RoNewRequestInput>({
+    resolver: zodResolver(roNewRequestSchema),
+    mode: "onSubmit",
+    reValidateMode: "onSubmit",
+    defaultValues: editPayload?.values ?? {
+      isEmergency: false,
+      urgentReason: "",
+      travelOrderNo: initialTravelOrderNo || "",
+      travelOrderDateIssued: todayIso,
+      approvingAuthority: "Don Eduardo S. Padilla (Provincial Administrator / By Authority)",
+      travelOrderFileId: null,
+      officials: [
+        {
+          name: options.userName,
+          designation: options.userPosition,
+        },
+      ],
+      destination: "",
+      distanceKm: 21.0,
+      durationMinutes: 38,
+      baselineFuelLiters: 5.3,
+      purpose: "",
+      departureDate: todayIso,
+      departureTime: "07:30",
+      returnDate: todayIso,
+      returnTime: "17:00",
+      allowanceBasis: "official_time",
+      vehicleSource: options.officeVehicles.length > 0 ? "own" : "pool",
+      poolProvision: "both",
+      poolReason: "",
+      poolTerrain: "Paved National Highway / Daet Town Center",
+      ownUnits: [
+        {
+          vehicleId: defaultVehicleId,
+          driverId: options.officeDrivers[0]?.id ?? 0,
+          relayDriverId: null,
+          fuelLiters: "40",
+        },
+      ],
+      poolUnits: [
+        {
+          seaterCount: 8,
+          preferredVehicleType: "Passenger Van (12-15 Seaters • HiAce)",
+          cargoSpecs: "",
+          vehicleId: preselectedVeh?.id ?? options.officeVehicles[0]?.id ?? null,
+          driverId: options.officeDrivers[0]?.id ?? null,
+          fuelLiters: "40",
+        },
+      ],
+      borrowedUnits: [
+        {
+          lendingOffice: "",
+          plateNo: "",
+          model: "",
+          vehicleType: "15-Seater Passenger Van",
+          driverSource: "own",
+          driverId: options.officeDrivers[0]?.id ?? null,
+          externalDriverName: "",
+          externalDriverLicense: "",
+          agreementFileId: null,
+          orcrFileId: null,
+          driverLicenseFileId: null,
+          fuelLiters: "40",
+        },
+      ],
+      approvalMode: "paper",
+    },
+  });
+
+  useEffect(() => {
+    activeDraftToRef.current = draftTravelOrderNo;
+    activeDraftReqNosRef.current = batchRequestNumbers;
+  }, [draftTravelOrderNo, batchRequestNumbers]);
+
+  // Automatically finalize pending drafts if RO leaves /ro/requests/new via top nav
+  useEffect(() => {
+    return () => {
+      if (activeDraftReqNosRef.current.length > 0 || activeDraftToRef.current) {
+        void finalizeRoBatchRequestsAction(
+          activeDraftToRef.current,
+          activeDraftReqNosRef.current
+        );
+      }
+    };
+  }, []);
+
+  const handleBorrowedFileChange = (idx: number, patch: Partial<BorrowedFileMap>) => {
+    setBorrowedFiles((prev) => ({
+      ...prev,
+      [idx]: { ...(prev[idx] || {}), ...patch },
+    }));
+  };
+
+  const focusAndShowSingleError = (
+    path: string,
+    message: string,
+    targetStep?: number
+  ) => {
+    form.clearErrors();
+    form.setError(path as keyof RoNewRequestInput, {
+      type: "manual",
+      message,
+    });
+    if (targetStep && targetStep !== currentStep) {
+      setCurrentStep(targetStep);
+    }
+    setTimeout(() => {
+      try {
+        form.setFocus(path as keyof RoNewRequestInput);
+      } catch {
+        // Non-focusable custom controls still show highlighted border + message
+      }
+    }, 30);
+    toast.error(message);
+  };
+
+  const getStepForIssuePath = (path: string, vehicleSource: string): number => {
+    if (
+      path === "isEmergency" ||
+      path === "urgentReason" ||
+      path === "travelOrderNo" ||
+      path === "travelOrderDateIssued" ||
+      path === "approvingAuthority" ||
+      path === "travelOrderFileId" ||
+      path.startsWith("officials") ||
+      path === "destination" ||
+      path === "purpose" ||
+      path === "departureDate" ||
+      path === "departureTime" ||
+      path === "returnDate" ||
+      path === "returnTime" ||
+      path === "allowanceBasis"
+    ) {
+      return 1;
+    }
+    if (path.endsWith(".fuelLiters")) {
+      return 3;
+    }
+    if (
+      path.startsWith("poolReason") ||
+      path.startsWith("poolTerrain") ||
+      path.startsWith("poolProvision") ||
+      path.startsWith("ownUnits") ||
+      path.startsWith("poolUnits") ||
+      path.startsWith("borrowedUnits") ||
+      vehicleSource === "borrowed"
+    ) {
+      return 2;
+    }
+    return 4;
+  };
+
+  const findComplianceHoldIssue = (
+    values: RoNewRequestInput
+  ): { path: string; message: string; step: number } | null => {
+    const isVehHold = (v: (typeof options.officeVehicles)[number] | undefined) =>
+      Boolean(
+        v &&
+          (v.ltoExpiryLabel === "Compliance Hold" ||
+            v.status === "unserviceable" ||
+            v.status === "under_repair" ||
+            v.status === "condemned" ||
+            v.status === "inactive")
+      );
+
+    if (values.vehicleSource === "own") {
+      for (let i = 0; i < values.ownUnits.length; i++) {
+        const veh = options.officeVehicles.find((v) => v.id === values.ownUnits[i].vehicleId);
+        if (veh && isVehHold(veh)) {
+          return {
+            path: `ownUnits.${i}.vehicleId`,
+            message: `${veh.plateNo} is on Compliance Hold / Unserviceable and cannot be dispatched. Choose another unit or request PGSO Central Pool.`,
+            step: 2,
+          };
+        }
+      }
+    } else if (values.vehicleSource === "pool" && values.poolProvision === "driver") {
+      for (let i = 0; i < values.poolUnits.length; i++) {
+        const veh = options.officeVehicles.find(
+          (v) => v.id === values.poolUnits[i].vehicleId
+        );
+        if (veh && isVehHold(veh)) {
+          return {
+            path: `poolUnits.${i}.vehicleId`,
+            message: `${veh.plateNo} is on Compliance Hold / Unserviceable and cannot be dispatched.`,
+            step: 2,
+          };
+        }
+      }
+    }
+    return null;
+  };
+
+  const validateAndAdvance = async (nextStep: number) => {
+    form.clearErrors();
+    const values = form.getValues();
+    const parsed = roNewRequestSchema.safeParse(values);
+
+    if (!parsed.success) {
+      const stepPriority =
+        nextStep === 2
+          ? [
+              "urgentReason",
+              "travelOrderNo",
+              "travelOrderDateIssued",
+              "approvingAuthority",
+              "officials",
+              "destination",
+              "purpose",
+              "departureDate",
+              "departureTime",
+              "returnDate",
+              "returnTime",
+              "allowanceBasis",
+              "travelOrderFileId",
+            ]
+          : nextStep === 3
+            ? [
+                "poolReason",
+                "poolTerrain",
+                "ownUnits",
+                "poolUnits",
+                "borrowedUnits",
+              ]
+            : ["ownUnits", "poolUnits", "borrowedUnits"];
+
+      const currentStepLimit = nextStep - 1;
+      const stepIssues = parsed.error.issues.filter((issue) => {
+        const p = issue.path.join(".");
+        return getStepForIssuePath(p, values.vehicleSource) <= currentStepLimit;
+      });
+
+      if (stepIssues.length > 0) {
+        const sorted = [...stepIssues].sort((a, b) => {
+          const ap = a.path.join(".");
+          const bp = b.path.join(".");
+          const ai = stepPriority.findIndex((k) => ap === k || ap.startsWith(`${k}.`));
+          const bi = stepPriority.findIndex((k) => bp === k || bp.startsWith(`${k}.`));
+          return (ai === -1 ? 999 : ai) - (bi === -1 ? 999 : bi);
+        });
+        const first = sorted[0];
+        const firstPath = first.path.join(".");
+        const firstStep = getStepForIssuePath(firstPath, values.vehicleSource);
+        focusAndShowSingleError(firstPath, first.message, firstStep);
+        return;
+      }
+    }
+
+    if (nextStep >= 3) {
+      const holdIssue = findComplianceHoldIssue(values);
+      if (holdIssue) {
+        focusAndShowSingleError(holdIssue.path, holdIssue.message, holdIssue.step);
+        return;
+      }
+    }
+
+    setCurrentStep(nextStep);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const handleFormSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    form.clearErrors();
+    const values = form.getValues();
+    const parsed = roNewRequestSchema.safeParse(values);
+
+    if (!parsed.success) {
+      const first = parsed.error.issues[0];
+      const firstPath = first.path.join(".");
+      const targetStep = getStepForIssuePath(firstPath, values.vehicleSource);
+      focusAndShowSingleError(firstPath, first.message, targetStep);
+      return;
+    }
+
+    const holdIssue = findComplianceHoldIssue(values);
+    if (holdIssue) {
+      focusAndShowSingleError(holdIssue.path, holdIssue.message, holdIssue.step);
+      return;
+    }
+
+    await handleFinalSubmit(parsed.data);
+  };
+
+  const handleFinalSubmit = async (values: RoNewRequestInput) => {
+    try {
+      setIsSubmitting(true);
+      if (editPayload) {
+        const res = await resubmitRoFullRequestAction(editPayload.requestId, values);
+        if (!res.success) {
+          toast.error("Resubmission Failed", {
+            description: res.error || "Please review all required fields.",
+          });
+          return;
+        }
+        toast.success(
+          editPayload.status === "deficiency_flagged"
+            ? "Request Updated & Resubmitted"
+            : "Request Updated",
+          { description: res.message }
+        );
+        router.push("/ro/requests");
+        router.refresh();
+        return;
+      }
+
+      const res = await submitRoRequestAction(values);
+      if (!res.success || !res.summary) {
+        toast.error("Submission Failed", {
+          description: res.error || "Please review all required fields.",
+        });
+        return;
+      }
+
+      const nextBatch = [...batchRequestNumbers, ...res.summary.requestNumbers];
+      setBatchRequestNumbers(nextBatch);
+      setDraftTravelOrderNo(res.summary.travelOrderNo);
+      setSubmittedSummary(res.summary);
+      toast.success("Request Saved to Queue", {
+        description: `${res.summary.requestNumbers.join(", ")} ready under ${res.summary.travelOrderNo}.`,
+      });
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } catch (err: unknown) {
+      toast.error("Submission Error", {
+        description: err instanceof Error ? err.message : "Unable to submit request.",
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleRequestWithSameTo = () => {
+    setSubmittedSummary(null);
+    setIsSameToLocked(true);
+    // Default next request to PGSO Central Pool for mixed convoy workflow
+    form.setValue("vehicleSource", "pool");
+    setCurrentStep(2);
+    toast.info("Continuing with Same Travel Order", {
+      description: `Travel Order ${draftTravelOrderNo} locked — configure your additional vehicle.`,
+    });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const handleBackToMyRequests = async () => {
+    try {
+      setIsFinalizing(true);
+      const res = await finalizeRoBatchRequestsAction(
+        draftTravelOrderNo,
+        batchRequestNumbers
+      );
+      setDraftTravelOrderNo("");
+      setBatchRequestNumbers([]);
+      if (res.success && (res.releasedCount || 0) > 0) {
+        toast.success("Submitted to PGSO Queue", {
+          description: `${res.releasedCount} request(s) under ${submittedSummary?.travelOrderNo} sent together.`,
+        });
+      }
+      router.push("/ro/requests");
+      router.refresh();
+    } finally {
+      setIsFinalizing(false);
+    }
+  };
+
+  if (submittedSummary) {
+    return (
+      <RoSubmittedScreen
+        summary={submittedSummary}
+        batchCount={batchRequestNumbers.length}
+        isFinalizing={isFinalizing}
+        onRequestWithSameTo={handleRequestWithSameTo}
+        onBackToMyRequests={handleBackToMyRequests}
+      />
+    );
+  }
+
+  const progressWidth = `${((currentStep - 1) / (STEP_LABELS.length - 1)) * 100}%`;
+
+  return (
+    <div className="space-y-6">
+      {/* Breadcrumb */}
+      <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs sm:text-sm">
+        <Link
+          href="/dashboard"
+          className="font-bold text-primary hover:underline transition-colors"
+        >
+          Dashboard
+        </Link>
+        <CaretRight className="size-4 text-muted-foreground shrink-0" />
+        <span className="font-bold text-foreground truncate">New Trip Ticket Request</span>
+      </nav>
+
+      {/* Executive Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 sm:gap-6">
+        <div className="min-w-0 max-w-2xl">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-primary/10 text-primary border border-primary/20">
+              {options.officeName}
+            </span>
+            <span className="text-xs text-muted-foreground font-mono">
+              FY {new Date().getFullYear()} Fleet Operations
+            </span>
+          </div>
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground mt-1.5">
+            {editPayload
+              ? `Edit & Resubmit ${editPayload.requestNumber}`
+              : "New Trip Ticket Request"}
+          </h1>
+          <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 leading-relaxed">
+            {editPayload
+              ? "Fix the highlighted section below and confirm on Step 4 to send your updated request back to the approval queue."
+              : "Official 4-step workflow: attach Governor-approved Travel Order, configure Driver's Trip Ticket, requisition fuel (RIS), and submit for dispatch."}
+          </p>
+        </div>
+
+        <Link
+          href="/ro/requests"
+          className="h-10 px-4 rounded-lg border border-border bg-card text-foreground text-xs font-semibold hover:bg-muted transition-colors inline-flex items-center gap-2 shadow-2xs whitespace-nowrap shrink-0 self-start sm:self-center"
+        >
+          <ListBullets className="size-4 text-muted-foreground" />
+          <span>View Active Requests</span>
+        </Link>
+      </div>
+
+      {/* 4-Step Wizard Stepper */}
+      <div className="rounded-xl border border-border bg-card p-4 sm:p-6 shadow-xs">
+        <div className="relative flex items-center justify-between max-w-4xl mx-auto">
+          <div className="absolute top-5 left-8 right-8 h-0.5 bg-border z-0" />
+          <div
+            className="absolute top-5 left-8 h-0.5 bg-primary z-0 transition-all duration-300"
+            style={{ width: progressWidth }}
+          />
+
+          {STEP_LABELS.map((step) => {
+            const isCompleted = step.id < currentStep;
+            const isActive = step.id === currentStep;
+            const isFlagged = Boolean(editPayload?.flaggedSteps.includes(step.id));
+            return (
+              <button
+                key={step.id}
+                type="button"
+                onClick={() => {
+                  if (editPayload || step.id < currentStep) {
+                    setCurrentStep(step.id);
+                  } else if (step.id > currentStep) {
+                    void validateAndAdvance(step.id);
+                  }
+                }}
+                className="relative z-10 flex flex-col items-center gap-2 cursor-pointer"
+              >
+                <div className="relative rounded-full bg-card">
+                  <div
+                    className={`size-10 rounded-full font-bold text-sm flex items-center justify-center transition-all ${
+                      isActive && isFlagged
+                        ? "bg-rose-600 text-white shadow-xs ring-4 ring-rose-500/25"
+                        : isFlagged
+                          ? "bg-rose-50 dark:bg-rose-950 border-2 border-rose-600 text-rose-700 dark:text-rose-200"
+                          : isActive
+                            ? "bg-primary text-primary-foreground shadow-xs ring-4 ring-primary/20"
+                            : isCompleted
+                              ? "bg-primary text-primary-foreground shadow-xs"
+                              : "bg-card border-2 border-border text-muted-foreground"
+                    }`}
+                  >
+                    {isCompleted && !isFlagged ? <Check className="size-4" /> : step.id}
+                  </div>
+                  {isFlagged && (
+                    <span
+                      className="absolute -top-0.5 -right-0.5 size-3 rounded-full bg-rose-600 border-2 border-card"
+                      aria-hidden="true"
+                    />
+                  )}
+                </div>
+                <span
+                  className={`text-xs transition-colors hidden sm:inline ${
+                    isFlagged
+                      ? "font-bold text-rose-600"
+                      : isActive
+                        ? "font-bold text-primary"
+                        : isCompleted
+                          ? "font-semibold text-primary"
+                          : "font-medium text-muted-foreground"
+                  }`}
+                >
+                  {step.title}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Persistent Return / Deficiency Card across all 4 steps */}
+      {editPayload && (editPayload.deficiencyReason || editPayload.deficiencyRemarks) && (
+        <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 sm:p-5 text-xs space-y-3 shadow-2xs">
+          <div className="flex items-start gap-2.5">
+            <Warning className="size-5 text-rose-600 shrink-0 mt-0.5" />
+            <div className="space-y-2 flex-1 min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-bold text-rose-900 dark:text-rose-200">
+                  Returned for Revision
+                </span>
+                {editPayload.flaggedItems.length > 0 && (
+                  <span className="text-[11px] text-rose-800/80 dark:text-rose-300">
+                    Click an issue badge to jump directly to that step:
+                  </span>
+                )}
+              </div>
+
+              {editPayload.flaggedItems.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2">
+                  {editPayload.flaggedItems.map((item) => {
+                    const isHere = currentStep === item.step;
+                    return (
+                      <button
+                        key={item.label}
+                        type="button"
+                        onClick={() => setCurrentStep(item.step)}
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold border transition-colors cursor-pointer ${
+                          isHere
+                            ? "bg-rose-600 border-rose-600 text-white shadow-2xs"
+                            : "bg-background border-rose-500/40 text-rose-700 hover:bg-rose-500/15"
+                        }`}
+                      >
+                        <span>{item.label}</span>
+                        <span
+                          className={`font-mono text-[10px] ${
+                            isHere ? "text-rose-100" : "text-rose-600"
+                          }`}
+                        >
+                          &bull; Step {item.step}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              {editPayload.deficiencyRemarks && (
+                <p className="text-rose-900/90 dark:text-rose-200 leading-relaxed">
+                  {editPayload.deficiencyRemarks}
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Form Content */}
+      <FormProvider {...form}>
+        <Form {...form}>
+          <form
+            onSubmit={handleFormSubmit}
+            onChangeCapture={(e) => {
+              const target = e.target as HTMLElement | null;
+              const fieldName = target?.getAttribute("name");
+              if (fieldName) {
+                form.clearErrors(fieldName as keyof RoNewRequestInput);
+              }
+            }}
+            className="space-y-6"
+          >
+            {currentStep === 1 && (
+              <Step1TravelOrder
+                toScan={toScan}
+                onToScanChange={setToScan}
+                isSameToLocked={isSameToLocked}
+                onProceedNext={() => void validateAndAdvance(2)}
+              />
+            )}
+
+            {currentStep === 2 && (
+              <Step2TripTicket
+                options={options}
+                isSameToLocked={isSameToLocked}
+                borrowedFiles={borrowedFiles}
+                onBorrowedFileChange={handleBorrowedFileChange}
+                onGoToStep={(s) => setCurrentStep(s)}
+                onProceedNext={() => void validateAndAdvance(3)}
+              />
+            )}
+
+            {currentStep === 3 && (
+              <Step3FuelRis
+                options={options}
+                onGoToStep={(s) => setCurrentStep(s)}
+                onProceedNext={() => void validateAndAdvance(4)}
+              />
+            )}
+
+            {currentStep === 4 && (
+              <Step4ReviewSubmit
+                options={options}
+                hasToScan={Boolean(toScan)}
+                isSameToLocked={isSameToLocked}
+                isSubmitting={isSubmitting}
+                isEditing={Boolean(editPayload)}
+                onGoToStep={(s) => setCurrentStep(s)}
+              />
+            )}
+          </form>
+        </Form>
+      </FormProvider>
+    </div>
+  );
+}

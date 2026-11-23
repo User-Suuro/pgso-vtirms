@@ -24,6 +24,7 @@ import { Input } from "@/components/ui/input";
 import { DatePicker } from "@/components/ui/date-picker";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/lib/toast";
+import { formatPhContactNumber } from "@/lib/format-phone";
 import { driverSchema, type DriverFormData } from "@/schemas/driver.schema";
 import { createDriverAction } from "@/actions/driver.actions";
 
@@ -199,9 +200,15 @@ export function AddDriverModal({
                     </FormLabel>
                     <FormControl>
                       <Input
-                        placeholder="e.g. 0917-889-1021"
-                        className="h-9 text-xs sm:text-sm font-mono"
                         {...field}
+                        type="tel"
+                        inputMode="tel"
+                        maxLength={20}
+                        placeholder="e.g. 0917-889-1021"
+                        onChange={(e) =>
+                          field.onChange(formatPhContactNumber(e.target.value))
+                        }
+                        className="h-9 text-xs sm:text-sm font-mono"
                       />
                     </FormControl>
                     <FormMessage className="text-[11px]" />

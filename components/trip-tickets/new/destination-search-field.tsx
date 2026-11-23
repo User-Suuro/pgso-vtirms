@@ -17,6 +17,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "cn";
+import { GisRouteMap } from "@/components/trip-tickets/new/gis-route-map";
 import type { GeoLocationResult } from "@/app/api/geo/search/route";
 
 export interface RouteDistanceInfo {
@@ -38,6 +39,7 @@ interface DestinationSearchFieldProps {
   onChange: (destination: string) => void;
   onDistanceCalculated?: (info: RouteDistanceInfo) => void;
   onApplyFuelEstimate?: (liters: string) => void;
+  onCoordinatesChange?: (lat?: number, lon?: number) => void;
   error?: boolean;
 }
 
@@ -58,6 +60,7 @@ export function DestinationSearchField({
   onChange,
   onDistanceCalculated,
   onApplyFuelEstimate,
+  onCoordinatesChange,
   error = false,
 }: DestinationSearchFieldProps) {
   const [inputValue, setInputValue] = useState(value);
@@ -66,6 +69,7 @@ export function DestinationSearchField({
   const [isLoading, setIsLoading] = useState(false);
   const [results, setResults] = useState<GeoLocationResult[]>([]);
   const [distanceInfo, setDistanceInfo] = useState<RouteDistanceInfo | null>(null);
+  const [selectedCoords, setSelectedCoords] = useState<{ lat: number; lon: number } | null>(null);
   const [isCalculatingDistance, setIsCalculatingDistance] = useState(false);
   const [isRoundTrip, setIsRoundTrip] = useState(true);
   const [fuelApplied, setFuelApplied] = useState(false);
@@ -147,13 +151,18 @@ export function DestinationSearchField({
   };
 
   const handleSelectLocation = (loc: { name: string; lat?: number; lon?: number }) => {
-    const chosenName = loc.name;
+    const chosenName = loc.name.slice(0, 100);
     setInputValue(chosenName);
     onChange(chosenName);
     setIsOpen(false);
 
     if (loc.lat && loc.lon) {
+      setSelectedCoords({ lat: loc.lat, lon: loc.lon });
+      onCoordinatesChange?.(loc.lat, loc.lon);
       fetchRouteDistance(loc.lat, loc.lon, chosenName);
+    } else {
+      setSelectedCoords(null);
+      onCoordinatesChange?.(undefined, undefined);
     }
   };
 
@@ -161,6 +170,8 @@ export function DestinationSearchField({
     setInputValue("");
     onChange("");
     setDistanceInfo(null);
+    setSelectedCoords(null);
+    onCoordinatesChange?.(undefined, undefined);
     setFuelApplied(false);
   };
 
@@ -179,13 +190,15 @@ export function DestinationSearchField({
         <div className="relative">
           <Input
             value={inputValue}
+            maxLength={100}
             onChange={(e) => {
-              setInputValue(e.target.value);
-              onChange(e.target.value);
+              const nextVal = e.target.value.slice(0, 100);
+              setInputValue(nextVal);
+              onChange(nextVal);
               setIsOpen(true);
             }}
             onFocus={() => setIsOpen(true)}
-            placeholder="Search destination, municipality, or facility (e.g. Capalonga RHU)..."
+            placeholder="Search destination, municipality, or facility (max 100 chars)..."
             className={cn(
               "text-xs h-9 pl-9 pr-9 bg-background",
               error && "border-destructive focus-visible:ring-destructive"
@@ -302,6 +315,19 @@ export function DestinationSearchField({
           </div>
         )}
       </div>
+
+      <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+        <span>Keep route label concise so Trip Ticket and Dispatch views fit cleanly.</span>
+        <span className="font-mono">{inputValue.length}/100</span>
+      </div>
+
+      {/* Interactive Camarines Norte GIS Route Vector Map (always visible in TO Details) */}
+      <GisRouteMap
+        destinationName={inputValue}
+        lat={selectedCoords?.lat}
+        lon={selectedCoords?.lon}
+        title="Route Distance Matrix (GIS & Road Graph)"
+      />
 
       {/* Live Distance & Route Matrix Calculation Banner */}
       {isCalculatingDistance && (

@@ -28,7 +28,7 @@ export function GsisQuickOverviewCard({
   return (
     <Card className={`border-border bg-card shadow-2xs ${className}`}>
       {/* Header with Official GSIS Logo */}
-      <CardHeader className="flex flex-row items-center justify-between p-4 sm:p-6 border-b border-border">
+      <CardHeader className="flex flex-row items-center justify-between px-4 sm:px-6 pt-8 sm:pt-10 pb-5 sm:pb-6 border-b border-border">
         <div className="flex items-center gap-3">
           <div className="relative size-8 rounded-lg bg-white p-0.5 border border-border shadow-2xs flex items-center justify-center shrink-0 overflow-hidden">
             <Image

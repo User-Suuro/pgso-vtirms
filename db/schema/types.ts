@@ -1,6 +1,6 @@
 import type { files } from "./files";
 import type { offices } from "./offices";
-import type { users } from "./users";
+import type { users, officeHeadDelegations } from "./users";
 import type { vehicles, registrations, insurances } from "./vehicles";
 import type { incidentReports } from "./incidents";
 import type {
@@ -9,6 +9,7 @@ import type {
   risIssuances,
   tripLiquidations,
   itineraryStops,
+  driverFieldLogs,
 } from "./trip-tickets";
 import type { geoLocations, geoRoutes } from "./geo";
 import type { systemSettings } from "./system-settings";
@@ -18,6 +19,9 @@ export type InsertOffice = typeof offices.$inferInsert;
 
 export type User = typeof users.$inferSelect;
 export type InsertUser = typeof users.$inferInsert;
+
+export type OfficeHeadDelegation = typeof officeHeadDelegations.$inferSelect;
+export type InsertOfficeHeadDelegation = typeof officeHeadDelegations.$inferInsert;
 
 export type FileRecord = typeof files.$inferSelect;
 export type InsertFileRecord = typeof files.$inferInsert;
@@ -51,6 +55,9 @@ export type InsertTripLiquidation = typeof tripLiquidations.$inferInsert;
 
 export type ItineraryStop = typeof itineraryStops.$inferSelect;
 export type InsertItineraryStop = typeof itineraryStops.$inferInsert;
+
+export type DriverFieldLog = typeof driverFieldLogs.$inferSelect;
+export type InsertDriverFieldLog = typeof driverFieldLogs.$inferInsert;
 
 export type GeoLocation = typeof geoLocations.$inferSelect;
 export type InsertGeoLocation = typeof geoLocations.$inferInsert;

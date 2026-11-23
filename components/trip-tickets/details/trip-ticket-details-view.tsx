@@ -296,15 +296,25 @@ export function TripTicketDetailsView({
               <CaretRight className="size-4" />
             </Link>
           )}
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => window.print()}
-            className="text-xs h-9 gap-1.5 cursor-pointer shadow-2xs"
-          >
-            <Printer className="size-4" />
-            <span>Print Official Record</span>
-          </Button>
+          {record.isTripTicket ? (
+            <Link
+              href={`/trip-tickets/print/${encodeURIComponent(record.tripTicketNumber || record.businessIdentifier)}`}
+              className="inline-flex items-center justify-center h-9 px-3.5 text-xs font-semibold rounded-md border border-input bg-background hover:bg-muted text-foreground transition-colors shadow-2xs gap-1.5"
+            >
+              <Printer className="size-4" />
+              <span>Print Official Slips</span>
+            </Link>
+          ) : (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => window.print()}
+              className="text-xs h-9 gap-1.5 cursor-pointer shadow-2xs"
+            >
+              <Printer className="size-4" />
+              <span>Print Official Record</span>
+            </Button>
+          )}
           <Link
             href="/trip-tickets"
             className="inline-flex items-center justify-center h-9 px-4 text-xs font-semibold rounded-md bg-secondary hover:bg-secondary/80 text-secondary-foreground transition-colors shadow-2xs"
@@ -585,6 +595,7 @@ export function TripTicketDetailsView({
                 requestingOffice={record.requestingOffice}
                 passengerNames={record.passengerNames}
                 passengerCount={record.passengerCount}
+                driverFieldLog={record.driverFieldLog}
               />
             </div>
 

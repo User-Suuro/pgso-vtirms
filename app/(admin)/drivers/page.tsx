@@ -39,12 +39,10 @@ export default async function DriversPage() {
   ]);
 
   return (
-    <main className="p-4 sm:p-6 lg:p-8">
-      <DriverManagementView
-        initialDrivers={drivers}
-        scheduleData={scheduleData}
-        isReadOnly={session.role === "ttp"}
-      />
-    </main>
+    <DriverManagementView
+      initialDrivers={drivers}
+      scheduleData={scheduleData}
+      isReadOnly={session.role === "ttp"}
+    />
   );
 }

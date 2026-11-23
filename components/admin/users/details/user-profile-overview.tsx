@@ -40,11 +40,11 @@ export function UserProfileOverview({ user, office }: UserProfileOverviewProps) 
   return (
     <Card className="border-border bg-card shadow-xs rounded-xl overflow-hidden p-0">
       <CardHeader className="p-4 sm:p-5 border-b border-border bg-muted/15 flex flex-row items-center gap-2.5">
-        <div className="size-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+        <div className="size-8 rounded-lg bg-muted text-muted-foreground border border-border flex items-center justify-center shrink-0">
           <User className="size-4" />
         </div>
         <div>
-          <CardTitle className="text-sm sm:text-base font-bold text-foreground">
+          <CardTitle className="text-sm sm:text-base font-semibold text-foreground">
             Personnel Details &amp; Office Assignment
           </CardTitle>
           <p className="text-xs text-muted-foreground">
@@ -54,74 +54,89 @@ export function UserProfileOverview({ user, office }: UserProfileOverviewProps) 
       </CardHeader>
 
       <CardContent className="p-4 sm:p-5">
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-y-4 gap-x-6 text-xs">
-          <div>
-            <span className="text-muted-foreground block text-[11px] font-semibold uppercase tracking-wider mb-1">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 text-xs">
+          <div className="p-3.5 rounded-xl border border-border bg-muted/20 space-y-1">
+            <span className="text-muted-foreground block text-[11px] font-semibold uppercase tracking-wider">
               Capitol Office
             </span>
-            <p className="font-semibold text-foreground text-sm">
+            <p className="font-semibold text-foreground text-xs leading-snug">
               {user.capitolOffice}
-              {office?.shortCode && (
-                <span className="text-muted-foreground ml-1.5 font-mono text-xs font-normal">
-                  ({office.shortCode})
-                </span>
-              )}
             </p>
+            {office?.shortCode && (
+              <p className="text-[11px] text-muted-foreground font-mono">
+                Code: {office.shortCode}
+              </p>
+            )}
           </div>
 
-          <div>
-            <span className="text-muted-foreground block text-[11px] font-semibold uppercase tracking-wider mb-1">
+          <div className="p-3.5 rounded-xl border border-border bg-muted/20 space-y-1">
+            <span className="text-muted-foreground block text-[11px] font-semibold uppercase tracking-wider">
               Designation / Position
             </span>
-            <p className="font-semibold text-foreground text-sm">
+            <p className="font-semibold text-foreground text-xs leading-snug">
               {user.position || "Provincial Staff"}
             </p>
+            <p className="text-[11px] text-muted-foreground">
+              Authorized System User
+            </p>
           </div>
 
-          <div>
-            <span className="text-muted-foreground block text-[11px] font-semibold uppercase tracking-wider mb-1">
+          <div className="p-3.5 rounded-xl border border-border bg-muted/20 space-y-1">
+            <span className="text-muted-foreground block text-[11px] font-semibold uppercase tracking-wider">
               Official Email
             </span>
-            <p className="font-mono text-foreground font-medium text-xs">
+            <p className="font-semibold text-foreground text-xs truncate" title={user.email}>
               {user.email}
             </p>
+            <p className="text-[11px] text-muted-foreground">
+              Portal Login Identifier
+            </p>
           </div>
 
-          <div>
-            <span className="text-muted-foreground block text-[11px] font-semibold uppercase tracking-wider mb-1">
+          <div className="p-3.5 rounded-xl border border-border bg-muted/20 space-y-1">
+            <span className="text-muted-foreground block text-[11px] font-semibold uppercase tracking-wider">
               Contact Hotline
             </span>
-            <p className="font-mono text-foreground font-medium text-xs">
+            <p className="font-semibold text-foreground text-xs tabular-nums">
               {user.contactNumber || "None recorded"}
             </p>
-          </div>
-
-          <div>
-            <span className="text-muted-foreground block text-[11px] font-semibold uppercase tracking-wider mb-1">
-              Account Provisioned
-            </span>
-            <p className="text-foreground font-medium text-xs">
-              {createdDateStr}
+            <p className="text-[11px] text-muted-foreground">
+              Mobile / Dispatch Number
             </p>
           </div>
 
-          <div>
-            <span className="text-muted-foreground block text-[11px] font-semibold uppercase tracking-wider mb-1">
+          <div className="p-3.5 rounded-xl border border-border bg-muted/20 space-y-1">
+            <span className="text-muted-foreground block text-[11px] font-semibold uppercase tracking-wider">
+              Account Provisioned
+            </span>
+            <p className="font-semibold text-foreground text-xs">
+              {createdDateStr}
+            </p>
+            <p className="text-[11px] text-muted-foreground">
+              Registry Activation Date
+            </p>
+          </div>
+
+          <div className="p-3.5 rounded-xl border border-border bg-muted/20 space-y-1">
+            <span className="text-muted-foreground block text-[11px] font-semibold uppercase tracking-wider">
               Last Login Recorded
             </span>
-            <p className="font-mono text-foreground font-medium text-xs">
+            <p className="font-semibold text-foreground text-xs tabular-nums">
               {formatSpecificLoginTime(user.lastActiveAt)}
+            </p>
+            <p className="text-[11px] text-muted-foreground">
+              Latest Session Timestamp
             </p>
           </div>
 
           {/* License details only if driver */}
           {(user.role === "driver" || user.licenseNo) && (
-            <div className="sm:col-span-2 md:col-span-3 pt-3 border-t border-border flex flex-wrap items-center justify-between gap-3">
+            <div className="sm:col-span-2 lg:col-span-3 p-3.5 rounded-xl border border-border bg-muted/20 flex flex-wrap items-center justify-between gap-3">
               <div>
                 <span className="text-muted-foreground block text-[11px] font-semibold uppercase tracking-wider mb-0.5">
                   Driver License No.
                 </span>
-                <span className="font-mono font-bold text-foreground text-xs">
+                <span className="font-mono font-semibold text-foreground text-xs">
                   {user.licenseNo || "DRV-LIC-ONFILE"}
                 </span>
               </div>
@@ -130,7 +145,7 @@ export function UserProfileOverview({ user, office }: UserProfileOverviewProps) 
                   <span className="text-muted-foreground block text-[11px] font-semibold uppercase tracking-wider mb-0.5">
                     License Expiry
                   </span>
-                  <span className="font-mono text-xs text-foreground">
+                  <span className="font-semibold text-xs text-foreground">
                     {user.licenseExpiry}
                   </span>
                 </div>

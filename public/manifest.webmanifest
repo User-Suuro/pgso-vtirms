@@ -1,0 +1,19 @@
+{
+  "name": "PGSO-VTIRMS Driver Portal",
+  "short_name": "PGSO Driver",
+  "description": "Offline-ready provincial motorpool driver trip ticket, itinerary, odometer, and fuel log app.",
+  "start_url": "/driver",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f8fafc",
+  "theme_color": "#1b3fa1",
+  "icons": [
+    {
+      "src": "/logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

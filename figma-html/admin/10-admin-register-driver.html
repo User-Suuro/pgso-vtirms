@@ -67,10 +67,16 @@
 </head>
 <body class="min-h-screen bg-background font-sans text-foreground antialiased flex flex-col">
 
-  <!-- Top Header (matches components/layout/top-header.tsx exactly) -->
+  <!-- Top Header -->
   <header class="h-14 bg-primary text-primary-foreground px-3 sm:px-6 flex items-center justify-between gap-2 shadow-xs shrink-0">
-    <!-- Brand / Logo -->
+    <!-- Brand / Logo + Mobile Menu Trigger -->
     <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+      <button type="button" onclick="toggleMobileNav(true)" aria-label="Open navigation menu"
+        class="md:hidden size-10 flex items-center justify-center rounded-lg text-primary-foreground hover:bg-primary-foreground/10 cursor-pointer">
+        <svg class="size-5" viewBox="0 0 256 256" fill="currentColor">
+          <path d="M224,128a8,8,0,0,1-8,8H40a8,8,0,0,1,0-16H216A8,8,0,0,1,224,128ZM40,72H216a8,8,0,0,0,0-16H40a8,8,0,0,0,0,16ZM216,184H40a8,8,0,0,0,0,16H216a8,8,0,0,0,0-16Z"></path>
+        </svg>
+      </button>
       <div class="size-8 rounded-full bg-white flex items-center justify-center p-1 shadow-xs shrink-0 overflow-hidden">
         <img src="../../public/logo.svg" alt="PGSO Provincial Seal" class="size-full object-contain" onerror="this.onerror=null; this.src='/logo.svg';" />
       </div>
@@ -86,8 +92,10 @@
           <path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"></path>
         </svg>
         <input
+          id="global-search"
           type="search"
-          placeholder="Search tickets, vehicles, drivers..."
+          onkeydown="if (event.key === 'Enter') { const q = this.value.trim(); if (q) window.location.href = '09-admin-driver-management.html?search=' + encodeURIComponent(q); }"
+          placeholder="Search drivers, license IDs, or press Enter..."
           class="h-10 pl-9 pr-3 sm:pr-4 rounded-full bg-card text-foreground placeholder:text-muted-foreground text-xs sm:text-sm border-transparent focus:outline-none focus:ring-2 focus:ring-primary/40 shadow-xs w-full"
         />
       </div>
@@ -98,6 +106,7 @@
       <!-- Notification Button -->
       <button
         type="button"
+        onclick="showToast('Complete required personnel, station, and LTO license credentials to enroll a driver.')"
         aria-label="Notifications"
         class="size-9 rounded-full flex items-center justify-center hover:bg-white/10 text-primary-foreground transition-colors relative cursor-pointer"
       >
@@ -121,6 +130,7 @@
       <!-- Sign Out Button -->
       <button
         type="button"
+        onclick="showToast('Session active as System Administrator (PGSO). Sign-out disabled in preview.')"
         title="Sign Out"
         class="size-9 rounded-full flex items-center justify-center hover:bg-white/10 text-primary-foreground transition-colors ml-1 cursor-pointer"
       >
@@ -154,17 +164,36 @@
     </a>
   </nav>
 
+  <!-- Mobile Navigation Drawer -->
+  <div id="mobile-nav-drawer" onclick="if (event.target === this) toggleMobileNav(false)"
+    class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs md:hidden">
+    <div class="w-72 max-w-[85vw] h-full bg-card border-r border-border shadow-xl p-4 flex flex-col gap-4">
+      <div class="flex items-center justify-between pb-3 border-b border-border">
+        <span class="font-bold text-sm text-foreground">Admin Console</span>
+        <button type="button" onclick="toggleMobileNav(false)" class="size-9 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground flex items-center justify-center cursor-pointer">✕</button>
+      </div>
+      <div class="flex flex-col gap-1 text-sm font-semibold">
+        <a href="01-admin-dashboard.html" class="h-10 px-3 rounded-lg flex items-center text-muted-foreground hover:bg-muted hover:text-foreground">Dashboard</a>
+        <a href="02-admin-user-management.html" class="h-10 px-3 rounded-lg flex items-center text-muted-foreground hover:bg-muted hover:text-foreground">User Management</a>
+        <a href="07-admin-vehicle-management.html" class="h-10 px-3 rounded-lg flex items-center text-muted-foreground hover:bg-muted hover:text-foreground">Vehicle Management</a>
+        <a href="09-admin-driver-management.html" class="h-10 px-3 rounded-lg flex items-center bg-primary/10 text-primary font-bold">Driver Management</a>
+        <a href="05-admin-audit-reports.html" class="h-10 px-3 rounded-lg flex items-center text-muted-foreground hover:bg-muted hover:text-foreground">Audit Reports</a>
+        <a href="12-admin-settings.html" class="h-10 px-3 rounded-lg flex items-center text-muted-foreground hover:bg-muted hover:text-foreground">Settings</a>
+      </div>
+    </div>
+  </div>
+
   <!-- Main Content Container -->
   <main class="flex-1 p-4 sm:p-6 lg:p-8 space-y-6 max-w-5xl w-full mx-auto pb-12">
 
-    <!-- Top Navigation & Breadcrumbs -->
+    <!-- Top Navigation & Breadcrumbs (Image 1 Standard) -->
     <div class="space-y-3">
-      <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-xs text-muted-foreground">
-        <a href="01-admin-dashboard.html" class="hover:text-foreground transition-colors">Dashboard</a>
-        <span>/</span>
-        <a href="09-admin-driver-management.html" class="hover:text-foreground transition-colors">Driver Management</a>
-        <span>/</span>
-        <span class="font-bold text-foreground">Register Driver</span>
+      <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-sm">
+        <a href="09-admin-driver-management.html" class="font-medium text-primary hover:underline">Driver Management</a>
+        <svg class="size-3.5 text-muted-foreground shrink-0" viewBox="0 0 256 256" fill="currentColor">
+          <path d="M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z"></path>
+        </svg>
+        <span class="font-semibold text-foreground">Register Driver</span>
       </nav>
 
       <!-- Header Title Banner -->
@@ -200,7 +229,8 @@
     </div>
 
     <!-- Registration Form Container -->
-    <form class="space-y-6">
+    <form id="register-driver-form" onsubmit="handleRegisterDriver(event)" novalidate class="space-y-6">
+      <div id="form-error-alert" class="hidden p-3.5 rounded-xl border border-rose-300 bg-rose-50 text-xs font-semibold text-rose-800"></div>
 
       <!-- SECTION 1: Driver Personnel & Station Assignment -->
       <div class="bg-card border border-border rounded-2xl shadow-xs overflow-hidden">
@@ -234,23 +264,25 @@
                 <span>Full Legal Name <span class="text-destructive font-bold">*</span></span>
               </label>
               <input
+                id="drv-name"
                 type="text"
+                required
                 placeholder="e.g. Danilo C. Navarro"
-                value="Danilo C. Navarro"
                 class="w-full h-11 px-3.5 rounded-xl text-xs sm:text-sm bg-card border border-input text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all shadow-2xs"
               />
               <p class="text-[11px] text-muted-foreground">Complete civil name as reflected on government identification.</p>
             </div>
 
             <div class="space-y-2">
-              <label class="text-xs font-semibold text-foreground tracking-tight flex items-center justify-between">
+              <label for="drv-empid" class="text-xs font-semibold text-foreground tracking-tight flex items-center justify-between">
                 <span>Employee ID Code <span class="text-destructive font-bold">*</span></span>
               </label>
               <input
+                id="drv-empid"
                 type="text"
-                placeholder="e.g. PGSO-DRV-011"
-                value="PGSO-DRV-011"
-                class="w-full h-11 px-3.5 rounded-xl text-xs sm:text-sm font-mono bg-card border border-input text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all shadow-2xs"
+                required
+                placeholder="e.g. PGSO-DRV-015"
+                class="w-full h-11 px-3.5 rounded-xl text-xs sm:text-sm font-mono bg-card border border-input text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all shadow-2xs uppercase"
               />
               <p class="text-[11px] text-muted-foreground">Assigned provincial motorpool employee reference code.</p>
             </div>
@@ -263,22 +295,24 @@
                 <span>Official Capitol Email <span class="text-destructive font-bold">*</span></span>
               </label>
               <input
+                id="drv-email"
                 type="email"
+                required
                 placeholder="e.g. danilo.navarro@camarinesnorte.gov.ph"
-                value="danilo.navarro@camarinesnorte.gov.ph"
                 class="w-full h-11 px-3.5 rounded-xl text-xs sm:text-sm bg-card border border-input text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all shadow-2xs"
               />
               <p class="text-[11px] text-muted-foreground">Used for official dispatch notices and itinerary confirmations.</p>
             </div>
 
             <div class="space-y-2">
-              <label class="text-xs font-semibold text-foreground tracking-tight flex items-center justify-between">
+              <label for="drv-phone" class="text-xs font-semibold text-foreground tracking-tight flex items-center justify-between">
                 <span>Official Mobile Contact Number <span class="text-destructive font-bold">*</span></span>
               </label>
               <input
+                id="drv-phone"
                 type="text"
+                required
                 placeholder="e.g. +63 917 842 1980"
-                value="+63 917 842 1980"
                 class="w-full h-11 px-3.5 rounded-xl text-xs sm:text-sm font-mono bg-card border border-input text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all shadow-2xs"
               />
               <p class="text-[11px] text-muted-foreground">Active mobile hotline for live dispatch coordination.</p>
@@ -397,23 +431,25 @@
                 <span>LTO License Number <span class="text-destructive font-bold">*</span></span>
               </label>
               <input
+                id="drv-license"
                 type="text"
+                required
                 placeholder="e.g. D02-14-089123"
-                value="D02-14-089123"
-                class="w-full h-11 px-3.5 rounded-xl text-xs sm:text-sm font-mono font-bold bg-card border border-input text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all shadow-2xs"
+                class="w-full h-11 px-3.5 rounded-xl text-xs sm:text-sm font-mono font-bold bg-card border border-input text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all shadow-2xs uppercase"
               />
               <p class="text-[11px] text-muted-foreground">Standard 11-character LTO license ID.</p>
             </div>
 
             <!-- DL Restriction Codes -->
             <div class="space-y-2">
-              <label class="text-xs font-semibold text-foreground tracking-tight flex items-center justify-between">
+              <label for="drv-codes" class="text-xs font-semibold text-foreground tracking-tight flex items-center justify-between">
                 <span>Restriction / DL Codes <span class="text-destructive font-bold">*</span></span>
               </label>
               <input
+                id="drv-codes"
                 type="text"
-                placeholder="e.g. Codes 1, 2, 3 (Heavy Vehicles)"
-                value="Codes 1, 2, 3 (Heavy Vehicles)"
+                required
+                placeholder="e.g. Codes 1, 2, 3"
                 class="w-full h-11 px-3.5 rounded-xl text-xs sm:text-sm bg-card border border-input text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all shadow-2xs"
               />
               <p class="text-[11px] text-muted-foreground">Permitted vehicle classification categories.</p>
@@ -421,12 +457,13 @@
 
             <!-- Expiry Date -->
             <div class="space-y-2">
-              <label class="text-xs font-semibold text-foreground tracking-tight flex items-center justify-between">
+              <label for="drv-expiry" class="text-xs font-semibold text-foreground tracking-tight flex items-center justify-between">
                 <span>License Expiry Date <span class="text-destructive font-bold">*</span></span>
               </label>
               <input
+                id="drv-expiry"
                 type="date"
-                value="2027-05-18"
+                required
                 class="w-full h-11 px-3.5 rounded-xl text-xs sm:text-sm font-mono bg-card border border-input text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all shadow-2xs"
               />
               <p class="text-[11px] text-muted-foreground">System tracks automated 30-day renewal notices.</p>
@@ -533,12 +570,12 @@
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
               
               <!-- Option 1: Standby Ready Pool (Selected) -->
-              <label class="p-4 rounded-xl border-2 border-primary bg-primary/5 text-left flex items-start gap-3 cursor-pointer shadow-xs transition-all">
-                <input type="radio" name="dutyStatus" value="standby" checked class="mt-1 size-4 accent-primary" />
+              <label id="duty-card-standby" class="p-4 rounded-xl border-2 border-primary bg-primary/5 text-left flex items-start gap-3 cursor-pointer shadow-xs transition-all">
+                <input type="radio" name="dutyStatus" value="standby" checked onchange="setDutyRadio(this.value)" class="mt-1 size-4 accent-primary" />
                 <div class="space-y-1">
                   <div class="flex items-center gap-2">
                     <span class="text-xs font-bold text-foreground">Standby Pool</span>
-                    <span class="size-2 rounded-full bg-blue-500"></span>
+                    <span class="size-2 rounded-full bg-emerald-500"></span>
                   </div>
                   <p class="text-[11px] text-muted-foreground leading-relaxed">
                     Available immediately at Motorpool for upcoming mission assignments.
@@ -547,12 +584,12 @@
               </label>
 
               <!-- Option 2: Active On-Duty -->
-              <label class="p-4 rounded-xl border border-border bg-card hover:bg-muted/30 text-left flex items-start gap-3 cursor-pointer transition-all">
-                <input type="radio" name="dutyStatus" value="on_duty" class="mt-1 size-4 accent-primary" />
+              <label id="duty-card-on_duty" class="p-4 rounded-xl border border-border bg-card hover:bg-muted/30 text-left flex items-start gap-3 cursor-pointer transition-all">
+                <input type="radio" name="dutyStatus" value="on_duty" onchange="setDutyRadio(this.value)" class="mt-1 size-4 accent-primary" />
                 <div class="space-y-1">
                   <div class="flex items-center gap-2">
                     <span class="text-xs font-bold text-foreground">Active On-Duty</span>
-                    <span class="size-2 rounded-full bg-emerald-500"></span>
+                    <span class="size-2 rounded-full bg-primary"></span>
                   </div>
                   <p class="text-[11px] text-muted-foreground leading-relaxed">
                     Immediately dispatched or assigned to an active provincial road mission.
@@ -561,8 +598,8 @@
               </label>
 
               <!-- Option 3: On Official Leave -->
-              <label class="p-4 rounded-xl border border-border bg-card hover:bg-muted/30 text-left flex items-start gap-3 cursor-pointer transition-all">
-                <input type="radio" name="dutyStatus" value="on_leave" class="mt-1 size-4 accent-primary" />
+              <label id="duty-card-on_leave" class="p-4 rounded-xl border border-border bg-card hover:bg-muted/30 text-left flex items-start gap-3 cursor-pointer transition-all">
+                <input type="radio" name="dutyStatus" value="on_leave" onchange="setDutyRadio(this.value)" class="mt-1 size-4 accent-primary" />
                 <div class="space-y-1">
                   <div class="flex items-center gap-2">
                     <span class="text-xs font-bold text-foreground">On Official Leave</span>
@@ -577,26 +614,27 @@
             </div>
           </div>
 
-          <!-- Official Leave Authorization Parameters (Preview) -->
-          <div class="p-5 rounded-xl border border-amber-500/30 bg-amber-500/5 space-y-4">
+          <!-- Official Leave Authorization Parameters (Revealed ONLY when 'On Official Leave' is toggled) -->
+          <div id="leave-params-box" class="hidden p-5 rounded-xl border border-amber-500/30 bg-amber-500/5 space-y-4">
             <div class="flex items-center justify-between">
               <div class="flex items-center gap-2 text-xs font-bold text-amber-800">
                 <svg class="size-4 text-amber-600" viewBox="0 0 256 256" fill="currentColor">
                   <path d="M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM72,48v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80H48V48ZM208,208H48V96H208V208Z"></path>
                 </svg>
-                <span>Leave Parameters (Applies when 'On Official Leave' is toggled)</span>
+                <span>Leave Parameters (Logged in Driver Attendance Record)</span>
               </div>
               <span class="text-[10px] font-bold text-amber-700 bg-amber-500/20 px-2 py-0.5 rounded-md">
-                Conditional Fields
+                Required on Leave
               </span>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div class="space-y-2">
-                <label class="text-xs font-semibold text-foreground tracking-tight">
-                  Purpose / Category of Leave
+                <label for="leave-purpose" class="text-xs font-semibold text-foreground tracking-tight">
+                  Purpose / Category of Leave <span class="text-destructive">*</span>
                 </label>
                 <input
+                  id="leave-purpose"
                   type="text"
                   placeholder="e.g. Annual Medical Leave, Vacation Leave"
                   class="w-full h-11 px-3.5 rounded-xl text-xs sm:text-sm bg-card border border-input text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all shadow-2xs"
@@ -604,20 +642,22 @@
               </div>
 
               <div class="space-y-2">
-                <label class="text-xs font-semibold text-foreground tracking-tight">
-                  Leave Start Date
+                <label for="leave-start" class="text-xs font-semibold text-foreground tracking-tight">
+                  Leave Start Date <span class="text-destructive">*</span>
                 </label>
                 <input
+                  id="leave-start"
                   type="date"
                   class="w-full h-11 px-3.5 rounded-xl text-xs sm:text-sm font-mono bg-card border border-input text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all shadow-2xs"
                 />
               </div>
 
               <div class="space-y-2">
-                <label class="text-xs font-semibold text-foreground tracking-tight">
-                  Expected Return to Duty
+                <label for="leave-return" class="text-xs font-semibold text-foreground tracking-tight">
+                  Expected Return to Duty <span class="text-destructive">*</span>
                 </label>
                 <input
+                  id="leave-return"
                   type="date"
                   class="w-full h-11 px-3.5 rounded-xl text-xs sm:text-sm font-mono bg-card border border-input text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all shadow-2xs"
                 />
@@ -636,10 +676,9 @@
           Cancel
         </a>
         <button
-          type="button"
+          type="submit"
           class="h-11 px-7 text-xs font-bold rounded-xl bg-primary hover:bg-primary-hover text-primary-foreground shadow-xs inline-flex items-center gap-2 cursor-pointer transition-all"
         >
-          <!-- Phosphor UserCheck Icon -->
           <svg class="size-4" viewBox="0 0 256 256" fill="currentColor">
             <path d="M213.66,122.34a8,8,0,0,1,0,11.32l-40,40a8,8,0,0,1-11.32-11.32L188.69,136H152a8,8,0,0,1,0-16h36.69l-26.35-26.34a8,8,0,0,1,11.32-11.32ZM112,40a44,44,0,1,0,44,44A44.05,44.05,0,0,0,112,40Zm0,72a28,28,0,1,1,28-28A28,28,0,0,1,112,112Zm16,24a8,8,0,0,0-8,8,48.05,48.05,0,0,0-48,48,8,8,0,0,0,16,0,32,32,0,0,1,32-32,8,8,0,0,0,8-8Zm-16,80H40a8,8,0,0,1-8-8,56.06,56.06,0,0,1,56-56,8,8,0,0,1,0,16,40,40,0,0,0-40,40H112a8,8,0,0,1,0,16Z"></path>
           </svg>
@@ -650,6 +689,78 @@
     </form>
 
   </main>
+
+  <div id="toast-banner" class="fixed bottom-5 right-5 z-50 hidden bg-slate-900 text-white text-xs font-medium px-4 py-3 rounded-xl shadow-lg border border-slate-700 max-w-sm"></div>
+
+  <script>
+    let selectedDuty = 'standby';
+
+    function toggleMobileNav(open) {
+      const el = document.getElementById('mobile-nav-drawer');
+      if (el) el.classList.toggle('hidden', !open);
+    }
+
+    function setDutyRadio(val) {
+      selectedDuty = val;
+      ['standby', 'on_duty', 'on_leave'].forEach((k) => {
+        const card = document.getElementById('duty-card-' + k);
+        if (!card) return;
+        card.className = k === val
+          ? 'p-4 rounded-xl border-2 border-primary bg-primary/5 text-left flex items-start gap-3 cursor-pointer shadow-xs transition-all'
+          : 'p-4 rounded-xl border border-border bg-card hover:bg-muted/30 text-left flex items-start gap-3 cursor-pointer transition-all';
+      });
+      document.getElementById('leave-params-box').classList.toggle('hidden', val !== 'on_leave');
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast-banner');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 3500);
+    }
+
+    function handleRegisterDriver(e) {
+      e.preventDefault();
+      const name = (document.getElementById('drv-name').value || '').trim();
+      const empId = (document.getElementById('drv-empid').value || '').trim().toUpperCase();
+      const email = (document.getElementById('drv-email').value || '').trim();
+      const phone = (document.getElementById('drv-phone').value || '').trim();
+      const license = (document.getElementById('drv-license').value || '').trim().toUpperCase();
+      const codes = (document.getElementById('drv-codes').value || '').trim();
+      const expiry = (document.getElementById('drv-expiry').value || '').trim();
+      const errBox = document.getElementById('form-error-alert');
+
+      if (!name || !empId || !email || !phone || !license || !codes || !expiry) {
+        errBox.textContent = 'Please complete all required driver personnel and LTO license fields.';
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      if (selectedDuty === 'on_leave') {
+        const lp = (document.getElementById('leave-purpose').value || '').trim();
+        const ls = document.getElementById('leave-start').value;
+        const lr = document.getElementById('leave-return').value;
+        if (!lp || !ls || !lr) {
+          errBox.textContent = 'Leave Purpose, Start Date, and Expected Return Date are required when On Official Leave is selected.';
+          errBox.classList.remove('hidden');
+          return;
+        }
+      }
+
+      errBox.classList.add('hidden');
+      showToast(`Driver ${name} (${empId}) registered cleanly!`);
+      setTimeout(() => {
+        window.location.href = `09-admin-driver-management.html?registered=${encodeURIComponent(empId)}`;
+      }, 600);
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') toggleMobileNav(false);
+    });
+  </script>
 
 </body>
 </html>

@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PGSO-VTIRMS | Printable Official Slips (COA Appendix 63)</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            border: '#e2e8f0',
+            input: '#e2e8f0',
+            ring: '#1b3fa1',
+            background: '#f8fafc',
+            foreground: '#0f172a',
+            primary: {
+              DEFAULT: '#1b3fa1',
+              foreground: '#ffffff',
+            },
+            secondary: {
+              DEFAULT: '#f1f5f9',
+              foreground: '#0f172a',
+            },
+            muted: {
+              DEFAULT: '#f1f5f9',
+              foreground: '#64748b',
+            },
+            card: {
+              DEFAULT: '#ffffff',
+              foreground: '#0f172a',
+            },
+          },
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          boxShadow: {
+            '2xs': '0 1px 2px 0 rgba(0, 0, 0, 0.05)',
+            'xs': '0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1)',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    @page {
+      size: A4 portrait;
+      margin: 8mm 10mm;
+    }
+
+    @media print {
+      html, body {
+        background: white !important;
+        color: black !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        width: 100% !important;
+        height: auto !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+
+      header, nav, aside, .no-print, button, .carousel-overlay,
+      #tt-arrow-left, #tt-arrow-right, #ris-arrow-left, #ris-arrow-right,
+      #tt-counter-pill, #ris-counter-pill, #tt-gradient-left, #tt-gradient-right,
+      #ris-gradient-left, #ris-gradient-right {
+        display: none !important;
+      }
+
+      main {
+        max-width: 100% !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+
+      section {
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+
+      #tt-carousel-container, #ris-carousel-container, .relative {
+        overflow: visible !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        position: static !important;
+      }
+
+      #tt-track, #ris-track {
+        display: block !important;
+        transform: none !important;
+        width: 100% !important;
+      }
+
+      .tt-slide, .ris-slide {
+        display: block !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        transform: none !important;
+        opacity: 1 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        page-break-after: always !important;
+        break-after: page !important;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+      }
+
+      .is-last-print-slide {
+        page-break-after: auto !important;
+        break-after: auto !important;
+      }
+
+      .printable-sheet {
+        width: 100% !important;
+        max-width: 100% !important;
+        margin: 0 !important;
+        border: 1.5px solid #000 !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+        box-sizing: border-box !important;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+      }
+
+      .printable-sheet table,
+      .printable-sheet td,
+      .printable-sheet th,
+      .printable-sheet .border {
+        border-color: #000 !important;
+      }
+
+      .tt-slide .printable-sheet {
+        min-height: 268mm !important;
+        height: 268mm !important;
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: space-between !important;
+        padding: 7mm 8mm !important;
+        font-size: 11px !important;
+        line-height: 1.35 !important;
+      }
+
+      .tt-slide .printable-sheet table td,
+      .tt-slide .printable-sheet table th {
+        padding-top: 4.5px !important;
+        padding-bottom: 4.5px !important;
+        font-size: 10.5px !important;
+      }
+
+      .tt-slide .printable-sheet table tbody tr {
+        height: 20px !important;
+      }
+
+      .ris-slide .printable-sheet {
+        height: auto !important;
+        padding: 6mm 8mm !important;
+        font-size: 10.5px !important;
+        line-height: 1.3 !important;
+      }
+
+      .ris-slide .printable-sheet table td,
+      .ris-slide .printable-sheet table th {
+        padding-top: 3px !important;
+        padding-bottom: 3px !important;
+      }
+    }
+
+    .carousel-peeking {
+      transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.4s ease-out !important;
+    }
+    .carousel-peeking:hover {
+      opacity: 0.92 !important;
+      transform: scale(0.93) !important;
+    }
+  </style>
+</head>
+<body class="bg-background text-foreground antialiased font-sans min-h-screen flex flex-col">
+
+  <!-- =====================================================
+       TOP APP HEADER (PGSO TTP - Matches RO Fullscreen Print Layout)
+       ===================================================== -->
+  <header class="h-14 bg-primary text-primary-foreground px-4 sm:px-6 flex items-center justify-between gap-2 shadow-xs shrink-0 no-print">
+    <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+      <div class="size-8 rounded-full bg-white flex items-center justify-center p-1 shadow-xs shrink-0 overflow-hidden">
+        <img src="../../public/logo.svg" alt="PGSO Provincial Seal" class="size-full object-contain" onerror="this.onerror=null; this.src='/logo.svg';" />
+      </div>
+      <span class="font-bold text-xs sm:text-base tracking-wider text-primary-foreground">
+        PGSO-VTIRMS
+      </span>
+    </div>
+
+    <div class="flex-1 max-w-xs sm:max-w-xl mx-2 sm:mx-4 md:mx-8">
+      <div class="relative flex items-center">
+        <svg class="absolute left-3.5 size-4 text-muted-foreground pointer-events-none z-10" viewBox="0 0 256 256" fill="currentColor">
+          <path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"></path>
+        </svg>
+        <input
+          type="search"
+          placeholder="Search tickets, RIS #, vehicles, drivers..."
+          class="h-10 pl-10 pr-4 rounded-full bg-card text-foreground placeholder:text-muted-foreground text-xs sm:text-sm border-transparent focus:outline-none focus:ring-2 focus:ring-primary/40 shadow-xs w-full"
+        />
+      </div>
+    </div>
+
+    <div class="flex items-center gap-1.5 sm:gap-3 shrink-0">
+      <button
+        type="button"
+        aria-label="Notifications"
+        class="relative size-10 flex items-center justify-center text-primary-foreground/90 hover:text-primary-foreground transition-all duration-150 ease-out cursor-pointer shrink-0 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-foreground rounded-lg"
+      >
+        <svg class="size-5" viewBox="0 0 256 256" fill="currentColor">
+          <path d="M221.8,175.94C216.25,166.38,208,139.33,208,104a80,80,0,1,0-160,0c0,35.34-8.26,62.38-13.81,71.94A16,16,0,0,0,48,200H88.81a40,40,0,0,0,78.38,0H208a16,16,0,0,0,13.8-24.06ZM128,216a24,24,0,0,1-22.62-16h45.24A24,24,0,0,1,128,216ZM48,184c7.7-13.24,16-43.92,16-80a64,64,0,1,1,128,0c0,36.05,8.28,66.73,16,80Z"></path>
+        </svg>
+        <span class="absolute top-2.5 right-2.5 size-2 rounded-full bg-amber-400 ring-2 ring-primary"></span>
+      </button>
+
+      <div class="flex items-center gap-2.5 pl-2.5 border-l border-primary-foreground/20">
+        <div class="size-8 rounded-full bg-primary-foreground text-primary font-bold text-xs flex items-center justify-center shadow-xs">
+          MV
+        </div>
+        <div class="text-left hidden sm:block">
+          <p class="text-xs font-bold text-primary-foreground leading-tight">Marco Villanueva</p>
+          <p class="text-xs text-primary-foreground/80 leading-tight mt-0.5">PGSO • Trip Ticket Officer</p>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        aria-label="Sign out"
+        title="Sign out"
+        class="relative size-10 flex items-center justify-center text-primary-foreground/80 hover:text-primary-foreground hover:bg-primary-foreground/10 transition-all duration-150 ease-out cursor-pointer shrink-0 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-foreground rounded-lg"
+      >
+        <svg class="size-4" viewBox="0 0 256 256" fill="currentColor">
+          <path d="M112,216a8,8,0,0,1-8,8H48a16,16,0,0,1-16-16V48A16,16,0,0,1,48,32h56a8,8,0,0,1,0,16H48V208h56A8,8,0,0,1,112,216Zm109.66-93.66-40-40a8,8,0,0,0-11.32,11.32L196.69,120H104a8,8,0,0,0,0,16h92.69l-26.35,26.34a8,8,0,0,0,11.32,11.32l40-40A8,8,0,0,0,221.66,122.34Z"></path>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- =====================================================
+       MAIN CONTENT: PRINTABLE SLIPS & 3D COVER-FLOW CAROUSEL
+       (Exact match to figma-html/ro/04-ro-print-documents.html)
+       ===================================================== -->
+  <main class="flex-1 px-4 sm:px-8 lg:px-12 pt-10 sm:pt-12 pb-24 max-w-[1340px] w-full mx-auto space-y-14">
+
+    <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-xs sm:text-sm no-print">
+      <a href="01-ttp-requests-queue.html" class="font-bold text-primary hover:underline transition-colors">Trip Tickets Queue</a>
+      <svg class="size-4 text-muted-foreground shrink-0" viewBox="0 0 256 256" fill="currentColor"><path d="M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z"></path></svg>
+      <span class="font-bold text-foreground truncate">Print Official Documents</span>
+    </nav>
+
+    <!-- Top Action Bar (Back left | Print Right) -->
+    <div class="flex flex-wrap items-center justify-between gap-3 no-print">
+      <div class="flex items-center gap-2 flex-wrap">
+        <a
+          id="btn-back-link"
+          href="03-ttp-walkin-request.html"
+          class="inline-flex items-center gap-2 h-9 px-3.5 rounded-lg border border-border bg-card text-xs font-semibold text-foreground hover:bg-muted transition-colors shadow-2xs cursor-pointer group"
+        >
+          <svg class="size-3.5 text-muted-foreground group-hover:text-foreground group-hover:-translate-x-0.5 transition-transform shrink-0" viewBox="0 0 256 256" fill="currentColor">
+            <path d="M165.66,202.34a8,8,0,0,1-11.32,11.32l-80-80a8,8,0,0,1,0-11.32l80-80a8,8,0,0,1,11.32,11.32L91.31,128Z"></path>
+          </svg>
+          <span id="btn-back-label">Back to Walk-In Wizard</span>
+        </a>
+
+        <a
+          id="btn-review-link"
+          href="02-ttp-request-review.html?case=walkin-civ"
+          class="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg border border-border bg-card text-xs font-semibold text-foreground hover:bg-muted transition-colors shadow-2xs cursor-pointer"
+        >
+          <svg class="size-3.5 text-muted-foreground" viewBox="0 0 256 256" fill="currentColor">
+            <path d="M247.31,124.76c-.35-.79-8.82-19.58-27.65-38.41C194.57,61.26,162.88,48,128,48S61.43,61.26,36.34,86.35C17.51,105.18,9,124,8.69,124.76a8,8,0,0,0,0,6.5c.35.79,8.82,19.57,27.65,38.4C61.43,194.74,93.12,208,128,208s66.57-13.26,91.66-38.35c18.82-18.83,27.3-37.61,27.65-38.4A8,8,0,0,0,247.31,124.76ZM128,192c-30.78,0-57.67-11.19-79.93-33.25A133.47,133.47,0,0,1,25,128,133.33,133.33,0,0,1,48.07,97.25C70.33,75.19,97.22,64,128,64s57.67,11.19,79.93,33.25A133.47,133.47,0,0,1,231,128,133.33,133.33,0,0,1,207.93,158.75C185.67,180.81,158.78,192,128,192Zm0-112a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Z"></path>
+          </svg>
+          <span>Open in PGSO Review</span>
+        </a>
+
+        <a
+          href="01-ttp-requests-queue.html"
+          class="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg border border-border bg-card text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted transition-colors shadow-2xs cursor-pointer"
+        >
+          <span>Trip Tickets Queue</span>
+        </a>
+      </div>
+
+      <button
+        type="button"
+        onclick="window.print()"
+        class="h-9 px-4 rounded-lg bg-primary text-white text-xs font-bold hover:bg-blue-800 transition-colors cursor-pointer inline-flex items-center gap-2 shadow-xs"
+      >
+        <svg class="size-4 shrink-0" viewBox="0 0 256 256" fill="currentColor">
+          <path d="M216,72H184V40a16,16,0,0,0-16-16H88A16,16,0,0,0,72,40V72H40A16,16,0,0,0,24,88v88a16,16,0,0,0,16,16H72v24a16,16,0,0,0,16,16h80a16,16,0,0,0,16-16V192h32a16,16,0,0,0,16-16V88A16,16,0,0,0,216,72ZM88,40h80V72H88ZM168,216H88V160h80Zm48-40H184V160a16,16,0,0,0-16-16H88a16,16,0,0,0-16,16v16H40V88H216v88Zm-32-56a12,12,0,1,1,12-12A12,12,0,0,1,184,120Z"></path>
+        </svg>
+        <span>Print Documents</span>
+      </button>
+    </div>
+
+    <!-- ==========================================
+         SECTION 1: DRIVER'S TRIP TICKETS (CAROUSEL)
+         ========================================== -->
+    <section class="space-y-4">
+      <div class="flex items-center justify-between pb-3 border-b border-border no-print">
+        <div class="flex items-center gap-2.5">
+          <div class="size-8 sm:size-9 rounded-lg bg-primary text-white flex items-center justify-center font-bold font-mono text-xs sm:text-sm shadow-xs shrink-0">
+            TT
+          </div>
+          <div>
+            <h3 class="text-xs sm:text-sm font-bold text-foreground">1. Driver's Trip Tickets</h3>
+            <p id="tt-section-subtitle" class="text-[11px] text-muted-foreground">Office control vouchers and trip dispatch allocations</p>
+          </div>
+        </div>
+
+        <span id="tt-counter-pill" class="whitespace-nowrap text-[11px] font-semibold tracking-wide px-3 py-1 rounded-full bg-blue-50 text-primary border border-blue-200/90 shrink-0 shadow-2xs">Unit 1 of 1</span>
+      </div>
+
+      <div class="relative w-full max-w-[1160px] mx-auto py-2">
+        <button
+          type="button"
+          onclick="scrollTT(-1)"
+          id="tt-arrow-left"
+          class="absolute -left-3 sm:-left-8 lg:-left-12 top-1/2 -translate-y-1/2 z-30 size-11 sm:size-12 rounded-full bg-card border border-border text-foreground hover:bg-muted shadow-md flex items-center justify-center cursor-pointer transition-all active:scale-95 no-print"
+          title="Previous Trip Ticket"
+          aria-label="Previous Trip Ticket"
+        >
+          <svg class="size-5" viewBox="0 0 256 256" fill="currentColor">
+            <path d="M165.66,202.34a8,8,0,0,1-11.32,11.32l-80-80a8,8,0,0,1,0-11.32l80-80a8,8,0,0,1,11.32,11.32L91.31,128Z"></path>
+          </svg>
+        </button>
+
+        <button
+          type="button"
+          onclick="scrollTT(1)"
+          id="tt-arrow-right"
+          class="absolute -right-3 sm:-right-8 lg:-right-12 top-1/2 -translate-y-1/2 z-30 size-11 sm:size-12 rounded-full bg-card border border-border text-foreground hover:bg-muted shadow-md flex items-center justify-center cursor-pointer transition-all active:scale-95 no-print"
+          title="Next Trip Ticket"
+          aria-label="Next Trip Ticket"
+        >
+          <svg class="size-5" viewBox="0 0 256 256" fill="currentColor">
+            <path d="M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z"></path>
+          </svg>
+        </button>
+
+        <div id="tt-carousel-container" class="overflow-hidden relative w-full px-2 sm:px-6 pt-4 pb-12">
+          <div id="tt-track" class="flex transition-transform duration-500 ease-out gap-8 items-center"></div>
+
+          <div id="tt-gradient-left" class="pointer-events-none absolute left-0 top-0 bottom-12 w-28 sm:w-40 bg-gradient-to-r from-background via-background/70 to-transparent opacity-0 transition-opacity duration-500 z-25"></div>
+          <div id="tt-gradient-right" class="pointer-events-none absolute right-0 top-0 bottom-12 w-28 sm:w-40 bg-gradient-to-l from-background via-background/70 to-transparent opacity-0 transition-opacity duration-500 z-25"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         SECTION 2: REQUISITION AND ISSUE SLIPS (RIS) (CAROUSEL)
+         ========================================== -->
+    <section id="ris-section" class="space-y-4">
+      <div class="flex items-center justify-between pb-3 border-b border-border no-print">
+        <div class="flex items-center gap-2.5">
+          <div class="size-8 sm:size-9 rounded-lg bg-amber-500 text-white flex items-center justify-center font-bold font-mono text-xs sm:text-sm shadow-xs shrink-0">
+            RIS
+          </div>
+          <div>
+            <h3 class="text-xs sm:text-sm font-bold text-foreground">2. Requisition and Issue Slips (RIS)</h3>
+            <p class="text-[11px] text-muted-foreground">COA Appendix 63 fuel vouchers for provincial motorpool depot withdrawal</p>
+          </div>
+        </div>
+
+        <span id="ris-counter-pill" class="whitespace-nowrap text-[11px] font-semibold tracking-wide px-3 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-300/90 shrink-0 shadow-2xs">Voucher 1 of 1</span>
+      </div>
+
+      <div id="ris-none-notice" class="hidden p-6 rounded-xl border border-dashed border-slate-300 bg-card text-center text-xs text-muted-foreground max-w-2xl mx-auto no-print">
+        <strong class="text-foreground block text-sm mb-1">No Fuel RIS Generated (0 RIS Used)</strong>
+        All units on this Trip Ticket were marked <strong>No Fuel Needed / Tank Sufficient</strong>, so no Requisition and Issue Slip (RIS) voucher is printed or consumed.
+      </div>
+
+      <div id="ris-carousel-wrapper" class="relative w-full max-w-[1160px] mx-auto py-2">
+        <button
+          type="button"
+          onclick="scrollRIS(-1)"
+          id="ris-arrow-left"
+          class="absolute -left-3 sm:-left-8 lg:-left-12 top-1/2 -translate-y-1/2 z-30 size-11 sm:size-12 rounded-full bg-card border border-border text-foreground hover:bg-muted shadow-md flex items-center justify-center cursor-pointer transition-all active:scale-95 no-print"
+          title="Previous RIS Voucher"
+          aria-label="Previous RIS Voucher"
+        >
+          <svg class="size-5" viewBox="0 0 256 256" fill="currentColor">
+            <path d="M165.66,202.34a8,8,0,0,1-11.32,11.32l-80-80a8,8,0,0,1,0-11.32l80-80a8,8,0,0,1,11.32,11.32L91.31,128Z"></path>
+          </svg>
+        </button>
+
+        <button
+          type="button"
+          onclick="scrollRIS(1)"
+          id="ris-arrow-right"
+          class="absolute -right-3 sm:-right-8 lg:-right-12 top-1/2 -translate-y-1/2 z-30 size-11 sm:size-12 rounded-full bg-card border border-border text-foreground hover:bg-muted shadow-md flex items-center justify-center cursor-pointer transition-all active:scale-95 no-print"
+          title="Next RIS Voucher"
+          aria-label="Next RIS Voucher"
+        >
+          <svg class="size-5" viewBox="0 0 256 256" fill="currentColor">
+            <path d="M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z"></path>
+          </svg>
+        </button>
+
+        <div id="ris-carousel-container" class="overflow-hidden relative w-full px-2 sm:px-6 pt-4 pb-12">
+          <div id="ris-track" class="flex transition-transform duration-500 ease-out gap-8 items-center"></div>
+
+          <div id="ris-gradient-left" class="pointer-events-none absolute left-0 top-0 bottom-12 w-28 sm:w-40 bg-gradient-to-r from-background via-background/70 to-transparent opacity-0 transition-opacity duration-500 z-25"></div>
+          <div id="ris-gradient-right" class="pointer-events-none absolute right-0 top-0 bottom-12 w-28 sm:w-40 bg-gradient-to-l from-background via-background/70 to-transparent opacity-0 transition-opacity duration-500 z-25"></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    const DEFAULT_PACKET = {
+      officeCode: 'PEO',
+      officeFull: 'Provincial Engineering Office (PEO)',
+      toRef: 'TO-2026-0418',
+      approverName: 'Don Eduardo S. Padilla',
+      issueDateLong: 'March 28, 2026',
+      depShort: '3/28 07:30',
+      arrShort: '3/28 17:00',
+      destText: 'Labo, Camarines Norte (Brgy. Fundado & Poblacion)',
+      purposeText: 'Convey personnel re: Road & Infrastructure Inspection per Travel Order TO-2026-0418',
+      oneWayKmFmt: '42',
+      roundTripKm: '84',
+      weekendTag: '',
+      issued: true,
+      reviewHref: '02-ttp-request-review.html?case=convoy',
+      passengers: [
+        { name: 'Engr. Ana Santos', role: 'Provincial Engineer' },
+        { name: 'Engr. Carlo D. Reyes', role: 'Engineer II' }
+      ],
+      units: [
+        {
+          tt: 'PEO-26-0001',
+          plate: 'SAB-3412',
+          vehicleText: 'SAB-3412 — Toyota Hilux 4x4 Pick-up',
+          sourceLabel: 'Infrastructure & Project Monitoring',
+          driverName: 'Rodrigo Morales',
+          driverLic: 'D02-88-99120',
+          odo: '45,210 km',
+          priorTankL: 15.0,
+          fuelType: 'Diesel Fuel (Euro 4 / Provincial Depot)',
+          chargeTo: 'Provincial Engineering Office (PEO)',
+          liters: 40.0,
+          skippedFuel: false,
+          ris: '#3203',
+          unitIssued: true
+        },
+        {
+          tt: 'PEO-26-0002',
+          plate: 'SAA-1234',
+          vehicleText: 'SAA-1234 — Toyota HiAce Commuter',
+          sourceLabel: 'PGSO Central Pool',
+          driverName: 'Danilo Ramos',
+          driverLic: 'D02-91-88219',
+          odo: '68,140 km',
+          priorTankL: 20.0,
+          fuelType: 'Diesel Fuel (Euro 4 / Provincial Depot)',
+          chargeTo: 'Provincial Engineering Office (PEO)',
+          liters: 45.0,
+          skippedFuel: false,
+          ris: '#3204',
+          unitIssued: true
+        }
+      ]
+    };
+
+    function loadPrintPacket() {
+      try {
+        const raw = sessionStorage.getItem('pgso_ttp_print_packet_v1');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.units) && parsed.units.length > 0) return parsed;
+        }
+      } catch (e) {
+        // Fallback to demo convoy
+      }
+      return DEFAULT_PACKET;
+    }
+
+    const packet = loadPrintPacket();
+    const risUnits = packet.units.filter((u) => !u.skippedFuel);
+    let ttIndex = 0;
+    let risIndex = 0;
+
+    function buildBlankRows() {
+      return Array.from({ length: 6 }, () => `
+        <tr>
+          <td class="border border-slate-700 p-1.5 font-mono text-center">&nbsp;</td>
+          <td class="border border-slate-700 p-1.5 text-center">&nbsp;</td>
+          <td class="border border-slate-700 p-1.5 text-center">&nbsp;</td>
+          <td class="border border-slate-700 p-1.5 font-mono text-center">&nbsp;</td>
+        </tr>
+      `).join('');
+    }
+
+    function renderAllSlides() {
+      const ttCount = packet.units.length;
+      const risCount = risUnits.length;
+
+      document.getElementById('tt-section-subtitle').textContent =
+        `Office control vouchers and trip dispatch allocations (${ttCount} ${ttCount === 1 ? 'Unit' : 'Units'} active)`;
+
+      if (packet.reviewHref) {
+        document.getElementById('btn-review-link').href = packet.reviewHref;
+      }
+
+      const blankRows = buildBlankRows();
+
+      document.getElementById('tt-track').innerHTML = packet.units.map((u, idx) => {
+        const liters = u.skippedFuel ? 0 : (parseFloat(u.liters) || 0);
+        const amount = (liters * 68.50).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        const priorL = parseFloat(u.priorTankL) || 0;
+        const totalTank = (priorL + liters).toFixed(2);
+        const isLastOverall = idx === ttCount - 1 && risCount === 0;
+
+        return `
+          <div id="tt-slide-${idx}" onclick="setTTIndex(${idx})" class="tt-slide ${isLastOverall ? 'is-last-print-slide' : ''} w-[86%] sm:w-[84%] max-w-[880px] shrink-0 transition-all duration-500 ease-out transform cursor-pointer">
+            <div class="printable-sheet bg-white text-slate-900 border border-slate-300 rounded-sm shadow-xl p-6 sm:p-8 space-y-4 font-sans text-xs">
+              <div class="flex items-start justify-between pb-3 border-b-2 border-slate-800 text-center">
+                <div class="size-14 rounded-full border border-slate-300 p-1 flex items-center justify-center shrink-0">
+                  <img src="../../public/logo.svg" alt="Camarines Norte Provincial Seal" class="size-full object-contain" onerror="this.onerror=null; this.src='/logo.svg';" />
+                </div>
+                <div class="space-y-0.5 flex-1 px-2">
+                  <p class="text-[11px] font-medium tracking-wide uppercase">Republic of the Philippines</p>
+                  <h4 class="text-sm font-bold tracking-wider uppercase font-serif">Province of Camarines Norte</h4>
+                  <p class="text-[11px] font-semibold">Daet</p>
+                  <h5 class="text-xs font-bold uppercase tracking-wide">Provincial General Services Office</h5>
+                  <p class="text-[9px] text-slate-600">Tel. No. (054) 721-3877 / 440-2865 • Telefax No. (054) 571-2737</p>
+                </div>
+                <div class="size-14 rounded-full border border-slate-300 p-1 flex items-center justify-center shrink-0 bg-slate-50">
+                  <span class="font-bold font-mono text-[11px] text-primary">PGSO</span>
+                </div>
+              </div>
+
+              <div class="space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <div></div>
+                  <h3 class="text-base font-extrabold uppercase tracking-widest text-slate-900 font-serif border-b-2 border-slate-900 px-4 pb-0.5">
+                    Trip Ticket
+                  </h3>
+                  <div class="text-right">
+                    <span class="text-[10px] font-bold text-slate-600 uppercase">Date of Issuance:</span>
+                    <span class="font-bold text-xs font-mono ml-1">${packet.issueDateLong}</span>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2 pt-1 font-mono text-xs">
+                  <div class="p-1.5 border border-slate-700 rounded-2xs">
+                    <span class="text-[9px] font-bold block text-slate-600 uppercase">Trip Ticket No.</span>
+                    <span class="font-bold text-slate-900 text-sm">${u.tt}</span>
+                  </div>
+                  <div class="p-1.5 border border-slate-700 rounded-2xs">
+                    <span class="text-[9px] font-bold block text-slate-600 uppercase">Plate No.</span>
+                    <span class="font-bold text-slate-900 text-sm">${u.plate}</span>
+                  </div>
+                  <div class="p-1.5 border border-slate-700 rounded-2xs">
+                    <span class="text-[9px] font-bold block text-slate-600 uppercase">Charge To</span>
+                    <span class="font-bold text-slate-900 text-xs truncate block">${u.skippedFuel ? 'None (No Fuel RIS Needed)' : u.chargeTo}</span>
+                  </div>
+                </div>
+              </div>
+
+              ${packet.weekendTag ? `<div class="p-2 border border-amber-500 bg-amber-50 text-[10px] font-semibold">WEEKEND / BACKDATED COUNTER AUDIT TAG: ${packet.weekendTag}</div>` : ''}
+
+              <table class="w-full border-collapse border border-slate-700 text-center text-xs">
+                <thead>
+                  <tr class="bg-slate-100 font-bold text-[10px] uppercase">
+                    <th class="border border-slate-700 p-1 w-16">Qty</th>
+                    <th class="border border-slate-700 p-1 w-16">Unit</th>
+                    <th class="border border-slate-700 p-1">Item Description</th>
+                    <th class="border border-slate-700 p-1 w-24">Unit Price</th>
+                    <th class="border border-slate-700 p-1 w-24">Amount</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="border border-slate-700 p-1.5 font-mono font-bold">${liters.toFixed(2)}</td>
+                    <td class="border border-slate-700 p-1.5">${u.skippedFuel ? '---' : 'Ltrs.'}</td>
+                    <td class="border border-slate-700 p-1.5 text-left font-medium">${u.skippedFuel ? 'None Requested (Tank Sufficient — Trip Ticket Only)' : u.fuelType}</td>
+                    <td class="border border-slate-700 p-1.5 font-mono">${u.skippedFuel ? '₱0.00' : '₱68.50'}</td>
+                    <td class="border border-slate-700 p-1.5 font-mono font-bold">₱${amount}</td>
+                  </tr>
+                </tbody>
+              </table>
+
+              <div class="space-y-1.5 text-xs">
+                <div class="flex gap-2">
+                  <span class="font-bold w-24 shrink-0 uppercase text-[10px] text-slate-700">Destination:</span>
+                  <span class="border-b border-slate-600 flex-1 font-medium">${packet.destText}</span>
+                </div>
+                <div class="flex gap-2">
+                  <span class="font-bold w-24 shrink-0 uppercase text-[10px] text-slate-700">Purpose:</span>
+                  <span class="border-b border-slate-600 flex-1 font-medium">${packet.purposeText} (${packet.toRef})</span>
+                </div>
+              </div>
+
+              <div class="space-y-1">
+                <span class="font-bold text-[10px] uppercase text-slate-700 block">Passengers:</span>
+                <div class="grid grid-cols-2 gap-6 pt-1 text-center">
+                  ${packet.passengers.map((p) => `
+                    <div>
+                      <div class="border-b border-slate-800 pb-1 font-bold text-xs">${p.name}${p.role ? ` (${p.role})` : ''}</div>
+                      <span class="text-[9px] text-slate-500 uppercase tracking-wider block mt-0.5">Name &amp; Signature</span>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+
+              <div class="space-y-1 pt-1">
+                <h5 class="text-center font-bold text-[10px] uppercase tracking-wider border-b border-slate-400 pb-0.5 font-serif">
+                  Itinerary of Travel
+                </h5>
+                <div class="grid grid-cols-2 gap-2 text-[10px]">
+                  <table class="w-full border-collapse border border-slate-700 text-center">
+                    <thead>
+                      <tr class="bg-slate-100 font-bold text-[9px]">
+                        <th class="border border-slate-700 p-1 w-20">Date &amp; Time</th>
+                        <th class="border border-slate-700 p-1">From</th>
+                        <th class="border border-slate-700 p-1">To</th>
+                        <th class="border border-slate-700 p-1 w-12">Kms.</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td class="border border-slate-700 p-1.5 font-mono">${packet.depShort}</td>
+                        <td class="border border-slate-700 p-1.5">Daet Capitol</td>
+                        <td class="border border-slate-700 p-1.5 truncate max-w-[110px]">${packet.destText.split(',')[0]}</td>
+                        <td class="border border-slate-700 p-1.5 font-mono font-bold">${packet.oneWayKmFmt}</td>
+                      </tr>
+                      ${blankRows}
+                    </tbody>
+                  </table>
+
+                  <table class="w-full border-collapse border border-slate-700 text-center">
+                    <thead>
+                      <tr class="bg-slate-100 font-bold text-[9px]">
+                        <th class="border border-slate-700 p-1 w-20">Date &amp; Time</th>
+                        <th class="border border-slate-700 p-1">From</th>
+                        <th class="border border-slate-700 p-1">To</th>
+                        <th class="border border-slate-700 p-1 w-12">Kms.</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td class="border border-slate-700 p-1.5 font-mono">${packet.arrShort}</td>
+                        <td class="border border-slate-700 p-1.5 truncate max-w-[110px]">${packet.destText.split(',')[0]}</td>
+                        <td class="border border-slate-700 p-1.5">Daet Capitol</td>
+                        <td class="border border-slate-700 p-1.5 font-mono font-bold">${packet.oneWayKmFmt}</td>
+                      </tr>
+                      ${blankRows}
+                    </tbody>
+                  </table>
+                </div>
+                <div class="text-right text-[10px] font-bold pr-1 pt-0.5">
+                  Total Round-Trip Distance: <span class="font-mono text-xs">${packet.roundTripKm} Kms.</span>
+                </div>
+              </div>
+
+              <div class="border border-slate-700 p-2 text-xs space-y-1.5 bg-slate-50/50">
+                <div class="flex items-center justify-between text-[10px] border-b border-slate-300 pb-1 flex-wrap gap-2">
+                  <span>Odometer readings, if any:</span>
+                  <div class="flex gap-4">
+                    <span>At beginning of trip: <strong class="font-mono border-b border-slate-500 px-1">${u.odo}</strong></span>
+                    <span>At end of trip: <strong class="font-mono border-b border-slate-500 px-5">&nbsp;</strong></span>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4 text-[11px]">
+                  <div class="space-y-0.5 font-mono">
+                    <div class="flex justify-between"><span>Balance in Tank:</span> <span>${priorL.toFixed(2)} Ltrs.</span></div>
+                    <div class="flex justify-between"><span>Issued on Stock:</span> <span>${liters.toFixed(2)} Ltrs.</span></div>
+                    <div class="flex justify-between font-bold border-t border-slate-400"><span>Total Fuel in Tank:</span> <span>${totalTank} Ltrs.</span></div>
+                  </div>
+                  <div class="space-y-0.5 font-mono">
+                    <div class="flex justify-between"><span>Less: Total Kms. Travelled:</span> <span class="border-b border-slate-400 px-5">&nbsp;</span></div>
+                    <div class="flex justify-between"><span>Fuel Consumed:</span> <span class="border-b border-slate-400 px-5">&nbsp;</span></div>
+                    <div class="flex justify-between font-bold border-t border-slate-400"><span>Ending Balance:</span> <span class="border-b border-slate-400 px-5">&nbsp;</span></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="space-y-3 pt-1">
+                <p class="text-[10px] text-center italic text-slate-700 leading-tight">
+                  This is to certify that the above stated vehicle/equipment is in good running condition and the record of travel/schedule pertaining thereto is correct.
+                </p>
+                <div class="grid grid-cols-2 gap-10 pt-4 text-center">
+                  <div>
+                    <div class="border-b border-slate-800 pb-1 font-bold text-xs uppercase">${u.driverName}</div>
+                    <span class="text-[9px] text-slate-500 uppercase tracking-wider block mt-0.5">Driver (Lic. ${u.driverLic})</span>
+                  </div>
+                  <div>
+                    <div class="border-b border-slate-800 pb-1 font-bold text-xs uppercase">${u.unitIssued ? `${packet.officeCode} Head / PGSO Counter` : '&nbsp;'}</div>
+                    <span class="text-[9px] text-slate-500 uppercase tracking-wider block mt-0.5">Requisitioning Officer / Head of Office</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      if (risCount === 0) {
+        document.getElementById('ris-none-notice').classList.remove('hidden');
+        document.getElementById('ris-carousel-wrapper').classList.add('hidden');
+        document.getElementById('ris-counter-pill').textContent = '0 Vouchers (No Fuel)';
+      } else {
+        document.getElementById('ris-none-notice').classList.add('hidden');
+        document.getElementById('ris-carousel-wrapper').classList.remove('hidden');
+        document.getElementById('ris-track').innerHTML = risUnits.map((u, idx) => {
+          const liters = parseFloat(u.liters) || 0;
+          const amount = (liters * 68.50).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+          const isLastSlide = idx === risCount - 1;
+          const risDisplay = u.unitIssued && u.ris
+            ? u.ris
+            : (packet.issued ? 'HELD — Pending IRP Clearance' : 'Assigned by PGSO on Return');
+
+          return `
+            <div id="ris-slide-${idx}" onclick="setRISIndex(${idx})" class="ris-slide ${isLastSlide ? 'is-last-print-slide' : ''} w-[86%] sm:w-[84%] max-w-[880px] shrink-0 transition-all duration-500 ease-out transform cursor-pointer">
+              <div class="printable-sheet bg-white text-slate-900 border border-slate-300 rounded-sm shadow-xl p-6 sm:p-8 space-y-4 font-sans text-xs">
+                <div class="text-center space-y-0.5 pb-2 border-b-2 border-slate-800">
+                  <h4 class="text-sm sm:text-base font-extrabold uppercase tracking-widest font-serif">
+                    Requisition and Issue Slip
+                  </h4>
+                  <p class="text-xs font-bold uppercase tracking-wider text-slate-700">
+                    Provincial Government of Camarines Norte
+                  </p>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                  <div class="space-y-1">
+                    <div class="flex gap-2">
+                      <span class="w-20 font-bold text-[10px] text-slate-600 uppercase shrink-0">Division:</span>
+                      <span class="border-b border-slate-600 flex-1 font-medium">${u.sourceLabel}</span>
+                    </div>
+                    <div class="flex gap-2">
+                      <span class="w-20 font-bold text-[10px] text-slate-600 uppercase shrink-0">Office:</span>
+                      <span class="border-b border-slate-600 flex-1 font-bold">${packet.officeFull}</span>
+                    </div>
+                  </div>
+
+                  <div class="space-y-1 font-mono text-[11px]">
+                    <div class="flex justify-between gap-2">
+                      <span class="font-bold text-[10px] text-slate-600 uppercase font-sans">Resp. Center Code:</span>
+                      <span class="border-b border-slate-600 px-2 font-bold">${packet.officeCode}</span>
+                    </div>
+                    <div class="flex justify-between gap-2">
+                      <span class="font-bold text-[10px] text-slate-600 uppercase font-sans">RIS Control No.:</span>
+                      <span class="border-b border-slate-600 px-2 font-bold ${u.unitIssued && u.ris ? 'text-primary' : 'text-amber-800'}">${risDisplay}</span>
+                    </div>
+                    <div class="flex justify-between gap-2">
+                      <span class="font-bold text-[10px] text-slate-600 uppercase font-sans">Date:</span>
+                      <span class="border-b border-slate-600 px-2">${packet.issueDateLong}</span>
+                    </div>
+                    <div class="flex justify-between gap-2">
+                      <span class="font-bold text-[10px] text-slate-600 uppercase font-sans">Auth. / TO Ref:</span>
+                      <span class="border-b border-slate-600 px-2">${packet.toRef}</span>
+                    </div>
+                  </div>
+                </div>
+
+                <table class="w-full border-collapse border border-slate-700 text-center text-xs">
+                  <thead>
+                    <tr class="bg-slate-100 font-bold text-[10px] uppercase">
+                      <th class="border border-slate-700 p-1 w-20">Stock No.</th>
+                      <th class="border border-slate-700 p-1 w-16">Unit</th>
+                      <th class="border border-slate-700 p-1">Item Description</th>
+                      <th class="border border-slate-700 p-1 w-28">Requisition Qty.</th>
+                      <th class="border border-slate-700 p-1 w-24">Issue Qty.</th>
+                      <th class="border border-slate-700 p-1 w-28">Remarks</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td class="border border-slate-700 p-2 font-mono">POL-01</td>
+                      <td class="border border-slate-700 p-2">Ltrs.</td>
+                      <td class="border border-slate-700 p-2 text-left">
+                        <div class="font-bold">${u.fuelType}</div>
+                        <div class="text-[10px] text-slate-600">Assigned Vehicle: ${u.vehicleText} • Unit Price: ₱68.50</div>
+                      </td>
+                      <td class="border border-slate-700 p-2 font-mono font-bold text-sm">${liters.toFixed(1)}</td>
+                      <td class="border border-slate-700 p-2 font-mono font-bold text-sm ${u.unitIssued ? 'text-slate-900' : 'text-slate-400'}">${u.unitIssued ? liters.toFixed(1) : '____'}</td>
+                      <td class="border border-slate-700 p-2 text-[10px] text-slate-600 font-mono">Est. ₱${amount}</td>
+                    </tr>
+                    <tr>
+                      <td class="border border-slate-700 p-2 font-mono text-center text-[10px] text-slate-400">---</td>
+                      <td class="border border-slate-700 p-2 text-center text-[10px] text-slate-400">---</td>
+                      <td class="border border-slate-700 p-2 text-center text-[10px] tracking-widest text-slate-400 font-semibold font-mono">*** NOTHING FOLLOWS ***</td>
+                      <td class="border border-slate-700 p-2 font-mono text-center text-[10px] text-slate-400">---</td>
+                      <td class="border border-slate-700 p-2 font-mono text-center text-[10px] text-slate-400">---</td>
+                      <td class="border border-slate-700 p-2 text-[10px] text-center text-slate-400 font-mono">---</td>
+                    </tr>
+                  </tbody>
+                </table>
+
+                <div class="space-y-1 text-xs">
+                  <div class="flex gap-2">
+                    <span class="font-bold w-16 shrink-0 uppercase text-[10px] text-slate-700">Purpose:</span>
+                    <span class="border-b border-slate-600 flex-1 font-medium">Fuel allocation for ${packet.destText} (${packet.purposeText}) per ${packet.toRef}</span>
+                  </div>
+                  <div class="flex gap-2">
+                    <span class="font-bold w-16 shrink-0 uppercase text-[10px] text-slate-700">Plate No.:</span>
+                    <span class="border-b border-slate-600 flex-1 font-mono font-bold">${u.vehicleText}</span>
+                  </div>
+                </div>
+
+                <div class="border border-slate-700 text-center text-xs">
+                  <div class="grid grid-cols-4 bg-slate-100 font-bold text-[10px] uppercase border-b border-slate-700 py-1">
+                    <div>Requested by:</div>
+                    <div>Approved by:</div>
+                    <div>Issued by:</div>
+                    <div>Received by:</div>
+                  </div>
+                  <div class="grid grid-cols-4 divide-x divide-slate-700 text-[10px] pt-8 pb-2">
+                    <div class="px-2 space-y-0.5">
+                      <div class="border-b border-slate-700 pb-0.5 font-bold uppercase text-[11px] min-h-[18px]">${u.unitIssued ? `${packet.officeCode} Head` : '&nbsp;'}</div>
+                      <span class="text-slate-500 block text-[9px]">Requisitioning Officer / Head</span>
+                    </div>
+                    <div class="px-2 space-y-0.5">
+                      <div class="border-b border-slate-700 pb-0.5 font-bold uppercase text-[11px] min-h-[18px]">${u.unitIssued ? packet.approverName : '&nbsp;'}</div>
+                      <span class="text-slate-500 block text-[9px]">Governor / Prov. Admin</span>
+                    </div>
+                    <div class="px-2 space-y-0.5">
+                      <div class="border-b border-slate-700 pb-0.5 font-bold uppercase text-[11px] min-h-[18px] ${u.unitIssued ? 'text-primary' : ''}">${u.unitIssued ? 'Marco Villanueva' : '&nbsp;'}</div>
+                      <span class="text-slate-500 block text-[9px]">${u.unitIssued ? 'PGSO TTP • Issued' : 'PGSO Stamps on Return'}</span>
+                    </div>
+                    <div class="px-2 space-y-0.5">
+                      <div class="border-b border-slate-700 pb-0.5 font-bold uppercase text-[11px] min-h-[18px]">${u.driverName}</div>
+                      <span class="text-slate-500 block text-[9px]">Staff Chauffeur / Driver</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    function updateCarouselGeneric(prefix, items, activeIdx) {
+      const count = items.length;
+      if (count === 0) return;
+
+      const container = document.getElementById(`${prefix}-carousel-container`);
+      const track = document.getElementById(`${prefix}-track`);
+      const arrowLeft = document.getElementById(`${prefix}-arrow-left`);
+      const arrowRight = document.getElementById(`${prefix}-arrow-right`);
+      const gradLeft = document.getElementById(`${prefix}-gradient-left`);
+      const gradRight = document.getElementById(`${prefix}-gradient-right`);
+      const pill = document.getElementById(`${prefix}-counter-pill`);
+      const firstSlide = document.getElementById(`${prefix}-slide-0`);
+
+      if (!container || !track || !firstSlide) return;
+
+      const containerWidth = container.clientWidth;
+      const slideWidth = firstSlide.offsetWidth;
+      const gap = 32;
+      const centerOffset = Math.round((containerWidth - slideWidth) / 2);
+      const targetTranslate = Math.round(centerOffset - activeIdx * (slideWidth + gap));
+      track.style.transform = `translateX(${targetTranslate}px)`;
+
+      items.forEach((_, i) => {
+        const s = document.getElementById(`${prefix}-slide-${i}`);
+        if (!s) return;
+        const sheet = s.querySelector('.printable-sheet');
+        if (i === activeIdx) {
+          s.style.transform = 'scale(1)';
+          s.style.opacity = '1';
+          s.style.zIndex = '20';
+          s.style.cursor = 'default';
+          s.classList.remove('carousel-peeking');
+          if (sheet) { sheet.classList.add('shadow-2xl'); sheet.classList.remove('shadow-md'); }
+        } else {
+          s.style.transform = 'scale(0.90)';
+          s.style.opacity = '0.62';
+          s.style.zIndex = '10';
+          s.style.cursor = 'pointer';
+          s.classList.add('carousel-peeking');
+          if (sheet) { sheet.classList.remove('shadow-2xl'); sheet.classList.add('shadow-md'); }
+        }
+      });
+
+      const showArrows = count > 1;
+      if (arrowLeft) arrowLeft.classList.toggle('hidden', !showArrows);
+      if (arrowRight) arrowRight.classList.toggle('hidden', !showArrows);
+      if (gradLeft) gradLeft.style.opacity = (showArrows && activeIdx > 0) ? '1' : '0';
+      if (gradRight) gradRight.style.opacity = (showArrows && activeIdx < count - 1) ? '1' : '0';
+
+      const activeItem = items[activeIdx];
+      if (pill && activeItem) {
+        pill.textContent = prefix === 'tt'
+          ? `Unit ${activeIdx + 1} of ${count}: ${activeItem.plate}`
+          : `Voucher ${activeIdx + 1} of ${count}: ${activeItem.plate} (${(parseFloat(activeItem.liters) || 0).toFixed(1)}L)`;
+      }
+    }
+
+    function setTTIndex(idx) {
+      ttIndex = Math.max(0, Math.min(idx, packet.units.length - 1));
+      updateCarouselGeneric('tt', packet.units, ttIndex);
+    }
+    function scrollTT(dir) {
+      if (packet.units.length <= 1) return;
+      ttIndex = (ttIndex + dir + packet.units.length) % packet.units.length;
+      updateCarouselGeneric('tt', packet.units, ttIndex);
+    }
+
+    function setRISIndex(idx) {
+      risIndex = Math.max(0, Math.min(idx, risUnits.length - 1));
+      updateCarouselGeneric('ris', risUnits, risIndex);
+    }
+    function scrollRIS(dir) {
+      if (risUnits.length <= 1) return;
+      risIndex = (risIndex + dir + risUnits.length) % risUnits.length;
+      updateCarouselGeneric('ris', risUnits, risIndex);
+    }
+
+    renderAllSlides();
+    setTTIndex(0);
+    setRISIndex(0);
+
+    window.addEventListener('DOMContentLoaded', () => {
+      setTTIndex(ttIndex);
+      setRISIndex(risIndex);
+    });
+    window.addEventListener('resize', () => {
+      setTTIndex(ttIndex);
+      setRISIndex(risIndex);
+    });
+  </script>
+</body>
+</html>

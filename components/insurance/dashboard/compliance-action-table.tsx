@@ -378,9 +378,9 @@ export function ComplianceActionTable({
 
   return (
     <Card className={`border-border bg-card shadow-2xs ${className}`}>
-      <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between p-4 sm:p-6 border-b border-border gap-2">
+      <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between px-4 sm:px-6 pt-8 sm:pt-10 pb-5 sm:pb-6 border-b border-border gap-2">
         <div>
-          <CardTitle className="text-base sm:text-lg font-bold text-foreground">
+          <CardTitle className="text-lg sm:text-xl font-bold text-foreground">
             Vehicles Requiring Compliance Action
           </CardTitle>
           <CardDescription className="text-xs sm:text-sm text-muted-foreground mt-0.5">

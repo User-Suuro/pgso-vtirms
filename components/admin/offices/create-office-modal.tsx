@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useForm, type FieldErrors } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Buildings, Plus } from "@phosphor-icons/react/dist/ssr";
 import { FileUpload } from "@/components/shared/file-upload";
@@ -24,6 +24,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { toast } from "@/lib/toast";
+import { formatPhContactNumber } from "@/lib/format-phone";
 import { officeSchema, type OfficeFormData } from "@/schemas/office.schema";
 import { createOfficeAction } from "@/actions/office.actions";
 
@@ -42,7 +43,8 @@ export function CreateOfficeModal({
 
   const form = useForm<OfficeFormData>({
     resolver: zodResolver(officeSchema),
-    mode: "onTouched",
+    mode: "onSubmit",
+    reValidateMode: "onChange",
     defaultValues: {
       officeName: "",
       shortCode: "",
@@ -54,16 +56,35 @@ export function CreateOfficeModal({
 
   const { isSubmitting } = form.formState;
 
-  function onInvalid(errors: FieldErrors<OfficeFormData>) {
-    const errorKeys = Object.keys(errors) as (keyof OfficeFormData)[];
-    if (errorKeys.length > 0) {
-      const firstKey = errorKeys[0];
-      const firstError = errors[firstKey]?.message || "Please fill in all required office details.";
-      toast.warning("Incomplete Office Details", {
-        description: String(firstError),
-      });
-      form.setFocus(firstKey);
+  function handleDialogOpenChange(nextOpen: boolean) {
+    if (!nextOpen) {
+      form.clearErrors();
     }
+    onOpenChange(nextOpen);
+  }
+
+  async function handleFormSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    form.clearErrors();
+
+    const parsed = officeSchema.safeParse(form.getValues());
+    if (!parsed.success) {
+      const firstIssue = parsed.error.issues[0];
+      const firstField = firstIssue?.path?.[0] as keyof OfficeFormData | undefined;
+      if (firstField) {
+        form.setError(firstField, {
+          type: "manual",
+          message: firstIssue.message,
+        });
+        form.setFocus(firstField);
+      }
+      toast.warning("Incomplete Office Details", {
+        description: firstIssue?.message || "Please fill in the highlighted office field.",
+      });
+      return;
+    }
+
+    await handleSubmit(parsed.data);
   }
 
   async function handleSubmit(data: OfficeFormData) {
@@ -120,22 +141,28 @@ export function CreateOfficeModal({
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md sm:max-w-lg p-6 bg-card border-border">
-        <DialogHeader className="space-y-1">
-          <div className="flex items-center gap-2 text-primary font-bold">
-            <Buildings className="size-5" />
-            <DialogTitle className="text-lg">Register Requester Office</DialogTitle>
+    <Dialog open={open} onOpenChange={handleDialogOpenChange}>
+      <DialogContent className="max-w-md sm:max-w-xl p-0 overflow-hidden bg-card border-border gap-0">
+        <DialogHeader className="p-5 sm:p-6 pr-12 border-b border-border bg-muted/15 text-left">
+          <div className="flex items-center gap-3">
+            <div className="size-10 rounded-xl bg-primary/10 text-primary border border-primary/20 flex items-center justify-center shrink-0">
+              <Buildings className="size-5" />
+            </div>
+            <div>
+              <DialogTitle className="text-base sm:text-lg font-semibold text-foreground leading-tight">
+                Register Requester Office
+              </DialogTitle>
+              <DialogDescription className="text-xs text-muted-foreground mt-0.5">
+                Enroll an authorized provincial department to submit vehicle dispatch requests.
+              </DialogDescription>
+            </div>
           </div>
-          <DialogDescription className="text-xs text-muted-foreground">
-            Add an authorized provincial department to submit vehicle dispatch requests to PGSO.
-          </DialogDescription>
         </DialogHeader>
 
         <Form {...form}>
           <form
-            onSubmit={form.handleSubmit(handleSubmit, onInvalid)}
-            className="space-y-4 pt-2"
+            onSubmit={handleFormSubmit}
+            className="p-5 sm:p-6 space-y-4 max-h-[78vh] overflow-y-auto"
             noValidate
           >
             <FormField
@@ -143,15 +170,16 @@ export function CreateOfficeModal({
               name="officeName"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>
+                  <FormLabel className="text-xs font-semibold">
                     Requester Office Name <span className="text-destructive">*</span>
                   </FormLabel>
                   <FormControl>
                     <Input
                       {...field}
                       type="text"
+                      maxLength={60}
                       placeholder="e.g. Provincial Health Office (PHO)"
-                      className="h-10 px-3 text-xs sm:text-sm bg-card border-input placeholder:text-muted-foreground/70 rounded-lg focus-visible:ring-primary/30"
+                      className="h-10 px-3 text-xs md:text-xs bg-card border-input placeholder:text-muted-foreground/70 rounded-lg focus-visible:ring-primary/30"
                     />
                   </FormControl>
                   <FormMessage />
@@ -165,15 +193,16 @@ export function CreateOfficeModal({
                 name="shortCode"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>
+                    <FormLabel className="text-xs font-semibold">
                       Short Code / Acronym <span className="text-destructive">*</span>
                     </FormLabel>
                     <FormControl>
                       <Input
                         {...field}
                         type="text"
+                        maxLength={12}
                         placeholder="e.g. PHO"
-                        className="h-10 px-3 text-xs sm:text-sm bg-card border-input placeholder:text-muted-foreground/70 rounded-lg focus-visible:ring-primary/30 uppercase"
+                        className="h-10 px-3 text-xs md:text-xs bg-card border-input placeholder:text-muted-foreground/70 placeholder:normal-case uppercase rounded-lg focus-visible:ring-primary/30"
                       />
                     </FormControl>
                     <FormMessage />
@@ -186,15 +215,20 @@ export function CreateOfficeModal({
                 name="contactNumber"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>
+                    <FormLabel className="text-xs font-semibold">
                       Contact Number <span className="text-destructive">*</span>
                     </FormLabel>
                     <FormControl>
                       <Input
                         {...field}
                         type="tel"
-                        placeholder="e.g. 054-721-0006"
-                        className="h-10 px-3 text-xs sm:text-sm bg-card border-input placeholder:text-muted-foreground/70 rounded-lg focus-visible:ring-primary/30"
+                        inputMode="tel"
+                        maxLength={20}
+                        placeholder="e.g. 054-721-0006 or 0917-842-1980"
+                        onChange={(e) =>
+                          field.onChange(formatPhContactNumber(e.target.value))
+                        }
+                        className="h-10 px-3 text-xs md:text-xs bg-card border-input placeholder:text-muted-foreground/70 rounded-lg focus-visible:ring-primary/30"
                       />
                     </FormControl>
                     <FormMessage />
@@ -208,15 +242,16 @@ export function CreateOfficeModal({
               name="contactPerson"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>
+                  <FormLabel className="text-xs font-semibold">
                     Department Head / Contact Person <span className="text-destructive">*</span>
                   </FormLabel>
                   <FormControl>
                     <Input
                       {...field}
                       type="text"
+                      maxLength={50}
                       placeholder="e.g. Dr. Arlene G. Mendoza, MD"
-                      className="h-10 px-3 text-xs sm:text-sm bg-card border-input placeholder:text-muted-foreground/70 rounded-lg focus-visible:ring-primary/30"
+                      className="h-10 px-3 text-xs md:text-xs bg-card border-input placeholder:text-muted-foreground/70 rounded-lg focus-visible:ring-primary/30"
                     />
                   </FormControl>
                   <FormMessage />
@@ -229,13 +264,16 @@ export function CreateOfficeModal({
               name="description"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Office Description / Notes</FormLabel>
+                  <FormLabel className="text-xs font-semibold">
+                    Office Description / Notes
+                  </FormLabel>
                   <FormControl>
                     <Input
                       {...field}
                       type="text"
+                      maxLength={100}
                       placeholder="e.g. Primary health administration and hospital services"
-                      className="h-10 px-3 text-xs sm:text-sm bg-card border-input placeholder:text-muted-foreground/70 rounded-lg focus-visible:ring-primary/30"
+                      className="h-10 px-3 text-xs md:text-xs bg-card border-input placeholder:text-muted-foreground/70 rounded-lg focus-visible:ring-primary/30"
                     />
                   </FormControl>
                   <FormMessage />
@@ -243,31 +281,30 @@ export function CreateOfficeModal({
               )}
             />
 
-            {/* Optional Office Logo Upload */}
+            {/* Spacious Office Logo Upload */}
             <FileUpload
-              label="Department Logo / Crest (Optional)"
+              label="Department Seal / Crest (Optional)"
               fileType="image"
               maxSizeMb={10}
               value={logoFile}
               onChange={setLogoFile}
-              compact
-              placeholder="Upload Department Logo or Official Crest (Optional)"
+              placeholder="Click to browse or drop department crest image"
             />
 
-            <div className="flex items-center justify-end gap-3 pt-2">
+            <div className="flex items-center justify-end gap-3 pt-3 border-t border-border">
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => onOpenChange(false)}
+                onClick={() => handleDialogOpenChange(false)}
                 disabled={isSubmitting}
-                className="h-10 px-4 text-xs font-semibold"
+                className="h-10 px-4 text-xs font-semibold cursor-pointer"
               >
                 Cancel
               </Button>
               <Button
                 type="submit"
                 disabled={isSubmitting}
-                className="h-10 px-4 text-xs font-bold gap-2 bg-primary text-primary-foreground hover:bg-primary/90"
+                className="h-10 px-5 text-xs font-semibold gap-2 bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer"
               >
                 <Plus className="size-4" />
                 <span>{isSubmitting ? "Saving..." : "Add Office"}</span>

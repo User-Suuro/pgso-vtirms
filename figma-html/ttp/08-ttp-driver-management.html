@@ -1,0 +1,1736 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Driver Management (PGSO TTP) — PGSO-VTIRMS</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+    rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'ui-sans-serif', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
+          },
+          colors: {
+            border: '#e2e8f0',
+            input: '#cbd5e1',
+            ring: '#1b3fa1',
+            background: '#f8fafc',
+            foreground: '#0f172a',
+            primary: {
+              DEFAULT: '#1b3fa1',
+              foreground: '#ffffff',
+            },
+            secondary: {
+              DEFAULT: '#f1f5f9',
+              foreground: '#0f172a',
+            },
+            destructive: {
+              DEFAULT: '#ef4444',
+              foreground: '#ffffff',
+            },
+            muted: {
+              DEFAULT: '#f1f5f9',
+              foreground: '#64748b',
+            },
+            accent: {
+              DEFAULT: '#dbeafe',
+              foreground: '#1b3fa1',
+            },
+            card: {
+              DEFAULT: '#ffffff',
+              foreground: '#0f172a',
+            },
+          },
+          boxShadow: {
+            '2xs': '0 1px 2px 0 rgb(0 0 0 / 0.04)',
+            xs: '0 1px 3px 0 rgb(0 0 0 / 0.07), 0 1px 2px -1px rgb(0 0 0 / 0.05)',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+
+<body class="bg-background text-foreground min-h-screen flex flex-col font-sans antialiased selection:bg-blue-100 selection:text-primary">
+
+  <!-- =====================================================
+       TOP APP HEADER (PGSO TTP)
+       ===================================================== -->
+  <header class="h-14 bg-primary text-primary-foreground px-4 sm:px-6 flex items-center justify-between gap-2 shadow-xs shrink-0">
+    <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+      <button type="button" onclick="toggleMobileNav(true)" aria-label="Open navigation menu"
+        class="md:hidden size-10 -ml-2 flex items-center justify-center rounded-lg text-primary-foreground/90 hover:text-primary-foreground hover:bg-primary-foreground/10 cursor-pointer shrink-0">
+        <svg class="size-5" viewBox="0 0 256 256" fill="currentColor">
+          <path d="M224,128a8,8,0,0,1-8,8H40a8,8,0,0,1,0-16H216A8,8,0,0,1,224,128ZM40,72H216a8,8,0,0,0,0-16H40a8,8,0,0,0,0,16ZM216,184H40a8,8,0,0,0,0,16H216a8,8,0,0,0,0-16Z"></path>
+        </svg>
+      </button>
+      <div class="size-8 rounded-full bg-white flex items-center justify-center p-1 shadow-xs shrink-0 overflow-hidden">
+        <img src="../../public/logo.svg" alt="PGSO Provincial Seal" class="size-full object-contain"
+          onerror="this.onerror=null; this.src='/logo.svg';" />
+      </div>
+      <span class="font-bold text-xs sm:text-base tracking-wider text-primary-foreground">
+        PGSO-VTIRMS
+      </span>
+    </div>
+
+    <div class="flex-1 max-w-xs sm:max-w-xl mx-2 sm:mx-4 md:mx-8">
+      <div class="relative flex items-center">
+        <svg class="absolute left-3 size-4 text-muted-foreground pointer-events-none z-10" viewBox="0 0 256 256" fill="currentColor">
+          <path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"></path>
+        </svg>
+        <input
+          type="search"
+          id="global-search"
+          placeholder="Search driver name, ID, office, LTO license..."
+          oninput="syncSearch(this.value)"
+          class="h-10 pl-10 pr-4 rounded-full bg-card text-foreground placeholder:text-muted-foreground text-xs sm:text-sm border-transparent focus:outline-none focus:ring-2 focus:ring-primary/40 shadow-xs w-full"
+        />
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+      <button type="button" aria-label="Notifications"
+        class="relative size-10 flex items-center justify-center text-primary-foreground/90 hover:text-primary-foreground transition-all duration-150 ease-out cursor-pointer shrink-0 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-foreground rounded-lg">
+        <svg class="size-5" viewBox="0 0 256 256" fill="currentColor">
+          <path d="M221.8,175.94C216.25,166.38,208,139.33,208,104a80,80,0,1,0-160,0c0,35.34-8.26,62.38-13.81,71.94A16,16,0,0,0,48,200H88.81a40,40,0,0,0,78.38,0H208a16,16,0,0,0,13.8-24.06ZM128,216a24,24,0,0,1-22.62-16h45.24A24,24,0,0,1,128,216ZM48,184c7.7-13.24,16-43.92,16-80a64,64,0,1,1,128,0c0,36.05,8.28,66.73,16,80Z"></path>
+        </svg>
+        <span class="absolute top-2 right-2 size-2 rounded-full bg-amber-400 ring-2 ring-primary"></span>
+      </button>
+
+      <div class="flex items-center gap-2 pl-2 border-l border-primary-foreground/20">
+        <div class="size-8 rounded-full bg-primary-foreground text-primary font-bold text-xs flex items-center justify-center shadow-xs">
+          MV
+        </div>
+        <div class="text-left hidden sm:block">
+          <p class="text-xs font-bold text-primary-foreground leading-tight">Marco Villanueva</p>
+          <p class="text-xs text-primary-foreground/80 leading-tight mt-0.5">PGSO • Trip Ticket Officer</p>
+        </div>
+      </div>
+
+      <button type="button" aria-label="Sign out" title="Sign out"
+        class="relative size-10 flex items-center justify-center text-primary-foreground/80 hover:text-primary-foreground hover:bg-primary-foreground/10 transition-all duration-150 ease-out cursor-pointer shrink-0 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-foreground rounded-lg">
+        <svg class="size-4" viewBox="0 0 256 256" fill="currentColor">
+          <path d="M112,216a8,8,0,0,1-8,8H48a16,16,0,0,1-16-16V48A16,16,0,0,1,48,32h56a8,8,0,0,1,0,16H48V208h56A8,8,0,0,1,112,216Zm109.66-93.66-40-40a8,8,0,0,0-11.32,11.32L196.69,120H104a8,8,0,0,0,0,16h92.69l-26.35,26.34a8,8,0,0,0,11.32,11.32l40-40A8,8,0,0,0,221.66,122.34Z"></path>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- =====================================================
+       MODULE NAVIGATION (PGSO TTP - Matches TTP_NAV_LINKS)
+       ===================================================== -->
+  <nav class="hidden md:flex bg-card border-b border-border px-6 items-center gap-8 text-sm font-semibold overflow-x-auto shadow-2xs shrink-0" aria-label="Trip Ticket Officer Module Navigation">
+    <a href="00-ttp-dashboard.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground">
+      <span>Dashboard</span>
+    </a>
+    <a href="01-ttp-requests-queue.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground">
+      <span>Trip Tickets</span>
+    </a>
+    <a href="05-ttp-dispatch-schedule.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground">
+      <span>Dispatch</span>
+    </a>
+    <a href="07-ttp-fleet-vehicles.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground">
+      <span>Fleet Vehicles</span>
+    </a>
+    <a href="08-ttp-driver-management.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-primary font-bold">
+      <span>Driver Management</span>
+      <span class="absolute bottom-0 left-0 right-0 h-0.5 bg-primary" aria-hidden="true"></span>
+    </a>
+  </nav>
+
+  <!-- Mobile Navigation Drawer -->
+  <div id="mobile-nav-drawer" onclick="if (event.target === this) toggleMobileNav(false)"
+    class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs md:hidden">
+    <div class="w-72 max-w-[85vw] h-full bg-card border-r border-border shadow-xl p-4 flex flex-col gap-4">
+      <div class="flex items-center justify-between pb-3 border-b border-border">
+        <span class="font-bold text-sm text-foreground">PGSO TTP Modules</span>
+        <button type="button" onclick="toggleMobileNav(false)" class="size-9 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground flex items-center justify-center cursor-pointer">✕</button>
+      </div>
+      <div class="flex flex-col gap-1 text-sm font-semibold">
+        <a href="00-ttp-dashboard.html" class="h-10 px-3 rounded-lg flex items-center text-muted-foreground hover:bg-muted hover:text-foreground">Dashboard</a>
+        <a href="01-ttp-requests-queue.html" class="h-10 px-3 rounded-lg flex items-center text-muted-foreground hover:bg-muted hover:text-foreground">Trip Tickets</a>
+        <a href="05-ttp-dispatch-schedule.html" class="h-10 px-3 rounded-lg flex items-center text-muted-foreground hover:bg-muted hover:text-foreground">Dispatch</a>
+        <a href="07-ttp-fleet-vehicles.html" class="h-10 px-3 rounded-lg flex items-center text-muted-foreground hover:bg-muted hover:text-foreground">Fleet Vehicles</a>
+        <a href="08-ttp-driver-management.html" class="h-10 px-3 rounded-lg flex items-center bg-primary/10 text-primary font-bold">Driver Management</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================
+       MAIN CONTENT (Matches 09-admin-driver-management.html UI + TTP View-Only Access)
+       ===================================================== -->
+  <main class="flex-1 p-4 sm:p-6 space-y-5 max-w-7xl w-full mx-auto pb-12">
+
+    <!-- 1. Page Header (View-Only TTP Access — Registration, Duty & Leave Toggles Managed by Admin) -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-1">
+      <div class="space-y-1">
+        <div class="flex items-center gap-2 flex-wrap">
+          <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
+            Driver Management
+          </h1>
+          <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-muted text-muted-foreground border border-border">
+            View-Only • Roster &amp; Attendance Managed by Admin
+          </span>
+        </div>
+        <p class="text-xs sm:text-sm text-muted-foreground">
+          Check certified PGSO motorpool and department chauffeurs, LTO license validity, attendance status, and driver schedules.
+        </p>
+      </div>
+
+      <div class="flex items-center gap-3 self-start sm:self-auto shrink-0">
+        <a href="05-ttp-dispatch-schedule.html"
+          class="h-10 px-4 rounded-lg border border-border bg-card hover:bg-muted text-foreground font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-2 shadow-2xs transition-colors">
+          <span>Trip Tickets Calendar</span>
+        </a>
+        <a href="03-ttp-walkin-request.html"
+          class="h-10 px-4 rounded-lg bg-primary hover:bg-blue-800 text-white font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-2 shadow-xs transition-colors">
+          <svg class="size-4" viewBox="0 0 256 256" fill="currentColor">
+            <path d="M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z"></path>
+          </svg>
+          <span>New Walk-In Request</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- 2. Five Summary KPI Cards (Matches 09-admin-driver-management.html) -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+      <div class="border border-border bg-card shadow-2xs rounded-xl flex flex-col justify-between p-4 sm:p-5">
+        <div class="flex items-center justify-between pb-2">
+          <span class="text-xs font-semibold text-muted-foreground">Certified Drivers</span>
+          <svg class="size-4 text-muted-foreground" viewBox="0 0 256 256" fill="currentColor">
+            <path d="M213.66,122.34a8,8,0,0,1,0,11.32l-40,40a8,8,0,0,1-11.32-11.32L188.69,136H152a8,8,0,0,1,0-16h36.69l-26.35-26.34a8,8,0,0,1,11.32-11.32ZM112,40a44,44,0,1,0,44,44A44.05,44.05,0,0,0,112,40Zm0,72a28,28,0,1,1,28-28A28,28,0,0,1,112,112Z"></path>
+          </svg>
+        </div>
+        <div class="space-y-1 pt-1">
+          <div id="kpi-total-drivers" class="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground font-mono tabular-nums">14</div>
+          <p class="text-[11px] text-muted-foreground">Registered provincial chauffeurs</p>
+        </div>
+      </div>
+
+      <div class="border border-border bg-card shadow-2xs rounded-xl flex flex-col justify-between p-4 sm:p-5">
+        <div class="flex items-center justify-between pb-2">
+          <span class="text-xs font-semibold text-muted-foreground">Standby Pool</span>
+          <svg class="size-4 text-muted-foreground" viewBox="0 0 256 256" fill="currentColor">
+            <path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm64-88a8,8,0,0,1-8,8H128a8,8,0,0,1-8-8V72a8,8,0,0,1,16,0v48h48A8,8,0,0,1,192,128Z"></path>
+          </svg>
+        </div>
+        <div class="space-y-1 pt-1">
+          <div id="kpi-standby-drivers" class="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground font-mono tabular-nums">9</div>
+          <p class="text-[11px] text-muted-foreground">Available for mission dispatch</p>
+        </div>
+      </div>
+
+      <div class="border border-border bg-card shadow-2xs rounded-xl flex flex-col justify-between p-4 sm:p-5">
+        <div class="flex items-center justify-between pb-2">
+          <span class="text-xs font-semibold text-muted-foreground">Active On-Duty</span>
+          <svg class="size-4 text-muted-foreground" viewBox="0 0 256 256" fill="currentColor">
+            <path d="M208,40H48A16,16,0,0,0,32,56v58.78c0,89.61,75.82,119.34,91,124.39a15.54,15.54,0,0,0,10,0c15.2-5.05,91-34.78,91-124.39V56A16,16,0,0,0,208,40Zm-95.66,128.34a8,8,0,0,1-11.32,0L71,138.34a8,8,0,0,1,11.32-11.32L107,151.69l61.66-61.65a8,8,0,0,1,11.32,11.32Z"></path>
+          </svg>
+        </div>
+        <div class="space-y-1 pt-1">
+          <div id="kpi-onduty-drivers" class="text-2xl sm:text-3xl font-extrabold tracking-tight font-mono tabular-nums text-emerald-600">4</div>
+          <p class="text-[11px] text-muted-foreground">Dispatched or actively on road</p>
+        </div>
+      </div>
+
+      <div class="border border-border bg-card shadow-2xs rounded-xl flex flex-col justify-between p-4 sm:p-5">
+        <div class="flex items-center justify-between pb-2">
+          <span class="text-xs font-semibold text-muted-foreground">On Official Leave</span>
+          <svg class="size-4 text-muted-foreground" viewBox="0 0 256 256" fill="currentColor">
+            <path d="M236.8,188.09,149.35,36.22h0a24.76,24.76,0,0,0-42.7,0L19.2,188.09a23.51,23.51,0,0,0,0,23.72A24.35,24.35,0,0,0,40.55,224h174.9a24.35,24.35,0,0,0,21.33-12.19A23.51,23.51,0,0,0,236.8,188.09ZM120,104a8,8,0,0,1,16,0v40a8,8,0,0,1-16,0Zm8,88a12,12,0,1,1,12-12A12,12,0,0,1,128,192Z"></path>
+          </svg>
+        </div>
+        <div class="space-y-1 pt-1">
+          <div id="kpi-onleave-drivers" class="text-2xl sm:text-3xl font-extrabold tracking-tight font-mono tabular-nums text-amber-600">1</div>
+          <p class="text-[11px] text-muted-foreground">Logged leave downtime (Admin)</p>
+        </div>
+      </div>
+
+      <div class="border border-border bg-card shadow-2xs rounded-xl flex flex-col justify-between p-4 sm:p-5">
+        <div class="flex items-center justify-between pb-2">
+          <span class="text-xs font-semibold text-muted-foreground">License Alerts (&lt; 30d)</span>
+          <svg class="size-4 text-muted-foreground" viewBox="0 0 256 256" fill="currentColor">
+            <path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm-8-80V80a8,8,0,0,1,16,0v56a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,172Z"></path>
+          </svg>
+        </div>
+        <div class="space-y-1 pt-1">
+          <div id="kpi-license-alerts" class="text-2xl sm:text-3xl font-extrabold tracking-tight font-mono tabular-nums text-amber-600">2</div>
+          <p class="text-[11px] text-muted-foreground">Expired or nearing renewal</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. Sub-Tab Switcher (Driver Directory vs Driver Schedule) + Ownership Scope Switcher -->
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-border pb-3">
+      <div class="inline-flex items-center rounded-xl border border-border bg-muted/40 p-1 shadow-2xs self-start">
+        <button type="button" id="tab-btn-directory" onclick="setMainTab('directory')"
+          class="px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-2 bg-primary text-white shadow-xs">
+          <svg class="size-4 text-white" viewBox="0 0 256 256" fill="currentColor">
+            <path d="M117.25,157.92a60,60,0,1,0-66.5,0A95.83,95.83,0,0,0,3.53,195.63a8,8,0,1,0,13.4,8.74,80,80,0,0,1,134.14,0,8,8,0,0,0,13.4-8.74A95.83,95.83,0,0,0,117.25,157.92ZM40,108a44,44,0,1,1,44,44A44.05,44.05,0,0,1,40,108Zm210.47,87.63a8,8,0,0,1-11.32,2.15A80,80,0,0,0,168,160a8,8,0,0,1,0-16,95.89,95.89,0,0,1,69.15,31.78A8,8,0,0,1,250.47,195.63ZM168,144a44,44,0,1,1,44-44A44.05,44.05,0,0,1,168,144Z"></path>
+          </svg>
+          <span>Driver Directory</span>
+          <span id="tab-count-dir" class="text-[10px] font-mono py-0.5 px-2 rounded-full bg-white/20 text-white font-bold">14</span>
+        </button>
+
+        <button type="button" id="tab-btn-schedule" onclick="setMainTab('schedule')"
+          class="px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-2 text-muted-foreground hover:text-foreground">
+          <svg class="size-4 text-muted-foreground" viewBox="0 0 256 256" fill="currentColor">
+            <path d="M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM72,48v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80H48V48ZM208,208H48V96H208V208Z"></path>
+          </svg>
+          <span>Driver Schedule</span>
+        </button>
+      </div>
+
+      <!-- View Scope: All Drivers | PGSO Pool (Own) | Other Offices -->
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="text-xs font-semibold text-muted-foreground hidden sm:inline">View Scope:</span>
+        <div class="inline-flex items-center rounded-xl border border-border bg-card p-1 shadow-2xs text-xs font-semibold">
+          <button type="button" id="scope-btn-all" onclick="setDriverScope('all')"
+            class="px-3 py-2 rounded-lg transition-all cursor-pointer bg-primary text-white font-bold">
+            All Drivers
+          </button>
+          <button type="button" id="scope-btn-pgso" onclick="setDriverScope('pgso')"
+            class="px-3 py-2 rounded-lg transition-all cursor-pointer text-muted-foreground hover:text-foreground">
+            PGSO Pool (Own)
+          </button>
+          <button type="button" id="scope-btn-other" onclick="setDriverScope('other')"
+            class="px-3 py-2 rounded-lg transition-all cursor-pointer text-muted-foreground hover:text-foreground">
+            Other Offices
+          </button>
+        </div>
+
+        <select id="office-subfilter" onchange="setSpecificOffice(this.value)"
+          class="hidden h-9 px-3 rounded-lg border border-border bg-card text-xs font-semibold text-foreground cursor-pointer shadow-2xs">
+          <option value="all">All Other Offices</option>
+          <option value="PEO">PEO — Engineering</option>
+          <option value="PHO">PHO — Health</option>
+          <option value="OPAg">PAgO / OPAg — Agriculture</option>
+          <option value="PDRRMO">PDRRMO / MDRRMO</option>
+          <option value="PPDO">PPDO — Planning &amp; Dev.</option>
+          <option value="PGO">PGO — Governor's Office</option>
+          <option value="PSWDO">PSWDO — Social Welfare</option>
+          <option value="PASSO">PAssO — Assessor</option>
+          <option value="ProVet">ProVet — Veterinary</option>
+          <option value="PTO">PTO — Treasury</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- =====================================================
+         VIEW A: DRIVER DIRECTORY DATAGRID (Matches 09-admin-driver-management.html)
+         ===================================================== -->
+    <div id="section-directory" class="bg-card border border-border rounded-xl shadow-xs overflow-hidden">
+      <!-- Card Header -->
+      <div class="p-4 sm:p-5 border-b border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-muted/15">
+        <div class="flex items-center gap-3">
+          <div class="size-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+            <svg class="size-4" viewBox="0 0 256 256" fill="currentColor">
+              <path d="M117.25,157.92a60,60,0,1,0-66.5,0A95.83,95.83,0,0,0,3.53,195.63a8,8,0,1,0,13.4,8.74,80,80,0,0,1,134.14,0,8,8,0,0,0,13.4-8.74A95.83,95.83,0,0,0,117.25,157.92ZM40,108a44,44,0,1,1,44,44A44.05,44.05,0,0,1,40,108Z"></path>
+            </svg>
+          </div>
+          <div>
+            <h2 class="text-sm sm:text-base font-bold text-foreground leading-tight">
+              Certified Drivers Directory
+            </h2>
+            <p class="text-xs text-muted-foreground">
+              Official roster of provincial chauffeurs with LTO license status and Admin-logged attendance readiness
+            </p>
+          </div>
+        </div>
+        <span id="dir-badge-count" class="inline-flex items-center text-xs font-semibold px-3 h-7 rounded-lg border border-border bg-card text-foreground self-start sm:self-auto">
+          14 Certified Drivers
+        </span>
+      </div>
+
+      <!-- Toolbar: Search + Duty Readiness Filter Pills + Reset -->
+      <div class="px-4 sm:px-5 py-3 border-b border-border bg-card flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
+        <div class="relative flex-1 max-w-lg sm:max-w-xl">
+          <svg class="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" viewBox="0 0 256 256" fill="currentColor">
+            <path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"></path>
+          </svg>
+          <input
+            type="search"
+            id="search-input"
+            oninput="syncSearch(this.value)"
+            placeholder="Search drivers by name, employee ID, station, or LTO license..."
+            class="h-10 pl-9 pr-4 text-xs sm:text-sm bg-card border border-input rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/30 w-full"
+          />
+        </div>
+
+        <div class="flex items-center gap-2 overflow-x-auto text-xs shrink-0">
+          <button type="button" id="duty-pill-all" onclick="setDutyFilter('all')" class="px-3 py-2 rounded-lg font-bold bg-primary text-primary-foreground shadow-2xs cursor-pointer">All</button>
+          <button type="button" id="duty-pill-standby" onclick="setDutyFilter('standby')" class="px-3 py-2 rounded-lg font-semibold border border-border bg-card text-muted-foreground hover:text-foreground cursor-pointer">Standby</button>
+          <button type="button" id="duty-pill-on_duty" onclick="setDutyFilter('on_duty')" class="px-3 py-2 rounded-lg font-semibold border border-border bg-card text-muted-foreground hover:text-foreground cursor-pointer">On Duty</button>
+          <button type="button" id="duty-pill-on_leave" onclick="setDutyFilter('on_leave')" class="px-3 py-2 rounded-lg font-semibold border border-border bg-card text-muted-foreground hover:text-foreground cursor-pointer">On Leave</button>
+          <button type="button" onclick="resetDirectoryFilters()" class="px-3 py-2 rounded-lg font-semibold border border-border bg-card text-foreground hover:bg-muted cursor-pointer">Reset</button>
+        </div>
+      </div>
+
+      <!-- DataGrid Table (Matches 09-admin-driver-management.html 4-Column Layout + Actions) -->
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs table-fixed">
+          <thead>
+            <tr class="bg-muted/40 text-foreground font-bold border-b border-border select-none">
+              <th class="h-11 px-4 text-xs font-bold text-foreground w-[32%] sm:w-[27%] cursor-pointer hover:text-primary" onclick="sortTable('name')">Driver Personnel</th>
+              <th class="h-11 px-4 text-xs font-bold text-foreground w-[28%] sm:w-[23%] cursor-pointer hover:text-primary" onclick="sortTable('office')">Assigned Station &amp; Contact</th>
+              <th class="hidden sm:table-cell h-11 px-4 text-xs font-bold text-foreground w-[26%]">LTO Professional License</th>
+              <th class="h-11 px-4 text-xs font-bold text-foreground text-right w-[24%] sm:w-[15%] cursor-pointer hover:text-primary" onclick="sortTable('duty')">Duty Readiness</th>
+              <th class="h-11 px-4 text-xs font-bold text-foreground text-right hidden md:table-cell w-[9%]">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="table-body" class="divide-y divide-border"></tbody>
+        </table>
+      </div>
+
+      <!-- Pagination Footer (Strictly 25 per page per ui-design.md) -->
+      <div class="px-4 py-3 sm:px-6 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-3 text-xs bg-muted/10">
+        <div class="text-muted-foreground">
+          Showing <strong id="page-start" class="text-foreground font-semibold">1</strong> to <strong id="page-end" class="text-foreground font-semibold">14</strong> of <strong id="total-count" class="text-foreground font-semibold">14</strong> drivers
+        </div>
+        <div class="flex items-center gap-1">
+          <button type="button" id="prev-btn" onclick="changePage(-1)" class="h-8 px-3 rounded-lg border border-border bg-card text-foreground text-xs font-semibold hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer">
+            Previous
+          </button>
+          <div id="pagination-pages" class="flex items-center gap-1"></div>
+          <button type="button" id="next-btn" onclick="changePage(1)" class="h-8 px-3 rounded-lg border border-border bg-card text-foreground text-xs font-semibold hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer">
+            Next
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- =====================================================
+         VIEW B: DRIVER SCHEDULE CALENDAR (Hours (Day) | Week | Month)
+         ===================================================== -->
+    <div id="section-schedule" class="hidden space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 sm:p-6 rounded-2xl bg-card border border-border shadow-xs">
+        <div>
+          <h2 id="cal-card-title" class="text-xl sm:text-2xl font-bold text-foreground tracking-tight">
+            Daily Driver Dispatch Schedule
+          </h2>
+          <p id="cal-card-desc" class="text-xs text-muted-foreground mt-0.5">
+            Track chauffeur duty availability and hourly dispatch missions for Friday, March 27, 2026 (06:00 AM – 08:00 PM).
+          </p>
+        </div>
+
+        <div class="inline-flex items-center rounded-lg border border-border bg-muted/40 p-1 shrink-0 self-start sm:self-auto shadow-2xs">
+          <button type="button" id="mode-btn-hours" onclick="setCalMode('hours')"
+            class="px-3 py-1 rounded-md text-xs font-bold transition-all cursor-pointer bg-primary text-primary-foreground shadow-xs">
+            Hours (Day)
+          </button>
+          <button type="button" id="mode-btn-week" onclick="setCalMode('week')"
+            class="px-3 py-1 rounded-md text-xs font-bold transition-all cursor-pointer text-muted-foreground hover:text-foreground">
+            Week
+          </button>
+          <button type="button" id="mode-btn-month" onclick="setCalMode('month')"
+            class="px-3 py-1 rounded-md text-xs font-bold transition-all cursor-pointer text-muted-foreground hover:text-foreground">
+            Month
+          </button>
+        </div>
+      </div>
+
+      <!-- Toolbar (Search + External Toggle + Status Legend + Date Nav) -->
+      <div class="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-3 flex-1">
+          <div class="relative flex-1 min-w-[210px] max-w-sm">
+            <svg class="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" viewBox="0 0 256 256" fill="currentColor">
+              <path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"></path>
+            </svg>
+            <input type="text" id="sched-search-input" oninput="syncSearch(this.value)"
+              placeholder="Filter driver name, ID, office, TT #..."
+              class="h-10 pl-9 pr-3 text-xs sm:text-sm bg-card border border-input rounded-lg w-full focus:outline-none focus:ring-2 focus:ring-primary/30" />
+          </div>
+
+          <label class="inline-flex items-center gap-2 h-10 px-3 rounded-lg border border-border bg-card text-xs font-medium text-foreground cursor-pointer shadow-2xs select-none">
+            <input type="checkbox" id="chk-show-external" onchange="toggleExternalDrivers(this.checked)" class="size-4 accent-primary cursor-pointer rounded" />
+            <span>Show External Lending Drivers</span>
+          </label>
+
+          <!-- Compact Status Legend matching Dispatch -->
+          <div class="hidden xl:flex items-center gap-3 pl-2 text-[11px] font-medium text-muted-foreground">
+            <span class="inline-flex items-center gap-1"><span class="size-2 rounded-full bg-emerald-500"></span> Approved / Dispatched</span>
+            <span class="inline-flex items-center gap-1"><span class="size-2 rounded-full bg-primary"></span> For PGSO Review</span>
+            <span class="inline-flex items-center gap-1"><span class="size-2 rounded-full bg-amber-500"></span> Hold / Waiting GO / TO Due</span>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between sm:justify-end gap-2 shrink-0">
+          <div id="sched-day-nav" class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="jumpToToday()" class="h-9 px-3 text-xs font-semibold rounded-lg border border-border bg-card hover:bg-muted/60 cursor-pointer shadow-2xs">
+              Today
+            </button>
+            <div class="inline-flex items-center rounded-lg border border-border bg-card p-1 shadow-2xs">
+              <button type="button" onclick="shiftDate(-1)" class="h-7 px-2 text-xs font-medium text-muted-foreground hover:text-foreground cursor-pointer rounded hover:bg-muted">Prev</button>
+              <input type="date" id="sched-date-picker" value="2026-03-27" onchange="setSelectedDate(this.value)"
+                class="h-8 px-2 mx-1 rounded border border-border/70 bg-background text-xs font-semibold font-mono text-foreground cursor-pointer focus:outline-none" />
+              <button type="button" onclick="shiftDate(1)" class="h-7 px-2 text-xs font-medium text-muted-foreground hover:text-foreground cursor-pointer rounded hover:bg-muted">Next</button>
+            </div>
+          </div>
+          <span id="sched-count-badge" class="h-9 px-3 rounded-lg border border-border bg-card text-xs font-semibold inline-flex items-center shrink-0">
+            14 drivers
+          </span>
+        </div>
+      </div>
+
+      <!-- Sub-View 1: Hours (Day) Timeline (06:00 - 20:00 matching Dispatch) -->
+      <div id="cal-view-hours" class="rounded-xl border border-border bg-card shadow-xs overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full min-w-[1120px] border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-border bg-muted/40 text-muted-foreground font-semibold">
+                <th class="py-3 px-4 text-left w-72 font-bold text-foreground">DRIVER &amp; STATION</th>
+                <th class="py-3 px-1 text-center font-mono font-medium border-l border-border/50 text-[11px]">06:00</th>
+                <th class="py-3 px-1 text-center font-mono font-medium border-l border-border/50 text-[11px]">07:00</th>
+                <th class="py-3 px-1 text-center font-mono font-medium border-l border-border/50 text-[11px]">08:00</th>
+                <th class="py-3 px-1 text-center font-mono font-medium border-l border-border/50 text-[11px]">09:00</th>
+                <th class="py-3 px-1 text-center font-mono font-medium border-l border-border/50 text-[11px]">10:00</th>
+                <th class="py-3 px-1 text-center font-mono font-medium border-l border-border/50 text-[11px]">11:00</th>
+                <th class="py-3 px-1 text-center font-mono font-medium border-l border-border/50 text-[11px]">12:00</th>
+                <th class="py-3 px-1 text-center font-mono font-medium border-l border-border/50 text-[11px]">13:00</th>
+                <th class="py-3 px-1 text-center font-mono font-medium border-l border-border/50 text-[11px]">14:00</th>
+                <th class="py-3 px-1 text-center font-mono font-medium border-l border-border/50 text-[11px]">15:00</th>
+                <th class="py-3 px-1 text-center font-mono font-medium border-l border-border/50 text-[11px]">16:00</th>
+                <th class="py-3 px-1 text-center font-mono font-medium border-l border-border/50 text-[11px]">17:00</th>
+                <th class="py-3 px-1 text-center font-mono font-medium border-l border-border/50 text-[11px]">18:00</th>
+                <th class="py-3 px-1 text-center font-mono font-medium border-l border-border/50 text-[11px]">19:00</th>
+                <th class="py-3 px-1 text-center font-mono font-medium border-l border-border/50 text-[11px]">20:00</th>
+              </tr>
+            </thead>
+            <tbody id="sched-hours-tbody" class="divide-y divide-border"></tbody>
+          </table>
+        </div>
+        <div id="sched-hours-pager" class="hidden p-4 bg-card border-t border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="text-xs text-muted-foreground">Showing <span id="sched-hours-range" class="font-bold text-foreground">1–25</span> of <span id="sched-hours-total" class="font-bold text-foreground">14</span> drivers</div>
+          <div class="flex items-center gap-2">
+            <button type="button" id="sched-hours-prev" onclick="changeSchedPage(-1)" class="h-8 px-3 rounded-lg border border-border bg-card text-foreground hover:bg-muted text-xs font-semibold disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer">&lt; Previous</button>
+            <span id="sched-hours-page-label" class="text-xs font-mono font-semibold text-muted-foreground">Page 1 / 1</span>
+            <button type="button" id="sched-hours-next" onclick="changeSchedPage(1)" class="h-8 px-3 rounded-lg border border-border bg-card text-foreground hover:bg-muted text-xs font-semibold disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer">Next &gt;</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sub-View 2: Week Matrix (7 Days Mon–Sun) -->
+      <div id="cal-view-week" class="hidden rounded-xl border border-border bg-card shadow-xs overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full min-w-[1040px] table-fixed border-collapse text-xs">
+            <thead>
+              <tr id="sched-week-head" class="border-b border-border bg-muted/50 text-muted-foreground font-semibold"></tr>
+            </thead>
+            <tbody id="sched-week-tbody" class="divide-y divide-border"></tbody>
+          </table>
+        </div>
+        <div id="sched-week-pager" class="hidden p-4 bg-card border-t border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="text-xs text-muted-foreground">Showing <span id="sched-week-range" class="font-bold text-foreground">1–25</span> of <span id="sched-week-total" class="font-bold text-foreground">14</span> drivers</div>
+          <div class="flex items-center gap-2">
+            <button type="button" id="sched-week-prev" onclick="changeSchedPage(-1)" class="h-8 px-3 rounded-lg border border-border bg-card text-foreground hover:bg-muted text-xs font-semibold disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer">&lt; Previous</button>
+            <span id="sched-week-page-label" class="text-xs font-mono font-semibold text-muted-foreground">Page 1 / 1</span>
+            <button type="button" id="sched-week-next" onclick="changeSchedPage(1)" class="h-8 px-3 rounded-lg border border-border bg-card text-foreground hover:bg-muted text-xs font-semibold disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer">Next &gt;</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sub-View 3: Month Calendar (Shared 2.5-pill scrollable + gradient + rubber-band snap) -->
+      <div id="cal-view-month" class="hidden rounded-xl border border-border bg-card shadow-xs overflow-hidden">
+        <div class="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 border-b border-border bg-muted/20">
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="shiftMonth(-1)" class="h-8 px-3 rounded-lg border border-border bg-card hover:bg-muted text-xs font-semibold cursor-pointer">Previous Month</button>
+            <div class="px-3 py-1 bg-card border border-border rounded-lg shadow-2xs">
+              <span id="sched-month-label" class="font-extrabold text-foreground text-sm tracking-tight">March 2026</span>
+            </div>
+            <button type="button" onclick="shiftMonth(1)" class="h-8 px-3 rounded-lg border border-border bg-card hover:bg-muted text-xs font-semibold cursor-pointer">Next Month</button>
+          </div>
+          <button type="button" onclick="jumpToToday(); setCalMode('month');" class="h-8 px-3 text-xs font-semibold text-primary hover:bg-primary/10 rounded-lg cursor-pointer">
+            Jump to Current Month (March 2026)
+          </button>
+        </div>
+
+        <div class="overflow-x-auto">
+          <div class="min-w-[760px]">
+            <div class="grid grid-cols-7 border-b border-border bg-muted/40 text-center font-bold text-xs text-muted-foreground py-3">
+              <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+            </div>
+            <div id="sched-month-grid" class="grid grid-cols-7 divide-x divide-y divide-border"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- =====================================================
+       ROW ACTION OPTIONS MODAL (View-Only TTP — Attendance & Credentials Edited by Admin)
+       ===================================================== -->
+  <div id="row-action-modal" onclick="if (event.target === this) closeRowActionModal()" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-card border border-border rounded-2xl max-w-md w-full overflow-hidden shadow-xl">
+      <div class="p-5 border-b border-border bg-muted/15 flex items-center justify-between">
+        <div class="min-w-0">
+          <h3 id="row-action-title" class="text-sm font-bold text-foreground truncate">Danilo C. Navarro</h3>
+          <p id="row-action-subtitle" class="text-xs text-muted-foreground font-mono truncate">PGSO-DRV-001 • Standby • PGSO Pool</p>
+        </div>
+        <button type="button" onclick="closeRowActionModal()" class="size-8 rounded-lg text-muted-foreground hover:text-foreground flex items-center justify-center hover:bg-muted cursor-pointer shrink-0">✕</button>
+      </div>
+
+      <div class="p-4 space-y-2">
+        <button type="button" onclick="openSelectedDriverDossier()"
+          class="w-full p-3 rounded-xl border border-border hover:border-primary/40 hover:bg-primary/5 flex items-start gap-3 transition-colors text-left cursor-pointer group">
+          <div class="size-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+            <svg class="size-5" viewBox="0 0 256 256" fill="currentColor">
+              <path d="M247.31,124.76c-.35-.79-8.82-19.58-27.65-38.41C194.57,61.26,162.88,48,128,48S61.43,61.26,36.34,86.35C17.51,105.18,9,124,8.69,124.76a8,8,0,0,0,0,6.5c.35.79,8.82,19.57,27.65,38.4C61.43,194.74,93.12,208,128,208s66.57-13.26,91.66-38.34c18.83-18.83,27.3-37.61,27.65-38.4A8,8,0,0,0,247.31,124.76ZM128,192c-30.78,0-57.67-11.19-79.93-33.25A133.47,133.47,0,0,1,25,128,133.33,133.33,0,0,1,48.07,97.25C70.33,75.19,97.22,64,128,64s57.67,11.19,79.93,33.25A133.46,133.46,0,0,1,231.05,128C223.84,141.46,192.43,192,128,192Zm0-112a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Z"></path>
+            </svg>
+          </div>
+          <div>
+            <p class="font-bold text-sm text-foreground group-hover:text-primary transition-colors">View Driver Dossier &amp; Attendance Log</p>
+            <p class="text-xs text-muted-foreground mt-0.5">Inspect LTO license restrictions, medical clearance, regular vehicle, and Admin duty logs.</p>
+          </div>
+        </button>
+
+        <button type="button" onclick="inspectSelectedDriverSchedule()"
+          class="w-full p-3 rounded-xl border border-border hover:border-blue-500/40 hover:bg-blue-500/5 flex items-start gap-3 transition-colors text-left cursor-pointer group">
+          <div class="size-9 rounded-lg bg-blue-500/10 text-blue-700 flex items-center justify-center shrink-0">
+            <svg class="size-5" viewBox="0 0 256 256" fill="currentColor">
+              <path d="M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM72,48v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80H48V48ZM208,208H48V96H208V208Z"></path>
+            </svg>
+          </div>
+          <div>
+            <p class="font-bold text-sm text-foreground group-hover:text-primary transition-colors">View Driver Schedule</p>
+            <p class="text-xs text-muted-foreground mt-0.5">Jump directly to this driver's hourly &amp; weekly dispatch timetable.</p>
+          </div>
+        </button>
+
+        <button type="button" onclick="copyDriverLicense()"
+          class="w-full p-3 rounded-xl border border-border hover:bg-muted/40 flex items-start gap-3 transition-colors text-left cursor-pointer group">
+          <div class="size-9 rounded-lg bg-muted text-muted-foreground flex items-center justify-center shrink-0">
+            <svg class="size-5" viewBox="0 0 256 256" fill="currentColor">
+              <path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"></path>
+            </svg>
+          </div>
+          <div>
+            <p class="font-bold text-sm text-foreground group-hover:text-primary transition-colors">Copy LTO License Code</p>
+            <p class="text-xs text-muted-foreground mt-0.5">Copy official license number and employee ID for Trip Ticket entry.</p>
+          </div>
+        </button>
+      </div>
+
+      <div class="px-4 py-3 bg-muted/20 border-t border-border flex items-center justify-between gap-2">
+        <span class="text-[11px] text-muted-foreground">Duty/leave toggles managed by Admin.</span>
+        <button type="button" onclick="closeRowActionModal()" class="h-8 px-4 rounded-lg border border-border bg-card hover:bg-muted text-xs font-semibold text-foreground cursor-pointer">Dismiss</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================
+       DRIVER DOSSIER MODAL (Matches 11-admin-driver-profile.html Read-Only Fields)
+       ===================================================== -->
+  <div id="driver-details-modal" onclick="if (event.target === this) closeDriverDetailsModal()" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-card border border-border rounded-2xl max-w-2xl w-full p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between pb-3 border-b border-border">
+        <div class="flex items-center gap-3 min-w-0">
+          <div id="det-avatar" class="size-12 rounded-xl bg-primary/10 border border-primary/20 text-primary flex items-center justify-center font-extrabold text-base font-mono shrink-0">DN</div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <h2 id="det-name" class="text-lg font-bold text-foreground truncate">Danilo C. Navarro</h2>
+              <span id="det-duty-badge"></span>
+            </div>
+            <p id="det-meta" class="text-xs text-muted-foreground font-mono mt-0.5 truncate">PGSO-DRV-001 • Heavy Vehicle Driver II • Plantilla</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeDriverDetailsModal()" class="size-8 rounded-lg text-muted-foreground hover:text-foreground flex items-center justify-center hover:bg-muted cursor-pointer shrink-0">✕</button>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
+        <div class="p-3 rounded-lg bg-muted/40 border border-border">
+          <p class="text-muted-foreground">Assigned Station</p>
+          <p id="det-station" class="font-bold text-foreground mt-1">PGSO • Motorpool</p>
+        </div>
+        <div class="p-3 rounded-lg bg-muted/40 border border-border">
+          <p class="text-muted-foreground">Contact Mobile</p>
+          <p id="det-phone" class="font-bold text-foreground font-mono mt-1">+63 917 458 1290</p>
+        </div>
+        <div class="p-3 rounded-lg bg-muted/40 border border-border">
+          <p class="text-muted-foreground">Regular Vehicle</p>
+          <p id="det-vehicle" class="font-bold text-foreground font-mono mt-1">SJA-1092 • Innova</p>
+        </div>
+        <div class="p-3 rounded-lg bg-muted/40 border border-border">
+          <p class="text-muted-foreground">LTO License #</p>
+          <p id="det-license" class="font-bold text-foreground font-mono mt-1">D02-14-089123</p>
+        </div>
+        <div class="p-3 rounded-lg bg-muted/40 border border-border">
+          <p class="text-muted-foreground">License Status</p>
+          <p id="det-lic-status" class="font-bold text-emerald-600 mt-1">Valid (Nov 24, 2027)</p>
+        </div>
+        <div class="p-3 rounded-lg bg-muted/40 border border-border">
+          <p class="text-muted-foreground">Restrictions / Medical</p>
+          <p id="det-codes" class="font-bold text-foreground mt-1">Codes 1, 2, 3 • Passed</p>
+        </div>
+      </div>
+
+      <!-- Attendance & Leave Audit Log (Logged by Admin) -->
+      <div class="space-y-2 pt-1">
+        <h4 class="font-bold text-xs uppercase tracking-wider text-muted-foreground">Admin Attendance &amp; Duty Change Log</h4>
+        <div id="det-attendance-log" class="space-y-2 text-xs"></div>
+      </div>
+
+      <!-- Assigned Missions -->
+      <div class="space-y-2 pt-1">
+        <h4 class="font-bold text-xs uppercase tracking-wider text-muted-foreground">Scheduled Missions (Mar 2026)</h4>
+        <div id="det-missions-list" class="space-y-2 text-xs"></div>
+      </div>
+
+      <div class="pt-3 border-t border-border flex items-center justify-between gap-2">
+        <span class="text-xs text-muted-foreground">Attendance, leave &amp; credentials are maintained by Admin.</span>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="closeDriverDetailsModal()" class="h-9 px-4 rounded-lg border border-border text-xs font-semibold hover:bg-muted text-foreground cursor-pointer">Close</button>
+          <button type="button" onclick="openScheduleFromDossier()" class="h-9 px-4 rounded-lg bg-primary text-primary-foreground text-xs font-bold hover:bg-blue-800 inline-flex items-center gap-2 cursor-pointer">
+            <span>View Driver Schedule</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================
+       TRIP TICKET DISPATCH DETAILS MODAL (In-Page Inspection)
+       ===================================================== -->
+  <div id="booking-detail-modal" onclick="if (event.target === this) closeBookingModal()"
+    class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-card border border-border rounded-2xl max-w-md w-full overflow-hidden shadow-xl">
+      <div class="p-5 border-b border-border bg-muted/20 flex items-start justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2 flex-wrap text-xs font-bold text-primary font-mono">
+            <span id="bk-trip-ref">PEO-26-0005</span>
+            <span id="bk-office-badge" class="px-2 py-0.5 rounded bg-blue-50 text-primary border border-blue-200 text-[10px] font-sans">PEO</span>
+            <span id="bk-status-pill" class="px-2 py-0.5 rounded-full border text-[10px] font-sans font-bold">Approved / Dispatched</span>
+          </div>
+          <h3 id="bk-title" class="text-base font-bold text-foreground mt-1">Basud Drainage Inspection</h3>
+          <p id="bk-channel" class="text-xs text-muted-foreground mt-0.5">Digital Approval</p>
+        </div>
+        <button type="button" onclick="closeBookingModal()" class="size-8 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground flex items-center justify-center cursor-pointer shrink-0">✕</button>
+      </div>
+
+      <div class="p-5 space-y-4 text-xs">
+        <div class="p-3 rounded-lg bg-muted/30 border border-border space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-muted-foreground">Schedule Window:</span>
+            <span id="bk-window" class="font-mono font-bold text-foreground">2026-03-27 • 07:00 – 14:00</span>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-muted-foreground">Designated Driver:</span>
+            <span id="bk-driver" class="font-bold text-foreground">Ricardo Morales</span>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-muted-foreground">Assigned Vehicle:</span>
+            <span id="bk-vehicle" class="font-bold text-foreground text-right">SAB-3412 • Toyota Hilux 4x4</span>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-muted-foreground">TO &amp; RIS Ref:</span>
+            <span id="bk-refs" class="font-mono font-semibold text-foreground">TO-2026-0420 • RIS #3202</span>
+          </div>
+        </div>
+
+        <div id="bk-conflict-box" class="hidden p-3 rounded-lg border border-rose-300 bg-rose-50 text-[11px] text-rose-900 font-semibold"></div>
+        <div id="bk-note-box" class="hidden p-3 rounded-lg border border-amber-300 bg-amber-50 text-[11px] text-amber-950 font-medium"></div>
+
+        <div class="flex items-center justify-between gap-2 pt-1">
+          <a id="bk-review-link" href="02-ttp-request-review.html"
+            class="flex-1 h-9 px-3 rounded-lg bg-primary hover:bg-blue-800 text-white text-xs font-bold inline-flex items-center justify-center shadow-xs transition-colors">
+            Open Specific Dispatch Details
+          </a>
+          <a id="bk-dispatch-link" href="05-ttp-dispatch-schedule.html"
+            class="h-9 px-3 rounded-lg border border-border bg-card hover:bg-muted text-foreground text-xs font-semibold inline-flex items-center justify-center transition-colors">
+            Dispatch Calendar
+          </a>
+          <a id="bk-liq-link" href="04-ttp-liquidation-audit.html"
+            class="hidden h-9 px-3 rounded-lg border border-border bg-card hover:bg-muted text-foreground text-xs font-semibold inline-flex items-center justify-center transition-colors">
+            Audit
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Banner -->
+  <div id="toast-banner" class="fixed bottom-5 right-5 z-50 hidden bg-slate-900 text-white text-xs font-medium px-4 py-3 rounded-xl shadow-lg border border-slate-700 max-w-sm"></div>
+
+  <script>
+    const HOURS = [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
+
+    const DRIVERS = [
+      // PGSO Central Pool Chauffeurs
+      {
+        id: 'PGSO-DRV-001', initials: 'DN', name: 'Danilo C. Navarro', role: 'Heavy Vehicle Driver II • Plantilla',
+        isPool: true, office: 'Provincial General Services Office (PGSO Pool)', officeAbbr: 'PGSO', stationTag: 'PGSO • Motorpool',
+        phone: '+63 917 458 1290', regularVehicle: 'SJA-1092 • Toyota Innova 2.8E',
+        license: 'D02-14-089123', licState: 'valid', licLabel: 'Valid (Nov 24, 2027)', codes: 'Codes 1, 2, 3',
+        duty: 'standby', medical: 'Cleared (Jan 2026)',
+        attendanceLogs: [
+          { at: '2026-03-27 07:15', actor: 'Admin (R. De Guzman)', change: 'Standby Pool — Checked in at PGSO Motorpool after Mar 22 Basud mission.' },
+          { at: '2026-03-22 06:30', actor: 'Admin (R. De Guzman)', change: 'Marked On Duty for emergency Sunday PPDO walk-in dispatch.' }
+        ]
+      },
+      {
+        id: 'PGSO-DRV-002', initials: 'JS', name: 'Jerome P. Salazar', role: 'Passenger Coaster Driver • Plantilla',
+        isPool: true, office: 'Provincial General Services Office (PGSO Pool)', officeAbbr: 'PGSO', stationTag: 'PGSO • Motorpool',
+        phone: '+63 918 330 4120', regularVehicle: 'SAA-8011 • Toyota Coaster 28-Seater',
+        license: 'D02-15-044918', licState: 'valid', licLabel: 'Valid (Aug 12, 2027)', codes: 'Codes 1, 2, 3, 8',
+        duty: 'on_duty', medical: 'Cleared (Feb 2026)',
+        attendanceLogs: [
+          { at: '2026-03-27 06:45', actor: 'Admin (R. De Guzman)', change: 'Assigned On Duty — Afternoon PSWDO Vinzons Coaster deployment.' }
+        ]
+      },
+      {
+        id: 'PGSO-DRV-003', initials: 'ER', name: 'Eduardo R. Ramos', role: 'Emergency Rescue Driver • Plantilla',
+        isPool: true, office: 'Provincial General Services Office (PGSO Pool)', officeAbbr: 'PGSO', stationTag: 'PGSO • Motorpool',
+        phone: '+63 917 889 2011', regularVehicle: 'SKR-8812 • Ford Ranger 4x4',
+        license: 'D02-12-031882', licState: 'valid', licLabel: 'Valid (Oct 30, 2027)', codes: 'Codes 1, 2, 3',
+        duty: 'on_duty', medical: 'Cleared (Jan 2026)',
+        attendanceLogs: [
+          { at: '2026-03-27 05:50', actor: 'Admin (R. De Guzman)', change: 'Marked On Duty — Live Labo Flood Evacuation support (MDRRMO).' }
+        ]
+      },
+      {
+        id: 'PGSO-DRV-004', initials: 'BM', name: 'Roberto "Bert" Mendoza', role: 'Heavy Vehicle Driver II • Plantilla',
+        isPool: true, office: 'Provincial General Services Office (PGSO Pool)', officeAbbr: 'PGSO', stationTag: 'PGSO • Motorpool',
+        phone: '+63 918 291 8201', regularVehicle: 'SLA-4209 • Isuzu D-Max 4x4',
+        license: 'D02-11-019442', licState: 'valid', licLabel: 'Valid (May 18, 2027)', codes: 'Codes 1, 2, 3',
+        duty: 'standby', medical: 'Cleared (Feb 2026)',
+        attendanceLogs: [
+          { at: '2026-03-26 17:00', actor: 'Admin (R. De Guzman)', change: 'Returned to Standby Pool — Ready for Mar 29 PHO Sta. Elena backup.' }
+        ]
+      },
+      {
+        id: 'PGSO-DRV-005', initials: 'RC', name: 'Ramon C. Castillo', role: 'Motorpool Utility Driver • Casual',
+        isPool: true, office: 'Provincial General Services Office (PGSO Pool)', officeAbbr: 'PGSO', stationTag: 'PGSO • Motorpool',
+        phone: '+63 919 602 1844', regularVehicle: 'SAA-2018 • Nissan Urvan Cargo',
+        license: 'D02-16-072301', licState: 'expiring', licLabel: 'Expiring in 18d (Apr 14)', codes: 'Codes 1, 2',
+        duty: 'standby', medical: 'Cleared (Jan 2026)',
+        attendanceLogs: [
+          { at: '2026-03-25 08:00', actor: 'Admin (HR Sync)', change: 'License renewal reminder flagged (< 30 days remaining).' }
+        ]
+      },
+
+      // Department-Assigned Capitol Drivers
+      {
+        id: 'PEO-DRV-006', initials: 'RM', name: 'Ricardo T. Morales', role: 'Driver II • Office Plantilla',
+        isPool: false, office: 'Provincial Engineering Office (PEO)', officeAbbr: 'PEO', stationTag: 'PEO • Engineering',
+        phone: '+63 917 512 9088', regularVehicle: 'SAB-3412 • Toyota Hilux 4x4',
+        license: 'N01-14-051902', licState: 'valid', licLabel: 'Valid (Sep 02, 2027)', codes: 'Codes 1, 2, 3',
+        duty: 'on_duty', medical: 'Cleared (Jan 2026)',
+        attendanceLogs: [
+          { at: '2026-03-27 06:50', actor: 'Admin (R. De Guzman)', change: 'On Duty — PEO Basud Drainage Inspection (Convoy Lead for Mar 28).' }
+        ]
+      },
+      {
+        id: 'PHO-DRV-007', initials: 'NV', name: 'Nelson V. Valencia', role: 'Ambulance & Medical Courier Driver',
+        isPool: false, office: 'Provincial Health Office (PHO)', officeAbbr: 'PHO', stationTag: 'PHO • Health',
+        phone: '+63 998 221 7743', regularVehicle: 'SJN-636 • Mitsubishi L300',
+        license: 'D02-15-066310', licState: 'valid', licLabel: 'Valid (Jul 14, 2027)', codes: 'Codes 1, 2',
+        duty: 'on_duty', medical: 'Cleared (Feb 2026)',
+        attendanceLogs: [
+          { at: '2026-03-27 07:30', actor: 'Admin (R. De Guzman)', change: 'On Duty — PHO Paracale Hospital Medical Supply Run.' }
+        ]
+      },
+      {
+        id: 'PHO-DRV-008', initials: 'MA', name: 'Marco A. Alano', role: 'Driver I • Office Plantilla',
+        isPool: false, office: 'Provincial Health Office (PHO)', officeAbbr: 'PHO', stationTag: 'PHO • Health',
+        phone: '+63 928 773 1904', regularVehicle: 'SJN-636 • Mitsubishi L300 (Alt)',
+        license: 'N01-18-041209', licState: 'valid', licLabel: 'Valid (Dec 19, 2027)', codes: 'Codes 1, 2',
+        duty: 'standby', medical: 'Cleared (Jan 2026)',
+        attendanceLogs: [
+          { at: '2026-03-24 08:15', actor: 'Admin (R. De Guzman)', change: 'Standby — Scheduled for Mar 29 Sta. Elena RHU once GO signs.' }
+        ]
+      },
+      {
+        id: 'PSWDO-DRV-009', initials: 'LM', name: 'Lester M. Mendoza', role: 'Field Welfare Driver • Plantilla',
+        isPool: false, office: 'Provincial Social Welfare Office (PSWDO)', officeAbbr: 'PSWDO', stationTag: 'PSWDO • Welfare',
+        phone: '+63 998 334 0981', regularVehicle: 'SAA-2024 • Toyota HiAce Commuter',
+        license: 'N01-19-033190', licState: 'valid', licLabel: 'Valid (Oct 11, 2027)', codes: 'Codes 1, 2, 3',
+        duty: 'standby', medical: 'Cleared (Feb 2026)',
+        attendanceLogs: [
+          { at: '2026-03-26 17:15', actor: 'Admin (R. De Guzman)', change: 'Completed PSWDO-26-0014 Vinzons mission; returned to Standby.' }
+        ]
+      },
+      {
+        id: 'OPAG-DRV-010', initials: 'AQ', name: 'Manuel P. Aquino', role: 'Agricultural Field Driver',
+        isPool: false, office: 'Office of the Provincial Agriculturist (OPAg)', officeAbbr: 'OPAg', stationTag: 'OPAg • Agriculture',
+        phone: '+63 915 204 8819', regularVehicle: 'SGZ-401 • Isuzu D-Max Dropside',
+        license: 'D02-13-056712', licState: 'valid', licLabel: 'Valid (Jul 19, 2027)', codes: 'Codes 1, 2, 3',
+        duty: 'on_leave', medical: 'Cleared (Jan 2026)',
+        attendanceLogs: [
+          { at: '2026-03-26 16:00', actor: 'Admin (R. De Guzman)', change: 'Toggled to On Official Leave (Mar 27–30) — Medical Leave; OPAg requested PGSO Pool Drivers.' }
+        ]
+      },
+      {
+        id: 'PASSO-DRV-011', initials: 'RV', name: 'Rolando V. Villanueva', role: 'Assessment Field Driver',
+        isPool: false, office: "Provincial Assessor's Office (PAssO)", officeAbbr: 'PASSO', stationTag: 'PAssO • Assessor',
+        phone: '+63 917 908 1123', regularVehicle: 'SKB-2104 • Toyota Innova 2.8E',
+        license: 'D02-17-019084', licState: 'valid', licLabel: 'Valid (Jan 28, 2028)', codes: 'Codes 1, 2',
+        duty: 'on_duty', medical: 'Cleared (Jan 2026)',
+        attendanceLogs: [
+          { at: '2026-03-27 08:10', actor: 'Admin (R. De Guzman)', change: 'On Duty — PAssO-26-0006 Jose Panganiban tax assessment run (09:00–17:00).' }
+        ]
+      },
+      {
+        id: 'PDRRMO-DRV-012', initials: 'ED', name: 'Efren B. Domingo', role: 'Rescue Truck Operator',
+        isPool: false, office: 'Provincial Disaster Risk Reduction (PDRRMO)', officeAbbr: 'PDRRMO', stationTag: 'PDRRMO • Rescue',
+        phone: '+63 928 411 9022', regularVehicle: 'DON-0101 • Toyota Hilux Rescue',
+        license: 'D04-15-081033', licState: 'valid', licLabel: 'Valid (Apr 05, 2028)', codes: 'Codes 1, 2, 3',
+        duty: 'standby', medical: 'Cleared (Feb 2026)',
+        attendanceLogs: [
+          { at: '2026-03-27 06:00', actor: 'Admin (R. De Guzman)', change: 'Checked in Standby at Rescue Ops Center.' }
+        ]
+      },
+      {
+        id: 'PROVET-DRV-013', initials: 'JB', name: 'Jaime C. Bautista', role: 'Livestock Logistics Driver',
+        isPool: false, office: 'Provincial Veterinary Office (ProVet)', officeAbbr: 'ProVet', stationTag: 'ProVet • Veterinary',
+        phone: '+63 917 611 4029', regularVehicle: 'SEB-7712 • Mitsubishi L300',
+        license: 'N01-16-099412', licState: 'valid', licLabel: 'Valid (Jun 14, 2027)', codes: 'Codes 1, 2',
+        duty: 'standby', medical: 'Cleared (Jan 2026)',
+        attendanceLogs: [
+          { at: '2026-03-25 08:00', actor: 'Admin (R. De Guzman)', change: 'Verified Standby attendance.' }
+        ]
+      },
+      {
+        id: 'PPDO-DRV-014', initials: 'CG', name: 'Carlo G. Gutierrez', role: 'Planning Office Chauffeur',
+        isPool: false, office: 'Provincial Planning & Dev. Office (PPDO)', officeAbbr: 'PPDO', stationTag: 'PPDO • Planning',
+        phone: '+63 918 704 5519', regularVehicle: 'SAA-2023 • Toyota HiAce',
+        license: 'D02-11-028901', licState: 'expired', licLabel: 'Expired (Mar 10, 2026)', codes: 'Codes 1, 2',
+        duty: 'standby', medical: 'Pending Renewal',
+        attendanceLogs: [
+          { at: '2026-03-11 08:30', actor: 'Admin (Compliance Hold)', change: 'License Expired — Dispatch blocked until renewed LTO OR submitted to Admin.' }
+        ]
+      },
+      {
+        id: 'PGO-DRV-015', initials: 'AS', name: 'Ariel S. Soriano', role: 'Executive Service Driver • PGO',
+        isPool: false, office: "Provincial Governor's Office (PGO)", officeAbbr: 'PGO', stationTag: 'PGO • Executive',
+        phone: '+63 917 309 8821', regularVehicle: 'SAA-2020 • Toyota Fortuner 2.8',
+        license: 'D02-14-077190', licState: 'valid', licLabel: 'Valid (Sep 30, 2027)', codes: 'Codes 1, 2',
+        duty: 'standby', medical: 'Cleared (Feb 2026)',
+        attendanceLogs: [
+          { at: '2026-03-27 07:00', actor: 'Admin (R. De Guzman)', change: 'Executive Standby at Provincial Capitol Grounds.' }
+        ]
+      },
+      {
+        id: 'PTO-DRV-016', initials: 'VT', name: 'Victor T. Tiongson', role: 'Treasury Field Driver',
+        isPool: false, office: 'Provincial Treasury Office (PTO)', officeAbbr: 'PTO', stationTag: 'PTO • Treasury',
+        phone: '+63 919 882 3104', regularVehicle: 'SAA-2025 • Toyota Innova',
+        license: 'N01-17-064120', licState: 'valid', licLabel: 'Valid (Nov 08, 2027)', codes: 'Codes 1, 2',
+        duty: 'standby', medical: 'Cleared (Jan 2026)',
+        attendanceLogs: [
+          { at: '2026-03-26 08:00', actor: 'Admin (R. De Guzman)', change: 'Standby at Provincial Treasury Wing.' }
+        ]
+      }
+    ];
+
+    const EXTERNAL_DRIVER = {
+      id: 'EXT-DPWH-01', initials: 'LD', name: 'Lending Agency Driver (DPWH)', role: 'External Agency Operator',
+      isPool: false, isExternal: true, office: 'DPWH Camarines Norte (Borrowed by PTO)', officeAbbr: 'PTO • Ext', stationTag: 'DPWH • External',
+      phone: 'Agency Dispatch Line', regularVehicle: 'DPWH-H1-442 • Borrowed Utility',
+      license: 'EXT-DPWH-9910', licState: 'expiring', licLabel: 'IRP Verification Pending', codes: 'Agency Certified',
+      duty: 'on_duty', medical: 'Agency Verified',
+      attendanceLogs: [
+        { at: '2026-03-27 07:45', actor: 'PGSO IRP Gate', change: 'External lending driver logged pending IRP OR/CR clearance for PTO-26-0008.' }
+      ]
+    };
+
+    const DRIVER_BOOKINGS = [
+      { driverId: 'PEO-DRV-006', date: '2026-03-22', endDate: '2026-03-23', startHour: 7, endHour: 17, tt: 'PEO-26-0004', office: 'PEO', vehicle: 'SJA-4410 • Ford Ranger', dest: 'NEDA Region V, Legazpi City', toRef: 'TO-2026-0365', risRef: 'RIS #3197', statusLabel: 'For Liq. Audit', channel: 'Digital Approval', reviewKey: 'liquidation-peo', liqKey: 'liquidation-peo', color: 'green', note: 'Multi-day trip (Mar 22–23); post-trip liquidation submitted.' },
+      { driverId: 'PGSO-DRV-001', date: '2026-03-22', startHour: 8, endHour: 16, tt: 'PPDO-26-0005', office: 'PPDO', vehicle: 'SJA-1092 • Toyota Innova (Pool)', dest: 'Basud Landslide Assessment', toRef: 'FOLLOW-UP TO DUE', risRef: 'RIS #3202', statusLabel: 'Pending Follow-Up TO', channel: 'Counter Walk-In (Sunday)', reviewKey: 'backdated-ppdo', liqKey: 'urgent-weekend-lock', color: 'amber', note: 'Sunday emergency release; close-out locked until Follow-Up TO arrives.' },
+      { driverId: 'PGSO-DRV-002', date: '2026-03-26', startHour: 6, endHour: 18, tt: 'CIV-26-0007', office: 'PGSO', vehicle: 'SAA-8011 • Toyota Coaster', dest: 'Naga City Medical Outreach', toRef: 'GO-MEMO-2026-091', risRef: 'RIS #3200', statusLabel: 'Approved / In Transit', channel: 'Walk-In • Civilian Lending', reviewKey: 'walkin-civ', color: 'green', note: 'Walk-In Civilian Lending with verified Governor endorsement.' },
+      { driverId: 'PSWDO-DRV-009', date: '2026-03-26', startHour: 8, endHour: 16, tt: 'PSWDO-26-0014', office: 'PSWDO', vehicle: 'SKB-2104 • Toyota Innova (Borrowed PAssO)', dest: 'Vinzons DSWD Social Center', toRef: 'TO-2026-0412', risRef: 'RIS #3199', statusLabel: 'Approved / Scheduled', channel: 'Paper • Borrowed Capitol', reviewKey: 'capitol-borrowed', color: 'green', note: 'Capitol Inter-Office Borrowed unit with signed consent memo.' },
+      { driverId: 'PGSO-DRV-003', date: '2026-03-27', startHour: 6, endHour: 17, tt: 'MDRRMO-26-0031', office: 'MDRRMO', vehicle: 'SKR-8812 • Rescue Pickup 4x4', dest: 'Labo Flood Evacuation Center', toRef: 'FOLLOW-UP TO DUE', risRef: 'RIS #3201', statusLabel: 'In Transit • Follow-Up TO Due', channel: 'Counter Walk-In • Emergency', reviewKey: 'urgent-docs', color: 'amber', note: 'Urgent emergency release; follow-up signed TO due next working day.' },
+      { driverId: 'PEO-DRV-006', date: '2026-03-27', startHour: 7, endHour: 14, tt: 'PEO-26-0005', office: 'PEO', vehicle: 'SAB-3412 • Toyota Hilux 4x4', dest: 'Basud Drainage Inspection', toRef: 'TO-2026-0420', risRef: 'RIS #3202', statusLabel: 'Approved / Dispatched', channel: 'Digital Approval', reviewKey: 'convoy', unitIdx: 0, color: 'green', note: 'Field engineering inspection dispatched cleanly.' },
+      { driverId: 'PHO-DRV-007', date: '2026-03-27', startHour: 8, endHour: 16, tt: 'PHO-26-0020', office: 'PHO', vehicle: 'SJN-636 • Mitsubishi L300', dest: 'Paracale Hospital Supply Run', toRef: 'TO-2026-0421', risRef: 'RIS #3203', statusLabel: 'Approved / Dispatched', channel: 'Paper Approval', reviewKey: 'liquidation-pho', liqKey: 'liquidation-pho', color: 'green', note: 'Medical supply delivery across Paracale RHU.' },
+      { driverId: 'PASSO-DRV-011', date: '2026-03-27', startHour: 9, endHour: 17, tt: 'PAssO-26-0006', office: 'PASSO', vehicle: 'SKB-2104 • Toyota Innova', dest: 'Jose Panganiban Assessment', toRef: 'TO-2026-0423', risRef: 'RIS #3204', statusLabel: 'Approved / Scheduled', channel: 'Walk-In Counter', reviewKey: 'capitol-borrowed', liqKey: 'no-fuel-passo', color: 'blue', note: 'Approved counter release scheduled for municipal assessor visit.' },
+      { driverId: 'PGSO-DRV-002', date: '2026-03-27', startHour: 13, endHour: 18, tt: 'PSWDO-26-0015', office: 'PSWDO', vehicle: 'SAA-8011 • Toyota Coaster (Pool)', dest: 'Vinzons Relief Aid', toRef: 'TO-2026-0424', risRef: 'RIS #3205', statusLabel: 'Approved / Scheduled', channel: 'Digital • PGSO Pool', reviewKey: 'walkin-civ', color: 'blue', note: 'PGSO Pool Coaster requested for afternoon relief deployment.' },
+      { driverId: 'EXT-DPWH-01', date: '2026-03-27', startHour: 8, endHour: 15, tt: 'PTO-26-0008', office: 'PTO', vehicle: 'DPWH-H1-442 • Borrowed Utility', dest: 'Legazpi Treasury (External)', toRef: 'TO-2026-0419', risRef: 'Pending IRP', statusLabel: 'Pending IRP Verification', channel: 'Digital • Borrowed External', reviewKey: 'external-irp', color: 'amber', isExternal: true, note: 'External borrowed driver & vehicle awaiting PGSO IRP verification.' },
+      { driverId: 'PEO-DRV-006', date: '2026-03-28', startHour: 7, endHour: 17, tt: 'PEO-26-0001', office: 'PEO', vehicle: 'SAB-3412 • Toyota Hilux 4x4', dest: 'Labo Sites (Convoy 1/2)', toRef: 'TO-2026-0418', risRef: 'Pending RIS', statusLabel: 'For PGSO Review', channel: 'Paper Approval • Convoy', reviewKey: 'convoy', unitIdx: 0, color: 'blue', note: 'Convoy lead unit 1 of 2.' },
+      { driverId: 'PGSO-DRV-001', date: '2026-03-28', startHour: 7, endHour: 17, tt: 'PEO-26-0002', office: 'PEO', vehicle: 'SJA-1092 • Toyota Innova (Pool)', dest: 'Labo Sites (Convoy 2/2)', toRef: 'TO-2026-0418', risRef: 'Pending RIS', statusLabel: 'For PGSO Review', channel: 'Paper Approval • Convoy', reviewKey: 'convoy', unitIdx: 1, color: 'blue', note: 'Convoy unit 2 of 2 with PGSO Pool chauffeur.' },
+      { driverId: 'PHO-DRV-008', date: '2026-03-29', startHour: 7, endHour: 16, tt: 'PHO-26-0019', office: 'PHO', vehicle: 'SLA-4209 • Isuzu D-Max (Pool Req.)', dest: 'Sta. Elena RHU (Waiting GO)', toRef: 'TO-2026-0422', risRef: 'Waiting GO', statusLabel: 'Early Visibility • Waiting GO', channel: 'Digital • Early Preview', reviewKey: 'waiting-go', color: 'amber', note: 'Early visibility after Office Head sign-off; awaiting Governor / PA signature.' },
+      { driverId: 'PGSO-DRV-004', date: '2026-03-30', startHour: 6, endHour: 18, tt: 'PAgO-26-0011-A', office: 'OPAg', vehicle: 'SGZ-401 • Isuzu D-Max Dropside', dest: 'Paracale Seed Monitoring', toRef: 'TO-2026-0425', risRef: 'Pending RIS', statusLabel: 'For PGSO Driver Assignment', channel: 'Paper • Drivers Only', reviewKey: 'drivers-only', unitIdx: 0, color: 'blue', note: 'PGSO Pool driver assigned while regular OPAg driver is on Admin-logged leave.' },
+      { driverId: 'PGSO-DRV-005', date: '2026-03-30', startHour: 6, endHour: 18, tt: 'PAgO-26-0011-B', office: 'OPAg', vehicle: 'SGZ-402 • Toyota Hilux Utility', dest: 'Jose Panganiban Monitoring', toRef: 'TO-2026-0425', risRef: 'Pending RIS', statusLabel: 'For PGSO Driver Assignment', channel: 'Paper • Drivers Only', reviewKey: 'drivers-only', unitIdx: 1, color: 'blue', note: 'Second PGSO Pool driver assigned for OPAg multi-unit dispatch.' }
+    ];
+
+    let mainTab = 'directory';
+    let driverScope = 'all';
+    let specificOffice = 'all';
+    let dutyFilter = 'all';
+    let searchQuery = '';
+    let currentPage = 1;
+    let schedPage = 1;
+    const pageSize = 25;
+    let sortKey = '';
+    let sortAsc = true;
+    let selectedDriver = null;
+    let calMode = 'hours';
+    let selectedDate = '2026-03-27';
+    let showExternal = false;
+
+    function toggleMobileNav(open) {
+      const el = document.getElementById('mobile-nav-drawer');
+      if (el) el.classList.toggle('hidden', !open);
+    }
+
+    function updateKpis() {
+      const total = DRIVERS.length;
+      const standby = DRIVERS.filter((d) => d.duty === 'standby').length;
+      const onDuty = DRIVERS.filter((d) => d.duty === 'on_duty').length;
+      const onLeave = DRIVERS.filter((d) => d.duty === 'on_leave').length;
+      const alerts = DRIVERS.filter((d) => d.licState === 'expiring' || d.licState === 'expired').length;
+
+      document.getElementById('kpi-total-drivers').textContent = String(total);
+      document.getElementById('kpi-standby-drivers').textContent = String(standby);
+      document.getElementById('kpi-onduty-drivers').textContent = String(onDuty);
+      document.getElementById('kpi-onleave-drivers').textContent = String(onLeave);
+      document.getElementById('kpi-license-alerts').textContent = String(alerts);
+
+      document.getElementById('duty-pill-all').textContent = `All (${total})`;
+      document.getElementById('duty-pill-standby').textContent = `Standby (${standby})`;
+      document.getElementById('duty-pill-on_duty').textContent = `On Duty (${onDuty})`;
+      document.getElementById('duty-pill-on_leave').textContent = `On Leave (${onLeave})`;
+    }
+
+    function syncSearch(val) {
+      searchQuery = (val || '').trim().toLowerCase();
+      ['global-search', 'search-input', 'sched-search-input'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el && el.value !== val) el.value = val;
+      });
+      currentPage = 1;
+      schedPage = 1;
+      renderActiveTab();
+    }
+
+    function setMainTab(tab) {
+      mainTab = tab;
+      document.getElementById('section-directory').classList.toggle('hidden', tab !== 'directory');
+      document.getElementById('section-schedule').classList.toggle('hidden', tab !== 'schedule');
+      const dirBtn = document.getElementById('tab-btn-directory');
+      const schBtn = document.getElementById('tab-btn-schedule');
+      dirBtn.className = tab === 'directory'
+        ? 'px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-2 bg-primary text-white shadow-xs'
+        : 'px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-2 text-muted-foreground hover:text-foreground';
+      const dirSvg = dirBtn.querySelector('svg');
+      if (dirSvg) dirSvg.setAttribute('class', tab === 'directory' ? 'size-4 text-white' : 'size-4 text-muted-foreground');
+      const dirBadge = document.getElementById('tab-count-dir');
+      if (dirBadge) dirBadge.className = tab === 'directory'
+        ? 'text-[10px] font-mono py-0.5 px-2 rounded-full bg-white/20 text-white font-bold'
+        : 'text-[10px] font-mono py-0.5 px-2 rounded-full bg-muted text-muted-foreground font-bold';
+      schBtn.className = tab === 'schedule'
+        ? 'px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-2 bg-primary text-white shadow-xs'
+        : 'px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-2 text-muted-foreground hover:text-foreground';
+      const schSvg = schBtn.querySelector('svg');
+      if (schSvg) schSvg.setAttribute('class', tab === 'schedule' ? 'size-4 text-white' : 'size-4 text-muted-foreground');
+      renderActiveTab();
+    }
+
+    function setDriverScope(scope) {
+      driverScope = scope;
+      ['all', 'pgso', 'other'].forEach((s) => {
+        const btn = document.getElementById('scope-btn-' + s);
+        if (!btn) return;
+        btn.className = s === scope
+          ? 'px-3 py-2 rounded-lg transition-all cursor-pointer bg-primary text-white font-bold'
+          : 'px-3 py-2 rounded-lg transition-all cursor-pointer text-muted-foreground hover:text-foreground';
+      });
+      document.getElementById('office-subfilter').classList.toggle('hidden', scope !== 'other');
+      if (scope !== 'other') {
+        specificOffice = 'all';
+        document.getElementById('office-subfilter').value = 'all';
+      }
+      currentPage = 1;
+      schedPage = 1;
+      renderActiveTab();
+    }
+
+    function setSpecificOffice(val) {
+      specificOffice = val;
+      currentPage = 1;
+      schedPage = 1;
+      renderActiveTab();
+    }
+
+    function setDutyFilter(duty) {
+      dutyFilter = duty;
+      ['all', 'standby', 'on_duty', 'on_leave'].forEach((d) => {
+        const btn = document.getElementById('duty-pill-' + d);
+        if (!btn) return;
+        btn.className = d === duty
+          ? 'px-3 py-2 rounded-lg font-bold bg-primary text-primary-foreground shadow-2xs cursor-pointer'
+          : 'px-3 py-2 rounded-lg font-semibold border border-border bg-card text-muted-foreground hover:text-foreground cursor-pointer';
+      });
+      currentPage = 1;
+      renderDirectoryTable();
+    }
+
+    function scopeMatchDriver(d) {
+      if (driverScope === 'pgso') return Boolean(d.isPool);
+      if (driverScope === 'other') {
+        if (d.isPool) return false;
+        if (specificOffice !== 'all') {
+          const abbr = String(d.officeAbbr || '').toLowerCase();
+          const target = specificOffice.toLowerCase();
+          if (abbr !== target && !abbr.startsWith(target + ' ')) return false;
+        }
+      }
+      return true;
+    }
+
+    function getFilteredDirectoryDrivers() {
+      const source = showExternal ? [...DRIVERS, EXTERNAL_DRIVER] : DRIVERS;
+      let list = source.filter((d) => {
+        if (!scopeMatchDriver(d)) return false;
+        if (dutyFilter !== 'all' && d.duty !== dutyFilter) return false;
+        if (searchQuery) {
+          const hay = `${d.id} ${d.name} ${d.office} ${d.officeAbbr} ${d.license} ${d.regularVehicle} ${d.duty}`.toLowerCase();
+          if (!hay.includes(searchQuery)) return false;
+        }
+        return true;
+      });
+      if (sortKey) {
+        list = [...list].sort((a, b) => {
+          const va = String(a[sortKey === 'office' ? 'officeAbbr' : sortKey] || '');
+          const vb = String(b[sortKey === 'office' ? 'officeAbbr' : sortKey] || '');
+          return sortAsc ? va.localeCompare(vb) : vb.localeCompare(va);
+        });
+      }
+      return list;
+    }
+
+    function sortTable(key) {
+      if (sortKey === key) sortAsc = !sortAsc;
+      else { sortKey = key; sortAsc = true; }
+      renderDirectoryTable();
+    }
+
+    function resetDirectoryFilters() {
+      specificOffice = 'all';
+      document.getElementById('office-subfilter').value = 'all';
+      setDriverScope('all');
+      setDutyFilter('all');
+      syncSearch('');
+    }
+
+    function dutyDotColor(duty) {
+      if (duty === 'on_duty') return 'bg-emerald-500';
+      if (duty === 'on_leave') return 'bg-amber-500';
+      return 'bg-blue-500';
+    }
+
+    function dutyPillHtml(duty) {
+      if (duty === 'on_duty') {
+        return `<span class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-[11px] font-bold bg-emerald-600 text-white shadow-2xs"><span class="size-2 rounded-full bg-white animate-pulse"></span><span>On Duty</span></span>`;
+      }
+      if (duty === 'on_leave') {
+        return `<span class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-800 border border-amber-500/30"><span class="size-2 rounded-full bg-amber-500"></span><span>On Leave</span></span>`;
+      }
+      return `<span class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-[11px] font-bold bg-blue-500/10 text-blue-700 border border-blue-500/20"><span class="size-2 rounded-full bg-blue-500"></span><span>Standby</span></span>`;
+    }
+
+    function licBadgeHtml(d) {
+      if (d.licState === 'expired') {
+        return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-rose-500/10 text-rose-700 border border-rose-500/30">${d.licLabel}</span>`;
+      }
+      if (d.licState === 'expiring') {
+        return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-amber-500/10 text-amber-800 border border-amber-500/30">${d.licLabel}</span>`;
+      }
+      return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-500/10 text-emerald-700 border border-emerald-500/30">${d.licLabel}</span>`;
+    }
+
+    function renderDirectoryTable() {
+      const filtered = getFilteredDirectoryDrivers();
+      document.getElementById('tab-count-dir').textContent = String(filtered.length);
+      document.getElementById('dir-badge-count').textContent = `${filtered.length} Certified ${filtered.length === 1 ? 'Driver' : 'Drivers'}`;
+
+      const startIndex = (currentPage - 1) * pageSize;
+      const endIndex = Math.min(startIndex + pageSize, filtered.length);
+      const pageRows = filtered.slice(startIndex, endIndex);
+
+      document.getElementById('page-start').textContent = filtered.length === 0 ? '0' : String(startIndex + 1);
+      document.getElementById('page-end').textContent = String(endIndex);
+      document.getElementById('total-count').textContent = String(filtered.length);
+      document.getElementById('prev-btn').disabled = currentPage === 1;
+      document.getElementById('next-btn').disabled = endIndex >= filtered.length;
+
+      const totalPages = Math.ceil(filtered.length / pageSize) || 1;
+      const pagesEl = document.getElementById('pagination-pages');
+      pagesEl.innerHTML = '';
+      for (let p = 1; p <= totalPages; p++) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = String(p);
+        btn.className = p === currentPage
+          ? 'size-8 rounded-lg bg-primary text-primary-foreground text-xs font-bold shadow-2xs cursor-pointer'
+          : 'size-8 rounded-lg border border-border bg-card hover:bg-muted text-xs font-semibold text-foreground cursor-pointer';
+        btn.onclick = () => { currentPage = p; renderDirectoryTable(); };
+        pagesEl.appendChild(btn);
+      }
+
+      const tbody = document.getElementById('table-body');
+      if (!pageRows.length) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-12 text-center text-xs text-muted-foreground">No drivers match the selected office scope or readiness filters.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = pageRows.map((d) => `
+        <tr tabindex="0" onclick="openRowActionModal('${d.id}')" onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openRowActionModal('${d.id}'); }" class="hover:bg-muted/30 cursor-pointer transition-colors group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
+          <td class="p-4 align-middle">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="relative shrink-0">
+                <div class="size-9 rounded-xl bg-blue-500/10 text-primary border border-primary/20 flex items-center justify-center font-bold text-xs">${d.initials}</div>
+                <span class="absolute -bottom-0.5 -right-0.5 size-2.5 rounded-full ${dutyDotColor(d.duty)} ring-2 ring-card"></span>
+              </div>
+              <div class="min-w-0 space-y-0.5">
+                <p class="font-bold text-foreground group-hover:text-primary text-xs sm:text-sm truncate">${d.name}</p>
+                <p class="text-[11px] text-muted-foreground font-mono truncate">${d.id}</p>
+              </div>
+            </div>
+          </td>
+          <td class="p-4 align-middle">
+            <div class="min-w-0 space-y-1">
+              <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-muted text-foreground border border-border truncate">${d.stationTag}</span>
+              <p class="text-xs font-mono text-muted-foreground truncate">${d.phone}</p>
+            </div>
+          </td>
+          <td class="hidden sm:table-cell p-4 align-middle">
+            <div class="min-w-0 space-y-1">
+              <p class="text-xs font-bold font-mono text-foreground truncate">${d.license}</p>
+              <div class="flex items-center gap-2 flex-wrap">
+                ${licBadgeHtml(d)}
+                <span class="text-[10px] text-muted-foreground font-mono">${d.codes}</span>
+              </div>
+            </div>
+          </td>
+          <td class="p-4 align-middle text-right">${dutyPillHtml(d.duty)}</td>
+          <td class="p-4 align-middle text-right hidden md:table-cell" onclick="event.stopPropagation()">
+            <button type="button" onclick="openRowActionModal('${d.id}')"
+              class="h-7 px-3 text-xs font-semibold rounded-md border border-border bg-card hover:bg-muted text-foreground shadow-2xs transition-colors cursor-pointer">
+              Actions
+            </button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function changePage(dir) {
+      const total = Math.ceil(getFilteredDirectoryDrivers().length / pageSize) || 1;
+      const next = currentPage + dir;
+      if (next >= 1 && next <= total) {
+        currentPage = next;
+        renderDirectoryTable();
+      }
+    }
+
+    function findDriverById(id) {
+      if (id === EXTERNAL_DRIVER.id) return EXTERNAL_DRIVER;
+      return DRIVERS.find((d) => d.id === id);
+    }
+
+    function openRowActionModal(id) {
+      const d = findDriverById(id);
+      if (!d) return;
+      selectedDriver = d;
+      const dutyText = d.duty === 'on_duty' ? 'On Duty' : (d.duty === 'on_leave' ? 'On Official Leave' : 'Standby Pool');
+      document.getElementById('row-action-title').textContent = d.name;
+      document.getElementById('row-action-subtitle').textContent = `${d.id} • ${dutyText} • ${d.officeAbbr}`;
+      document.getElementById('row-action-modal').classList.remove('hidden');
+    }
+
+    function closeRowActionModal() {
+      document.getElementById('row-action-modal').classList.add('hidden');
+    }
+
+    function openSelectedDriverDossier() {
+      if (!selectedDriver) return;
+      const d = selectedDriver;
+      closeRowActionModal();
+      document.getElementById('det-avatar').textContent = d.initials;
+      document.getElementById('det-name').textContent = d.name;
+      document.getElementById('det-duty-badge').innerHTML = dutyPillHtml(d.duty);
+      document.getElementById('det-meta').textContent = `${d.id} • ${d.role}`;
+      document.getElementById('det-station').textContent = d.stationTag;
+      document.getElementById('det-phone').textContent = d.phone;
+      document.getElementById('det-vehicle').textContent = d.regularVehicle;
+      document.getElementById('det-license').textContent = d.license;
+      document.getElementById('det-lic-status').textContent = d.licLabel;
+      document.getElementById('det-lic-status').className = d.licState === 'expired' ? 'font-bold text-rose-600 mt-1' : (d.licState === 'expiring' ? 'font-bold text-amber-600 mt-1' : 'font-bold text-emerald-600 mt-1');
+      document.getElementById('det-codes').textContent = `${d.codes} • Med: ${d.medical}`;
+
+      const logEl = document.getElementById('det-attendance-log');
+      logEl.innerHTML = (d.attendanceLogs || []).map((entry) => `
+        <div class="p-3 rounded-lg border border-border bg-muted/20">
+          <div class="flex items-center justify-between gap-2 text-[11px] font-mono text-muted-foreground">
+            <span>${entry.at}</span>
+            <span class="font-sans font-semibold text-foreground">${entry.actor}</span>
+          </div>
+          <p class="text-xs text-foreground mt-1">${entry.change}</p>
+        </div>
+      `).join('');
+
+      const missions = DRIVER_BOOKINGS.filter((b) => b.driverId === d.id);
+      const missionsEl = document.getElementById('det-missions-list');
+      missionsEl.innerHTML = missions.length
+        ? missions.map((b) => `
+            <button type="button" onclick="closeDriverDetailsModal(); openBookingModal('${b.tt}')"
+              class="w-full p-2 rounded-lg border border-border bg-muted/20 hover:bg-muted/50 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer">
+              <div class="min-w-0">
+                <p class="font-mono font-bold text-primary">${b.tt} • ${b.date}${b.endDate ? ` – ${b.endDate}` : ''}</p>
+                <p class="text-muted-foreground truncate">${b.dest} (${b.vehicle})</p>
+              </div>
+              <span class="px-2 py-0.5 rounded-full border text-[10px] font-bold shrink-0 ${barCls(b.color)}">${b.statusLabel}</span>
+            </button>
+          `).join('')
+        : '<p class="text-xs text-muted-foreground italic p-3 rounded-lg border border-border bg-muted/20">No scheduled March 2026 dispatches recorded for this driver.</p>';
+
+      document.getElementById('driver-details-modal').classList.remove('hidden');
+    }
+
+    function closeDriverDetailsModal() {
+      document.getElementById('driver-details-modal').classList.add('hidden');
+    }
+
+    function openScheduleFromDossier() {
+      if (!selectedDriver) return;
+      const name = selectedDriver.name;
+      closeDriverDetailsModal();
+      setDriverScope('all');
+      if (selectedDriver.isExternal && !showExternal) {
+        showExternal = true;
+        const chk = document.getElementById('chk-show-external');
+        if (chk) chk.checked = true;
+      }
+      setMainTab('schedule');
+      syncSearch(name);
+    }
+
+    function inspectSelectedDriverSchedule() {
+      if (!selectedDriver) return;
+      const name = selectedDriver.name;
+      closeRowActionModal();
+      setDriverScope('all');
+      if (selectedDriver.isExternal && !showExternal) {
+        showExternal = true;
+        const chk = document.getElementById('chk-show-external');
+        if (chk) chk.checked = true;
+      }
+      setMainTab('schedule');
+      syncSearch(name);
+    }
+
+    function copyDriverLicense() {
+      if (!selectedDriver) return;
+      const txt = `${selectedDriver.name} (${selectedDriver.id}) • License: ${selectedDriver.license}`;
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).catch(() => {});
+      closeRowActionModal();
+      showToast(`Copied ${selectedDriver.license} for ${selectedDriver.name}.`);
+    }
+
+    // =====================================================
+    // TRIP TICKET BOOKING QUICK-VIEW & CONFLICT DETECTION
+    // =====================================================
+    function findBookingConflicts(b) {
+      return DRIVER_BOOKINGS.filter((other) => {
+        if (other.tt === b.tt || other.driverId !== b.driverId) return false;
+        const sharesDay = bookingCovers(other, b.date) || (b.endDate && bookingCovers(other, b.endDate));
+        if (!sharesDay) return false;
+        return Math.max(b.startHour, other.startHour) < Math.min(b.endHour, other.endHour);
+      });
+    }
+
+    function openBookingModal(tt) {
+      const b = DRIVER_BOOKINGS.find((item) => item.tt === tt);
+      if (!b) return;
+      const d = findDriverById(b.driverId);
+      const conflicts = findBookingConflicts(b);
+      document.getElementById('bk-trip-ref').textContent = b.tt;
+      document.getElementById('bk-office-badge').textContent = b.office || (d ? d.officeAbbr : 'PGSO');
+      const pill = document.getElementById('bk-status-pill');
+      pill.textContent = b.statusLabel || 'Scheduled';
+      pill.className = `px-2 py-0.5 rounded-full border text-[10px] font-sans font-bold ${barCls(b.color)}`;
+      document.getElementById('bk-title').textContent = b.dest;
+      document.getElementById('bk-channel').textContent = b.channel || 'PGSO Dispatch Record';
+      document.getElementById('bk-window').textContent = `${b.endDate ? `${b.date} – ${b.endDate}` : b.date} • ${String(b.startHour).padStart(2, '0')}:00 – ${String(b.endHour).padStart(2, '0')}:00`;
+      document.getElementById('bk-driver').textContent = d ? `${d.name} (${d.officeAbbr})` : 'Assigned Driver';
+      document.getElementById('bk-vehicle').textContent = b.vehicle || 'Assigned Vehicle';
+      document.getElementById('bk-refs').textContent = `${b.toRef || 'TO Pending'} • ${b.risRef || 'RIS Pending'}`;
+
+      const conflictBox = document.getElementById('bk-conflict-box');
+      if (conflicts.length) {
+        conflictBox.textContent = `Schedule Overlap Warning: Driver is overlapping with ${conflicts.map((c) => c.tt).join(', ')} in this window.`;
+        conflictBox.classList.remove('hidden');
+      } else {
+        conflictBox.classList.add('hidden');
+      }
+
+      const noteBox = document.getElementById('bk-note-box');
+      if (b.note) {
+        noteBox.textContent = b.note;
+        noteBox.classList.remove('hidden');
+      } else {
+        noteBox.classList.add('hidden');
+      }
+
+      const unitParam = typeof b.unitIdx === 'number' ? `&unit=${b.unitIdx}` : '';
+      document.getElementById('bk-review-link').href = `02-ttp-request-review.html${b.reviewKey ? `?case=${encodeURIComponent(b.reviewKey)}${unitParam}` : ''}`;
+      document.getElementById('bk-dispatch-link').href = `05-ttp-dispatch-schedule.html?date=${encodeURIComponent(b.date)}&search=${encodeURIComponent(b.tt.replace(/-[AB]$/, ''))}`;
+      const liqEl = document.getElementById('bk-liq-link');
+      if (liqEl) {
+        liqEl.classList.toggle('hidden', !b.liqKey);
+        if (b.liqKey) liqEl.href = `04-ttp-liquidation-audit.html?case=${encodeURIComponent(b.liqKey)}`;
+      }
+      document.getElementById('booking-detail-modal').classList.remove('hidden');
+    }
+
+    function closeBookingModal() {
+      document.getElementById('booking-detail-modal').classList.add('hidden');
+    }
+
+    // =====================================================
+    // DRIVER SCHEDULE ENGINE (Hours / Week / Month)
+    // =====================================================
+    function setCalMode(mode) {
+      calMode = mode;
+      schedPage = 1;
+      ['hours', 'week', 'month'].forEach((m) => {
+        const btn = document.getElementById('mode-btn-' + m);
+        const view = document.getElementById('cal-view-' + m);
+        if (btn) {
+          btn.className = m === mode
+            ? 'px-3 py-1 rounded-md text-xs font-bold transition-all cursor-pointer bg-primary text-primary-foreground shadow-xs'
+            : 'px-3 py-1 rounded-md text-xs font-bold transition-all cursor-pointer text-muted-foreground hover:text-foreground';
+        }
+        if (view) view.classList.toggle('hidden', m !== mode);
+      });
+      document.getElementById('sched-day-nav').classList.toggle('hidden', mode === 'month');
+      renderDriverSchedule();
+    }
+
+    function toggleExternalDrivers(checked) {
+      showExternal = checked;
+      schedPage = 1;
+      currentPage = 1;
+      renderActiveTab();
+    }
+
+    function setSelectedDate(iso) {
+      if (!iso) return;
+      selectedDate = iso;
+      schedPage = 1;
+      const p = document.getElementById('sched-date-picker');
+      if (p && p.value !== iso) p.value = iso;
+      renderDriverSchedule();
+    }
+
+    function jumpToToday() { setSelectedDate('2026-03-27'); }
+    function shiftDate(step) {
+      const dt = new Date(selectedDate + 'T12:00:00');
+      dt.setDate(dt.getDate() + (calMode === 'week' ? step * 7 : step));
+      setSelectedDate(dt.toISOString().slice(0, 10));
+    }
+    function shiftMonth(step) {
+      const [yy, mm] = selectedDate.split('-').map(Number);
+      const dt = new Date(yy, mm - 1 + step, 1, 12, 0, 0);
+      setSelectedDate(dt.toISOString().slice(0, 10));
+    }
+
+    function bookingCovers(b, iso) { return iso >= b.date && iso <= (b.endDate || b.date); }
+    function barCls(color) {
+      if (color === 'green') return 'bg-emerald-500/15 border-emerald-500/40 text-emerald-800 hover:bg-emerald-500/25';
+      if (color === 'amber') return 'bg-amber-500/15 border-amber-500/40 text-amber-900 hover:bg-amber-500/25';
+      return 'bg-blue-500/15 border-blue-500/40 text-blue-800 hover:bg-blue-500/25';
+    }
+
+    function changeSchedPage(dir) {
+      const total = Math.ceil(getScheduleDrivers().length / pageSize) || 1;
+      const next = schedPage + dir;
+      if (next >= 1 && next <= total) {
+        schedPage = next;
+        renderDriverSchedule();
+      }
+    }
+
+    function getScheduleDrivers() {
+      const base = DRIVERS.filter(scopeMatchDriver);
+      if (showExternal && driverScope !== 'pgso' && scopeMatchDriver(EXTERNAL_DRIVER)) {
+        base.push(EXTERNAL_DRIVER);
+      }
+      const filtered = !searchQuery ? base : base.filter((d) => {
+        const bText = DRIVER_BOOKINGS.filter((b) => b.driverId === d.id).map((b) => `${b.tt} ${b.dest} ${b.vehicle}`).join(' ');
+        return `${d.id} ${d.name} ${d.office} ${d.officeAbbr} ${d.license} ${bText}`.toLowerCase().includes(searchQuery);
+      });
+      return [...filtered].sort((a, b) => {
+        const aToday = DRIVER_BOOKINGS.some((bk) => bk.driverId === a.id && bookingCovers(bk, selectedDate)) ? 1 : 0;
+        const bToday = DRIVER_BOOKINGS.some((bk) => bk.driverId === b.id && bookingCovers(bk, selectedDate)) ? 1 : 0;
+        if (aToday !== bToday) return bToday - aToday;
+        const aAny = DRIVER_BOOKINGS.some((bk) => bk.driverId === a.id) ? 1 : 0;
+        const bAny = DRIVER_BOOKINGS.some((bk) => bk.driverId === b.id) ? 1 : 0;
+        if (aAny !== bAny) return bAny - aAny;
+        return Number(Boolean(b.isPool)) - Number(Boolean(a.isPool));
+      });
+    }
+
+    function updateSchedPager(prefix, totalCount, pageRowsStart, pageRowsEnd) {
+      const pager = document.getElementById(`sched-${prefix}-pager`);
+      if (!pager) return;
+      if (totalCount <= pageSize) {
+        pager.classList.add('hidden');
+        return;
+      }
+      pager.classList.remove('hidden');
+      const totalPages = Math.ceil(totalCount / pageSize) || 1;
+      document.getElementById(`sched-${prefix}-range`).textContent = `${pageRowsStart + 1}–${pageRowsEnd}`;
+      document.getElementById(`sched-${prefix}-total`).textContent = String(totalCount);
+      document.getElementById(`sched-${prefix}-page-label`).textContent = `Page ${schedPage} / ${totalPages}`;
+      document.getElementById(`sched-${prefix}-prev`).disabled = schedPage <= 1;
+      document.getElementById(`sched-${prefix}-next`).disabled = schedPage >= totalPages;
+    }
+
+    function renderDriverSchedule() {
+      const dt = new Date(selectedDate + 'T12:00:00');
+      const fullStr = dt.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+      const monthStr = dt.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+      document.getElementById('cal-card-title').textContent = calMode === 'hours' ? 'Daily Driver Dispatch Schedule' : (calMode === 'week' ? 'Weekly Driver Availability Matrix' : `Monthly Driver Schedule (${monthStr})`);
+      document.getElementById('cal-card-desc').textContent = calMode === 'hours' ? `Chauffeur missions & readiness for ${fullStr} (06:00 AM – 08:00 PM).` : 'Inspect assigned missions, standby pool availability, and Admin-logged leave status.';
+
+      const drivers = getScheduleDrivers();
+      document.getElementById('sched-count-badge').textContent = `${drivers.length} ${drivers.length === 1 ? 'driver' : 'drivers'}`;
+
+      const startIdx = (schedPage - 1) * pageSize;
+      const endIdx = Math.min(startIdx + pageSize, drivers.length);
+      const pageDrivers = drivers.slice(startIdx, endIdx);
+      const hoursSpan = HOURS.length;
+
+      // Hours View
+      const hoursBody = document.getElementById('sched-hours-tbody');
+      if (!pageDrivers.length) {
+        hoursBody.innerHTML = `<tr><td colspan="${hoursSpan + 1}" class="py-12 text-center text-xs text-muted-foreground">No matching drivers in current scope.</td></tr>`;
+      } else {
+        hoursBody.innerHTML = pageDrivers.map((d) => {
+          const bookings = DRIVER_BOOKINGS.filter((b) => b.driverId === d.id && bookingCovers(b, selectedDate));
+          let barHtml = '';
+          if (d.duty === 'on_leave') {
+            barHtml = `<div class="absolute inset-x-2 top-2 bottom-2 z-10 rounded-lg border border-amber-300 bg-amber-50 text-amber-800 flex items-center justify-center px-3 text-xs font-semibold">On Official Leave (Logged by Admin)</div>`;
+          } else if (d.licState === 'expired') {
+            barHtml = `<div class="absolute inset-x-2 top-2 bottom-2 z-10 rounded-lg border border-rose-300 bg-rose-50 text-rose-700 flex items-center justify-center px-3 text-xs font-semibold">Dispatch Blocked (Expired LTO License)</div>`;
+          } else if (bookings.length) {
+            barHtml = bookings.map((b) => {
+              const hasConflict = findBookingConflicts(b).length > 0;
+              const leftPct = (Math.max(0, b.startHour - 6) / hoursSpan) * 100;
+              const widthPct = (Math.max(1, Math.min(hoursSpan, b.endHour - b.startHour)) / hoursSpan) * 100;
+              const cls = hasConflict ? 'bg-rose-500/20 border-rose-500 text-rose-900 hover:bg-rose-500/30' : barCls(b.color);
+              return `<button type="button" onclick="openBookingModal('${b.tt}')" style="left:${leftPct}%;width:${widthPct}%" class="absolute top-2 bottom-2 z-10 rounded-lg border px-2 flex items-center justify-center font-semibold text-[11px] truncate cursor-pointer ${cls}" title="${b.tt} • ${b.dest}">${hasConflict ? '⚠ ' : ''}${b.tt} • ${b.dest}</button>`;
+            }).join('');
+          } else {
+            barHtml = `<div class="absolute inset-0 flex items-center justify-center pointer-events-none"><span class="text-[11px] text-muted-foreground/60 italic">Standby / Available</span></div>`;
+          }
+
+          return `
+            <tr class="hover:bg-muted/10">
+              <td class="py-3 px-4 align-middle">
+                <button type="button" onclick="openRowActionModal('${d.id}')" class="flex items-center gap-3 min-w-0 text-left cursor-pointer group w-full">
+                  <div class="h-9 min-w-[3.75rem] px-2 rounded-xl bg-primary/10 text-primary border border-primary/20 flex items-center justify-center font-bold text-[11px] whitespace-nowrap shrink-0">${d.officeAbbr}</div>
+                  <div class="min-w-0">
+                    <p class="font-bold text-foreground group-hover:text-primary text-xs sm:text-sm truncate">${d.name}</p>
+                    <p class="text-[11px] text-muted-foreground font-mono truncate">${d.id} • ${d.regularVehicle.split('•')[0].trim()}</p>
+                  </div>
+                </button>
+              </td>
+              <td colspan="${hoursSpan}" class="p-0 relative border-l border-border/50 h-14">
+                <div class="absolute inset-0 grid grid-cols-[repeat(15,minmax(0,1fr))] pointer-events-none">${HOURS.map((_, i) => `<div class="h-full ${i > 0 ? 'border-l border-border/40' : ''}"></div>`).join('')}</div>
+                ${barHtml}
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+      updateSchedPager('hours', drivers.length, startIdx, endIdx);
+
+      // Week View (7 days Mon–Sun)
+      const day = dt.getDay();
+      const mon = new Date(dt);
+      mon.setDate(dt.getDate() + (day === 0 ? -6 : 1 - day));
+      const weekDays = Array.from({ length: 7 }, (_, i) => {
+        const d = new Date(mon);
+        d.setDate(mon.getDate() + i);
+        return { iso: d.toISOString().slice(0, 10), label: `${d.toLocaleDateString('en-US', { weekday: 'short' }).toUpperCase()} (${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })})` };
+      });
+      document.getElementById('sched-week-head').innerHTML = `<th class="sticky left-0 z-20 bg-muted/95 py-3 px-4 text-left font-bold text-foreground border-r border-border w-[22%] min-w-[200px]">DRIVER &amp; STATION</th>` + weekDays.map((d) => `<th class="py-3 px-2 text-center border-l border-border/50 font-bold text-[11px] ${d.iso === selectedDate ? 'text-primary bg-primary/5' : ''}">${d.label}</th>`).join('');
+      const weekBody = document.getElementById('sched-week-tbody');
+      if (!pageDrivers.length) {
+        weekBody.innerHTML = `<tr><td colspan="8" class="py-12 text-center text-xs text-muted-foreground">No matching drivers in current scope.</td></tr>`;
+      } else {
+        weekBody.innerHTML = pageDrivers.map((d) => `
+          <tr class="hover:bg-muted/10">
+            <td class="sticky left-0 z-10 bg-card py-3 px-4 border-r border-border">
+              <button type="button" onclick="openRowActionModal('${d.id}')" class="text-left cursor-pointer group w-full min-w-0 block">
+                <p class="font-bold text-foreground group-hover:text-primary truncate">${d.name}</p>
+                <p class="text-[10px] text-muted-foreground font-mono truncate">${d.officeAbbr} • ${d.id}</p>
+              </button>
+            </td>
+            ${weekDays.map((dayObj) => {
+              if (d.duty === 'on_leave') {
+                return `<td class="p-2 border-l border-border/50 align-middle"><span class="block text-center py-1 px-2 rounded border border-amber-200 bg-amber-50 text-[10px] font-semibold text-amber-800">On Leave</span></td>`;
+              }
+              if (d.licState === 'expired') {
+                return `<td class="p-2 border-l border-border/50 align-middle"><span class="block text-center py-1 px-2 rounded border border-rose-200 bg-rose-50 text-[10px] font-semibold text-rose-700">License Hold</span></td>`;
+              }
+              const dayList = DRIVER_BOOKINGS.filter((item) => item.driverId === d.id && bookingCovers(item, dayObj.iso));
+              if (!dayList.length) return `<td class="p-2 border-l border-border/50"></td>`;
+              return `<td class="p-2 border-l border-border/50 space-y-1 align-top">${dayList.map((b) => `<button type="button" onclick="openBookingModal('${b.tt}')" class="block w-full text-left p-2 rounded-lg border text-[10px] font-semibold cursor-pointer ${barCls(b.color)}"><span class="font-mono font-bold block truncate">${b.tt}</span><span class="block truncate opacity-90">${b.dest}</span></button>`).join('')}</td>`;
+            }).join('')}
+          </tr>
+        `).join('');
+      }
+      updateSchedPager('week', drivers.length, startIdx, endIdx);
+
+      // Month View (Shared 2.5-pill viewport + edge fade + rubber-band wheel snap)
+      const y = dt.getFullYear(), m = dt.getMonth();
+      document.getElementById('sched-month-label').textContent = monthStr;
+      const totalDays = new Date(y, m + 1, 0).getDate();
+      const firstWd = new Date(y, m, 1).getDay();
+      const idsInScope = new Set(drivers.map((d) => d.id));
+      const cells = [];
+      for (let i = 0; i < firstWd; i++) cells.push(`<div class="h-[132px] p-2 bg-muted/15 opacity-40"></div>`);
+      for (let d = 1; d <= totalDays; d++) {
+        const iso = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const dayBookings = DRIVER_BOOKINGS.filter((b) => idsInScope.has(b.driverId) && bookingCovers(b, iso));
+        const hasOverflow = dayBookings.length > 2;
+        cells.push(`
+          <div onclick="setSelectedDate('${iso}'); setCalMode('hours');"
+            class="h-[132px] p-2 flex flex-col text-left transition-colors cursor-pointer bg-card hover:bg-slate-50/70 ${iso === selectedDate ? 'ring-2 ring-primary ring-inset' : ''}">
+            <div class="flex items-center justify-between w-full shrink-0">
+              <span class="text-xs font-bold font-mono ${iso === '2026-03-27' || iso === selectedDate ? 'text-primary font-extrabold' : 'text-foreground'}">${d}${iso === '2026-03-27' ? ' <span class="text-[10px] font-sans">(Today)</span>' : ''}</span>
+              ${hasOverflow ? `<span class="text-[10px] font-mono font-bold px-2 rounded bg-blue-50 text-primary border border-blue-200">${dayBookings.length}</span>` : ''}
+            </div>
+            ${dayBookings.length ? `
+              <div class="relative mt-2 h-[68px] overflow-hidden w-full" data-day-viewport>
+                <div class="h-full overflow-y-auto no-scrollbar pr-1" data-month-scroll>
+                  <div class="space-y-1 will-change-transform" data-spring-inner>
+                    ${dayBookings.map((b) => {
+                      const drv = findDriverById(b.driverId);
+                      const shortName = drv ? drv.name.split(' ')[0] : b.driverId;
+                      return `<button type="button" onclick="event.stopPropagation(); openBookingModal('${b.tt}')" class="w-full h-6 px-2 rounded-md border text-left font-mono font-bold text-[10px] flex items-center truncate cursor-pointer ${barCls(b.color)}" title="${drv ? drv.name : ''} • ${b.tt} — ${b.dest}"><span class="truncate">${shortName} • ${b.tt}</span></button>`;
+                    }).join('')}
+                  </div>
+                </div>
+                <div data-fade-top class="pointer-events-none absolute inset-x-0 top-0 h-3 bg-gradient-to-b from-card via-card/55 to-transparent opacity-0 transition-opacity duration-150"></div>
+                <div data-fade-bottom class="pointer-events-none absolute inset-x-0 bottom-0 h-4 bg-gradient-to-t from-card via-card/55 to-transparent ${hasOverflow ? 'opacity-100' : 'opacity-0'} transition-opacity duration-150"></div>
+              </div>
+            ` : ''}
+          </div>
+        `);
+      }
+      const trailing = (7 - ((firstWd + totalDays) % 7)) % 7;
+      for (let i = 0; i < trailing; i++) cells.push(`<div class="h-[132px] p-2 bg-muted/15 opacity-40"></div>`);
+      const mGrid = document.getElementById('sched-month-grid');
+      mGrid.innerHTML = cells.join('');
+      attachMonthDayScrollPhysics(mGrid);
+    }
+
+    function attachMonthDayScrollPhysics(grid) {
+      grid.querySelectorAll('[data-day-viewport]').forEach((vp) => {
+        const scroller = vp.querySelector('[data-month-scroll]');
+        const inner = vp.querySelector('[data-spring-inner]');
+        const fTop = vp.querySelector('[data-fade-top]');
+        const fBot = vp.querySelector('[data-fade-bottom]');
+        if (!scroller || !inner) return;
+        let bounceY = 0, snapTimer = null;
+        const updateFades = () => {
+          const max = Math.max(0, scroller.scrollHeight - scroller.clientHeight);
+          if (fTop) fTop.style.opacity = max > 1 && scroller.scrollTop > 3 ? '1' : '0';
+          if (fBot) fBot.style.opacity = max > 1 && scroller.scrollTop < max - 3 ? '1' : '0';
+        };
+        scroller.addEventListener('scroll', updateFades, { passive: true });
+        updateFades();
+        vp.addEventListener('wheel', (e) => {
+          if (Math.abs(e.deltaY) < 0.5) return;
+          const max = Math.max(0, scroller.scrollHeight - scroller.clientHeight);
+          if (max > 1 && ((e.deltaY > 0 && scroller.scrollTop < max - 1) || (e.deltaY < 0 && scroller.scrollTop > 0))) {
+            e.preventDefault();
+            scroller.scrollTop += e.deltaY * 0.65;
+            updateFades();
+            return;
+          }
+          e.preventDefault();
+          const imp = Math.max(-6, Math.min(6, -e.deltaY * 0.14));
+          bounceY = Math.max(-11, Math.min(11, bounceY * 0.72 + imp));
+          inner.style.transition = 'none';
+          inner.style.transform = `translateY(${bounceY.toFixed(1)}px)`;
+          if (snapTimer) clearTimeout(snapTimer);
+          snapTimer = setTimeout(() => {
+            bounceY = 0;
+            inner.style.transition = 'transform 280ms cubic-bezier(0.22, 1, 0.36, 1)';
+            inner.style.transform = 'translateY(0px)';
+          }, 110);
+        }, { passive: false });
+      });
+    }
+
+    function renderActiveTab() {
+      if (mainTab === 'directory') renderDirectoryTable();
+      else renderDriverSchedule();
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast-banner');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 3500);
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeRowActionModal();
+        closeDriverDetailsModal();
+        closeBookingModal();
+        toggleMobileNav(false);
+      }
+    });
+
+    updateKpis();
+    (function initFromQuery() {
+      const q = new URLSearchParams(window.location.search);
+      if (q.get('ext') === '1') {
+        showExternal = true;
+        const chk = document.getElementById('chk-show-external');
+        if (chk) chk.checked = true;
+      }
+      const qTab = q.get('tab');
+      if (qTab === 'schedule' || qTab === 'directory') mainTab = qTab;
+      const qSearch = q.get('search');
+      if (qSearch) {
+        searchQuery = qSearch.trim().toLowerCase();
+        ['global-search', 'search-input', 'sched-search-input'].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) el.value = qSearch;
+        });
+      }
+      setMainTab(mainTab);
+    })();
+  </script>
+</body>
+
+</html>

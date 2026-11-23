@@ -1,11 +1,9 @@
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
-import { UserManagementBreadcrumb } from "@/components/admin/users/user-management-breadcrumb";
-import { UserProvisioningForm } from "@/components/admin/users/user-provisioning-form";
+import { UserManagementView } from "@/components/admin/users/user-management-view";
 import { getOfficesAction } from "@/actions/office.actions";
 import { getProvisionedUsersAction } from "@/actions/user.actions";
 import { getSystemSettingsAction } from "@/actions/settings.actions";
-import { UserTableSection } from "@/components/admin/users/user-table-section";
 
 export const instant = false;
 
@@ -25,13 +23,10 @@ export default async function UsersPage() {
   ]);
 
   return (
-    <div className="space-y-4 sm:space-y-6">
-      <UserManagementBreadcrumb />
-      <UserProvisioningForm availableOffices={offices} />
-      <UserTableSection
-        users={users}
-        initialInactivityThreshold={settings.userInactivityThresholdDays ?? 7}
-      />
-    </div>
+    <UserManagementView
+      users={users}
+      offices={offices}
+      initialInactivityThreshold={settings.userInactivityThresholdDays ?? 7}
+    />
   );
 }

@@ -3,8 +3,12 @@ import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { getSession } from "@/lib/auth";
 import { checkDatabaseConnection } from "@/lib/db-health";
-import { getRequestForDispatchAction } from "@/actions/trip-ticket.actions";
-import { DispatchPageView } from "@/components/trip-tickets/dispatch/dispatch-page-view";
+import {
+  getTripTicketByNumberAction,
+  getCreateTripTicketOptionsAction,
+} from "@/actions/trip-ticket.actions";
+import { getSystemSettingsAction } from "@/actions/settings.actions";
+import { TtpRequestReviewView } from "@/components/trip-tickets/review/ttp-request-review-view";
 
 export async function generateMetadata({
   params,
@@ -15,8 +19,8 @@ export async function generateMetadata({
   const decodedId = decodeURIComponent(requestNumber).trim();
 
   return {
-    title: `Dispatch & Number — ${decodedId} | PGSO-VTIRMS`,
-    description: `Official trip ticket issuance, pool asset assignment, and fuel authorization for request ${decodedId}.`,
+    title: `Request Review — ${decodedId} | PGSO-VTIRMS`,
+    description: `PGSO verification checklist, pool asset assignment, and sequential RIS issuance for ${decodedId}.`,
   };
 }
 
@@ -48,23 +52,24 @@ export default async function DispatchTripTicketPage({
     notFound();
   }
 
-  const data = await getRequestForDispatchAction(decodedId);
-  if (!data || !data.request) {
+  const [record, options, settings] = await Promise.all([
+    getTripTicketByNumberAction(decodedId),
+    getCreateTripTicketOptionsAction(),
+    getSystemSettingsAction(),
+  ]);
+
+  if (!record) {
     notFound();
   }
 
-  // If already dispatched or liquidated, redirect to trip ticket details
-  if (data.request.status === "dispatched" || data.request.status === "completed" || data.request.status === "liquidated") {
-    redirect(`/trip-tickets/${encodeURIComponent(data.request.requestNumber)}`);
-  }
-
   return (
-    <main className="p-4 sm:p-6 lg:p-8">
-      <DispatchPageView
-        request={data.request}
-        vehicles={data.availableVehicles}
-        drivers={data.availableDrivers}
-      />
-    </main>
+    <TtpRequestReviewView
+      record={record}
+      vehicles={options.vehicles}
+      drivers={options.drivers}
+      nextRisCounter={settings.nextRisCounter ?? 3206}
+      fuelPriceDiesel={settings.fuelPriceDiesel || "68.50"}
+      fuelPriceGasoline={settings.fuelPriceGasoline || "66.20"}
+    />
   );
 }

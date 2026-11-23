@@ -1,6 +1,23 @@
-/* Ensure toaster container has solid hit testing */
+/* Ensure toaster container has solid hit testing and stays visible above mobile overlays */
 [data-sonner-toaster] {
     pointer-events: auto;
+    z-index: 2147483647 !important;
+}
+
+@media (max-width: 639px) {
+    [data-sonner-toaster] {
+        left: 16px !important;
+        right: 16px !important;
+        width: auto !important;
+        max-width: calc(100vw - 32px) !important;
+        transform: none !important;
+    }
+
+    [data-sonner-toaster] [data-sonner-toast] {
+        left: 0 !important;
+        right: 0 !important;
+        width: 100% !important;
+    }
 }
 
 /* Non-dismissible and loading toasts show normal default cursor */

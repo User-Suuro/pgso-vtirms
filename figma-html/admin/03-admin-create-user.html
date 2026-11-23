@@ -6,50 +6,25 @@
   <title>Create New User Account | PGSO-VTIRMS</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
       theme: {
         extend: {
           colors: {
-            primary: {
-              DEFAULT: '#1b3fa1',
-              foreground: '#ffffff',
-              hover: '#153282'
-            },
+            primary: { DEFAULT: '#1b3fa1', foreground: '#ffffff', hover: '#153282' },
             background: '#f8fafc',
             foreground: '#0f172a',
-            card: {
-              DEFAULT: '#ffffff',
-              foreground: '#0f172a'
-            },
-            muted: {
-              DEFAULT: '#f1f5f9',
-              foreground: '#64748b'
-            },
+            card: { DEFAULT: '#ffffff', foreground: '#0f172a' },
+            muted: { DEFAULT: '#f1f5f9', foreground: '#64748b' },
             border: '#e2e8f0',
             input: '#cbd5e1',
-            destructive: {
-              DEFAULT: '#dc2626',
-              foreground: '#ffffff'
-            },
-            success: {
-              DEFAULT: '#15803d',
-              foreground: '#ffffff'
-            },
-            warning: {
-              DEFAULT: '#b45309',
-              foreground: '#ffffff'
-            },
-            secondary: {
-              DEFAULT: '#f1f5f9',
-              foreground: '#1e293b'
-            },
-            accent: {
-              DEFAULT: '#dbeafe',
-              foreground: '#1b3fa1'
-            }
+            destructive: { DEFAULT: '#dc2626', foreground: '#ffffff' },
+            success: { DEFAULT: '#15803d', foreground: '#ffffff' },
+            warning: { DEFAULT: '#b45309', foreground: '#ffffff' },
+            secondary: { DEFAULT: '#f1f5f9', foreground: '#1e293b' },
+            accent: { DEFAULT: '#dbeafe', foreground: '#1b3fa1' }
           },
           fontFamily: {
             sans: ['"Plus Jakarta Sans"', 'sans-serif'],
@@ -66,463 +41,751 @@
 </head>
 <body class="min-h-screen bg-background font-sans text-foreground antialiased flex flex-col">
 
-  <!-- Top Header (matches components/layout/top-header.tsx exactly) -->
+  <!-- Top Header -->
   <header class="h-14 bg-primary text-primary-foreground px-3 sm:px-6 flex items-center justify-between gap-2 shadow-xs shrink-0">
-    <!-- Brand / Logo -->
     <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+      <button type="button" onclick="toggleMobileNav(true)" aria-label="Open navigation menu"
+        class="md:hidden size-10 -ml-1 flex items-center justify-center rounded-lg text-primary-foreground/90 hover:text-primary-foreground hover:bg-primary-foreground/10 cursor-pointer shrink-0">
+        <svg class="size-5" viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="40" y1="128" x2="216" y2="128"></line>
+          <line x1="40" y1="72" x2="216" y2="72"></line>
+          <line x1="40" y1="184" x2="216" y2="184"></line>
+        </svg>
+      </button>
       <div class="size-8 rounded-full bg-white flex items-center justify-center p-1 shadow-xs shrink-0 overflow-hidden">
         <img src="../../public/logo.svg" alt="PGSO Provincial Seal" class="size-full object-contain" onerror="this.onerror=null; this.src='/logo.svg';" />
       </div>
-      <span class="font-bold text-xs sm:text-base tracking-wider text-primary-foreground">
-        PGSO-VTIRMS
-      </span>
+      <span class="font-bold text-xs sm:text-base tracking-wider text-primary-foreground">PGSO-VTIRMS</span>
     </div>
 
     <!-- Center Search Bar -->
     <div class="flex-1 max-w-xs sm:max-w-xl mx-1 sm:mx-4 md:mx-8">
       <div class="relative flex items-center">
-        <svg class="absolute left-3 size-4 text-muted-foreground pointer-events-none z-10" viewBox="0 0 256 256" fill="currentColor">
-          <path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"></path>
+        <svg class="absolute left-3 size-4 text-muted-foreground pointer-events-none z-10" viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="112" cy="112" r="72"></circle>
+          <line x1="162.9" y1="162.9" x2="224" y2="224"></line>
         </svg>
         <input
+          id="global-search"
           type="search"
-          placeholder="Search tickets, vehicles, drivers..."
+          onkeydown="if (event.key === 'Enter' && this.value.trim()) { window.location.href = '02-admin-user-management.html?q=' + encodeURIComponent(this.value.trim()); }"
+          placeholder="Search users, offices, Trip Tickets, plates..."
           class="h-10 pl-9 pr-3 sm:pr-4 rounded-full bg-card text-foreground placeholder:text-muted-foreground text-xs sm:text-sm border-transparent focus:outline-none focus:ring-2 focus:ring-primary/40 shadow-xs w-full"
         />
       </div>
     </div>
 
-    <!-- Right Controls: Notification, User Profile, Sign Out -->
+    <!-- Right Controls -->
     <div class="flex items-center gap-1 sm:gap-3 shrink-0">
-      <!-- Notification Button -->
       <button
         type="button"
+        onclick="showToast('User Provisioning Ready: Employee IDs auto-generate on save.')"
         aria-label="Notifications"
-        class="relative size-10 flex items-center justify-center text-primary-foreground/90 hover:text-primary-foreground transition-all duration-150 ease-out cursor-pointer shrink-0 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-foreground rounded-lg"
+        class="relative size-10 flex items-center justify-center text-primary-foreground/90 hover:text-primary-foreground transition-all cursor-pointer shrink-0 rounded-lg"
       >
-        <svg class="size-5" viewBox="0 0 256 256" fill="currentColor">
-          <path d="M221.8,175.94C216.25,166.38,208,139.33,208,104a80,80,0,1,0-160,0c0,35.34-8.26,62.38-13.81,71.94A16,16,0,0,0,48,200H88.81a40,40,0,0,0,78.38,0H208a16,16,0,0,0,13.8-24.06ZM128,216a24,24,0,0,1-22.62-16h45.24A24,24,0,0,1,128,216ZM48,184c7.7-13.24,16-43.92,16-80a64,64,0,1,1,128,0c0,36.05,8.28,66.73,16,80Z"></path>
+        <svg class="size-5" viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M56,104a72,72,0,0,1,144,0c0,35.8,8.3,64,14.1,74.2A8,8,0,0,1,207.2,190H48.8a8,8,0,0,1-6.9-11.8C47.7,168,56,139.8,56,104Z"></path>
+          <path d="M96,190v6a32,32,0,0,0,64,0v-6"></path>
         </svg>
       </button>
 
-      <!-- User Profile (AD - Admin) -->
       <div class="flex items-center gap-2 pl-2 border-l border-primary-foreground/20">
-        <div class="size-8 rounded-full bg-primary-foreground text-primary font-bold text-xs flex items-center justify-center shadow-xs">
-          AD
-        </div>
+        <div class="size-8 rounded-full bg-primary-foreground text-primary font-bold text-xs flex items-center justify-center shadow-xs">AD</div>
         <div class="text-left hidden sm:block">
-          <p class="text-xs font-bold text-primary-foreground leading-tight">Admin</p>
+          <p class="text-xs font-semibold text-primary-foreground leading-tight">Admin</p>
           <p class="text-xs text-primary-foreground/80 leading-tight">Administrator</p>
         </div>
       </div>
 
-      <!-- Sign Out Button -->
       <button
         type="button"
+        onclick="showToast('Session active as System Administrator (PGSO). Sign-out disabled in preview.')"
         aria-label="Sign out"
         title="Sign out of PGSO-VTIRMS"
-        class="relative size-10 flex items-center justify-center text-primary-foreground/80 hover:text-primary-foreground hover:bg-primary-foreground/10 transition-all duration-150 ease-out cursor-pointer shrink-0 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-foreground rounded-lg"
+        class="relative size-10 flex items-center justify-center text-primary-foreground/80 hover:text-primary-foreground hover:bg-primary-foreground/10 transition-all cursor-pointer shrink-0 rounded-lg"
       >
-        <svg class="size-4" viewBox="0 0 256 256" fill="currentColor">
-          <path d="M112,216a8,8,0,0,1-8,8H48a16,16,0,0,1-16-16V48A16,16,0,0,1,48,32h56a8,8,0,0,1,0,16H48V208h56A8,8,0,0,1,112,216Zm109.66-93.66-40-40a8,8,0,0,0-11.32,11.32L196.69,120H104a8,8,0,0,0,0,16h92.69l-26.35,26.34a8,8,0,0,0,11.32,11.32l40-40A8,8,0,0,0,221.66,122.34Z"></path>
+        <svg class="size-4" viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="176 88 216 128 176 168"></polyline>
+          <line x1="104" y1="128" x2="216" y2="128"></line>
+          <path d="M104,216H48a8,8,0,0,1-8-8V48a8,8,0,0,1,8-8h56"></path>
         </svg>
       </button>
     </div>
   </header>
 
-  <!-- Navbar (matches components/layout/navbar.tsx with User Management active) -->
+  <!-- Desktop Navigation -->
   <nav class="hidden md:flex bg-card border-b border-border px-6 items-center gap-8 text-sm font-semibold overflow-x-auto shadow-2xs" aria-label="Desktop Module Navigation">
-    <a href="01-admin-dashboard.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground">
-      <span>Dashboard</span>
-    </a>
+    <a href="01-admin-dashboard.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground"><span>Dashboard</span></a>
     <a href="02-admin-user-management.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-primary font-bold">
       <span>User Management</span>
       <span class="absolute bottom-0 left-0 right-0 h-0.5 bg-primary" aria-hidden="true"></span>
     </a>
-    <a href="07-admin-vehicle-management.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground">
-      <span>Vehicle Management</span>
-    </a>
-    <a href="09-admin-driver-management.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground">
-      <span>Driver Management</span>
-    </a>
-    <a href="05-admin-audit-reports.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground">
-      <span>Audit Reports</span>
-    </a>
-    <a href="12-admin-settings.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground">
-      <span>Settings</span>
-    </a>
+    <a href="07-admin-vehicle-management.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground"><span>Vehicle Management</span></a>
+    <a href="09-admin-driver-management.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground"><span>Driver Management</span></a>
+    <a href="05-admin-audit-reports.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground"><span>Audit Reports</span></a>
+    <a href="12-admin-settings.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground"><span>Settings</span></a>
   </nav>
 
-  <!-- Main Content Container -->
-  <main class="flex-1 p-4 sm:p-6 lg:p-8 space-y-4 sm:space-y-6 max-w-5xl w-full mx-auto">
+  <!-- Mobile Navigation Drawer -->
+  <div id="mobile-nav-drawer" onclick="if (event.target === this) toggleMobileNav(false)"
+    class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs md:hidden">
+    <div class="w-72 max-w-[85vw] h-full bg-card border-r border-border shadow-xl p-4 flex flex-col gap-4">
+      <div class="flex items-center justify-between pb-3 border-b border-border">
+        <span class="font-bold text-sm text-foreground">Admin Console</span>
+        <button type="button" onclick="toggleMobileNav(false)" class="size-9 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground flex items-center justify-center cursor-pointer">✕</button>
+      </div>
+      <div class="flex flex-col gap-1 text-sm font-semibold">
+        <a href="01-admin-dashboard.html" class="h-10 px-3 rounded-lg flex items-center text-muted-foreground hover:bg-muted hover:text-foreground">Dashboard</a>
+        <a href="02-admin-user-management.html" class="h-10 px-3 rounded-lg flex items-center bg-primary/10 text-primary font-bold">User Management</a>
+        <a href="07-admin-vehicle-management.html" class="h-10 px-3 rounded-lg flex items-center text-muted-foreground hover:bg-muted hover:text-foreground">Vehicle Management</a>
+        <a href="09-admin-driver-management.html" class="h-10 px-3 rounded-lg flex items-center text-muted-foreground hover:bg-muted hover:text-foreground">Driver Management</a>
+        <a href="05-admin-audit-reports.html" class="h-10 px-3 rounded-lg flex items-center text-muted-foreground hover:bg-muted hover:text-foreground">Audit Reports</a>
+        <a href="12-admin-settings.html" class="h-10 px-3 rounded-lg flex items-center text-muted-foreground hover:bg-muted hover:text-foreground">Settings</a>
+      </div>
+    </div>
+  </div>
 
-    <!-- Breadcrumb (matches components/admin/users/user-management-breadcrumb.tsx) -->
-    <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-xs sm:text-sm">
-      <a href="02-admin-user-management.html" class="font-bold text-primary hover:underline transition-colors">
-        User Management
-      </a>
-      <svg class="size-4 text-muted-foreground" viewBox="0 0 256 256" fill="currentColor">
+  <!-- Main Content Container (Unified max-w-7xl matching all other Admin pages) -->
+  <main class="flex-1 p-4 sm:p-6 lg:p-8 space-y-5 max-w-7xl w-full mx-auto pb-12">
+
+    <!-- Image 1 Chevron Breadcrumb -->
+    <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-sm">
+      <a href="02-admin-user-management.html" class="font-medium text-primary hover:underline">User Management</a>
+      <svg class="size-3.5 text-muted-foreground shrink-0" viewBox="0 0 256 256" fill="currentColor">
         <path d="M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z"></path>
       </svg>
-      <span class="font-bold text-foreground">
-        Create New User Account
-      </span>
+      <span class="font-semibold text-foreground">Create New User Account</span>
     </nav>
 
-    <!-- User Provisioning Form Card (matches components/admin/users/user-provisioning-form.tsx) -->
+    <!-- User Provisioning Form Card -->
     <div class="border border-border bg-card shadow-xs rounded-xl overflow-hidden">
-      
-      <!-- Card Header -->
-      <div class="flex flex-row items-center justify-between border-b border-border/80 p-4 sm:p-6 bg-muted/20">
-        <div class="flex items-center gap-3">
-          <div class="size-10 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
-            <svg class="size-5" viewBox="0 0 256 256" fill="currentColor">
-              <path d="M256,136a8,8,0,0,1-8,8H232v16a8,8,0,0,1-16,0V144H200a8,8,0,0,1,0-16h16V112a8,8,0,0,1,16,0v16h16A8,8,0,0,1,256,136ZM144,149.92a60,60,0,1,0-64,0A95.83,95.83,0,0,0,30.53,187.63a8,8,0,1,0,13.4,8.74,80,80,0,0,1,134.14,0,8,8,0,0,0,13.4-8.74A95.83,95.83,0,0,0,144,149.92ZM68,100a44,44,0,1,1,44,44A44.05,44.05,0,0,1,68,100Z"></path>
+
+      <!-- Card Header (Generous top padding matching live standard) -->
+      <div class="px-4 sm:px-6 pt-8 sm:pt-10 pb-5 sm:pb-6 border-b border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-center gap-3.5">
+          <div class="size-10 rounded-lg bg-muted border border-border text-muted-foreground flex items-center justify-center shrink-0">
+            <!-- Thin regular-weight outline UserPlus SVG -->
+            <svg class="size-5" viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="108" cy="100" r="48"></circle>
+              <path d="M22,200c18-32,50-52,86-52s68,20,86,52"></path>
+              <line x1="200" y1="120" x2="248" y2="120"></line>
+              <line x1="224" y1="96" x2="224" y2="144"></line>
             </svg>
           </div>
           <div>
-            <h1 class="text-base sm:text-lg font-bold text-foreground leading-tight">
-              New User Provisioning &amp; Role Assignment
-            </h1>
-            <p class="text-xs text-muted-foreground mt-0.5">
-              Enroll authorized provincial personnel, configure Capitol office mapping, and assign system permissions.
+            <h1 class="text-lg sm:text-xl font-bold text-foreground">New User Provisioning &amp; Role Assignment</h1>
+            <p class="text-xs sm:text-sm text-muted-foreground mt-1">
+              Enroll provincial personnel, map department scope, and configure role permissions.
             </p>
           </div>
         </div>
 
-        <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-primary/10 text-primary border border-transparent shrink-0">
-          User Provisioning
-        </span>
+        <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-muted/40 border border-border text-xs font-mono shrink-0 self-start sm:self-auto">
+          <span class="text-muted-foreground">Auto ID:</span>
+          <strong id="emp-id-preview" class="text-primary font-bold">EMP-PHO-0106</strong>
+        </div>
       </div>
 
-      <!-- Form Body (matches exact sub-sections in live system) -->
-      <form class="p-4 sm:p-6 lg:p-8 space-y-8" onsubmit="event.preventDefault();">
+      <!-- Form Body -->
+      <form id="create-user-form" class="px-4 sm:px-6 pt-6 pb-6 space-y-8" onsubmit="handleProvisionUser(event)" novalidate>
+        <div id="form-error-alert" class="hidden p-3.5 rounded-xl border border-destructive/30 bg-destructive/10 text-xs font-semibold text-destructive"></div>
 
-        <!-- Section 1: Employee Credentials (components/admin/users/employee-credentials-section.tsx) -->
+        <!-- Section 1: Employee Credentials (Auto ID shown in header pill) -->
         <section class="space-y-4">
-          <h2 class="text-xs font-bold text-primary uppercase tracking-wider">
-            Government employee credentials
-          </h2>
+          <h2 class="text-xs font-bold text-foreground uppercase tracking-wider">Government Employee Credentials</h2>
 
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
-            <!-- Field 1: Employee ID -->
-            <div class="space-y-2 text-left">
-              <label class="text-xs font-semibold text-foreground flex items-center gap-1">
-                <span>Employee ID</span>
-                <span class="text-destructive font-bold">*</span>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
+            <div class="space-y-1.5 text-left">
+              <label for="fullNameInput" class="text-xs font-semibold text-foreground">
+                Full Name with Title / Suffix <span class="text-destructive">*</span>
               </label>
               <input
+                id="fullNameInput"
                 type="text"
-                placeholder="EMP-PHO-0192"
-                value="EMP-PHO-0192"
-                class="h-10 px-3 text-xs sm:text-sm bg-card border border-input rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/30 w-full font-mono"
-              />
-            </div>
-
-            <!-- Field 2: Full Name -->
-            <div class="space-y-2 text-left">
-              <label class="text-xs font-semibold text-foreground flex items-center gap-1">
-                <span>Full Name with Title / Suffix</span>
-                <span class="text-destructive font-bold">*</span>
-              </label>
-              <input
-                type="text"
-                placeholder="Dr. Arlene G. Mendoza, MD"
-                value="Dr. Arlene G. Mendoza, MD"
-                class="h-10 px-3 text-xs sm:text-sm bg-card border border-input rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/30 w-full font-medium"
-              />
-            </div>
-
-            <!-- Field 3: Official Email -->
-            <div class="space-y-2 text-left">
-              <label class="text-xs font-semibold text-foreground flex items-center gap-1">
-                <span>Official Provincial Email (Username)</span>
-                <span class="text-destructive font-bold">*</span>
-              </label>
-              <input
-                type="email"
-                placeholder="arlene.mendoza@camarinesnorte.gov.ph"
-                value="arlene.mendoza@camarinesnorte.gov.ph"
+                required
+                maxlength="60"
+                placeholder="e.g. Dr. Arlene G. Mendoza, MD"
                 class="h-10 px-3 text-xs sm:text-sm bg-card border border-input rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/30 w-full"
               />
-              <p class="text-xs text-muted-foreground">
-                Official email or Employee ID acts as the login username.
-              </p>
             </div>
 
-            <!-- Field 4: Contact Number -->
-            <div class="space-y-2 text-left">
-              <label class="text-xs font-semibold text-foreground flex items-center gap-1">
-                <span>Official Contact Number</span>
-                <span class="text-destructive font-bold">*</span>
+            <div class="space-y-1.5 text-left">
+              <label for="emailInput" class="text-xs font-semibold text-foreground">
+                Official Provincial Email (Login) <span class="text-destructive">*</span>
               </label>
               <input
+                id="emailInput"
+                type="email"
+                required
+                maxlength="80"
+                placeholder="e.g. arlene.mendoza@camarinesnorte.gov.ph"
+                class="h-10 px-3 text-xs sm:text-sm bg-card border border-input rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/30 w-full"
+              />
+            </div>
+
+            <div class="space-y-1.5 text-left">
+              <label for="phoneInput" class="text-xs font-semibold text-foreground">
+                Official Contact Number <span class="text-destructive">*</span>
+              </label>
+              <input
+                id="phoneInput"
                 type="tel"
-                placeholder="0919-552-3341"
-                value="0919-552-3341"
+                required
+                maxlength="20"
+                placeholder="e.g. +63 919 552 3341"
                 class="h-10 px-3 text-xs sm:text-sm bg-card border border-input rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/30 w-full font-mono"
               />
             </div>
           </div>
         </section>
 
-        <!-- Section 2: Assigned Provincial Department (components/admin/users/capitol-office-section.tsx) -->
-        <section class="space-y-4 pt-4 border-t border-border">
-          <h2 class="text-xs font-bold text-primary uppercase tracking-wider">
-            Assigned provincial department
-          </h2>
+        <!-- Section 2: Assigned Provincial Department -->
+        <section class="space-y-4 pt-5 border-t border-border">
+          <h2 class="text-xs font-bold text-foreground uppercase tracking-wider">Assigned Capitol Department</h2>
 
-          <div class="space-y-2 text-left max-w-2xl">
-            <label class="text-xs font-semibold text-foreground flex items-center gap-1">
-              <span>Assigned Capitol Office</span>
-              <span class="text-destructive font-bold">*</span>
-            </label>
-            <div class="relative">
-              <select
-                id="capitolOffice"
-                class="h-10 px-3 pr-10 text-xs sm:text-sm bg-card border border-input rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/30 w-full font-medium text-foreground cursor-pointer appearance-none"
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+            <div class="space-y-1.5 text-left relative" id="capitol-office-combobox">
+              <label for="capitol-office-trigger" class="text-xs font-semibold text-foreground">
+                Assigned Capitol Office <span class="text-destructive">*</span>
+              </label>
+              <input type="hidden" id="capitolOffice" value="PHO" />
+              <button
+                type="button"
+                id="capitol-office-trigger"
+                onclick="toggleOfficeDropdown()"
+                aria-haspopup="listbox"
+                aria-expanded="false"
+                class="h-10 px-3 text-xs sm:text-sm bg-card border border-input rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/30 w-full font-medium text-foreground cursor-pointer flex items-center justify-between gap-2 text-left"
               >
-                <option selected>Provincial Health Office (PHO)</option>
-                <option>Provincial Governor's Office (PGO)</option>
-                <option>Provincial Administrator's Office (PAO)</option>
-                <option>Provincial General Services Office (PGSO)</option>
-                <option>Provincial Planning and Development Office (PPDO)</option>
-                <option>Provincial Engineering Office (PEO)</option>
-                <option>Office of the Provincial Agriculturist (OPAg)</option>
-                <option>Provincial Disaster Risk Reduction and Management Office (PDRRMO)</option>
-                <option>Provincial Social Welfare and Development Office (PSWDO)</option>
-                <option>Provincial Treasurer's Office (PTO)</option>
-                <option>Provincial Accounting Office (PACCO)</option>
-                <option>Provincial Budget Office (PBO)</option>
-                <option>Provincial Assessor's Office (PASSO)</option>
-                <option>Provincial Legal Office (PLO)</option>
-                <option>Provincial Veterinary Office (ProVet)</option>
-              </select>
-              <div class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground">
-                <svg class="size-4" viewBox="0 0 256 256" fill="currentColor">
-                  <path d="M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z"></path>
-                </svg>
+                <span id="capitol-office-trigger-label" class="truncate">Provincial Health Office (PHO)</span>
+                <svg class="size-4 text-muted-foreground shrink-0" viewBox="0 0 256 256" fill="currentColor"><path d="M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z"></path></svg>
+              </button>
+
+              <div id="capitol-office-menu" class="hidden absolute z-40 left-0 right-0 mt-1 rounded-xl border border-border bg-card shadow-xl p-2 space-y-2">
+                <div class="relative">
+                  <svg class="size-3.5 text-muted-foreground absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 256 256" fill="currentColor"><path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"></path></svg>
+                  <input
+                    type="text"
+                    id="capitol-office-search"
+                    maxlength="60"
+                    oninput="renderCapitolOfficeOptions(this.value)"
+                    placeholder="Search Capitol office or code (e.g. PHO, PDRRMO, Engineering)..."
+                    class="h-9 pl-8 pr-3 rounded-lg border border-input bg-muted/30 text-xs w-full focus:outline-none focus:ring-2 focus:ring-primary/40"
+                  />
+                </div>
+                <div id="capitol-office-options" class="max-h-56 overflow-y-auto space-y-1" role="listbox"></div>
               </div>
             </div>
-            <p class="text-xs text-muted-foreground">
-              This office association strictly partitions trip requests, department fleets, and approvals.
-            </p>
+
+            <!-- Dual-Role Driver Flag -->
+            <div id="dual-driver-box" class="p-3.5 rounded-xl border border-border bg-muted/20">
+              <label class="inline-flex items-start gap-2.5 cursor-pointer select-none">
+                <input id="isDriverFlag" type="checkbox" class="mt-0.5 size-4 accent-primary rounded" />
+                <div>
+                  <span class="text-xs font-semibold text-foreground block">Also Certified as Motorpool Driver</span>
+                  <span class="text-[11px] text-muted-foreground block mt-0.5">
+                    Allows this account to be assigned trips without a separate driver login.
+                  </span>
+                </div>
+              </label>
+            </div>
           </div>
         </section>
 
-        <!-- Section 3: System Role & Permissions (components/admin/users/role-selection-section.tsx & role-card.tsx) -->
-        <section class="space-y-4 pt-4 border-t border-border">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-            <h2 class="text-xs font-bold text-primary uppercase tracking-wider">
-              System role &amp; permissions
-            </h2>
-            <span class="text-[11px] font-semibold text-muted-foreground flex items-center gap-1">
-              <svg class="size-3.5 text-primary" viewBox="0 0 256 256" fill="currentColor">
-                <path d="M208,40H48A16,16,0,0,0,32,56v58.78c0,89.61,75.82,119.34,91,124.39a15.54,15.54,0,0,0,10,0c15.2-5.05,91-34.78,91-124.39V56A16,16,0,0,0,208,40Zm0,74.79c0,78.42-66.35,105.44-80,110.16C114.34,220.22,48,193.2,48,114.79V56h160ZM82.34,133.66,112,163.31l61.66-61.65a8,8,0,0,1,11.31,11.32l-67.31,67.31a8,8,0,0,1-11.32,0L71,145a8,8,0,0,1,11.32-11.32Z"></path>
-              </svg>
-              <span>Showing Internal PGSO Operational Roles</span>
-            </span>
+        <!-- Section 3: System Role & Permissions -->
+        <section class="space-y-4 pt-5 border-t border-border">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <h2 class="text-xs font-bold text-foreground uppercase tracking-wider">System Role &amp; Permissions</h2>
+
+            <!-- Minimal Department Head Modal Trigger (Only shown for RO Role) -->
+            <div id="ro-head-designation-box" class="flex items-center gap-2.5 flex-wrap">
+              <span id="head-inline-note" class="text-xs text-muted-foreground">Active Head: Dr. M. Navarro</span>
+              <button
+                type="button"
+                id="btn-open-head-modal"
+                onclick="openOfficeHeadModal()"
+                class="h-8 px-3 rounded-lg border border-border bg-card hover:bg-muted text-xs font-semibold text-foreground cursor-pointer transition-colors"
+              >
+                Office Head Role
+              </button>
+            </div>
           </div>
 
-          <!-- Role Cards Grid (matches RoleCard component exactly) -->
+          <input type="hidden" id="selectedRoleInput" value="Requesting Office (RO)" />
+          <input type="hidden" id="isOfficeHeadInput" value="false" />
           <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            
-            <!-- Role 1: Requesting Office (Selected State) -->
+
+            <!-- Role 1: Requesting Office (RO) -->
             <div
-              class="rounded-xl p-4 text-left transition-all duration-150 ease-out cursor-pointer flex flex-col justify-between active:scale-[0.98] border-2 border-primary bg-primary/5 ring-1 ring-primary/20 shadow-xs"
+              role="button"
+              tabindex="0"
+              data-role="Requesting Office (RO)"
+              data-prefix="RO"
+              onclick="selectRoleCard(this)"
+              onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectRoleCard(this);}"
+              class="role-card rounded-xl p-4 text-left transition-all cursor-pointer flex flex-col justify-between border-2 border-primary bg-primary/5 shadow-xs"
             >
               <div class="space-y-3">
                 <div class="flex items-start justify-between gap-2">
-                  <h3 class="font-bold text-sm text-foreground leading-tight">
-                    Requesting Office
-                  </h3>
-                  <span class="text-xs font-bold px-2 py-0 shrink-0 rounded border bg-primary text-primary-foreground border-transparent">
-                    RO Role
-                  </span>
+                  <h3 class="font-bold text-sm text-foreground">Requesting Office</h3>
+                  <span class="role-badge text-[11px] font-semibold px-2 py-0.5 rounded bg-primary text-white shrink-0">RO Role</span>
                 </div>
-                <ul class="space-y-1 text-xs text-muted-foreground">
-                  <li class="flex items-start gap-2 leading-relaxed">
-                    <span class="text-primary font-bold">•</span>
-                    <span>Submit Official Trip Ticket Requests</span>
-                  </li>
-                  <li class="flex items-start gap-2 leading-relaxed">
-                    <span class="text-primary font-bold">•</span>
-                    <span>Borrow Available Office Vehicles</span>
-                  </li>
-                  <li class="flex items-start gap-2 leading-relaxed">
-                    <span class="text-primary font-bold">•</span>
-                    <span>Track Department Fleet Status</span>
-                  </li>
-                  <li class="flex items-start gap-2 leading-relaxed">
-                    <span class="text-primary font-bold">•</span>
-                    <span>Submit Type A Post-Trip Liquidation</span>
-                  </li>
+                <ul class="space-y-1.5 text-xs text-muted-foreground">
+                  <li class="flex items-start gap-2"><span class="text-primary">•</span><span>Encode Trip Tickets &amp; upload Travel Orders</span></li>
+                  <li class="flex items-start gap-2"><span class="text-primary">•</span><span>Request Own, Borrowed, or PGSO Pool units</span></li>
+                  <li class="flex items-start gap-2"><span class="text-primary">•</span><span>Submit post-trip fuel &amp; mileage liquidation</span></li>
+                  <li class="flex items-start gap-2"><span class="text-primary">•</span><span>Supports Office Head &amp; Acting OIC sign-off</span></li>
                 </ul>
               </div>
             </div>
 
-            <!-- Role 2: Trip Ticket Personnel -->
+            <!-- Role 2: Trip Ticket Officer (TTP) -->
             <div
-              class="rounded-xl p-4 text-left transition-all duration-150 ease-out cursor-pointer flex flex-col justify-between active:scale-[0.98] border-2 border-border bg-card hover:border-primary/50 hover:bg-muted/30 shadow-2xs"
+              role="button"
+              tabindex="0"
+              data-role="Trip Ticket Officer (TTP)"
+              data-prefix="TTP"
+              onclick="selectRoleCard(this)"
+              onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectRoleCard(this);}"
+              class="role-card rounded-xl p-4 text-left transition-all cursor-pointer flex flex-col justify-between border border-border bg-card hover:border-primary/50 hover:bg-muted/30"
             >
               <div class="space-y-3">
                 <div class="flex items-start justify-between gap-2">
-                  <h3 class="font-bold text-sm text-foreground leading-tight">
-                    Trip Ticket Personnel
-                  </h3>
-                  <span class="text-xs font-bold px-2 py-0 shrink-0 rounded border bg-muted text-muted-foreground border-border">
-                    TTP Role
-                  </span>
+                  <h3 class="font-bold text-sm text-foreground">Trip Ticket Officer</h3>
+                  <span class="role-badge text-[11px] font-semibold px-2 py-0.5 rounded bg-muted text-muted-foreground border border-border shrink-0">TTP Role</span>
                 </div>
-                <ul class="space-y-1 text-xs text-muted-foreground">
-                  <li class="flex items-start gap-2 leading-relaxed">
-                    <span class="text-primary font-bold">•</span>
-                    <span>Process Central Queue &amp; Assign Trip Numbers</span>
-                  </li>
-                  <li class="flex items-start gap-2 leading-relaxed">
-                    <span class="text-primary font-bold">•</span>
-                    <span>Dispatch PGSO Pool Fleet &amp; Plantilla Drivers</span>
-                  </li>
-                  <li class="flex items-start gap-2 leading-relaxed">
-                    <span class="text-primary font-bold">•</span>
-                    <span>Reject Requests with Deficiency Remarks</span>
-                  </li>
-                  <li class="flex items-start gap-2 leading-relaxed">
-                    <span class="text-primary font-bold">•</span>
-                    <span>Review &amp; Close Post-Trip Audits</span>
-                  </li>
+                <ul class="space-y-1.5 text-xs text-muted-foreground">
+                  <li class="flex items-start gap-2"><span class="text-primary">•</span><span>Validate requests &amp; issue sequential RIS #</span></li>
+                  <li class="flex items-start gap-2"><span class="text-primary">•</span><span>Assign PGSO Pool vehicles &amp; drivers</span></li>
+                  <li class="flex items-start gap-2"><span class="text-primary">•</span><span>Log walk-in &amp; civilian lending trips</span></li>
+                  <li class="flex items-start gap-2"><span class="text-primary">•</span><span>Audit liquidations &amp; close completed RIS</span></li>
                 </ul>
               </div>
             </div>
 
-            <!-- Role 3: Insurance & Registration -->
+            <!-- Role 3: Insurance & Registration (IRP) -->
             <div
-              class="rounded-xl p-4 text-left transition-all duration-150 ease-out cursor-pointer flex flex-col justify-between active:scale-[0.98] border-2 border-border bg-card hover:border-primary/50 hover:bg-muted/30 shadow-2xs"
+              role="button"
+              tabindex="0"
+              data-role="Insurance & LTO (IRP)"
+              data-prefix="IRP"
+              onclick="selectRoleCard(this)"
+              onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectRoleCard(this);}"
+              class="role-card rounded-xl p-4 text-left transition-all cursor-pointer flex flex-col justify-between border border-border bg-card hover:border-primary/50 hover:bg-muted/30"
             >
               <div class="space-y-3">
                 <div class="flex items-start justify-between gap-2">
-                  <h3 class="font-bold text-sm text-foreground leading-tight">
-                    Insurance &amp; Registration
-                  </h3>
-                  <span class="text-xs font-bold px-2 py-0 shrink-0 rounded border bg-muted text-muted-foreground border-border">
-                    IRP Role
-                  </span>
+                  <h3 class="font-bold text-sm text-foreground">Insurance &amp; Registration</h3>
+                  <span class="role-badge text-[11px] font-semibold px-2 py-0.5 rounded bg-muted text-muted-foreground border border-border shrink-0">IRP Role</span>
                 </div>
-                <ul class="space-y-1 text-xs text-muted-foreground">
-                  <li class="flex items-start gap-2 leading-relaxed">
-                    <span class="text-primary font-bold">•</span>
-                    <span>Vehicle Registry &amp; Heavy Equipment (UR)</span>
-                  </li>
-                  <li class="flex items-start gap-2 leading-relaxed">
-                    <span class="text-primary font-bold">•</span>
-                    <span>LTO Registration Validity &amp; Renewal Alerts</span>
-                  </li>
-                  <li class="flex items-start gap-2 leading-relaxed">
-                    <span class="text-primary font-bold">•</span>
-                    <span>GSIS Comprehensive Insurance Policies</span>
-                  </li>
-                  <li class="flex items-start gap-2 leading-relaxed">
-                    <span class="text-primary font-bold">•</span>
-                    <span>Fleet Maintenance &amp; Inspection Records</span>
-                  </li>
+                <ul class="space-y-1.5 text-xs text-muted-foreground">
+                  <li class="flex items-start gap-2"><span class="text-primary">•</span><span>Manage Capitol fleet OR/CR &amp; tank baselines</span></li>
+                  <li class="flex items-start gap-2"><span class="text-primary">•</span><span>Track LTO &amp; GSIS policy renewal cycles</span></li>
+                  <li class="flex items-start gap-2"><span class="text-primary">•</span><span>Verify external borrowed vehicles &amp; drivers</span></li>
+                  <li class="flex items-start gap-2"><span class="text-primary">•</span><span>Enforce compliance holds on expired units</span></li>
                 </ul>
               </div>
             </div>
 
-            <!-- Role 4: Motorpool Driver -->
+            <!-- Role 4: Executive Approver (GO / PA) -->
             <div
-              class="rounded-xl p-4 text-left transition-all duration-150 ease-out cursor-pointer flex flex-col justify-between active:scale-[0.98] border-2 border-border bg-card hover:border-primary/50 hover:bg-muted/30 shadow-2xs"
+              role="button"
+              tabindex="0"
+              data-role="Executive Approver (GO / PA)"
+              data-prefix="EXEC"
+              onclick="selectRoleCard(this)"
+              onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectRoleCard(this);}"
+              class="role-card rounded-xl p-4 text-left transition-all cursor-pointer flex flex-col justify-between border border-border bg-card hover:border-primary/50 hover:bg-muted/30"
             >
               <div class="space-y-3">
                 <div class="flex items-start justify-between gap-2">
-                  <h3 class="font-bold text-sm text-foreground leading-tight">
-                    Motorpool Driver
-                  </h3>
-                  <span class="text-xs font-bold px-2 py-0 shrink-0 rounded border bg-muted text-muted-foreground border-border">
-                    Driver Role
-                  </span>
+                  <h3 class="font-bold text-sm text-foreground">Executive Approver</h3>
+                  <span class="role-badge text-[11px] font-semibold px-2 py-0.5 rounded bg-muted text-muted-foreground border border-border shrink-0">GO / PA Role</span>
                 </div>
-                <ul class="space-y-1 text-xs text-muted-foreground">
-                  <li class="flex items-start gap-2 leading-relaxed">
-                    <span class="text-primary font-bold">•</span>
-                    <span>Mobile Web Responsive Interface</span>
-                  </li>
-                  <li class="flex items-start gap-2 leading-relaxed">
-                    <span class="text-primary font-bold">•</span>
-                    <span>View Assigned Missions &amp; Passenger Manifest</span>
-                  </li>
-                  <li class="flex items-start gap-2 leading-relaxed">
-                    <span class="text-primary font-bold">•</span>
-                    <span>Log Intermediate Field Itinerary Stops</span>
-                  </li>
+                <ul class="space-y-1.5 text-xs text-muted-foreground">
+                  <li class="flex items-start gap-2"><span class="text-primary">•</span><span>Digital RIS sign-off (Governor / PA)</span></li>
+                  <li class="flex items-start gap-2"><span class="text-primary">•</span><span>Endorse borrowed &amp; regional trips</span></li>
+                  <li class="flex items-start gap-2"><span class="text-primary">•</span><span>Approve civilian lending endorsements</span></li>
                 </ul>
               </div>
             </div>
 
-            <!-- Role 5: System Administrator -->
+            <!-- Role 5: Motorpool Driver -->
             <div
-              class="rounded-xl p-4 text-left transition-all duration-150 ease-out cursor-pointer flex flex-col justify-between active:scale-[0.98] border-2 border-border bg-card hover:border-primary/50 hover:bg-muted/30 shadow-2xs"
+              role="button"
+              tabindex="0"
+              data-role="Motorpool Driver"
+              data-prefix="DRV"
+              onclick="selectRoleCard(this)"
+              onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectRoleCard(this);}"
+              class="role-card rounded-xl p-4 text-left transition-all cursor-pointer flex flex-col justify-between border border-border bg-card hover:border-primary/50 hover:bg-muted/30"
             >
               <div class="space-y-3">
                 <div class="flex items-start justify-between gap-2">
-                  <h3 class="font-bold text-sm text-foreground leading-tight">
-                    System Administrator
-                  </h3>
-                  <span class="text-xs font-bold px-2 py-0 shrink-0 rounded border bg-muted text-muted-foreground border-border">
-                    Admin Role
-                  </span>
+                  <h3 class="font-bold text-sm text-foreground">Motorpool Driver</h3>
+                  <span class="role-badge text-[11px] font-semibold px-2 py-0.5 rounded bg-muted text-muted-foreground border border-border shrink-0">Driver Role</span>
                 </div>
-                <ul class="space-y-1 text-xs text-muted-foreground">
-                  <li class="flex items-start gap-2 leading-relaxed">
-                    <span class="text-primary font-bold">•</span>
-                    <span>User Management &amp; Account Provisioning</span>
-                  </li>
-                  <li class="flex items-start gap-2 leading-relaxed">
-                    <span class="text-primary font-bold">•</span>
-                    <span>Provincial Fleet &amp; Dispatch Oversight</span>
-                  </li>
-                  <li class="flex items-start gap-2 leading-relaxed">
-                    <span class="text-primary font-bold">•</span>
-                    <span>Fuel Benchmark Rate Configuration</span>
-                  </li>
+                <ul class="space-y-1.5 text-xs text-muted-foreground">
+                  <li class="flex items-start gap-2"><span class="text-primary">•</span><span>Mobile driver schedule &amp; trip view</span></li>
+                  <li class="flex items-start gap-2"><span class="text-primary">•</span><span>Offline/online itinerary &amp; odometer entry</span></li>
+                  <li class="flex items-start gap-2"><span class="text-primary">•</span><span>View ratings &amp; duty attendance logs</span></li>
+                </ul>
+              </div>
+            </div>
+
+            <!-- Role 6: System Administrator -->
+            <div
+              role="button"
+              tabindex="0"
+              data-role="System Admin"
+              data-prefix="ADM"
+              onclick="selectRoleCard(this)"
+              onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectRoleCard(this);}"
+              class="role-card rounded-xl p-4 text-left transition-all cursor-pointer flex flex-col justify-between border border-border bg-card hover:border-primary/50 hover:bg-muted/30"
+            >
+              <div class="space-y-3">
+                <div class="flex items-start justify-between gap-2">
+                  <h3 class="font-bold text-sm text-foreground">System Administrator</h3>
+                  <span class="role-badge text-[11px] font-semibold px-2 py-0.5 rounded bg-muted text-muted-foreground border border-border shrink-0">Admin Role</span>
+                </div>
+                <ul class="space-y-1.5 text-xs text-muted-foreground">
+                  <li class="flex items-start gap-2"><span class="text-primary">•</span><span>Manage users, offices, fleet &amp; drivers</span></li>
+                  <li class="flex items-start gap-2"><span class="text-primary">•</span><span>Update Tuesday fuel rates &amp; policies</span></li>
+                  <li class="flex items-start gap-2"><span class="text-primary">•</span><span>Review audit logs &amp; COA reports</span></li>
                 </ul>
               </div>
             </div>
 
           </div>
-
-          <p class="text-xs text-muted-foreground flex items-center gap-1.5 pt-1">
-            <svg class="size-3.5 text-primary shrink-0" viewBox="0 0 256 256" fill="currentColor">
-              <path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm16-40a8,8,0,0,1-8,8,16,16,0,0,1-16-16V120a8,8,0,0,1,0-16,16,16,0,0,1,16,16v40A8,8,0,0,1,144,176ZM112,84a12,12,0,1,1,12,12A12,12,0,0,1,112,84Z"></path>
-            </svg>
-            <span>
-              Select the operational responsibility for this internal PGSO employee (Dispatch, LTO/Insurance, Driver, or Administration).
-            </span>
-          </p>
         </section>
 
-        <!-- Form Actions Footer (matches components/admin/users/user-provisioning-form.tsx) -->
+        <!-- Form Actions Footer -->
         <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-3 pt-4 border-t border-border">
-          <a
-            href="02-admin-user-management.html"
-            class="h-10 px-4 font-semibold text-xs sm:text-sm cursor-pointer order-2 sm:order-1 border border-border rounded-lg bg-card hover:bg-muted text-foreground flex items-center justify-center transition-all active:scale-[0.98]"
-          >
-            Reset Form
-          </a>
-
           <button
             type="button"
-            class="h-10 px-6 bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs sm:text-sm rounded-lg shadow-sm cursor-pointer order-1 sm:order-2 active:scale-[0.98] transition-all duration-150 ease-out focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+            onclick="handleResetUserForm()"
+            class="h-10 px-4 font-semibold text-xs sm:text-sm cursor-pointer order-2 sm:order-1 border border-border rounded-lg bg-card hover:bg-muted text-foreground flex items-center justify-center transition-colors"
+          >
+            Reset Form
+          </button>
+
+          <button
+            type="submit"
+            class="h-10 px-6 bg-primary hover:bg-primary-hover text-primary-foreground font-bold text-xs sm:text-sm rounded-lg shadow-xs cursor-pointer order-1 sm:order-2 transition-colors"
           >
             Provision User Account
           </button>
         </div>
 
       </form>
-
     </div>
 
   </main>
 
+  <!-- Department Office Head Assignment Modal -->
+  <div id="officeHeadModal" onclick="if (event.target === this) closeOfficeHeadModal()" class="fixed inset-0 z-50 bg-slate-950/40 backdrop-blur-xs hidden items-center justify-center p-4">
+    <div class="w-full max-w-md bg-card border border-border rounded-2xl shadow-xl overflow-hidden">
+      <div class="p-5 border-b border-border bg-muted/15 flex items-center justify-between">
+        <div>
+          <h3 class="text-sm font-bold text-foreground">Department Office Head Role</h3>
+          <p id="head-modal-office" class="text-xs text-muted-foreground mt-0.5 font-mono">PHO</p>
+        </div>
+        <button type="button" onclick="closeOfficeHeadModal()" class="size-8 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer">✕</button>
+      </div>
+
+      <div class="p-5 space-y-3 text-xs">
+        <p id="head-modal-message" class="text-muted-foreground leading-relaxed">—</p>
+      </div>
+
+      <div class="p-4 bg-muted/20 border-t border-border flex items-center justify-end gap-2">
+        <button type="button" onclick="closeOfficeHeadModal()" class="h-9 px-4 text-xs font-semibold rounded-lg border border-border bg-card hover:bg-muted cursor-pointer">
+          Close
+        </button>
+        <button type="button" id="head-modal-clear-btn" onclick="clearOfficeHeadDesignation()" class="hidden h-9 px-4 text-xs font-semibold rounded-lg border border-border bg-card hover:bg-muted text-destructive cursor-pointer">
+          Remove Head Role
+        </button>
+        <button type="button" id="head-modal-confirm-btn" onclick="confirmOfficeHeadDesignation()"
+          class="h-9 px-4 text-xs font-bold rounded-lg bg-primary text-primary-foreground hover:bg-primary-hover cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
+          Assign as Office Head
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Banner -->
+  <div id="toast-banner" class="fixed bottom-4 right-4 z-[60] hidden max-w-sm rounded-xl border border-border bg-slate-900 text-white px-4 py-3 shadow-xl text-xs font-semibold flex items-center gap-2.5">
+    <span class="size-2 rounded-full bg-emerald-400 shrink-0"></span>
+    <span id="toast-message">Action completed</span>
+  </div>
+
+  <script>
+    const CAPITOL_OFFICES = [
+      { code: 'PGSO', label: 'Provincial General Services Office (PGSO)' },
+      { code: 'PGO', label: "Provincial Governor's Office (PGO)" },
+      { code: 'PAO', label: "Provincial Administrator's Office (PAO)" },
+      { code: 'PEO', label: 'Provincial Engineering Office (PEO)' },
+      { code: 'PHO', label: 'Provincial Health Office (PHO)' },
+      { code: 'PPDO', label: 'Provincial Planning & Development Office (PPDO)' },
+      { code: 'OPAG', label: 'Office of the Provincial Agriculturist (OPAg)' },
+      { code: 'PDRRMO', label: 'Provincial Disaster Risk Reduction (PDRRMO)' },
+      { code: 'PSWDO', label: 'Provincial Social Welfare Office (PSWDO)' },
+      { code: 'PTO', label: "Provincial Treasurer's Office (PTO)" },
+      { code: 'PACCO', label: 'Provincial Accounting Office (PACCO)' },
+      { code: 'PBO', label: 'Provincial Budget Office (PBO)' },
+      { code: 'PASSO', label: "Provincial Assessor's Office (PAssO)" },
+      { code: 'PLO', label: 'Provincial Legal Office (PLO)' },
+      { code: 'PROVET', label: 'Provincial Veterinary Office (ProVet)' }
+    ];
+
+    function toggleOfficeDropdown(forceState) {
+      const menu = document.getElementById('capitol-office-menu');
+      const trigger = document.getElementById('capitol-office-trigger');
+      const searchInput = document.getElementById('capitol-office-search');
+      if (!menu) return;
+      const shouldOpen = typeof forceState === 'boolean' ? forceState : menu.classList.contains('hidden');
+      menu.classList.toggle('hidden', !shouldOpen);
+      if (trigger) trigger.setAttribute('aria-expanded', shouldOpen ? 'true' : 'false');
+      if (shouldOpen) {
+        if (searchInput) searchInput.value = '';
+        renderCapitolOfficeOptions('');
+        if (searchInput) setTimeout(() => searchInput.focus(), 10);
+      }
+    }
+
+    function renderCapitolOfficeOptions(query) {
+      const container = document.getElementById('capitol-office-options');
+      if (!container) return;
+      const q = (query || '').trim().toLowerCase();
+      const selectedCode = document.getElementById('capitolOffice').value || 'PHO';
+      const matches = CAPITOL_OFFICES.filter(o =>
+        !q || o.code.toLowerCase().includes(q) || o.label.toLowerCase().includes(q)
+      );
+
+      if (!matches.length) {
+        container.innerHTML = '<p class="px-2.5 py-3 text-center text-xs text-muted-foreground">No Capitol offices match your search.</p>';
+        return;
+      }
+
+      container.innerHTML = matches.map(o => {
+        const isCurrent = o.code === selectedCode;
+        const safeLabel = o.label.replace(/'/g, "\\'");
+        return `<button type="button" role="option" aria-selected="${isCurrent}" onclick="selectCapitolOffice('${o.code}', '${safeLabel}')" class="w-full px-2.5 py-2 rounded-lg text-left text-xs flex items-center justify-between gap-2 transition-colors cursor-pointer ${isCurrent ? 'bg-primary/10 text-primary font-semibold' : 'text-foreground hover:bg-muted'}">
+          <span class="truncate">${o.label}</span>
+          <span class="font-mono text-[11px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground shrink-0">${o.code}</span>
+        </button>`;
+      }).join('');
+    }
+
+    function selectCapitolOffice(code, label) {
+      const input = document.getElementById('capitolOffice');
+      const labelEl = document.getElementById('capitol-office-trigger-label');
+      const found = CAPITOL_OFFICES.find(o => o.code === code);
+      if (input) input.value = code;
+      if (labelEl) labelEl.textContent = label || (found ? found.label : code);
+      toggleOfficeDropdown(false);
+      onOfficeChange();
+    }
+
+    let currentRolePrefix = 'RO';
+    const NEXT_SEQ_BY_ROLE = { RO: '0106', TTP: '0014', IRP: '0009', EXEC: '0003', DRV: '0015', ADM: '0004' };
+    const ACTIVE_OFFICE_HEADS = {
+      PGSO: 'Engr. R. De Guzman',
+      PGO: 'Gov. R. Padilla',
+      PAO: 'Atty. E. Ramos',
+      PEO: 'Engr. Ana Santos',
+      PHO: 'Dr. M. Navarro',
+      PDRRMO: 'Dir. J. Magsaysay',
+      PSWDO: 'Dir. L. Bautista'
+    };
+
+    function toggleMobileNav(open) {
+      const drawer = document.getElementById('mobile-nav-drawer');
+      if (drawer) drawer.classList.toggle('hidden', !open);
+    }
+
+    function showToast(msg) {
+      const banner = document.getElementById('toast-banner');
+      const txt = document.getElementById('toast-message');
+      if (!banner || !txt) return;
+      txt.textContent = msg;
+      banner.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => banner.classList.add('hidden'), 3200);
+    }
+
+    function updateAutoIdPreview() {
+      const office = document.getElementById('capitolOffice').value || 'PGSO';
+      const seq = NEXT_SEQ_BY_ROLE[currentRolePrefix] || '0101';
+      const generatedId = currentRolePrefix === 'DRV'
+        ? `${office}-DRV-${seq}`
+        : `EMP-${office}-${seq}`;
+      document.getElementById('emp-id-preview').textContent = generatedId;
+      return generatedId;
+    }
+
+    function onOfficeChange() {
+      document.getElementById('isOfficeHeadInput').value = 'false';
+      updateAutoIdPreview();
+      refreshOfficeHeadState();
+    }
+
+    function refreshOfficeHeadState() {
+      const office = document.getElementById('capitolOffice').value || 'PGSO';
+      const existingHead = ACTIVE_OFFICE_HEADS[office] || '';
+      const isSelected = document.getElementById('isOfficeHeadInput').value === 'true';
+      const note = document.getElementById('head-inline-note');
+      const btn = document.getElementById('btn-open-head-modal');
+
+      if (existingHead) {
+        document.getElementById('isOfficeHeadInput').value = 'false';
+        note.textContent = `Active Head: ${existingHead}`;
+        btn.textContent = 'Office Head Assigned';
+        btn.className = 'h-8 px-3 rounded-lg border border-border bg-muted text-xs font-semibold text-muted-foreground opacity-70 cursor-pointer';
+      } else if (isSelected) {
+        note.textContent = `Designated Head for ${office}`;
+        btn.textContent = 'Office Head ✓';
+        btn.className = 'h-8 px-3 rounded-lg bg-primary text-white text-xs font-semibold cursor-pointer';
+      } else {
+        note.textContent = `No Department Head assigned`;
+        btn.textContent = 'Assign Office Head';
+        btn.className = 'h-8 px-3 rounded-lg border border-border bg-card hover:bg-muted text-xs font-semibold text-foreground cursor-pointer transition-colors';
+      }
+    }
+
+    function openOfficeHeadModal() {
+      const office = document.getElementById('capitolOffice').value || 'PGSO';
+      const existingHead = ACTIVE_OFFICE_HEADS[office] || '';
+      const isSelected = document.getElementById('isOfficeHeadInput').value === 'true';
+
+      document.getElementById('head-modal-office').textContent = `${office} Department`;
+      const msgEl = document.getElementById('head-modal-message');
+      const confirmBtn = document.getElementById('head-modal-confirm-btn');
+      const clearBtn = document.getElementById('head-modal-clear-btn');
+
+      if (existingHead) {
+        msgEl.textContent = `${office} already has an active Office Head (${existingHead}). Only one Office Head is permitted per department.`;
+        confirmBtn.disabled = true;
+        confirmBtn.textContent = 'Head Already Assigned';
+        clearBtn.classList.add('hidden');
+      } else {
+        msgEl.textContent = `Assign this account as Department Office Head for ${office} (enables "For My Approval" & OIC delegation).`;
+        confirmBtn.disabled = false;
+        confirmBtn.textContent = 'Assign as Office Head';
+        clearBtn.classList.toggle('hidden', !isSelected);
+      }
+
+      const m = document.getElementById('officeHeadModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeOfficeHeadModal() {
+      const m = document.getElementById('officeHeadModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function confirmOfficeHeadDesignation() {
+      const office = document.getElementById('capitolOffice').value || 'PGSO';
+      if (ACTIVE_OFFICE_HEADS[office]) return;
+      document.getElementById('isOfficeHeadInput').value = 'true';
+      refreshOfficeHeadState();
+      closeOfficeHeadModal();
+      showToast(`Designated as Department Head for ${office}.`);
+    }
+
+    function clearOfficeHeadDesignation() {
+      document.getElementById('isOfficeHeadInput').value = 'false';
+      refreshOfficeHeadState();
+      closeOfficeHeadModal();
+    }
+
+    function selectRoleCard(el) {
+      document.querySelectorAll('.role-card').forEach((card) => {
+        card.className = 'role-card rounded-xl p-4 text-left transition-all cursor-pointer flex flex-col justify-between border border-border bg-card hover:border-primary/50 hover:bg-muted/30';
+        const b = card.querySelector('.role-badge');
+        if (b) b.className = 'role-badge text-[11px] font-semibold px-2 py-0.5 rounded bg-muted text-muted-foreground border border-border shrink-0';
+      });
+      el.className = 'role-card rounded-xl p-4 text-left transition-all cursor-pointer flex flex-col justify-between border-2 border-primary bg-primary/5 shadow-xs';
+      const activeBadge = el.querySelector('.role-badge');
+      if (activeBadge) activeBadge.className = 'role-badge text-[11px] font-semibold px-2 py-0.5 rounded bg-primary text-white shrink-0';
+
+      const roleName = el.getAttribute('data-role') || 'Requesting Office (RO)';
+      currentRolePrefix = el.getAttribute('data-prefix') || 'RO';
+      document.getElementById('selectedRoleInput').value = roleName;
+
+      const isRo = currentRolePrefix === 'RO';
+      document.getElementById('ro-head-designation-box').classList.toggle('hidden', !isRo);
+      if (!isRo) document.getElementById('isOfficeHeadInput').value = 'false';
+      document.getElementById('dual-driver-box').classList.toggle('hidden', currentRolePrefix === 'DRV');
+      refreshOfficeHeadState();
+      updateAutoIdPreview();
+    }
+
+    function handleResetUserForm() {
+      const form = document.getElementById('create-user-form');
+      if (form) form.reset();
+      document.getElementById('form-error-alert').classList.add('hidden');
+      document.getElementById('isOfficeHeadInput').value = 'false';
+      document.getElementById('capitolOffice').value = 'PHO';
+      const lbl = document.getElementById('capitol-office-trigger-label');
+      if (lbl) lbl.textContent = 'Provincial Health Office (PHO)';
+      toggleOfficeDropdown(false);
+      const firstCard = document.querySelector('.role-card');
+      if (firstCard) selectRoleCard(firstCard);
+      showToast('Provisioning form cleared to defaults.');
+    }
+
+    function handleProvisionUser(e) {
+      e.preventDefault();
+      const errBox = document.getElementById('form-error-alert');
+      const name = (document.getElementById('fullNameInput').value || '').trim();
+      const email = (document.getElementById('emailInput').value || '').trim();
+      const phone = (document.getElementById('phoneInput').value || '').trim();
+      const role = document.getElementById('selectedRoleInput').value;
+      const office = document.getElementById('capitolOffice').value;
+      const isHead = document.getElementById('isOfficeHeadInput').value === 'true';
+
+      if (!name || !email || !phone) {
+        errBox.textContent = 'Please complete Full Name, Official Provincial Email, and Contact Number before provisioning.';
+        errBox.classList.remove('hidden');
+        return;
+      }
+      errBox.classList.add('hidden');
+      const assignedId = updateAutoIdPreview();
+      const suffix = isHead ? ' [Department Head]' : '';
+      showToast(`Provisioned ${name} (Auto ID: ${assignedId}) as ${role}${suffix} in ${office}.`);
+      setTimeout(() => { window.location.href = `02-admin-user-management.html?created=${encodeURIComponent(assignedId)}`; }, 1000);
+    }
+
+    document.addEventListener('click', (e) => {
+      const box = document.getElementById('capitol-office-combobox');
+      if (box && !box.contains(e.target)) toggleOfficeDropdown(false);
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        toggleOfficeDropdown(false);
+        closeOfficeHeadModal();
+        toggleMobileNav(false);
+      }
+    });
+
+    (function init() {
+      const params = new URLSearchParams(window.location.search);
+      const officeCode = (params.get('office') || '').trim().toUpperCase();
+      if (officeCode) {
+        const match = CAPITOL_OFFICES.find(o => o.code === officeCode || o.label.toUpperCase().includes('(' + officeCode + ')'));
+        if (match) {
+          document.getElementById('capitolOffice').value = match.code;
+          const lbl = document.getElementById('capitol-office-trigger-label');
+          if (lbl) lbl.textContent = match.label;
+        }
+      }
+      renderCapitolOfficeOptions('');
+      refreshOfficeHeadState();
+      updateAutoIdPreview();
+    })();
+  </script>
 </body>
 </html>

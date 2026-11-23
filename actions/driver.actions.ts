@@ -471,6 +471,7 @@ export const getDriverByIdAction = getDriverByEmployeeIdAction;
 export async function createDriverAction(input: FormData | DriverFormData): Promise<{
   success: boolean;
   error?: string;
+  fieldError?: { field: keyof DriverFormData; message: string };
   driverId?: number;
   employeeId?: string;
 }> {
@@ -541,23 +542,53 @@ export async function createDriverAction(input: FormData | DriverFormData): Prom
 
     const parseResult = driverSchema.safeParse(rawData);
     if (!parseResult.success) {
+      const issue = parseResult.error.issues[0];
       return {
         success: false,
-        error: parseResult.error.issues[0]?.message || "Validation failed for driver credentials",
+        error: issue?.message || "Validation failed for driver credentials",
+        fieldError: issue?.path?.[0]
+          ? { field: issue.path[0] as keyof DriverFormData, message: issue.message }
+          : undefined,
       };
     }
 
     const val = parseResult.data;
 
-    // Check duplicate employee ID
-    const existingEmp = await db.query.users.findFirst({
-      where: (u, { eq }) => eq(u.employeeId, val.employeeId),
-    });
-    if (existingEmp) {
-      return {
-        success: false,
-        error: `Employee ID "${val.employeeId}" is already registered.`,
-      };
+    // Auto-generate Employee ID ([OFFICE]-DRV-000N) when omitted
+    const officeCode =
+      (val.capitolOffice.match(/\(([^)]+)\)/)?.[1] || val.capitolOffice.slice(0, 6))
+        .replace(/[^A-Za-z0-9]/g, "")
+        .toUpperCase() || "PGSO";
+
+    let finalEmployeeId = (val.employeeId || "").trim().toUpperCase();
+    if (!finalEmployeeId) {
+      const existingDriversInOffice = await db.query.users.findMany({
+        where: (u, { and, eq }) =>
+          and(eq(u.role, "driver"), eq(u.capitolOffice, val.capitolOffice)),
+        columns: { id: true },
+      });
+      let seq = existingDriversInOffice.length + 1;
+      finalEmployeeId = `${officeCode}-DRV-${String(seq).padStart(4, "0")}`;
+
+      while (
+        await db.query.users.findFirst({
+          where: (u, { eq }) => eq(u.employeeId, finalEmployeeId),
+          columns: { id: true },
+        })
+      ) {
+        seq += 1;
+        finalEmployeeId = `${officeCode}-DRV-${String(seq).padStart(4, "0")}`;
+      }
+    } else {
+      const existingEmp = await db.query.users.findFirst({
+        where: (u, { eq }) => eq(u.employeeId, finalEmployeeId),
+      });
+      if (existingEmp) {
+        return {
+          success: false,
+          error: `Employee ID "${finalEmployeeId}" is already registered.`,
+        };
+      }
     }
 
     // Check duplicate email
@@ -568,16 +599,26 @@ export async function createDriverAction(input: FormData | DriverFormData): Prom
       return {
         success: false,
         error: `Official email address "${val.email}" is already registered.`,
+        fieldError: {
+          field: "email",
+          message: "An account with this official email already exists.",
+        },
       };
     }
 
     const passwordHash = await bcrypt.hash("password123", 10);
 
+    const matchedOffice = await db.query.offices.findFirst({
+      where: (o, { eq }) => eq(o.officeName, val.capitolOffice),
+      columns: { id: true },
+    });
+
     const [insertResult] = await db.insert(schema.users).values({
-      employeeId: val.employeeId,
+      employeeId: finalEmployeeId,
       fullName: val.fullName,
       email: val.email,
       contactNumber: val.contactNumber,
+      officeId: matchedOffice?.id ?? null,
       capitolOffice: val.capitolOffice,
       position: val.position,
       employmentType: val.employmentType,
@@ -595,14 +636,17 @@ export async function createDriverAction(input: FormData | DriverFormData): Prom
       licenseBackImageId: val.licenseBackImageId || null,
       passwordHash,
       role: "driver",
+      isDriver: true,
       isActive: val.dutyStatus !== "on_leave",
     });
 
     const newId = (insertResult as unknown as { insertId: number }).insertId;
 
     revalidatePath("/drivers");
+    revalidatePath("/offices");
+    revalidatePath("/users");
     revalidatePath("/dashboard");
-    return { success: true, driverId: newId, employeeId: val.employeeId };
+    return { success: true, driverId: newId, employeeId: finalEmployeeId };
   } catch (error) {
     console.error("Failed to create driver:", error);
     return {

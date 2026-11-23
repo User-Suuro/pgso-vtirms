@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { getSession } from "@/lib/auth";
 import { checkDatabaseConnection } from "@/lib/db-health";
 import { getVehiclesAction } from "@/actions/vehicle.actions";
+import { getTripTicketsAction } from "@/actions/trip-ticket.actions";
 import { VehicleManagementView } from "@/components/insurance/vehicles/vehicle-management-view";
 
 export const metadata: Metadata = {
@@ -29,12 +30,17 @@ export default async function VehiclesPage() {
     redirect("/unauthorized");
   }
 
-  const vehicles = await getVehiclesAction();
+  const isTtpReadOnly = session.role === "ttp";
+  const [vehicles, tripData] = await Promise.all([
+    getVehiclesAction(),
+    isTtpReadOnly ? getTripTicketsAction() : Promise.resolve(undefined),
+  ]);
 
   return (
     <VehicleManagementView
       initialVehicles={vehicles}
-      isReadOnly={session.role === "ttp"}
+      isReadOnly={isTtpReadOnly}
+      tripData={tripData}
     />
   );
 }

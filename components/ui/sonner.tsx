@@ -12,6 +12,17 @@ function Toaster({
   duration = 5000,
   ...props
 }: ToasterProps) {
+  const [isMobile, setIsMobile] = React.useState(false)
+
+  React.useEffect(() => {
+    if (typeof window === "undefined") return
+    const mq = window.matchMedia("(max-width: 639px)")
+    const sync = () => setIsMobile(mq.matches)
+    sync()
+    mq.addEventListener("change", sync)
+    return () => mq.removeEventListener("change", sync)
+  }, [])
+
   React.useEffect(() => {
     if (typeof window === "undefined") return;
     try {
@@ -51,10 +62,13 @@ function Toaster({
       // Ignore storage errors
     }
   }, []);
+  const resolvedPosition = isMobile ? "top-center" : position
+
   return (
     <Sonner
       className="toaster group"
-      position={position}
+      position={resolvedPosition}
+      mobileOffset={{ top: "16px", left: "16px", right: "16px", bottom: "16px" }}
       closeButton={closeButton}
       visibleToasts={visibleToasts}
       gap={gap}
@@ -62,7 +76,7 @@ function Toaster({
       toastOptions={{
         classNames: {
           toast:
-            "group toast group-[.toaster]:bg-card group-[.toaster]:text-card-foreground group-[.toaster]:border-border group-[.toaster]:shadow-lg group-[.toaster]:rounded-xl group-[.toaster]:p-4 group-[.toaster]:pb-5 group-[.toaster]:gap-3 group-[.toaster]:border font-sans text-sm relative select-none cursor-pointer data-[dismissible=false]:cursor-default data-[type=loading]:cursor-default data-[disabled=true]:cursor-default",
+            "group toast group-[.toaster]:bg-card group-[.toaster]:text-card-foreground group-[.toaster]:border-border group-[.toaster]:shadow-lg group-[.toaster]:rounded-xl group-[.toaster]:p-4 group-[.toaster]:pb-5 group-[.toaster]:gap-3 group-[.toaster]:border font-sans text-sm select-none cursor-pointer data-[dismissible=false]:cursor-default data-[type=loading]:cursor-default data-[disabled=true]:cursor-default",
           description:
             "group-[.toast]:text-muted-foreground group-[.toast]:text-xs leading-normal",
           actionButton:

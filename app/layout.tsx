@@ -24,6 +24,12 @@ export const metadata: Metadata = {
   title: "PGSO-VTIRMS | Provincial General Services Office",
   description:
     "Vehicle Trip Ticket, Insurance and Registration Monitoring System - Provincial Government of Camarines Norte",
+  manifest: "/manifest.webmanifest",
+  appleWebApp: {
+    capable: true,
+    title: "PGSO Driver",
+    statusBarStyle: "default",
+  },
   icons: {
     icon: logo.src
   },

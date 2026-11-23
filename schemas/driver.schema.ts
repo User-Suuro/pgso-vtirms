@@ -4,48 +4,65 @@ export const driverSchema = z
   .object({
     employeeId: z
       .string()
-      .min(3, "Enter an employee ID with at least 3 characters")
-      .max(50, "Employee ID cannot exceed 50 characters"),
+      .max(50, "Employee ID cannot exceed 50 characters")
+      .optional()
+      .or(z.literal("")),
     fullName: z
       .string()
-      .min(3, "Enter the driver's full name")
+      .trim()
+      .min(3, "Enter the driver's full legal name")
       .max(255, "Full name cannot exceed 255 characters"),
     email: z
       .string()
+      .trim()
       .email("Enter a valid official email address")
       .max(255, "Email cannot exceed 255 characters"),
     contactNumber: z
       .string()
-      .min(7, "Enter a valid contact number")
-      .max(50, "Contact number cannot exceed 50 characters"),
+      .trim()
+      .min(7, "Enter a valid mobile / contact number")
+      .max(20, "Contact number cannot exceed 20 characters")
+      .regex(/^[0-9+()-\s]{7,20}$/, {
+        message: "Enter a valid phone number using digits only (e.g. 0917-842-1980)",
+      }),
     capitolOffice: z
       .string()
-      .min(2, "Select or enter the assigned department"),
+      .trim()
+      .min(2, "Select the assigned station / department"),
+    medicalStatus: z
+      .string()
+      .trim()
+      .min(2, "Enter medical clearance status"),
+    yearsOfService: z
+      .string()
+      .trim()
+      .refine((v) => v === "" || /^\d+$/.test(v), "Years of service must be a whole number")
+      .optional()
+      .or(z.literal("")),
     position: z
       .string()
+      .trim()
       .min(2, "Enter the driver's official designation / rank"),
     employmentType: z
       .string()
-      .min(2, "Select employment type"),
-    yearsOfService: z
-      .string()
-      .optional(),
+      .trim()
+      .min(2, "Select appointment status"),
     assignedVehicleId: z
       .number()
       .nullable()
       .optional(),
-    medicalStatus: z
-      .string()
-      .min(2, "Enter medical clearance status"),
     licenseNo: z
       .string()
-      .min(5, "Enter a valid LTO driver's license number (e.g. D02-12-004921)")
+      .trim()
+      .min(5, "Enter a valid LTO driver's license number (e.g. D02-14-089123)")
       .max(50, "License number cannot exceed 50 characters"),
     licenseType: z
       .string()
-      .min(2, "Enter license type or restriction codes (e.g. Codes 1, 2, 3)"),
+      .trim()
+      .min(2, "Select at least one LTO restriction / DL code"),
     licenseExpiry: z
       .string()
+      .trim()
       .min(10, "Select a valid license expiry date"),
     dutyStatus: z
       .enum(["on_duty", "standby", "on_leave"]),

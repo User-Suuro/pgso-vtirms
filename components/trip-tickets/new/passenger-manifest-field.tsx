@@ -8,12 +8,14 @@ import { Badge } from "@/components/ui/badge";
 
 interface PassengerManifestFieldProps {
   value?: string;
+  passengerCount?: number;
   onChange: (names: string, count: number) => void;
   disabled?: boolean;
 }
 
 export function PassengerManifestField({
   value = "",
+  passengerCount,
   onChange,
   disabled = false,
 }: PassengerManifestFieldProps) {
@@ -84,6 +86,22 @@ export function PassengerManifestField({
           <span>Authorized Passenger Manifest (Optional)</span>
         </label>
         <div className="flex items-center gap-2">
+          <div className="inline-flex items-center gap-1.5">
+            <span className="text-[11px] font-medium text-muted-foreground">Total Pax:</span>
+            <Input
+              type="number"
+              min={1}
+              max={60}
+              disabled={disabled}
+              value={passengerCount ?? Math.max(1, passengers.length)}
+              onChange={(e) => {
+                const n = Math.max(1, Math.min(60, parseInt(e.target.value || "1", 10) || 1));
+                onChange(passengers.join(", "), n);
+              }}
+              className="w-16 h-7 px-2 text-xs font-mono font-bold text-center"
+              aria-label="Total authorized passengers"
+            />
+          </div>
           <Badge
             variant="outline"
             className={`text-[10px] font-semibold ${
@@ -93,8 +111,8 @@ export function PassengerManifestField({
             }`}
           >
             {passengers.length > 0
-              ? `${passengers.length} Passenger${passengers.length === 1 ? "" : "s"} Manifested`
-              : "Optional (Driver Only)"}
+              ? `${passengers.length} Listed`
+              : "Driver Only"}
           </Badge>
           {passengers.length > 0 && !disabled && (
             <button

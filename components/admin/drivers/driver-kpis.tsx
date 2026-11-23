@@ -89,10 +89,8 @@ export function DriverKpis({ drivers, isLoading = false }: DriverKpisProps) {
                   {kpi.description}
                 </p>
               </div>
-              <div
-                className={`size-10 rounded-xl flex items-center justify-center shrink-0 border ${kpi.bg} ${kpi.color}`}
-              >
-                <Icon className="size-5" />
+              <div className="size-8 rounded-lg flex items-center justify-center shrink-0 border border-primary/15 bg-primary/10 text-primary">
+                <Icon className="size-4" />
               </div>
             </CardContent>
           </Card>

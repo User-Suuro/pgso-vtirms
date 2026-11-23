@@ -1,20 +1,50 @@
 "use client";
 
-import { useState, useMemo } from "react";
-import { useRouter } from "next/navigation";
-import { toast } from "@/lib/toast";
-import { TripTicketsHeader } from "@/components/trip-tickets/trip-tickets-header";
+import { useCallback, useMemo, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
-  TripTicketsTabBar,
-  type TripTicketsTab,
-} from "@/components/trip-tickets/trip-tickets-tab-bar";
-import { PendingRequestsTable } from "@/components/trip-tickets/pending-requests-table";
-import { WalkInRequestsTable } from "@/components/trip-tickets/walk-in-requests-table";
-import { ActiveDispatchesTable } from "@/components/trip-tickets/active-dispatches-table";
-import { LiquidationDueTable } from "@/components/trip-tickets/liquidation-due-table";
-import { MasterArchiveTable } from "@/components/trip-tickets/master-archive-table";
+  FileText,
+  Clock,
+  WarningCircle,
+  CheckCircle,
+  MagnifyingGlass,
+  Eye,
+  PaperPlaneRight,
+  Printer,
+  Flag,
+  Calendar,
+} from "@phosphor-icons/react/dist/ssr";
+import { toast } from "@/lib/toast";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import { KpiGrid, type KpiItem } from "@/components/shared/kpi-grid";
+import {
+  DataGrid,
+  type DataGridColumn,
+  type DataGridRowAction,
+} from "@/components/shared/data-grid";
+import { TripTicketsHeader } from "@/components/trip-tickets/trip-tickets-header";
 import { DeficiencyNoticeModal } from "@/components/trip-tickets/modals/deficiency-notice-modal";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { DatePicker } from "@/components/ui/date-picker";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { completeTripAction } from "@/actions/trip-ticket.actions";
+import { startRouteProgress } from "@/components/layout/progressive-loading-bar";
+import { formatDate } from "@/lib/format-date";
+import { getOfficeShortcut } from "@/lib/format-office";
 import type {
   TripTicketsPageData,
   TripRequestWithDetails,
@@ -25,41 +55,425 @@ interface TripTicketsPageViewProps {
   initialData: TripTicketsPageData;
 }
 
+type QueueStatusTab =
+  | "all"
+  | "for_review"
+  | "pending_docs"
+  | "approved"
+  | "liquidation"
+  | "returned"
+  | "liquidated"
+  | "cancelled";
+
+type TypeChannelFilter =
+  | "all"
+  | "walkin"
+  | "digital"
+  | "pgso_pool"
+  | "own_vehicle"
+  | "borrowed_unit"
+  | "convoy"
+  | "emergency";
+
+interface UnifiedQueueRow {
+  id: string;
+  identifier: string;
+  secondaryRef: string;
+  convoyBadge?: string;
+  modeTag: string;
+  officeShort: string;
+  officeFull: string;
+  destination: string;
+  purposeAndRequester: string;
+  plateOrNeed: string;
+  vehicleSubtext: string;
+  driverAndCategory: string;
+  travelDateRaw: string;
+  travelDateLabel: string;
+  fuelLabel: string;
+  statusTab: Exclude<QueueStatusTab, "all">;
+  statusLabel: string;
+  statusSubtext: string;
+  tone: "primary" | "amber" | "emerald" | "destructive" | "muted";
+  requestType: string;
+  isWalkIn: boolean;
+  isEmergency: boolean;
+  hasTripTicket: boolean;
+  actionLabel: string;
+  primaryHref: string;
+  detailsHref: string;
+  printHref?: string;
+  rawRequest?: TripRequestWithDetails;
+  rawActiveDispatch?: ActiveDispatchRecord;
+}
+
+const CHANNEL_FILTER_ITEMS: { value: TypeChannelFilter; label: string }[] = [
+  { value: "all", label: "All Types & Channels" },
+  { value: "walkin", label: "Channel: Counter Walk-In" },
+  { value: "digital", label: "Channel: Digital" },
+  { value: "pgso_pool", label: "PGSO Central Pool" },
+  { value: "own_vehicle", label: "Own Office Vehicle" },
+  { value: "borrowed_unit", label: "Borrowed Agency Unit" },
+  { value: "convoy", label: "Multi-Vehicle Convoy" },
+  { value: "emergency", label: "Emergency Priority" },
+];
+
+const CATEGORY_LABELS: Record<string, string> = {
+  pgso_pool: "PGSO Pool",
+  own_vehicle: "Own Unit",
+  borrowed_unit: "Borrowed Unit",
+  convoy: "Convoy",
+  emergency: "Emergency",
+};
+
+function getGroupableToKey(toRef: string): string {
+  const val = (toRef || "").trim();
+  if (
+    !val ||
+    val === "No TO Ref" ||
+    val === "TO Pending" ||
+    val === "TO Attached" ||
+    val === "Closed Ref"
+  ) {
+    return "";
+  }
+  return val.toUpperCase();
+}
+
+function mapQueryTab(tabParam: string | null): QueueStatusTab {
+  switch (tabParam) {
+    case "liquidation":
+      return "liquidation";
+    case "active":
+      return "approved";
+    case "pending":
+    case "walkin":
+      return "for_review";
+    case "archive":
+      return "liquidated";
+    case "all":
+      return "all";
+    default:
+      return "all";
+  }
+}
+
 export function TripTicketsPageView({ initialData }: TripTicketsPageViewProps) {
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState<TripTicketsTab>("walkin");
+  const searchParams = useSearchParams();
+  const tabParam = searchParams.get("tab");
 
-  // Action modals state
+  const [activeTab, setActiveTab] = useState<QueueStatusTab>(() => mapQueryTab(tabParam));
+  const [prevTabParam, setPrevTabParam] = useState<string | null>(tabParam);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [channelFilter, setChannelFilter] = useState<TypeChannelFilter>("all");
+  const [travelDateFilter, setTravelDateFilter] = useState("");
   const [deficiencyRequest, setDeficiencyRequest] = useState<TripRequestWithDetails | null>(null);
+  const [viewDeficiencyRow, setViewDeficiencyRow] = useState<TripRequestWithDetails | null>(null);
 
-  // Compute overdue active dispatches count for officer alert
-  const overdueActiveCount = useMemo(() => {
-    const now = new Date();
-    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-    return (initialData.activeDispatches || []).filter((d) => {
-      const dateToUse = d.returnDateTime || d.departureDateTime;
-      if (!dateToUse) return false;
-      const targetDate = new Date(dateToUse);
-      if (isNaN(targetDate.getTime())) return false;
-      const targetDay = new Date(
-        targetDate.getFullYear(),
-        targetDate.getMonth(),
-        targetDate.getDate()
-      ).getTime();
-      return targetDay < startOfToday;
-    }).length;
-  }, [initialData.activeDispatches]);
+  if (prevTabParam !== tabParam) {
+    setPrevTabParam(tabParam);
+    setActiveTab(mapQueryTab(tabParam));
+  }
 
-  const handleRefresh = () => {
-    router.refresh();
-  };
+  // Build unified queue list across incoming requests, active dispatches, liquidations, and archive
+  const allRows: UnifiedQueueRow[] = useMemo(() => {
+    const reqRows: UnifiedQueueRow[] = [
+      ...initialData.walkInRequests,
+      ...initialData.pendingRequests,
+    ].map((req) => {
+      const isReturned = req.status === "deficiency_flagged";
+      const isEarlyPreview = req.status === "pending_executive";
+      const isMissingUrgentTo = Boolean(
+        req.isEmergency &&
+          (!req.travelOrderNo || req.travelOrderNo === "EMERGENCY-DISPATCH-PENDING")
+      );
+      const isUrgentOrDocs = Boolean(req.isEmergency || isReturned);
+      const officeShort = getOfficeShortcut(req.requestingOffice);
+      const plate = req.assignedPlateNo || req.borrowedPlateNo;
+      const model = req.assignedVehicleModel || req.borrowedModel;
+      const driver = req.assignedDriverName || req.borrowedDriverName;
+      const modeTag = req.isEmergency
+        ? "Emergency"
+        : req.isCivilianLending
+          ? "Civilian"
+          : req.isWalkIn
+            ? "Walk-In"
+            : req.approvalMode === "paper"
+              ? "Paper"
+              : "Digital";
 
-  const handleCompleteTrip = async (dispatch: ActiveDispatchRecord) => {
+      return {
+        id: `req-${req.id}`,
+        identifier: req.requestNumber,
+        secondaryRef: req.travelOrderNo || req.trackingSlipNo || "No TO Ref",
+        modeTag,
+        officeShort,
+        officeFull: req.requestingOffice,
+        destination: req.destination,
+        purposeAndRequester: `${req.purpose} • ${req.requesterName}`,
+        plateOrNeed: plate || "Awaiting Pool Asset",
+        vehicleSubtext: model || (req.requestType === "pgso_pool" ? "PGSO Pool Requested" : "Vehicle TBD"),
+        driverAndCategory: `${CATEGORY_LABELS[req.requestType] || "Pool"} • ${driver || "Driver TBD"}`,
+        travelDateRaw: req.departureDate,
+        travelDateLabel: formatDate(req.departureDate),
+        fuelLabel: req.estimatedFuelLiters ? `${req.estimatedFuelLiters} L • ${officeShort}` : `TBD • ${officeShort}`,
+        statusTab: isReturned
+          ? "returned"
+          : isMissingUrgentTo || req.isEmergency
+            ? "pending_docs"
+            : "for_review",
+        statusLabel: isReturned
+          ? "Deficiency Hold"
+          : isEarlyPreview
+            ? "Waiting GO / PA"
+            : isMissingUrgentTo
+              ? "Pending Docs / Urgent"
+              : isUrgentOrDocs
+                ? "Emergency Hold"
+                : "Ready for RIS",
+        statusSubtext: isReturned
+          ? req.deficiencyReason || "Missing compliance documents"
+          : isEarlyPreview
+            ? "Early preview (awaiting executive sign)"
+            : isMissingUrgentTo
+              ? "Follow-Up Travel Order due"
+              : "Assign asset & stamp RIS",
+        tone: isReturned ? "destructive" : isEarlyPreview ? "primary" : "amber",
+        requestType: req.requestType,
+        isWalkIn: Boolean(req.isWalkIn),
+        isEmergency: Boolean(req.isEmergency),
+        hasTripTicket: false,
+        actionLabel: "Assign & RIS",
+        primaryHref: `/trip-tickets/dispatch/${encodeURIComponent(req.requestNumber)}`,
+        detailsHref: `/trip-tickets/${encodeURIComponent(req.requestNumber)}`,
+        rawRequest: req,
+      };
+    });
+
+    const activeRows: UnifiedQueueRow[] = initialData.activeDispatches.map((d) => ({
+      id: `act-${d.id}`,
+      identifier: d.tripTicketNumber,
+      secondaryRef: d.travelOrderNo || "TO Attached",
+      modeTag: "Dispatched",
+      officeShort: getOfficeShortcut(d.requestingOffice),
+      officeFull: d.requestingOffice,
+      destination: d.destination,
+      purposeAndRequester: d.purpose,
+      plateOrNeed: d.plateNo,
+      vehicleSubtext: d.vehicleModel,
+      driverAndCategory: `${d.driverName} • ${d.passengerCount} Pax`,
+      travelDateRaw: d.departureDateTime ? d.departureDateTime.split("T")[0] : "",
+      travelDateLabel: formatDate(d.departureDateTime),
+      fuelLabel: d.fuelReleasedLiters
+        ? `${d.fuelReleasedLiters} L • ${getOfficeShortcut(d.requestingOffice)}`
+        : `Trip Only • ${getOfficeShortcut(d.requestingOffice)}`,
+      statusTab: "approved",
+      statusLabel: d.status === "scheduled" ? "Scheduled" : "In Transit",
+      statusSubtext: d.risNumber ? `${d.risNumber} active` : "On official mission",
+      tone: "emerald",
+      requestType: "pgso_pool",
+      isWalkIn: false,
+      isEmergency: false,
+      hasTripTicket: true,
+      actionLabel: "Inspect & Complete",
+      primaryHref: `/trip-tickets/${encodeURIComponent(d.tripTicketNumber)}`,
+      detailsHref: `/trip-tickets/${encodeURIComponent(d.tripTicketNumber)}`,
+      printHref: `/trip-tickets/print/${encodeURIComponent(d.tripTicketNumber)}`,
+      rawActiveDispatch: d,
+    }));
+
+    const liqRows: UnifiedQueueRow[] = initialData.liquidationDues.map((l) => ({
+      id: `liq-${l.id}`,
+      identifier: l.tripTicketNumber,
+      secondaryRef: l.travelOrderNo || "Follow-Up TO Due",
+      modeTag: "Returned",
+      officeShort: getOfficeShortcut(l.requestingOffice),
+      officeFull: l.requestingOffice,
+      destination: l.destination,
+      purposeAndRequester: l.purpose,
+      plateOrNeed: l.plateNo,
+      vehicleSubtext: l.vehicleModel,
+      driverAndCategory: `Driver: ${l.driverName}`,
+      travelDateRaw: l.departureDateTime ? l.departureDateTime.split("T")[0] : "",
+      travelDateLabel: formatDate(l.departureDateTime || l.travelDates.split("–")[0]?.trim()),
+      fuelLabel: `${l.allocatedFuelLiters} L • ${getOfficeShortcut(l.requestingOffice)}`,
+      statusTab: "liquidation",
+      statusLabel: "For Liq. Audit",
+      statusSubtext: "Verify odometer",
+      tone: "primary",
+      requestType: "pgso_pool",
+      isWalkIn: false,
+      isEmergency: false,
+      hasTripTicket: true,
+      actionLabel: "Audit & Close",
+      primaryHref: `/trip-tickets/liquidate/${encodeURIComponent(l.tripTicketNumber)}`,
+      detailsHref: `/trip-tickets/${encodeURIComponent(l.tripTicketNumber)}`,
+      printHref: `/trip-tickets/print/${encodeURIComponent(l.tripTicketNumber)}`,
+    }));
+
+    const archRows: UnifiedQueueRow[] = initialData.masterArchives.map((a) => {
+      const isCancelled =
+        a.status === "cancelled_pre_issuance" || a.status === "voided_post_issuance";
+      return {
+        id: `arch-${a.id}`,
+        identifier: a.tripTicketNumber,
+        secondaryRef: a.travelOrderNo || a.requestNumber,
+        modeTag: isCancelled ? "Voided" : "Closed",
+        officeShort: getOfficeShortcut(a.requestingOffice),
+        officeFull: a.requestingOffice,
+        destination: a.destination,
+        purposeAndRequester: a.purpose,
+        plateOrNeed: a.plateNo,
+        vehicleSubtext: a.vehicleModel,
+        driverAndCategory: `${CATEGORY_LABELS[a.requestType] || "Pool"} • ${a.driverName}`,
+        travelDateRaw: a.createdAt ? a.createdAt.split("T")[0] : "",
+        travelDateLabel: formatDate(a.travelDates ? a.travelDates.split("–")[0]?.trim() : a.createdAt),
+        fuelLabel: `${a.fuelReleased.split(" (")[0]} • ${getOfficeShortcut(a.requestingOffice)}`,
+        statusTab: isCancelled ? "cancelled" : "liquidated",
+        statusLabel: isCancelled ? "Cancelled" : "Liquidated",
+        statusSubtext: a.actualDistanceKm ? `${a.actualDistanceKm} km logged` : a.finalStatus,
+        tone: isCancelled ? "muted" : "emerald",
+        requestType: a.requestType,
+        isWalkIn: false,
+        isEmergency: false,
+        hasTripTicket: true,
+        actionLabel: "View & Print",
+        primaryHref: `/trip-tickets/${encodeURIComponent(a.tripTicketNumber)}`,
+        detailsHref: `/trip-tickets/${encodeURIComponent(a.tripTicketNumber)}`,
+        printHref: `/trip-tickets/print/${encodeURIComponent(a.tripTicketNumber)}`,
+      };
+    });
+
+    const combined = [...reqRows, ...activeRows, ...liqRows, ...archRows];
+    const groups = new Map<string, UnifiedQueueRow[]>();
+    for (const row of combined) {
+      const key = getGroupableToKey(row.secondaryRef);
+      if (key) {
+        const list = groups.get(key) || [];
+        list.push(row);
+        groups.set(key, list);
+      }
+    }
+
+    const clustered: UnifiedQueueRow[] = [];
+    const emittedKeys = new Set<string>();
+    for (const row of combined) {
+      const key = getGroupableToKey(row.secondaryRef);
+      if (!key) {
+        clustered.push(row);
+        continue;
+      }
+      if (emittedKeys.has(key)) continue;
+      emittedKeys.add(key);
+      const groupRows = groups.get(key) || [row];
+      if (groupRows.length > 1) {
+        groupRows.forEach((gRow, idx) => {
+          clustered.push({
+            ...gRow,
+            convoyBadge: `Convoy ${idx + 1}/${groupRows.length}`,
+          });
+        });
+      } else {
+        clustered.push(row);
+      }
+    }
+
+    return clustered;
+  }, [initialData]);
+
+  // Tab Counts
+  const tabCounts = useMemo(() => {
+    const counts: Record<QueueStatusTab, number> = {
+      all: allRows.length,
+      for_review: 0,
+      pending_docs: 0,
+      approved: 0,
+      liquidation: 0,
+      returned: 0,
+      liquidated: 0,
+      cancelled: 0,
+    };
+    for (const row of allRows) {
+      counts[row.statusTab] += 1;
+    }
+    return counts;
+  }, [allRows]);
+
+  const filteredRows = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return allRows.filter((r) => {
+      if (activeTab !== "all" && r.statusTab !== activeTab) return false;
+
+      if (channelFilter !== "all") {
+        if (channelFilter === "walkin" && !r.isWalkIn) return false;
+        if (channelFilter === "digital" && r.isWalkIn) return false;
+        if (channelFilter === "emergency" && !r.isEmergency && r.requestType !== "emergency") {
+          return false;
+        }
+        if (
+          channelFilter !== "walkin" &&
+          channelFilter !== "digital" &&
+          channelFilter !== "emergency" &&
+          r.requestType !== channelFilter
+        ) {
+          return false;
+        }
+      }
+
+      if (travelDateFilter && r.travelDateRaw !== travelDateFilter) {
+        return false;
+      }
+
+      if (q) {
+        const hay = `${r.identifier} ${r.secondaryRef} ${r.officeShort} ${r.officeFull} ${r.destination} ${r.purposeAndRequester} ${r.plateOrNeed} ${r.vehicleSubtext} ${r.driverAndCategory} ${r.fuelLabel}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [allRows, activeTab, channelFilter, travelDateFilter, searchQuery]);
+
+  // 4 Summary KPI Cards matching 01-ttp-requests-queue.html
+  const kpis: KpiItem[] = useMemo(
+    () => [
+      {
+        label: "Total Requests",
+        value: String(allRows.length),
+        description: "Digital, Paper & Walk-In missions",
+        icon: FileText,
+        hasIconBox: true,
+      },
+      {
+        label: "For PGSO Review",
+        value: String(tabCounts.for_review + tabCounts.pending_docs),
+        description: "Needs RIS assignment or vehicle match",
+        icon: Clock,
+        hasIconBox: true,
+      },
+      {
+        label: "Urgent / Pending Docs",
+        value: String(tabCounts.pending_docs + tabCounts.returned),
+        description: "Emergency follow-ups & deficiency holds",
+        icon: WarningCircle,
+        hasIconBox: true,
+      },
+      {
+        label: "For Liquidation Audit",
+        value: String(tabCounts.liquidation),
+        description: "Verify & mark Signed Copy Received",
+        icon: CheckCircle,
+        hasIconBox: true,
+      },
+    ],
+    [allRows.length, tabCounts]
+  );
+
+  const handleCompleteTrip = useCallback(async (dispatch: ActiveDispatchRecord) => {
     try {
       const res = await completeTripAction(dispatch.id);
       if (res.success) {
         toast.success("Trip Mission Completed", {
-          description: res.message || `Mission completed for ${dispatch.tripTicketNumber || "trip ticket"}.`,
+          description: res.message || `Mission completed for ${dispatch.tripTicketNumber}.`,
         });
         router.refresh();
       } else {
@@ -69,82 +483,501 @@ export function TripTicketsPageView({ initialData }: TripTicketsPageViewProps) {
       }
     } catch (err: unknown) {
       const errorMsg = err instanceof Error ? err.message : "An error occurred";
-      toast.error("Trip Completion Error", {
-        description: errorMsg,
-      });
+      toast.error("Trip Completion Error", { description: errorMsg });
     }
-  };
+  }, [router]);
+
+  const columns: DataGridColumn<UnifiedQueueRow>[] = useMemo(
+    () => [
+      {
+        id: "ticket",
+        header: "Ticket & Mode",
+        sortValue: (r) => r.identifier,
+        sortable: true,
+        cellOverflowVisible: true,
+        className: "relative w-[26%] sm:w-[16%]",
+        cell: (r, _index, visibleRows) => {
+          const modePillCls =
+            r.modeTag === "Digital"
+              ? "bg-blue-50 text-primary border-blue-200 dark:bg-blue-500/10 dark:border-blue-500/20"
+              : r.modeTag === "Emergency"
+                ? "bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-500/10 dark:text-rose-400 dark:border-rose-500/20"
+                : r.modeTag === "Dispatched"
+                  ? "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20"
+                  : r.modeTag === "Returned"
+                    ? "bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-500/10 dark:text-amber-400 dark:border-amber-500/20"
+                    : "bg-muted text-muted-foreground border-border";
+
+          const myTo = getGroupableToKey(r.secondaryRef);
+          const idx = visibleRows ? visibleRows.indexOf(r) : -1;
+          const prevTo =
+            idx > 0 && visibleRows
+              ? getGroupableToKey(visibleRows[idx - 1].secondaryRef)
+              : "";
+          const nextTo =
+            idx >= 0 && visibleRows && idx < visibleRows.length - 1
+              ? getGroupableToKey(visibleRows[idx + 1].secondaryRef)
+              : "";
+          const hasAbove = Boolean(myTo && prevTo === myTo);
+          const hasBelow = Boolean(myTo && nextTo === myTo);
+          const isConnected = hasAbove || hasBelow;
+
+          return (
+            <>
+              {isConnected && (
+                <span
+                  className={`absolute left-3 sm:left-4 w-0.5 bg-primary z-10 pointer-events-none ${
+                    hasAbove && hasBelow
+                      ? "-top-px -bottom-px"
+                      : hasBelow
+                        ? "top-4 -bottom-px"
+                        : "-top-px bottom-4"
+                  }`}
+                  aria-hidden="true"
+                />
+              )}
+              <div className="min-w-0 space-y-1">
+                <div className={isConnected ? "pl-3.5 min-w-0 space-y-1" : "min-w-0 space-y-1"}>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      startRouteProgress();
+                      router.push(r.primaryHref);
+                    }}
+                    className="font-bold text-xs sm:text-sm text-primary hover:underline tracking-wide text-left cursor-pointer truncate block"
+                  >
+                    {r.identifier}
+                  </button>
+                  <p className="font-mono text-[11px] text-muted-foreground truncate max-w-full">
+                    {r.secondaryRef}
+                  </p>
+                  <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
+                    <span
+                      className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold border whitespace-nowrap ${modePillCls}`}
+                    >
+                      {r.modeTag}
+                    </span>
+                    {r.convoyBadge && (
+                      <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-blue-50 text-primary border border-blue-200 dark:bg-blue-500/10 dark:border-blue-500/20 whitespace-nowrap shrink-0">
+                        {r.convoyBadge}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </>
+          );
+        },
+      },
+      {
+        id: "destination",
+        header: "Destination & Purpose",
+        sortValue: (r) => r.destination,
+        sortable: true,
+        className: "w-[38%] sm:w-[22%]",
+        cell: (r) => (
+          <div className="min-w-0 space-y-0.5">
+            <p className="font-medium text-xs text-foreground truncate" title={r.destination}>
+              {r.destination}
+            </p>
+            <p className="text-[11px] text-muted-foreground truncate" title={r.purposeAndRequester}>
+              {r.purposeAndRequester}
+            </p>
+          </div>
+        ),
+      },
+      {
+        id: "sourcing",
+        header: "Sourcing, Vehicle & Driver",
+        sortValue: (r) => `${r.plateOrNeed} ${r.driverAndCategory}`,
+        headerClassName: "hidden md:table-cell",
+        className: "hidden md:table-cell w-[21%]",
+        cell: (r) => (
+          <div className="min-w-0 space-y-0.5">
+            <p className="font-medium text-xs text-foreground truncate">
+              {r.plateOrNeed}{" "}
+              <span className="font-normal text-muted-foreground text-[11px]">
+                ({r.vehicleSubtext})
+              </span>
+            </p>
+            <p className="text-[11px] text-muted-foreground truncate">{r.driverAndCategory}</p>
+          </div>
+        ),
+      },
+      {
+        id: "travel",
+        header: "Travel & Fuel",
+        sortValue: (r) => r.travelDateRaw,
+        headerClassName: "hidden lg:table-cell",
+        className: "hidden lg:table-cell w-[12%]",
+        cell: (r) => (
+          <div className="min-w-0 space-y-0.5">
+            <p className="text-xs font-medium text-foreground truncate">{r.travelDateLabel}</p>
+            <p className="text-[11px] text-muted-foreground font-mono truncate">{r.fuelLabel}</p>
+          </div>
+        ),
+      },
+      {
+        id: "status",
+        header: "Status",
+        sortValue: (r) => r.statusLabel,
+        className: "w-[22%] sm:w-[15%]",
+        cell: (r) => {
+          const pillCls = {
+            primary:
+              "bg-blue-50 text-primary border-blue-200 dark:bg-blue-500/10 dark:border-blue-500/20",
+            amber:
+              "bg-amber-50 text-amber-800 border-amber-300 dark:bg-amber-500/10 dark:text-amber-400 dark:border-amber-500/20",
+            emerald:
+              "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20",
+            destructive:
+              "bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-500/10 dark:text-rose-400 dark:border-rose-500/20",
+            muted:
+              "bg-muted text-muted-foreground border-border",
+          }[r.tone];
+          const dotCls = {
+            primary: "bg-primary",
+            amber: "bg-amber-500",
+            emerald: "bg-emerald-500",
+            destructive: "bg-rose-500",
+            muted: "bg-muted-foreground",
+          }[r.tone];
+
+          return (
+            <div className="min-w-0 space-y-1">
+              <span
+                className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border whitespace-nowrap ${pillCls}`}
+              >
+                <span className={`size-1.5 rounded-full shrink-0 ${dotCls}`} />
+                <span className="truncate">{r.statusLabel}</span>
+              </span>
+              <p className="text-[11px] text-muted-foreground truncate">{r.statusSubtext}</p>
+            </div>
+          );
+        },
+      },
+      {
+        id: "action",
+        header: "Action",
+        align: "right",
+        headerClassName: "text-right",
+        className: "w-[14%] text-right",
+        cell: (r) => (
+          <div className="flex justify-end w-full" onClick={(e) => e.stopPropagation()}>
+            <Button
+              type="button"
+              size="sm"
+              variant={r.statusTab === "for_review" || r.statusTab === "pending_docs" || r.statusTab === "liquidation" ? "default" : "outline"}
+              onClick={() => {
+                startRouteProgress();
+                router.push(r.primaryHref);
+              }}
+              className="w-full h-9 px-3 text-xs font-semibold cursor-pointer whitespace-nowrap"
+            >
+              {r.actionLabel}
+            </Button>
+          </div>
+        ),
+      },
+    ],
+    [router]
+  );
+
+  const rowActions: DataGridRowAction<UnifiedQueueRow>[] = useMemo(
+    () => [
+      {
+        id: "primary",
+        label: "Open Primary Action",
+        description: "Open the recommended Dispatch, Audit, or Review handler",
+        icon: PaperPlaneRight,
+        onClick: (r) => {
+          startRouteProgress();
+          router.push(r.primaryHref);
+        },
+      },
+      {
+        id: "details",
+        label: "Inspect Complete Record Details",
+        description: "View full travel purpose, attachments, itinerary stops, and audit trail",
+        icon: Eye,
+        onClick: (r) => {
+          startRouteProgress();
+          router.push(r.detailsHref);
+        },
+      },
+      {
+        id: "view-deficiency",
+        label: "View Deficiency Note",
+        description: "Inspect compliance reason and instructions sent to the requesting office",
+        icon: WarningCircle,
+        variant: "destructive",
+        hidden: (r) => !r.rawRequest?.deficiencyReason,
+        onClick: (r) => {
+          if (r.rawRequest) {
+            setViewDeficiencyRow(r.rawRequest);
+          }
+        },
+      },
+      {
+        id: "view-schedule",
+        label: "View Dispatch Schedule",
+        description: "Open this Trip Ticket on the PGSO Dispatch Calendar timeline",
+        icon: Calendar,
+        hidden: (r) => r.statusTab !== "approved",
+        onClick: (r) => {
+          startRouteProgress();
+          const params = new URLSearchParams();
+          if (r.travelDateRaw) params.set("date", r.travelDateRaw);
+          params.set("search", r.identifier);
+          router.push(`/dispatch?${params.toString()}`);
+        },
+      },
+      {
+        id: "mark-completed",
+        label: "Mark Mission Returned (Ready for Liquidation)",
+        description: "Conclude active road dispatch and unlock Post-Trip Liquidation Audit",
+        icon: CheckCircle,
+        hidden: (r) => !r.rawActiveDispatch,
+        onClick: (r) => {
+          if (r.rawActiveDispatch) {
+            void handleCompleteTrip(r.rawActiveDispatch);
+          }
+        },
+      },
+      {
+        id: "print-slips",
+        label: "Print Driver's Trip Ticket & Fuel RIS",
+        description: "Generate printable official triplicate slips and COA Appendix 63 RIS",
+        icon: Printer,
+        hidden: (r) => !r.printHref,
+        onClick: (r) => {
+          if (!r.printHref) return;
+          startRouteProgress();
+          router.push(r.printHref);
+        },
+      },
+      {
+        id: "flag-deficiency",
+        label: "Return with Deficiency Notice",
+        description: "Flag missing Travel Order, signature, or borrowed unit agreement",
+        icon: Flag,
+        variant: "destructive",
+        hidden: (r) => !r.rawRequest,
+        onClick: (r) => {
+          if (r.rawRequest) {
+            setDeficiencyRequest(r.rawRequest);
+          }
+        },
+      },
+    ],
+    [router, handleCompleteTrip]
+  );
+
+  const STATUS_TABS: { id: QueueStatusTab; label: string; count: number }[] = [
+    { id: "all", label: "All", count: tabCounts.all },
+    { id: "for_review", label: "For Review", count: tabCounts.for_review },
+    { id: "pending_docs", label: "Pending Docs", count: tabCounts.pending_docs },
+    { id: "approved", label: "Approved / In Transit", count: tabCounts.approved },
+    { id: "liquidation", label: "For Liquidation", count: tabCounts.liquidation },
+    { id: "returned", label: "Returned / Deficiency", count: tabCounts.returned },
+    { id: "liquidated", label: "Liquidated", count: tabCounts.liquidated },
+    { id: "cancelled", label: "Cancelled", count: tabCounts.cancelled },
+  ];
 
   return (
     <div className="space-y-6">
-      {/* Page Header (with single + New Trip Ticket CTA linking to dedicated page) */}
+      {/* 1. Page Header matching 01-ttp-requests-queue.html */}
       <TripTicketsHeader />
 
-      {/* Tabs */}
-      <TripTicketsTabBar
-        activeTab={activeTab}
-        onTabChange={setActiveTab}
-        pendingCount={initialData.stats.pendingCount}
-        walkInCount={initialData.stats.walkInCount}
-        activeCount={initialData.stats.activeCount}
-        overdueActiveCount={overdueActiveCount}
-        liquidationCount={initialData.stats.liquidationCount}
-        archiveCount={initialData.stats.archiveCount}
-      />
+      {/* 2. Summary KPI Metric Cards matching 01-ttp-requests-queue.html */}
+      <KpiGrid items={kpis} />
 
-      {/* Main Content Area based on Active Tab */}
-      <div className="pt-2">
-        {activeTab === "pending" && (
-          <PendingRequestsTable
-            requests={initialData.pendingRequests}
-            onDispatch={(req) => router.push(`/trip-tickets/dispatch/${encodeURIComponent(req.requestNumber)}`)}
-            onReturnDeficiency={(req) => setDeficiencyRequest(req)}
-            onViewDetails={(req) => router.push(`/trip-tickets/${encodeURIComponent(req.requestNumber)}`)}
-          />
-        )}
+      {/* 3. Unified PGSO Requests DataGrid Card (matching 01-ttp-requests-queue.html) */}
+      <div className="rounded-xl border border-border bg-card shadow-xs overflow-hidden">
+        <div className="p-3.5 sm:p-4 border-b border-border bg-card space-y-3">
+          {/* Row 1: Full-Width Solid-Blue Pill Status Tabs */}
+          <div className="w-full flex items-center gap-1 rounded-xl border border-border bg-muted/40 p-1 shadow-2xs overflow-x-auto no-scrollbar">
+            {STATUS_TABS.map((tab) => {
+              const isActive = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`flex-1 justify-center px-3 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${isActive
+                    ? "bg-primary text-primary-foreground shadow-xs"
+                    : "text-muted-foreground hover:text-foreground"
+                    }`}
+                >
+                  <span>{tab.label}</span>
+                  <span
+                    className={`text-[10px] font-mono py-0.5 px-2 rounded-full ${isActive
+                      ? "bg-primary-foreground/20 text-primary-foreground"
+                      : "bg-muted text-muted-foreground"
+                      }`}
+                  >
+                    {tab.count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
 
-        {activeTab === "walkin" && (
-          <WalkInRequestsTable
-            requests={initialData.walkInRequests}
-            onDispatch={(req) => router.push(`/trip-tickets/dispatch/${encodeURIComponent(req.requestNumber)}`)}
-            onReturnDeficiency={(req) => setDeficiencyRequest(req)}
-            onViewDetails={(req) => router.push(`/trip-tickets/${encodeURIComponent(req.requestNumber)}`)}
-          />
-        )}
+          {/* Row 2: Full-Width Flex Search Bar + Type/Channel Filter + Travel Date Filter */}
+          <div className="flex flex-col lg:flex-row lg:items-center gap-3 w-full">
+            <div className="relative flex-1 min-w-[240px]">
+              <MagnifyingGlass className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
+              <Input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search TT #, RIS #, Office, Driver, Plate, or Destination..."
+                className="h-9 w-full pl-10 text-xs bg-background"
+              />
+            </div>
 
-        {activeTab === "active" && (
-          <ActiveDispatchesTable
-            dispatches={initialData.activeDispatches}
-            onCompleteTrip={handleCompleteTrip}
-            onViewDetails={(d) => router.push(`/trip-tickets/${encodeURIComponent(d.tripTicketNumber)}`)}
-          />
-        )}
+            <div className="flex items-center gap-2 flex-wrap shrink-0">
+              <div className="w-48">
+                <Select
+                  value={channelFilter}
+                  items={CHANNEL_FILTER_ITEMS}
+                  onValueChange={(val) => {
+                    if (val) setChannelFilter(val as TypeChannelFilter);
+                  }}
+                >
+                  <SelectTrigger className="h-9 text-xs bg-background">
+                    <SelectValue placeholder="All Types & Channels" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {CHANNEL_FILTER_ITEMS.map((item) => (
+                      <SelectItem key={item.value} value={item.value} className="text-xs">
+                        {item.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
 
-        {activeTab === "liquidation" && (
-          <LiquidationDueTable
-            records={initialData.liquidationDues}
-            onLiquidate={(record) =>
-              router.push(`/trip-tickets/liquidate/${encodeURIComponent(record.tripTicketNumber)}`)
-            }
-            onViewDetails={(r) => router.push(`/trip-tickets/${encodeURIComponent(r.tripTicketNumber)}`)}
-          />
-        )}
+              <div className="w-44">
+                <DatePicker
+                  value={travelDateFilter}
+                  onChange={setTravelDateFilter}
+                  placeholder="Travel Date"
+                  className="h-9 text-xs bg-background"
+                />
+              </div>
 
-        {activeTab === "archive" && (
-          <MasterArchiveTable
-            records={initialData.masterArchives}
-            onViewRecord={(r) => router.push(`/trip-tickets/${encodeURIComponent(r.tripTicketNumber)}`)}
-          />
-        )}
+              {(searchQuery || channelFilter !== "all" || travelDateFilter) && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    setSearchQuery("");
+                    setChannelFilter("all");
+                    setTravelDateFilter("");
+                  }}
+                  className="h-9 px-2.5 text-xs font-semibold text-primary cursor-pointer"
+                >
+                  Reset
+                </Button>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <DataGrid
+          data={filteredRows}
+          columns={columns}
+          getRowKey={(r) => r.id}
+          hideToolbar
+          borderless
+          pageSize={25}
+          showPageSizeSelector={false}
+          rowActions={rowActions}
+          rowActionTitle={(r) => `${r.identifier} • ${r.officeShort}`}
+          rowActionSubtitle={(r) => `${r.destination} • ${r.plateOrNeed}`}
+          emptyMessage="No requests match your current filter"
+          emptySubMessage="Try switching status tabs or clearing your search and date filters."
+        />
       </div>
 
-      {/* Focused Action Modal: Deficiency Notice */}
       <DeficiencyNoticeModal
         open={Boolean(deficiencyRequest)}
         onOpenChange={(open) => !open && setDeficiencyRequest(null)}
         request={deficiencyRequest}
-        onSuccess={handleRefresh}
+        onSuccess={() => router.refresh()}
       />
+
+      {/* Read-Only Deficiency Note Viewer Modal */}
+      <Dialog
+        open={Boolean(viewDeficiencyRow)}
+        onOpenChange={(open) => !open && setViewDeficiencyRow(null)}
+      >
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <div className="flex items-center gap-2.5">
+              <div className="size-9 rounded-lg bg-destructive/10 text-destructive flex items-center justify-center shrink-0">
+                <WarningCircle className="size-5" />
+              </div>
+              <div>
+                <DialogTitle className="text-base font-bold text-destructive">
+                  Deficiency Notice Details
+                </DialogTitle>
+                <DialogDescription className="text-xs">
+                  <span className="font-mono font-semibold text-foreground">
+                    {viewDeficiencyRow?.requestNumber}
+                  </span>{" "}
+                  &bull; {viewDeficiencyRow?.requestingOffice}
+                </DialogDescription>
+              </div>
+            </div>
+          </DialogHeader>
+
+          {viewDeficiencyRow && (
+            <div className="space-y-3 py-1 text-xs">
+              <div className="p-3.5 rounded-xl border border-destructive/30 bg-destructive/10 space-y-1.5">
+                <p className="font-bold text-destructive">
+                  {viewDeficiencyRow.deficiencyReason || "Pending Compliance"}
+                </p>
+                <p className="text-rose-900 dark:text-rose-200 leading-relaxed">
+                  {viewDeficiencyRow.deficiencyRemarks ||
+                    "No additional deficiency remarks recorded."}
+                </p>
+              </div>
+            </div>
+          )}
+
+          <DialogFooter className="gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setViewDeficiencyRow(null)}
+              className="text-xs"
+            >
+              Close
+            </Button>
+            {viewDeficiencyRow && (
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => {
+                  const reqNo = viewDeficiencyRow.requestNumber;
+                  setViewDeficiencyRow(null);
+                  startRouteProgress();
+                  router.push(`/trip-tickets/${encodeURIComponent(reqNo)}`);
+                }}
+                className="text-xs font-semibold gap-1.5"
+              >
+                <Eye className="size-3.5" />
+                <span>Open Request Review</span>
+              </Button>
+            )}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

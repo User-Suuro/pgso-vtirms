@@ -67,9 +67,15 @@
 <body class="min-h-screen bg-background font-sans text-foreground antialiased flex flex-col">
 
   <!-- Top Header (matches components/layout/top-header.tsx exactly) -->
-  <header class="h-14 bg-primary text-primary-foreground px-3 sm:px-6 flex items-center justify-between gap-2 shadow-xs shrink-0">
+  <header class="h-14 bg-primary text-primary-foreground px-4 sm:px-6 flex items-center justify-between gap-2 shadow-xs shrink-0">
     <!-- Brand / Logo -->
     <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+      <button type="button" onclick="toggleMobileNav(true)" aria-label="Open navigation menu"
+        class="md:hidden size-10 -ml-2 flex items-center justify-center rounded-lg text-primary-foreground/90 hover:text-primary-foreground hover:bg-primary-foreground/10 cursor-pointer shrink-0">
+        <svg class="size-5" viewBox="0 0 256 256" fill="currentColor">
+          <path d="M224,128a8,8,0,0,1-8,8H40a8,8,0,0,1,0-16H216A8,8,0,0,1,224,128ZM40,72H216a8,8,0,0,0,0-16H40a8,8,0,0,0,0,16ZM216,184H40a8,8,0,0,0,0,16H216a8,8,0,0,0,0-16Z"></path>
+        </svg>
+      </button>
       <div class="size-8 rounded-full bg-white flex items-center justify-center p-1 shadow-xs shrink-0 overflow-hidden">
         <img src="../../public/logo.svg" alt="PGSO Provincial Seal" class="size-full object-contain" onerror="this.onerror=null; this.src='/logo.svg';" />
       </div>
@@ -86,8 +92,10 @@
         </svg>
         <input
           type="search"
-          placeholder="Search tickets, vehicles, drivers..."
-          class="h-10 pl-9 pr-3 sm:pr-4 rounded-full bg-card text-foreground placeholder:text-muted-foreground text-xs sm:text-sm border-transparent focus:outline-none focus:ring-2 focus:ring-primary/40 shadow-xs w-full"
+          id="global-search"
+          oninput="filterDispatches(this.value)"
+          placeholder="Search tickets, offices, plates, drivers..."
+          class="h-10 pl-9 pr-4 rounded-full bg-card text-foreground placeholder:text-muted-foreground text-xs sm:text-sm border-transparent focus:outline-none focus:ring-2 focus:ring-primary/40 shadow-xs w-full"
         />
       </div>
     </div>
@@ -97,6 +105,7 @@
       <!-- Notification Button -->
       <button
         type="button"
+        onclick="showToast('16 pending alerts: 14 vehicle holds and 2 LTO driver alerts require review.')"
         aria-label="Notifications"
         class="relative size-10 flex items-center justify-center text-primary-foreground/90 hover:text-primary-foreground transition-all duration-150 ease-out cursor-pointer shrink-0 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-foreground rounded-lg"
       >
@@ -119,6 +128,7 @@
       <!-- Sign Out Button -->
       <button
         type="button"
+        onclick="showToast('Session active as System Administrator (PGSO). Sign-out disabled in preview.')"
         aria-label="Sign out"
         title="Sign out of PGSO-VTIRMS"
         class="relative size-10 flex items-center justify-center text-primary-foreground/80 hover:text-primary-foreground hover:bg-primary-foreground/10 transition-all duration-150 ease-out cursor-pointer shrink-0 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-foreground rounded-lg"
@@ -152,6 +162,25 @@
       <span>Settings</span>
     </a>
   </nav>
+
+  <!-- Mobile Navigation Drawer -->
+  <div id="mobile-nav-drawer" onclick="if (event.target === this) toggleMobileNav(false)"
+    class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs md:hidden">
+    <div class="w-72 max-w-[85vw] h-full bg-card border-r border-border shadow-xl p-4 flex flex-col gap-4">
+      <div class="flex items-center justify-between pb-3 border-b border-border">
+        <span class="font-bold text-sm text-foreground">Admin Console</span>
+        <button type="button" onclick="toggleMobileNav(false)" class="size-9 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground flex items-center justify-center cursor-pointer">✕</button>
+      </div>
+      <div class="flex flex-col gap-1 text-sm font-semibold">
+        <a href="01-admin-dashboard.html" class="h-10 px-3 rounded-lg flex items-center bg-primary/10 text-primary font-bold">Dashboard</a>
+        <a href="02-admin-user-management.html" class="h-10 px-3 rounded-lg flex items-center text-muted-foreground hover:bg-muted hover:text-foreground">User Management</a>
+        <a href="07-admin-vehicle-management.html" class="h-10 px-3 rounded-lg flex items-center text-muted-foreground hover:bg-muted hover:text-foreground">Vehicle Management</a>
+        <a href="09-admin-driver-management.html" class="h-10 px-3 rounded-lg flex items-center text-muted-foreground hover:bg-muted hover:text-foreground">Driver Management</a>
+        <a href="05-admin-audit-reports.html" class="h-10 px-3 rounded-lg flex items-center text-muted-foreground hover:bg-muted hover:text-foreground">Audit Reports</a>
+        <a href="12-admin-settings.html" class="h-10 px-3 rounded-lg flex items-center text-muted-foreground hover:bg-muted hover:text-foreground">Settings</a>
+      </div>
+    </div>
+  </div>
 
   <!-- Main Content (matches app/dashboard/page.tsx & AdminDashboardView) -->
   <main class="flex-1 p-4 sm:p-6 lg:p-8 space-y-4 sm:space-y-6 max-w-7xl w-full mx-auto">
@@ -202,8 +231,8 @@
           </div>
         </div>
         <div class="p-0 space-y-1 pt-1">
-          <div class="text-3xl font-extrabold tracking-tight text-foreground font-mono tabular-nums">4</div>
-          <p class="text-xs text-muted-foreground">4 missions in transit</p>
+          <div id="kpi-active-dispatches" class="text-3xl font-extrabold tracking-tight text-foreground font-mono tabular-nums">5</div>
+          <p class="text-xs text-muted-foreground">Live active &amp; scheduled missions</p>
         </div>
       </div>
 
@@ -219,23 +248,23 @@
         </div>
         <div class="p-0 space-y-1 pt-1">
           <div class="text-3xl font-extrabold tracking-tight text-foreground font-mono tabular-nums">15</div>
-          <p class="text-xs text-muted-foreground">15 registered requesting offices</p>
+          <p class="text-xs text-muted-foreground">15 registered pilot offices</p>
         </div>
       </div>
 
       <!-- KPI 3: LTO / GSIS Renewal Alerts -->
       <div class="border border-border bg-card shadow-2xs rounded-xl flex flex-col justify-between p-4 sm:p-6 transition-all duration-150 hover:shadow-xs">
         <div class="p-0 flex flex-row items-center justify-between pb-2">
-          <span class="text-xs font-semibold text-muted-foreground">LTO / GSIS Renewal Alerts</span>
+          <span class="text-xs font-semibold text-muted-foreground">Fleet &amp; Driver Alerts</span>
           <div class="flex items-center gap-2 shrink-0">
-            <svg class="size-4 text-muted-foreground" viewBox="0 0 256 256" fill="currentColor">
+            <svg class="size-4 text-amber-600" viewBox="0 0 256 256" fill="currentColor">
               <path d="M236.8,188.09,149.35,36.22h0a24.76,24.76,0,0,0-42.7,0L19.2,188.09a23.51,23.51,0,0,0,0,23.72A24.35,24.35,0,0,0,40.55,224h174.9a24.35,24.35,0,0,0,21.33-12.19A23.51,23.51,0,0,0,236.8,188.09ZM222.93,203.8a8.5,8.5,0,0,1-7.48,4.2H40.55a8.5,8.5,0,0,1-7.48-4.2,7.59,7.59,0,0,1,0-7.72L120.52,44.21a8.75,8.75,0,0,1,15,0l87.45,151.87A7.59,7.59,0,0,1,222.93,203.8ZM120,144V104a8,8,0,0,1,16,0v40a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,180Z"></path>
             </svg>
           </div>
         </div>
         <div class="p-0 space-y-1 pt-1">
-          <div class="text-3xl font-extrabold tracking-tight text-foreground font-mono tabular-nums">0</div>
-          <p class="text-xs text-muted-foreground">No pending compliance alerts</p>
+          <div class="text-3xl font-extrabold tracking-tight text-amber-600 font-mono tabular-nums">16</div>
+          <p class="text-xs text-muted-foreground">14 vehicle holds • 2 LTO driver alerts</p>
         </div>
       </div>
 
@@ -259,7 +288,7 @@
     <!-- DispatchesTable Card (matches components/admin/dashboard/dispatches-table.tsx exactly) -->
     <div class="border border-border bg-card shadow-2xs rounded-xl overflow-hidden">
       <!-- Card Header -->
-      <div class="p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3">
+      <div class="p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border">
         <div class="space-y-0.5">
           <h2 class="font-bold text-sm sm:text-base text-foreground">
             Live Fleet Dispatches &amp; Official Missions
@@ -268,228 +297,72 @@
             Active provincial vehicle deployments and in-transit field assignments.
           </p>
         </div>
-        <div>
-          <button
-            type="button"
-            class="text-xs font-semibold h-10 sm:h-8 px-3 rounded-lg border border-border bg-card hover:bg-muted text-foreground cursor-pointer shadow-2xs transition-all active:scale-[0.98] flex items-center justify-center"
+        <div class="flex items-center gap-2">
+          <a
+            href="../ttp/01-ttp-requests-queue.html"
+            class="text-xs font-semibold h-9 px-3 rounded-lg border border-border bg-card hover:bg-muted text-foreground cursor-pointer shadow-2xs transition-all flex items-center justify-center"
           >
             View TTP Queue &rarr;
-          </button>
+          </a>
         </div>
       </div>
 
-      <!-- DataGrid Table (borderless & hideToolbar per live code) -->
-      <div class="overflow-hidden bg-transparent">
+      <!-- DataGrid Table (Aligned with TTP Fleet clean bg-card thead & clickable identifier) -->
+      <div class="overflow-hidden bg-card">
         <div class="relative w-full overflow-x-auto">
           <table class="w-full table-fixed text-left">
-            <thead class="bg-muted/40 border-b border-border">
+            <thead class="bg-card border-b border-border text-foreground">
               <tr>
-                <th class="h-11 px-4 text-xs font-bold text-foreground w-[28%] sm:w-[20%] select-none truncate">
-                  <div class="inline-flex items-center gap-1.5 cursor-pointer hover:text-primary transition-colors">
+                <th class="h-12 px-4 sm:px-6 text-xs font-semibold text-foreground w-[28%] sm:w-[20%] select-none truncate" onclick="sortDispatches('tt')">
+                  <div class="inline-flex items-center gap-1 cursor-pointer hover:text-primary transition-colors">
                     <span>Trip Ticket</span>
                     <svg class="size-3 text-muted-foreground/60" viewBox="0 0 256 256" fill="currentColor">
                       <path d="M120,48V168a8,8,0,0,1-16,0V75.31L77.66,101.66a8,8,0,0,1-11.32-11.32l40-40a8,8,0,0,1,11.32,0A8.06,8.06,0,0,1,120,48ZM189.66,154.34a8,8,0,0,0-11.32,0L152,180.69V88a8,8,0,0,0-16,0V208a8.06,8.06,0,0,0,2.34,5.66,8,8,0,0,0,11.32,0l40-40A8,8,0,0,0,189.66,154.34Z"></path>
                     </svg>
                   </div>
                 </th>
-                <th class="h-11 px-4 text-xs font-bold text-foreground w-[42%] sm:w-[32%] select-none truncate">
-                  <div class="inline-flex items-center gap-1.5 cursor-pointer hover:text-primary transition-colors">
+                <th class="h-12 px-4 text-xs font-semibold text-foreground w-[42%] sm:w-[32%] select-none truncate" onclick="sortDispatches('office')">
+                  <div class="inline-flex items-center gap-1 cursor-pointer hover:text-primary transition-colors">
                     <span>Office &amp; Route</span>
                     <svg class="size-3 text-muted-foreground/60" viewBox="0 0 256 256" fill="currentColor">
                       <path d="M120,48V168a8,8,0,0,1-16,0V75.31L77.66,101.66a8,8,0,0,1-11.32-11.32l40-40a8,8,0,0,1,11.32,0A8.06,8.06,0,0,1,120,48ZM189.66,154.34a8,8,0,0,0-11.32,0L152,180.69V88a8,8,0,0,0-16,0V208a8.06,8.06,0,0,0,2.34,5.66,8,8,0,0,0,11.32,0l40-40A8,8,0,0,0,189.66,154.34Z"></path>
                     </svg>
                   </div>
                 </th>
-                <th class="hidden md:table-cell h-11 px-4 text-xs font-bold text-foreground w-[28%] select-none truncate">
-                  <div class="inline-flex items-center gap-1.5 cursor-pointer hover:text-primary transition-colors">
+                <th class="hidden md:table-cell h-12 px-4 text-xs font-semibold text-foreground w-[28%] select-none truncate" onclick="sortDispatches('plate')">
+                  <div class="inline-flex items-center gap-1 cursor-pointer hover:text-primary transition-colors">
                     <span>Vehicle &amp; Driver</span>
                     <svg class="size-3 text-muted-foreground/60" viewBox="0 0 256 256" fill="currentColor">
                       <path d="M120,48V168a8,8,0,0,1-16,0V75.31L77.66,101.66a8,8,0,0,1-11.32-11.32l40-40a8,8,0,0,1,11.32,0A8.06,8.06,0,0,1,120,48ZM189.66,154.34a8,8,0,0,0-11.32,0L152,180.69V88a8,8,0,0,0-16,0V208a8.06,8.06,0,0,0,2.34,5.66,8,8,0,0,0,11.32,0l40-40A8,8,0,0,0,189.66,154.34Z"></path>
                     </svg>
                   </div>
                 </th>
-                <th class="h-11 px-4 text-xs font-bold text-foreground text-right w-[30%] sm:w-[20%] select-none truncate">
+                <th class="h-12 px-4 sm:px-6 text-xs font-semibold text-foreground text-right w-[30%] sm:w-[20%] select-none truncate">
                   <span>Status</span>
                 </th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-border">
-              
-              <!-- Row 1 -->
-              <tr class="transition-colors border-b border-border cursor-pointer hover:bg-muted/40">
-                <td class="px-4 py-3.5 sm:py-4 text-xs sm:text-sm text-foreground align-middle font-mono font-semibold tabular-nums">
-                  TT-2026-0891
-                </td>
-                <td class="px-4 py-3.5 sm:py-4 text-xs sm:text-sm text-foreground align-middle">
-                  <div class="space-y-0.5 min-w-0">
-                    <span class="font-semibold text-foreground text-xs block truncate" title="Provincial Governor's Office">
-                      Provincial Governor's Office
-                    </span>
-                    <span class="text-[11px] text-muted-foreground block truncate" title="Daet to Labo Municipal Hall (Executive Inspection)">
-                      Daet to Labo Municipal Hall (Executive Inspection)
-                    </span>
-                  </div>
-                </td>
-                <td class="hidden md:table-cell px-4 py-3.5 sm:py-4 text-xs sm:text-sm text-foreground align-middle">
-                  <div class="space-y-0.5 min-w-0">
-                    <span class="font-mono font-bold text-xs text-foreground block truncate">
-                      SAA-1234
-                    </span>
-                    <span class="text-[11px] text-muted-foreground block truncate">
-                      R. Bautista • Morning Dispatch
-                    </span>
-                  </div>
-                </td>
-                <td class="px-4 py-3.5 sm:py-4 text-xs sm:text-sm text-foreground align-middle text-right">
-                  <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-semibold bg-secondary text-secondary-foreground border border-border">
-                    Dispatched
-                  </span>
-                </td>
-              </tr>
-
-              <!-- Row 2 -->
-              <tr class="transition-colors border-b border-border cursor-pointer hover:bg-muted/40">
-                <td class="px-4 py-3.5 sm:py-4 text-xs sm:text-sm text-foreground align-middle font-mono font-semibold tabular-nums">
-                  TT-2026-0890
-                </td>
-                <td class="px-4 py-3.5 sm:py-4 text-xs sm:text-sm text-foreground align-middle">
-                  <div class="space-y-0.5 min-w-0">
-                    <span class="font-semibold text-foreground text-xs block truncate" title="Provincial Health Office">
-                      Provincial Health Office
-                    </span>
-                    <span class="text-[11px] text-muted-foreground block truncate" title="Capalonga Rural Health Center (Vaccine Delivery)">
-                      Capalonga Rural Health Center (Vaccine Delivery)
-                    </span>
-                  </div>
-                </td>
-                <td class="hidden md:table-cell px-4 py-3.5 sm:py-4 text-xs sm:text-sm text-foreground align-middle">
-                  <div class="space-y-0.5 min-w-0">
-                    <span class="font-mono font-bold text-xs text-foreground block truncate">
-                      SAB-5678
-                    </span>
-                    <span class="text-[11px] text-muted-foreground block truncate">
-                      M. De Leon • Routine Shift
-                    </span>
-                  </div>
-                </td>
-                <td class="px-4 py-3.5 sm:py-4 text-xs sm:text-sm text-foreground align-middle text-right">
-                  <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-semibold bg-secondary text-secondary-foreground border border-border">
-                    In Transit
-                  </span>
-                </td>
-              </tr>
-
-              <!-- Row 3 -->
-              <tr class="transition-colors border-b border-border cursor-pointer hover:bg-muted/40">
-                <td class="px-4 py-3.5 sm:py-4 text-xs sm:text-sm text-foreground align-middle font-mono font-semibold tabular-nums">
-                  TT-2026-0889
-                </td>
-                <td class="px-4 py-3.5 sm:py-4 text-xs sm:text-sm text-foreground align-middle">
-                  <div class="space-y-0.5 min-w-0">
-                    <span class="font-semibold text-foreground text-xs block truncate" title="Provincial Engineer's Office">
-                      Provincial Engineer's Office
-                    </span>
-                    <span class="text-[11px] text-muted-foreground block truncate" title="Jose Panganiban Road Rehab Survey">
-                      Jose Panganiban Road Rehab Survey
-                    </span>
-                  </div>
-                </td>
-                <td class="hidden md:table-cell px-4 py-3.5 sm:py-4 text-xs sm:text-sm text-foreground align-middle">
-                  <div class="space-y-0.5 min-w-0">
-                    <span class="font-mono font-bold text-xs text-foreground block truncate">
-                      SAC-9012
-                    </span>
-                    <span class="text-[11px] text-muted-foreground block truncate">
-                      E. Ramos • Site Survey
-                    </span>
-                  </div>
-                </td>
-                <td class="px-4 py-3.5 sm:py-4 text-xs sm:text-sm text-foreground align-middle text-right">
-                  <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-semibold bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20">
-                    Delayed Return
-                  </span>
-                </td>
-              </tr>
-
-              <!-- Row 4 -->
-              <tr class="transition-colors border-b border-border last:border-0 cursor-pointer hover:bg-muted/40">
-                <td class="px-4 py-3.5 sm:py-4 text-xs sm:text-sm text-foreground align-middle font-mono font-semibold tabular-nums">
-                  TT-2026-0888
-                </td>
-                <td class="px-4 py-3.5 sm:py-4 text-xs sm:text-sm text-foreground align-middle">
-                  <div class="space-y-0.5 min-w-0">
-                    <span class="font-semibold text-foreground text-xs block truncate" title="Provincial General Services Office">
-                      Provincial General Services Office
-                    </span>
-                    <span class="text-[11px] text-muted-foreground block truncate" title="Vinzons Port Logistics Coordination">
-                      Vinzons Port Logistics Coordination
-                    </span>
-                  </div>
-                </td>
-                <td class="hidden md:table-cell px-4 py-3.5 sm:py-4 text-xs sm:text-sm text-foreground align-middle">
-                  <div class="space-y-0.5 min-w-0">
-                    <span class="font-mono font-bold text-xs text-foreground block truncate">
-                      SAE-7890
-                    </span>
-                    <span class="text-[11px] text-muted-foreground block truncate">
-                      J. Dela Cruz • Duty Shift
-                    </span>
-                  </div>
-                </td>
-                <td class="px-4 py-3.5 sm:py-4 text-xs sm:text-sm text-foreground align-middle text-right">
-                  <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] sm:text-xs font-semibold bg-secondary text-secondary-foreground border border-border">
-                    Dispatched
-                  </span>
-                </td>
-              </tr>
-
-            </tbody>
+            <tbody id="dispatches-tbody" class="divide-y divide-border"></tbody>
           </table>
         </div>
 
-        <!-- Table Footer Pagination (matches DataGrid footer) -->
+        <!-- Table Footer Pagination (Default 25/page, no per-page selector per ui-design.md) -->
         <div class="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 border-t border-border bg-card text-xs text-muted-foreground">
-          <div class="flex items-center gap-3">
-            <div>
-              Showing <span class="font-bold text-foreground">1</span> to <span class="font-bold text-foreground">4</span> of <span class="font-bold text-foreground">4</span> entries
-            </div>
-
-            <div class="hidden sm:flex items-center gap-1.5 ml-2 pl-3 border-l border-border">
-              <span>Show</span>
-              <select class="h-7 px-2 text-xs bg-muted/60 border border-border rounded cursor-pointer font-medium text-foreground">
-                <option>5</option>
-                <option>10</option>
-                <option>25</option>
-              </select>
-              <span>per page</span>
-            </div>
+          <div>
+            Showing <span id="page-start" class="font-bold text-foreground">1</span> to <span id="page-end" class="font-bold text-foreground">5</span> of <span id="total-count" class="font-bold text-foreground">5</span> entries
           </div>
 
           <div class="flex items-center gap-2">
-            <button
-              type="button"
-              disabled
-              class="h-8 px-2.5 text-xs font-semibold rounded-lg border border-border bg-card text-muted-foreground opacity-50 cursor-not-allowed flex items-center gap-1"
-            >
-              <svg class="size-4" viewBox="0 0 256 256" fill="currentColor">
-                <path d="M165.66,202.34a8,8,0,0,1-11.32,11.32l-80-80a8,8,0,0,1,0-11.32l80-80a8,8,0,0,1,11.32,11.32L91.31,128Z"></path>
-              </svg>
+            <button type="button" id="prev-btn" onclick="changePage(-1)" disabled
+              class="h-8 px-3 text-xs font-semibold rounded-lg border border-border bg-card text-foreground disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1 cursor-pointer">
               <span class="hidden sm:inline">Previous</span>
             </button>
-
-            <div class="text-xs font-semibold px-2 min-w-[70px] text-center select-none text-foreground">
+            <div id="page-indicator" class="text-xs font-semibold px-2 min-w-[70px] text-center select-none text-foreground">
               Page 1 of 1
             </div>
-
-            <button
-              type="button"
-              disabled
-              class="h-8 px-2.5 text-xs font-semibold rounded-lg border border-border bg-card text-muted-foreground opacity-50 cursor-not-allowed flex items-center gap-1"
-            >
+            <button type="button" id="next-btn" onclick="changePage(1)" disabled
+              class="h-8 px-3 text-xs font-semibold rounded-lg border border-border bg-card text-foreground disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1 cursor-pointer">
               <span class="hidden sm:inline">Next</span>
-              <svg class="size-4" viewBox="0 0 256 256" fill="currentColor">
-                <path d="M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z"></path>
-              </svg>
             </button>
           </div>
         </div>
@@ -498,5 +371,359 @@
 
   </main>
 
+  <!-- Row Action Options Modal (component-structure.md standard) -->
+  <div id="row-action-modal" onclick="if (event.target === this) closeRowActionModal()"
+    class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-card border border-border rounded-2xl max-w-md w-full overflow-hidden shadow-xl">
+      <div class="p-5 border-b border-border bg-muted/15 flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <h3 id="row-action-title" class="text-sm font-bold text-foreground font-mono truncate">MDRRMO-26-0031</h3>
+          <p id="row-action-subtitle" class="text-xs text-muted-foreground truncate">MDRRMO • SKR-8812 • E. Ramos</p>
+        </div>
+        <button type="button" onclick="closeRowActionModal()" class="size-8 rounded-lg text-muted-foreground hover:text-foreground flex items-center justify-center hover:bg-muted cursor-pointer shrink-0">✕</button>
+      </div>
+
+      <div class="p-4 space-y-2">
+        <button type="button" onclick="openSelectedDispatchModal()"
+          class="w-full p-3 rounded-xl border border-border hover:border-primary/40 hover:bg-primary/5 flex items-start gap-3 transition-colors text-left cursor-pointer group">
+          <div class="size-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+            <svg class="size-5" viewBox="0 0 256 256" fill="currentColor"><path d="M247.31,124.76c-.35-.79-8.82-19.58-27.65-38.41C194.57,61.26,162.88,48,128,48S61.43,61.26,36.34,86.35C17.51,105.18,9,124,8.69,124.76a8,8,0,0,0,0,6.5c.35.79,8.82,19.57,27.65,38.4C61.43,194.74,93.12,208,128,208s66.57-13.26,91.66-38.34c18.83-18.83,27.3-37.61,27.65-38.4A8,8,0,0,0,247.31,124.76ZM128,192c-30.78,0-57.67-11.19-79.93-33.25A133.47,133.47,0,0,1,25,128,133.33,133.33,0,0,1,48.07,97.25C70.33,75.19,97.22,64,128,64s57.67,11.19,79.93,33.25A133.46,133.46,0,0,1,231.05,128C223.84,141.46,192.43,192,128,192Zm0-112a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Z"></path></svg>
+          </div>
+          <div>
+            <p class="font-bold text-sm text-foreground group-hover:text-primary transition-colors">Inspect Dispatch Summary</p>
+            <p class="text-xs text-muted-foreground mt-0.5">Review route, schedule window, TO/RIS references, and compliance note.</p>
+          </div>
+        </button>
+
+        <a id="row-action-vehicle-link" href="08-admin-vehicle-profile.html"
+          class="w-full p-3 rounded-xl border border-border hover:border-blue-500/40 hover:bg-blue-500/5 flex items-start gap-3 transition-colors text-left cursor-pointer group">
+          <div class="size-9 rounded-lg bg-blue-500/10 text-blue-700 flex items-center justify-center shrink-0">
+            <svg class="size-5" viewBox="0 0 256 256" fill="currentColor"><path d="M240,112H214.33l-20.2-40.4A16.14,16.14,0,0,0,180,64H76a16.14,16.14,0,0,0-14.13,8.4L41.67,112H16a8,8,0,0,0,0,16h8v64a16,16,0,0,0,16,16H56a16,16,0,0,0,16-16V176H184v16a16,16,0,0,0,16,16h16a16,16,0,0,0,16-16V128h8a8,8,0,0,0,0-16Z"></path></svg>
+          </div>
+          <div>
+            <p class="font-bold text-sm text-foreground group-hover:text-primary transition-colors">Open Vehicle Profile</p>
+            <p class="text-xs text-muted-foreground mt-0.5">Inspect LTO OR, GSIS coverage, and unit compliance dossier.</p>
+          </div>
+        </a>
+
+        <button type="button" onclick="copyDispatchRef()"
+          class="w-full p-3 rounded-xl border border-border hover:bg-muted/40 flex items-start gap-3 transition-colors text-left cursor-pointer group">
+          <div class="size-9 rounded-lg bg-muted text-muted-foreground flex items-center justify-center shrink-0">
+            <svg class="size-5" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"></path></svg>
+          </div>
+          <div>
+            <p class="font-bold text-sm text-foreground group-hover:text-primary transition-colors">Copy Trip Ticket &amp; Plate Ref</p>
+            <p class="text-xs text-muted-foreground mt-0.5">Copy reference identifiers for audit or verification.</p>
+          </div>
+        </button>
+      </div>
+
+      <div class="px-4 py-3 bg-muted/20 border-t border-border flex justify-end">
+        <button type="button" onclick="closeRowActionModal()" class="h-8 px-4 rounded-lg border border-border bg-card hover:bg-muted text-xs font-semibold text-foreground cursor-pointer">Dismiss</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dispatch Summary Modal -->
+  <div id="dispatch-detail-modal" onclick="if (event.target === this) closeDispatchModal()"
+    class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-card border border-border rounded-2xl max-w-md w-full overflow-hidden shadow-xl">
+      <div class="p-5 border-b border-border bg-muted/20 flex items-start justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2 flex-wrap text-xs font-bold text-primary font-mono">
+            <span id="dlg-tt">MDRRMO-26-0031</span>
+            <span id="dlg-office-abbr" class="px-2 py-0.5 rounded bg-blue-50 text-primary border border-blue-200 text-[10px] font-sans">MDRRMO</span>
+            <span id="dlg-status-pill" class="px-2 py-0.5 rounded-full border text-[10px] font-sans font-bold">In Transit</span>
+          </div>
+          <h3 id="dlg-route" class="text-base font-bold text-foreground mt-1">Labo Flood Evacuation Center</h3>
+        </div>
+        <button type="button" onclick="closeDispatchModal()" class="size-8 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground flex items-center justify-center cursor-pointer shrink-0">✕</button>
+      </div>
+
+      <div class="p-5 space-y-4 text-xs">
+        <div class="p-3 rounded-lg bg-muted/30 border border-border space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-muted-foreground">Office:</span>
+            <span id="dlg-office" class="font-semibold text-foreground text-right">Municipal DRRMO (Walk-In Emergency)</span>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-muted-foreground">Vehicle Unit:</span>
+            <span id="dlg-plate" class="font-mono font-bold text-foreground">SKR-8812 • Ford Ranger 4x4</span>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-muted-foreground">Driver:</span>
+            <span id="dlg-driver" class="font-bold text-foreground">E. Ramos (Pool)</span>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-muted-foreground">Schedule Window:</span>
+            <span id="dlg-window" class="font-mono font-semibold text-foreground">Mar 27, 2026 • 06:00 – 17:00</span>
+          </div>
+        </div>
+        <p id="dlg-note" class="p-3 rounded-lg border border-amber-200 bg-amber-50 text-[11px] text-amber-950 font-medium"></p>
+        <div class="flex items-center justify-between gap-2 pt-1">
+          <a id="dlg-audit-link" href="05-admin-audit-reports.html"
+            class="flex-1 h-9 px-3 rounded-lg bg-primary hover:bg-primary-hover text-white text-xs font-bold inline-flex items-center justify-center shadow-xs transition-colors">
+            View Audit Trail
+          </a>
+          <button type="button" onclick="closeDispatchModal()"
+            class="h-9 px-4 rounded-lg border border-border bg-card hover:bg-muted text-foreground text-xs font-semibold cursor-pointer">
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Banner -->
+  <div id="toast-banner" class="fixed bottom-5 right-5 z-50 hidden bg-slate-900 text-white text-xs font-medium px-4 py-3 rounded-xl shadow-lg border border-slate-700 max-w-sm"></div>
+
+  <script>
+    const LIVE_DISPATCHES = [
+      {
+        tt: 'MDRRMO-26-0031',
+        officeAbbr: 'MDRRMO',
+        office: 'MDRRMO • Emergency Walk-In',
+        route: 'Daet Capitol to Labo Flood Evacuation Center',
+        plate: 'SKR-8812',
+        vehicle: 'SKR-8812 • Ford Ranger 4x4 (Pool)',
+        driver: 'E. Ramos (Pool)',
+        shift: '06:00 – 17:00 (Mar 27)',
+        status: 'Follow-Up TO Due',
+        statusTone: 'amber',
+        note: 'Urgent emergency release; follow-up signed Travel Order due end of next working day.'
+      },
+      {
+        tt: 'PEO-26-0005',
+        officeAbbr: 'PEO',
+        office: "Provincial Engineer's Office",
+        route: 'Daet Capitol to Basud Drainage Inspection',
+        plate: 'SAB-3412',
+        vehicle: 'SAB-3412 • Toyota Hilux 4x4',
+        driver: 'Ricardo T. Morales',
+        shift: '07:00 – 14:00 (Mar 27)',
+        status: 'Dispatched',
+        statusTone: 'emerald',
+        note: 'Field engineering inspection dispatched cleanly with RIS #3202.'
+      },
+      {
+        tt: 'PHO-26-0020',
+        officeAbbr: 'PHO',
+        office: 'Provincial Health Office',
+        route: 'Daet Depot to Paracale Hospital Supply Run',
+        plate: 'SJN-636',
+        vehicle: 'SJN-636 • Mitsubishi L300 Exceed',
+        driver: 'Nelson V. Valencia',
+        shift: '08:00 – 16:00 (Mar 27)',
+        status: 'In Transit',
+        statusTone: 'emerald',
+        note: 'Cold-chain medical supply delivery underway with RIS #3203.'
+      },
+      {
+        tt: 'PAssO-26-0006',
+        officeAbbr: 'PASSO',
+        office: "Provincial Assessor's Office",
+        route: 'Daet Capitol to Jose Panganiban Tax Mapping',
+        plate: 'SKB-2104',
+        vehicle: 'SKB-2104 • Toyota Innova 2.8E',
+        driver: 'Rolando V. Villanueva',
+        shift: '09:00 – 17:00 (Mar 27)',
+        status: 'Scheduled',
+        statusTone: 'blue',
+        note: 'Approved counter release scheduled for municipal assessor visit (RIS #3204).'
+      },
+      {
+        tt: 'PSWDO-26-0015',
+        officeAbbr: 'PSWDO',
+        office: 'Provincial Social Welfare Office',
+        route: 'Daet Capitol to Vinzons Relief Aid Distribution',
+        plate: 'SAA-8011',
+        vehicle: 'SAA-8011 • Toyota Coaster (Pool)',
+        driver: 'Jerome P. Salazar (Pool)',
+        shift: '13:00 – 18:00 (Mar 27)',
+        status: 'Scheduled',
+        statusTone: 'blue',
+        note: 'Afternoon relief deployment using PGSO Central Pool Coaster (RIS #3205).'
+      }
+    ];
+
+    let searchQuery = '';
+    let sortKey = '';
+    let sortAsc = true;
+    let currentPage = 1;
+    const pageSize = 25;
+    let selectedDispatch = null;
+
+    function toggleMobileNav(open) {
+      const el = document.getElementById('mobile-nav-drawer');
+      if (el) el.classList.toggle('hidden', !open);
+    }
+
+    function filterDispatches(val) {
+      searchQuery = (val || '').trim().toLowerCase();
+      currentPage = 1;
+      renderDispatches();
+    }
+
+    function sortDispatches(key) {
+      if (sortKey === key) sortAsc = !sortAsc;
+      else { sortKey = key; sortAsc = true; }
+      renderDispatches();
+    }
+
+    function statusDotHtml(d) {
+      if (d.statusTone === 'amber') {
+        return `<span class="inline-flex items-center gap-1 text-xs font-semibold text-amber-600"><span class="size-2 rounded-full bg-amber-500"></span>${d.status}</span>`;
+      }
+      if (d.statusTone === 'emerald') {
+        return `<span class="inline-flex items-center gap-1 text-xs font-semibold text-emerald-600"><span class="size-2 rounded-full bg-emerald-500"></span>${d.status}</span>`;
+      }
+      return `<span class="inline-flex items-center gap-1 text-xs font-semibold text-primary"><span class="size-2 rounded-full bg-primary"></span>${d.status}</span>`;
+    }
+
+    function getFilteredDispatches() {
+      let list = LIVE_DISPATCHES.filter((d) => {
+        if (!searchQuery) return true;
+        return `${d.tt} ${d.office} ${d.officeAbbr} ${d.route} ${d.plate} ${d.driver} ${d.status}`.toLowerCase().includes(searchQuery);
+      });
+      if (sortKey) {
+        list = [...list].sort((a, b) => {
+          const va = String(a[sortKey] || '');
+          const vb = String(b[sortKey] || '');
+          return sortAsc ? va.localeCompare(vb) : vb.localeCompare(va);
+        });
+      }
+      return list;
+    }
+
+    function renderDispatches() {
+      const filtered = getFilteredDispatches();
+      const startIndex = (currentPage - 1) * pageSize;
+      const endIndex = Math.min(startIndex + pageSize, filtered.length);
+      const rows = filtered.slice(startIndex, endIndex);
+      const totalPages = Math.ceil(filtered.length / pageSize) || 1;
+
+      document.getElementById('kpi-active-dispatches').textContent = String(LIVE_DISPATCHES.length);
+      document.getElementById('page-start').textContent = filtered.length === 0 ? '0' : String(startIndex + 1);
+      document.getElementById('page-end').textContent = String(endIndex);
+      document.getElementById('total-count').textContent = String(filtered.length);
+      document.getElementById('page-indicator').textContent = `Page ${currentPage} of ${totalPages}`;
+      document.getElementById('prev-btn').disabled = currentPage <= 1;
+      document.getElementById('next-btn').disabled = endIndex >= filtered.length;
+
+      const tbody = document.getElementById('dispatches-tbody');
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="4" class="py-12 text-center text-xs text-muted-foreground">No live dispatches match your search query.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = rows.map((d) => `
+        <tr tabindex="0" onclick="openRowActionModal('${d.tt}')"
+          onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openRowActionModal('${d.tt}'); }"
+          class="transition-colors border-b border-border last:border-0 cursor-pointer hover:bg-muted/30 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
+          <td class="px-4 sm:px-6 py-4 text-xs sm:text-sm text-foreground align-middle">
+            <button type="button" onclick="event.stopPropagation(); openDispatchModalDirect('${d.tt}')" title="View summary for ${d.tt}"
+              class="font-mono font-bold text-primary hover:underline tabular-nums text-left cursor-pointer">${d.tt}</button>
+          </td>
+          <td class="px-4 py-4 text-xs sm:text-sm text-foreground align-middle">
+            <div class="space-y-0.5 min-w-0">
+              <span class="font-semibold text-foreground text-xs block truncate" title="${d.office}">${d.office}</span>
+              <span class="text-[11px] text-muted-foreground block truncate" title="${d.route}">${d.route}</span>
+            </div>
+          </td>
+          <td class="hidden md:table-cell px-4 py-4 text-xs sm:text-sm text-foreground align-middle">
+            <div class="space-y-0.5 min-w-0">
+              <span class="font-mono font-bold text-xs text-foreground block truncate">${d.plate}</span>
+              <span class="text-[11px] text-muted-foreground block truncate">${d.driver} • ${d.shift}</span>
+            </div>
+          </td>
+          <td class="px-4 sm:px-6 py-4 text-xs sm:text-sm text-foreground align-middle text-right">${statusDotHtml(d)}</td>
+        </tr>
+      `).join('');
+    }
+
+    function openDispatchModalDirect(tt) {
+      const d = LIVE_DISPATCHES.find((item) => item.tt === tt);
+      if (!d) return;
+      selectedDispatch = d;
+      openSelectedDispatchModal();
+    }
+
+    function changePage(dir) {
+      const totalPages = Math.ceil(getFilteredDispatches().length / pageSize) || 1;
+      const next = currentPage + dir;
+      if (next >= 1 && next <= totalPages) {
+        currentPage = next;
+        renderDispatches();
+      }
+    }
+
+    function openRowActionModal(tt) {
+      const d = LIVE_DISPATCHES.find((item) => item.tt === tt);
+      if (!d) return;
+      selectedDispatch = d;
+      document.getElementById('row-action-title').textContent = d.tt;
+      document.getElementById('row-action-subtitle').textContent = `${d.officeAbbr} • ${d.plate} • ${d.driver}`;
+      document.getElementById('row-action-vehicle-link').href = `08-admin-vehicle-profile.html?plate=${encodeURIComponent(d.plate)}`;
+      document.getElementById('row-action-modal').classList.remove('hidden');
+    }
+
+    function closeRowActionModal() {
+      document.getElementById('row-action-modal').classList.add('hidden');
+    }
+
+    function openSelectedDispatchModal() {
+      if (!selectedDispatch) return;
+      const d = selectedDispatch;
+      closeRowActionModal();
+      document.getElementById('dlg-tt').textContent = d.tt;
+      document.getElementById('dlg-office-abbr').textContent = d.officeAbbr;
+      const pill = document.getElementById('dlg-status-pill');
+      pill.textContent = d.status;
+      pill.className = d.statusTone === 'amber'
+        ? 'px-2 py-0.5 rounded-full border border-amber-400/50 bg-amber-50 text-amber-800 text-[10px] font-sans font-bold'
+        : (d.statusTone === 'emerald'
+          ? 'px-2 py-0.5 rounded-full border border-emerald-400/50 bg-emerald-50 text-emerald-700 text-[10px] font-sans font-bold'
+          : 'px-2 py-0.5 rounded-full border border-blue-400/50 bg-blue-50 text-primary text-[10px] font-sans font-bold');
+      document.getElementById('dlg-route').textContent = d.route;
+      document.getElementById('dlg-office').textContent = d.office;
+      document.getElementById('dlg-plate').textContent = d.vehicle;
+      document.getElementById('dlg-driver').textContent = d.driver;
+      document.getElementById('dlg-window').textContent = d.shift;
+      document.getElementById('dlg-note').textContent = d.note;
+      document.getElementById('dispatch-detail-modal').classList.remove('hidden');
+    }
+
+    function closeDispatchModal() {
+      document.getElementById('dispatch-detail-modal').classList.add('hidden');
+    }
+
+    function copyDispatchRef() {
+      if (!selectedDispatch) return;
+      const txt = `${selectedDispatch.tt} (${selectedDispatch.plate}) • ${selectedDispatch.driver}`;
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).catch(() => {});
+      closeRowActionModal();
+      showToast(`Copied ${selectedDispatch.tt} (${selectedDispatch.plate}).`);
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast-banner');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 3500);
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeRowActionModal();
+        closeDispatchModal();
+        toggleMobileNav(false);
+      }
+    });
+
+    renderDispatches();
+  </script>
 </body>
 </html>

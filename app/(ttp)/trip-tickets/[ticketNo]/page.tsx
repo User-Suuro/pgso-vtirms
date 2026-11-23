@@ -7,7 +7,8 @@ import {
   getTripTicketByNumberAction,
   getCreateTripTicketOptionsAction,
 } from "@/actions/trip-ticket.actions";
-import { TripTicketDetailsView } from "@/components/trip-tickets/details/trip-ticket-details-view";
+import { getSystemSettingsAction } from "@/actions/settings.actions";
+import { TtpRequestReviewView } from "@/components/trip-tickets/review/ttp-request-review-view";
 
 export async function generateMetadata({
   params,
@@ -63,15 +64,19 @@ export default async function TripTicketDetailsPage({
     notFound();
   }
 
-  const { vehicles, drivers } = await getCreateTripTicketOptionsAction();
+  const [{ vehicles, drivers }, settings] = await Promise.all([
+    getCreateTripTicketOptionsAction(),
+    getSystemSettingsAction(),
+  ]);
 
   return (
-    <main className="p-4 sm:p-6 lg:p-8">
-      <TripTicketDetailsView
-        record={record}
-        vehicles={vehicles}
-        drivers={drivers}
-      />
-    </main>
+    <TtpRequestReviewView
+      record={record}
+      vehicles={vehicles}
+      drivers={drivers}
+      nextRisCounter={settings.nextRisCounter ?? 3206}
+      fuelPriceDiesel={settings.fuelPriceDiesel || "68.50"}
+      fuelPriceGasoline={settings.fuelPriceGasoline || "66.20"}
+    />
   );
 }

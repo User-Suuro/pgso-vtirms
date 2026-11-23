@@ -1,13 +1,6 @@
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
 import { checkDatabaseConnection } from "@/lib/db-health";
-import {
-  getInsuredVehiclesWithIncidentsAction,
-  getIncidentRecordsAction,
-  getIncidentKpiStatsAction,
-  getActiveDriversAction,
-} from "@/actions/incident.actions";
-import { IncidentReportsPageView } from "@/components/insurance/incident-reports/incident-reports-page-view";
 
 export const metadata = {
   title: "Incident Reports & Repair Verification | PGSO-VTIRMS",
@@ -28,20 +21,6 @@ export default async function IncidentReportsPage() {
     redirect("/");
   }
 
-  const [vehicles, records, stats, drivers] = await Promise.all([
-    getInsuredVehiclesWithIncidentsAction(),
-    getIncidentRecordsAction(),
-    getIncidentKpiStatsAction(),
-    getActiveDriversAction(),
-  ]);
-
-  return (
-    <IncidentReportsPageView
-      vehicles={vehicles}
-      records={records}
-      stats={stats}
-      drivers={drivers}
-      currentUserName={session.fullName}
-    />
-  );
+  // Incident Reports are deferred/hidden from active deployment unless commissioned as paid extra scope.
+  redirect("/insurance-dashboard");
 }

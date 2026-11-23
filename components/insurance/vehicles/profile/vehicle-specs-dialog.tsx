@@ -31,7 +31,6 @@ function formatDate(val: string | null | undefined): string {
 function getOfficeShortcut(office: string): string {
   const norm = office.toLowerCase();
   if (norm.includes("governor") || norm.includes("pgo")) return "PGO";
-  if (norm.includes("engineering") || norm.includes("peo")) return "PEO";
   if (norm.includes("health") || norm.includes("pho")) return "PHO";
   if (norm.includes("planning") || norm.includes("ppdo")) return "PPDO";
   if (norm.includes("agricultur") || norm.includes("opag")) return "OPAg";

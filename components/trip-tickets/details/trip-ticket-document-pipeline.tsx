@@ -28,6 +28,13 @@ import { Input } from "@/components/ui/input";
 import { DatePicker } from "@/components/ui/date-picker";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { FileUpload } from "@/components/shared/file-upload";
@@ -934,15 +941,21 @@ export function TripTicketDocumentPipeline({
                 <label className="text-xs font-semibold text-foreground">
                   Fuel Classification
                 </label>
-                <select
+                <Select
                   value={fuelType}
-                  onChange={(e) => setFuelType(e.target.value)}
-                  className="w-full h-9 px-2.5 text-xs bg-background border border-border rounded-md text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                  onValueChange={(val) => {
+                    if (val !== null) setFuelType(val);
+                  }}
                 >
-                  <option value="Diesel">Diesel</option>
-                  <option value="Unleaded Gasoline">Unleaded Gasoline</option>
-                  <option value="Premium Gasoline">Premium Gasoline</option>
-                </select>
+                  <SelectTrigger className="h-9 text-xs">
+                    <SelectValue placeholder="Select fuel" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Diesel" className="text-xs">Diesel</SelectItem>
+                    <SelectItem value="Unleaded Gasoline" className="text-xs">Unleaded Gasoline</SelectItem>
+                    <SelectItem value="Premium Gasoline" className="text-xs">Premium Gasoline</SelectItem>
+                  </SelectContent>
+                </Select>
                 <p className="text-[10px] text-muted-foreground">
                   Source: Motorpool Fuel Depot
                 </p>

@@ -5,6 +5,15 @@ export type VehicleStatus =
   | "expiring_soon"
   | "under_repair"
   | "exempt_active"
+  | "unserviceable"
+  | "condemned"
+  | "inactive";
+
+export type VehicleOperationalStatus =
+  | "standby"
+  | "on_trip"
+  | "under_repair"
+  | "compliance_hold"
   | "inactive";
 
 export type RegistrationStatus =
@@ -95,6 +104,7 @@ export interface VehicleWithDetails {
   assignedOffice: string;
   ownershipType: OwnershipType;
   status: VehicleStatus;
+  operationalStatus?: VehicleOperationalStatus;
   odometerKm: number;
   fuelBalanceLiters: string;
   imageUrl: string | null;

@@ -6,6 +6,9 @@ export type TripRequestType =
   | "emergency";
 
 export type TripRequestStatus =
+  | "draft"
+  | "pending_office_head"
+  | "pending_executive"
   | "pending_dispatch"
   | "approved"
   | "dispatched"
@@ -50,12 +53,19 @@ export interface TripRequestWithDetails {
   borrowedDriverName: string | null;
   
   travelOrderNo: string | null;
+  trackingSlipNo?: string | null;
   travelOrderFileUrl?: string | null;
   borrowedAgreementFileUrl?: string | null;
   borrowedOrcrFileUrl?: string | null;
   
   estimatedFuelLiters: string | null;
   fuelType: string | null;
+  approvalMode?: "digital" | "paper";
+  isCivilianLending?: boolean;
+  officeHeadApprovedAt?: string | null;
+  officeHeadSignerName?: string | null;
+  executiveApprovedAt?: string | null;
+  executiveApprovedByTitle?: string | null;
   isWalkIn: boolean;
   isEmergency: boolean;
   status: TripRequestStatus;
@@ -103,6 +113,7 @@ export interface LiquidationDueRecord {
   tripTicketNumber: string;
   tripRequestId: number;
   requestNumber: string;
+  travelOrderNo?: string | null;
   requestingOffice: string;
   destination: string;
   purpose: string;
@@ -208,9 +219,22 @@ export interface TripTicketsPageData {
   };
 }
 
+export interface ConvoyUnitSummary {
+  id: number;
+  identifier: string;
+  requestNumber: string;
+  tripTicketNumber: string | null;
+  requestType: TripRequestType;
+  isWalkIn: boolean;
+  vehicleLabel: string;
+  risNumber: string | null;
+  href: string;
+  isCurrent: boolean;
+}
+
 export interface TripTicketDetailRecord {
   id: number;
-  businessIdentifier: string; // e.g. "TT-2026-03-0129" or "REQ-2026-0150"
+  businessIdentifier: string; // e.g. "PHO-26-0101" or "PGO-26-0154"
   isTripTicket: boolean;
   tripTicketNumber?: string | null;
   tripRequestId?: number | null;
@@ -226,11 +250,22 @@ export interface TripTicketDetailRecord {
   returnTime?: string | null;
   passengerCount: number;
   passengerNames?: string | null;
+  estimatedFuelLiters?: string | null;
+  fuelType?: string | null;
+  convoyUnits?: ConvoyUnitSummary[];
   
-  // Walk-In & Emergency
+  // Walk-In, Routing & Emergency
+  approvalMode?: "digital" | "paper";
+  isCivilianLending?: boolean;
+  officeHeadApprovedAt?: string | null;
+  officeHeadSignerName?: string | null;
+  executiveApprovedAt?: string | null;
+  executiveApprovedByTitle?: string | null;
   isWalkIn: boolean;
   isEmergency: boolean;
   travelOrderNo?: string | null;
+  trackingSlipNo?: string | null;
+  signedCopyReceivedAt?: string | null;
   
   // Statuses
   requestStatus: TripRequestStatus;
@@ -278,6 +313,7 @@ export interface TripTicketDetailRecord {
   // RIS Issuance Details
   ris?: {
     id: number;
+    risSequenceNo?: number | null;
     risNumber: string;
     fuelType: string;
     allocatedLiters: string;
@@ -285,6 +321,7 @@ export interface TripTicketDetailRecord {
     tankDeductionLiters: string;
     netIssuedLiters: string;
     issuedAt: string;
+    issuedByName?: string | null;
     remarks?: string | null;
   } | null;
   
@@ -303,16 +340,64 @@ export interface TripTicketDetailRecord {
     remarks?: string | null;
     hasOdometerOverride?: boolean | null;
     odometerDiscrepancyRemarks?: string | null;
+    fuelVariancePercent?: string | null;
+    driverRatingOverall?: number | null;
+    driverRatingPunctuality?: number | null;
+    driverRatingSafety?: number | null;
+    driverRatingProfessionalism?: number | null;
+    driverRatingRemarks?: string | null;
   } | null;
   
   // Itinerary Stops
   itineraryStops: ItineraryStopRecord[];
 
+  // Optional Driver Mobile Field Log (Digital / Paper Hybrid)
+  driverFieldLog?: {
+    departureOdometer: number;
+    arrivalOdometer?: number | null;
+    odometerDamaged: boolean;
+    estimatedDistanceKm?: number | null;
+    fuelConsumedLiters?: string | null;
+    fuelReceiptNo?: string | null;
+    odometerPhotoUrl?: string | null;
+    fuelReceiptUrl?: string | null;
+    notes?: string | null;
+    submittedAt?: string | null;
+    passengerSignoffs: Array<{
+      name: string;
+      role?: string;
+      isExtra?: boolean;
+      signedAt?: string | null;
+      signatureDataUrl?: string | null;
+    }>;
+  } | null;
+
   // Progressive Document Pipeline (Any Order)
   documents: TripTicketDocuments;
 
+  // Chronological Request & Revision Activity Log
+  activityLogs?: TripRequestActivityItem[];
+
   createdAt: string;
   updatedAt: string;
+}
+
+export interface TripRequestActivityChange {
+  field: string;
+  before: string;
+  after: string;
+}
+
+export interface TripRequestActivityItem {
+  id: number;
+  actionType: string;
+  actorName: string;
+  actorRole: string;
+  summary: string;
+  note?: string | null;
+  flaggedItems?: string[];
+  changes?: TripRequestActivityChange[];
+  createdAt: string;
 }
 
 export interface TripTicketDocuments {
@@ -347,6 +432,12 @@ export interface TripTicketDocuments {
   borrowedOrcrFileId?: number | null;
   borrowedOrcrFileName?: string | null;
   borrowedOrcrFileUrl?: string | null;
+  borrowedDriverLicenseFileId?: number | null;
+  borrowedDriverLicenseFileName?: string | null;
+  borrowedDriverLicenseFileUrl?: string | null;
+  goEndorsementMemoFileId?: number | null;
+  goEndorsementMemoFileName?: string | null;
+  goEndorsementMemoFileUrl?: string | null;
 }
 
 export interface CreateTripTicketOptions {

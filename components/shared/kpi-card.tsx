@@ -54,16 +54,22 @@ export function KpiCard({ item, className = "", isLoading = false }: KpiCardProp
               title="Needs attention"
             />
           )}
-          <Icon
-            className={`size-4 ${
-              item.isAlert ? "text-warning" : "text-muted-foreground"
-            }`}
-          />
+          {item.hasIconBox ? (
+            <div className="size-8 rounded-lg bg-primary/10 text-primary border border-primary/15 flex items-center justify-center shrink-0">
+              <Icon className="size-4" />
+            </div>
+          ) : (
+            <Icon
+              className={`size-4 ${
+                item.isAlert ? "text-warning" : "text-muted-foreground"
+              }`}
+            />
+          )}
         </div>
       </CardHeader>
 
       <CardContent className="p-0 space-y-1 pt-1">
-        <div className="text-3xl font-extrabold tracking-tight text-foreground font-mono tabular-nums">
+        <div className="text-3xl font-bold tracking-tight text-foreground font-mono tabular-nums">
           {item.value}
         </div>
         <CardDescription className="text-xs text-muted-foreground">

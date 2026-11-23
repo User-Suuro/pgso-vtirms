@@ -14,6 +14,13 @@ import { Input } from "@/components/ui/input";
 import { DatePicker } from "@/components/ui/date-picker";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   Form,
   FormControl,
   FormField,
@@ -483,17 +490,23 @@ export function AddVehicleForm({ offices, existingBrands = [] }: AddVehicleFormP
                     Vehicle Category / Type <span className="text-destructive">*</span>
                   </FormLabel>
                   <FormControl>
-                    <select
-                      {...field}
-                      className="h-10 px-3 w-full rounded-lg border border-input bg-card text-foreground text-xs sm:text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 cursor-pointer shadow-2xs"
+                    <Select
+                      value={field.value || ""}
+                      onValueChange={(val) => {
+                        if (val !== null) field.onChange(val);
+                      }}
                     >
-                      <option value="">Select Category</option>
-                      {VEHICLE_TYPES.map((type) => (
-                        <option key={type} value={type}>
-                          {type}
-                        </option>
-                      ))}
-                    </select>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select Category" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {VEHICLE_TYPES.map((type) => (
+                          <SelectItem key={type} value={type}>
+                            {type}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -509,16 +522,23 @@ export function AddVehicleForm({ offices, existingBrands = [] }: AddVehicleFormP
                     Fuel Type <span className="text-destructive">*</span>
                   </FormLabel>
                   <FormControl>
-                    <select
-                      {...field}
-                      className="h-10 px-3 w-full rounded-lg border border-input bg-card text-foreground text-xs sm:text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 cursor-pointer shadow-2xs"
+                    <Select
+                      value={field.value}
+                      onValueChange={(val) => {
+                        if (val !== null) field.onChange(val);
+                      }}
                     >
-                      {FUEL_TYPES.map((fuel) => (
-                        <option key={fuel} value={fuel}>
-                          {fuel}
-                        </option>
-                      ))}
-                    </select>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select Fuel Type" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {FUEL_TYPES.map((fuel) => (
+                          <SelectItem key={fuel} value={fuel}>
+                            {fuel}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -596,16 +616,24 @@ export function AddVehicleForm({ offices, existingBrands = [] }: AddVehicleFormP
                     Acquisition Ownership Type <span className="text-destructive">*</span>
                   </FormLabel>
                   <FormControl>
-                    <select
-                      {...field}
-                      className="h-10 px-3 w-full rounded-lg border border-input bg-card text-foreground text-xs sm:text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 cursor-pointer shadow-2xs"
+                    <Select
+                      value={field.value}
+                      items={OWNERSHIP_TYPES}
+                      onValueChange={(val) => {
+                        if (val !== null) field.onChange(val);
+                      }}
                     >
-                      {OWNERSHIP_TYPES.map((item) => (
-                        <option key={item.value} value={item.value}>
-                          {item.label}
-                        </option>
-                      ))}
-                    </select>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select ownership type" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {OWNERSHIP_TYPES.map((item) => (
+                          <SelectItem key={item.value} value={item.value}>
+                            {item.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </FormControl>
                   <p className="text-[11px] text-muted-foreground">
                     Determines depreciation, insurance policy category, and COA asset reporting.

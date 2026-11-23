@@ -410,7 +410,7 @@ export function DriverSpecificEventCalendar({
               {Array.from({ length: monthCalendarData.firstDayOfWeek }).map((_, idx) => (
                 <div
                   key={`pad-${idx}`}
-                  className="min-h-[76px] sm:min-h-[88px] p-2 bg-muted/10 opacity-40 select-none"
+                  className="h-[132px] p-2.5 bg-muted/15 opacity-40 select-none"
                 />
               ))}
 
@@ -424,9 +424,9 @@ export function DriverSpecificEventCalendar({
                   <div
                     key={day.dayNumber}
                     onClick={() => setSelectedDate(day.date)}
-                    className={`min-h-[76px] sm:min-h-[88px] p-2 flex flex-col justify-between transition-all cursor-pointer relative ${
+                    className={`h-[132px] p-2.5 flex flex-col justify-between transition-all cursor-pointer relative ${
                       isSelected
-                        ? "bg-primary/10 ring-2 ring-primary z-10 shadow-xs"
+                        ? "bg-primary/10 ring-2 ring-primary ring-inset z-10 shadow-xs"
                         : isToday
                         ? "bg-primary/5 hover:bg-primary/10"
                         : "hover:bg-muted/30 bg-card"
@@ -467,11 +467,7 @@ export function DriverSpecificEventCalendar({
                         <div className="w-full py-1 px-1 rounded-md bg-muted/60 text-muted-foreground text-center font-medium text-[10px] leading-tight truncate">
                           Rest Day
                         </div>
-                      ) : (
-                        <div className="w-full py-1 px-1 rounded-md bg-blue-500/10 border border-blue-500/20 text-blue-700 dark:text-blue-300 text-center font-medium text-[10px] leading-tight truncate">
-                          Standby Pool
-                        </div>
-                      )}
+                      ) : null}
                     </div>
                   </div>
                 );
@@ -604,16 +600,7 @@ export function DriverSpecificEventCalendar({
                             Scheduled Rest Day • Off-Duty
                           </span>
                         </div>
-                      ) : (
-                        <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                          <span className="text-[11px] text-muted-foreground/70 italic flex items-center gap-1.5">
-                            <Clock className="size-3 text-primary/40" />
-                            <span>
-                              Standby Ready at Motorpool • Central Standby Pool (08:00 – 17:00)
-                            </span>
-                          </span>
-                        </div>
-                      )}
+                      ) : null}
                     </td>
                   </tr>
                 </tbody>
@@ -723,11 +710,7 @@ export function DriverSpecificEventCalendar({
                         <div className="p-1.5 rounded-md bg-muted/60 text-muted-foreground text-center font-medium text-[10px]">
                           Rest Day
                         </div>
-                      ) : (
-                        <div className="p-1.5 rounded-md bg-blue-500/10 border border-blue-500/20 text-blue-700 dark:text-blue-300 text-center font-medium text-[10px]">
-                          Standby Pool
-                        </div>
-                      )}
+                      ) : null}
                     </div>
                   </div>
                 );
@@ -906,16 +889,16 @@ export function DriverSpecificEventCalendar({
 
             {/* 12-Hour Grid Table */}
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[850px] border-collapse text-xs">
+              <table className="w-full min-w-[1720px] border-collapse text-xs">
                 <thead>
                   <tr className="border-b border-border bg-muted/40 text-muted-foreground font-semibold">
-                    <th className="py-3 px-4 text-left w-64 font-bold text-foreground">
+                    <th className="sticky left-0 z-20 bg-muted/95 backdrop-blur-xs py-3 px-4 text-left w-[280px] min-w-[280px] font-semibold text-foreground border-r border-border shadow-[2px_0_4px_-1px_rgba(0,0,0,0.08)]">
                       DRIVER PERSONNEL &amp; LICENSE
                     </th>
                     {HOURS.map((h) => (
                       <th
                         key={h.label}
-                        className="py-3 px-2 text-center font-mono font-medium border-l border-border/50 text-[11px]"
+                        className="py-3 px-2 text-center font-mono font-medium border-l border-border/50 text-[11px] min-w-[120px]"
                       >
                         {h.label}
                       </th>
@@ -924,13 +907,13 @@ export function DriverSpecificEventCalendar({
                 </thead>
                 <tbody>
                   <tr>
-                    <td className="py-3.5 px-4 align-middle">
+                    <td className="sticky left-0 z-10 bg-card py-3.5 px-4 align-middle border-r border-border shadow-[2px_0_4px_-1px_rgba(0,0,0,0.08)] w-[280px] min-w-[280px]">
                       <div className="flex items-center gap-3">
-                        <div className="size-9 rounded-xl bg-primary/10 text-primary border border-primary/20 flex items-center justify-center font-bold text-xs shrink-0">
+                        <div className="size-8 rounded-full bg-muted text-foreground border border-border flex items-center justify-center font-semibold text-xs shrink-0">
                           {driver.fullName.slice(0, 2).toUpperCase()}
                         </div>
                         <div className="min-w-0">
-                          <p className="font-bold text-foreground text-xs sm:text-sm truncate">
+                          <p className="font-semibold text-foreground text-xs truncate">
                             {driver.fullName}
                           </p>
                           <p className="text-[11px] text-muted-foreground font-mono truncate">
@@ -972,16 +955,7 @@ export function DriverSpecificEventCalendar({
                             Scheduled Rest Day • Off-Duty
                           </span>
                         </div>
-                      ) : (
-                        <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                          <span className="text-[11px] text-muted-foreground/70 italic flex items-center gap-1.5">
-                            <Clock className="size-3 text-primary/40" />
-                            <span>
-                              Standby Ready at Motorpool • Central Standby Pool (08:00 – 17:00)
-                            </span>
-                          </span>
-                        </div>
-                      )}
+                      ) : null}
                     </td>
                   </tr>
                 </tbody>

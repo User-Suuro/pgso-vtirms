@@ -49,16 +49,16 @@ export function DispatchHourlyTimeline({
     <>
       <div className="rounded-xl border border-border bg-card shadow-xs overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[950px] border-collapse text-xs">
+          <table className="w-full min-w-[1720px] border-collapse text-xs">
             <thead>
               <tr className="border-b border-border bg-muted/40 text-muted-foreground font-semibold">
-                <th className="py-3 px-4 text-left w-64 font-bold text-foreground">
+                <th className="sticky left-0 z-20 bg-muted/95 backdrop-blur-xs py-3 px-4 text-left w-[280px] min-w-[280px] font-semibold text-foreground border-r border-border shadow-[2px_0_4px_-1px_rgba(0,0,0,0.08)]">
                   DRIVER PERSONNEL &amp; LICENSE
                 </th>
                 {HOURS.map((h) => (
                   <th
                     key={h.label}
-                    className="py-3 px-2 text-center font-mono font-medium border-l border-border/50 text-[11px]"
+                    className="py-3 px-2 text-center font-mono font-medium border-l border-border/50 text-[11px] min-w-[120px]"
                   >
                     {h.label}
                   </th>
@@ -103,14 +103,14 @@ export function DispatchHourlyTimeline({
 
                 return (
                   <tr key={row.driverEmployeeId} className="hover:bg-muted/10 transition-colors">
-                    {/* Driver Personnel Column */}
-                    <td className="py-3.5 px-4 align-middle">
+                    {/* Sticky Driver Personnel Column */}
+                    <td className="sticky left-0 z-10 bg-card py-3 px-4 align-middle border-r border-border shadow-[2px_0_4px_-1px_rgba(0,0,0,0.08)] w-[280px] min-w-[280px]">
                       <div className="flex items-center gap-3">
-                        <div className="size-9 rounded-xl bg-primary/10 text-primary border border-primary/20 flex items-center justify-center font-bold text-xs shrink-0">
+                        <div className="size-8 rounded-full bg-muted text-foreground border border-border flex items-center justify-center font-semibold text-xs shrink-0">
                           {row.driverName.slice(0, 2).toUpperCase()}
                         </div>
                         <div className="min-w-0">
-                          <p className="font-bold text-foreground text-xs sm:text-sm truncate">
+                          <p className="font-semibold text-foreground text-xs truncate">
                             {row.driverName}
                           </p>
                           <p className="text-[11px] text-muted-foreground font-mono truncate">
@@ -181,14 +181,7 @@ export function DispatchHourlyTimeline({
                             </button>
                           );
                         })
-                      ) : (
-                        <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                          <span className="text-[11px] text-muted-foreground/60 italic flex items-center gap-1.5">
-                            <Clock className="size-3 text-primary/40" />
-                            <span>Standby Ready at Motorpool • Awaiting Trip Ticket Dispatch</span>
-                          </span>
-                        </div>
-                      )}
+                      ) : null}
                     </td>
                   </tr>
                 );

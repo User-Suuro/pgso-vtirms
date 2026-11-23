@@ -10,8 +10,7 @@ import {
   type DataGridColumn,
   type DataGridRowAction,
 } from "@/components/shared/data-grid";
-import type { VehicleWithDetails } from "@/types/vehicle.types";
-import { formatDate } from "@/lib/format-date";
+import type { VehicleOperationalStatus, VehicleWithDetails } from "@/types/vehicle.types";
 
 interface VehicleTableSectionProps {
   vehicles: VehicleWithDetails[];
@@ -30,7 +29,6 @@ function getOfficeShortcut(officeName: string | null | undefined): string {
   if (lower.includes("govern")) return "PGO";
   if (lower.includes("admin")) return "PAO";
   if (lower.includes("plan") || lower.includes("ppdo")) return "PPDO";
-  if (lower.includes("engineer") || lower.includes("peo")) return "PEO";
   if (lower.includes("health") || lower.includes("pho")) return "PHO";
   if (lower.includes("agricult") || lower.includes("fisher") || lower.includes("opag")) return "OPAg";
   if (lower.includes("disaster") || lower.includes("drrm") || lower.includes("pdrrmo")) return "PDRRMO";
@@ -46,130 +44,79 @@ function getOfficeShortcut(officeName: string | null | undefined): string {
   return str.length > 12 ? str.slice(0, 10) + "…" : str;
 }
 
-function getVehicleComplianceBadge(v: VehicleWithDetails) {
-  if (v.status === "under_repair") {
-    return (
-      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20">
-        <span className="size-2 rounded-full bg-amber-500 shrink-0" />
-        Under Repair
-      </span>
-    );
-  }
-
-  if (v.status === "inactive") {
-    return (
-      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-muted text-muted-foreground border border-border">
-        <span className="size-1.5 rounded-full bg-muted-foreground shrink-0" />
-        Inactive
-      </span>
-    );
-  }
-
+function resolveOperationalStatus(v: VehicleWithDetails): VehicleOperationalStatus {
+  if (v.operationalStatus) return v.operationalStatus;
+  if (v.status === "inactive") return "inactive";
+  if (v.status === "under_repair") return "under_repair";
+  if (v.status === "unserviceable" || v.status === "condemned") return "compliance_hold";
   const isExempt = v.status === "exempt_active" || v.ownershipType === "donated";
-  const hasReg = isExempt || Boolean(v.latestRegistration);
-  const hasIns = Boolean(v.latestInsurance);
-
-  if (!hasReg && !hasIns) {
-    return (
-      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800">
-        <span className="size-1.5 rounded-full bg-rose-500 shrink-0" />
-        Missing Docs
-      </span>
-    );
-  }
-
-  if (!hasReg || !hasIns) {
-    return (
-      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800">
-        <span className="size-1.5 rounded-full bg-rose-500 shrink-0" />
-        {!hasReg ? "LTO Missing" : "GSIS Missing"}
-      </span>
-    );
-  }
-
-  const isRegPending = v.latestRegistration && v.latestRegistration.documentStatus === "pending_documents";
-  const isInsPending = v.latestInsurance && v.latestInsurance.documentStatus === "pending_documents";
-
-  if (isRegPending && isInsPending) {
-    return (
-      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800">
-        <span className="size-1.5 rounded-full bg-amber-500 shrink-0" />
-        Docs Pending
-      </span>
-    );
-  }
-
-  if (isRegPending) {
-    return (
-      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800">
-        <span className="size-1.5 rounded-full bg-amber-500 shrink-0" />
-        LTO Pending
-      </span>
-    );
-  }
-
-  if (isInsPending) {
-    return (
-      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800">
-        <span className="size-1.5 rounded-full bg-amber-500 shrink-0" />
-        GSIS Pending
-      </span>
-    );
-  }
-
-  const isRegExpired =
-    v.latestRegistration &&
-    (v.latestRegistration.status === "expired" ||
+  const regExpired =
+    !isExempt &&
+    (!v.latestRegistration ||
+      v.latestRegistration.status === "expired" ||
       (v.latestRegistration.daysRemaining !== undefined &&
         v.latestRegistration.daysRemaining <= 0));
-  const isInsExpired =
-    v.latestInsurance &&
-    (v.latestInsurance.status === "expired" ||
-      (v.latestInsurance.daysRemaining !== undefined &&
-        v.latestInsurance.daysRemaining <= 0));
+  const insExpired =
+    !v.latestInsurance ||
+    v.latestInsurance.status === "expired" ||
+    (v.latestInsurance.daysRemaining !== undefined &&
+      v.latestInsurance.daysRemaining <= 0);
+  if (regExpired || insExpired) return "compliance_hold";
+  return "standby";
+}
 
-  if (isRegExpired || isInsExpired) {
+function getVehicleComplianceBadge(v: VehicleWithDetails) {
+  const opStatus = resolveOperationalStatus(v);
+
+  if (opStatus === "on_trip") {
     return (
-      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800">
-        <span className="size-1.5 rounded-full bg-rose-500 shrink-0" />
-        Expired
+      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary whitespace-nowrap">
+        <span className="size-1.5 rounded-full bg-primary shrink-0" />
+        <span>On Trip</span>
       </span>
     );
   }
 
-  const isRegExpiring =
-    v.latestRegistration &&
-    v.latestRegistration.daysRemaining !== undefined &&
-    v.latestRegistration.daysRemaining <= 30 &&
-    v.latestRegistration.daysRemaining > 0;
-  const isInsExpiring =
-    v.latestInsurance &&
-    v.latestInsurance.daysRemaining !== undefined &&
-    v.latestInsurance.daysRemaining <= 30 &&
-    v.latestInsurance.daysRemaining > 0;
-
-  if (isRegExpiring || isInsExpiring) {
+  if (opStatus === "under_repair") {
     return (
-      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800">
+      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-600 dark:text-amber-400 whitespace-nowrap">
         <span className="size-1.5 rounded-full bg-amber-500 shrink-0" />
-        Due Soon
+        <span>Under Repair</span>
       </span>
     );
   }
 
-  if (isExempt) {
+  if (opStatus === "compliance_hold") {
+    const holdReason =
+      v.status === "condemned"
+        ? "Condemned unit"
+        : v.status === "unserviceable"
+        ? "Unserviceable unit"
+        : "Expired or missing LTO/GSIS compliance";
     return (
-      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800">
-        <span className="size-1.5 rounded-full bg-blue-500 shrink-0" />
-        Exempt
+      <span
+        className="inline-flex items-center gap-1.5 text-xs font-semibold text-rose-600 dark:text-rose-400 whitespace-nowrap"
+        title={holdReason}
+      >
+        <span className="size-1.5 rounded-full bg-rose-500 shrink-0" />
+        <span>Compliance Hold</span>
+      </span>
+    );
+  }
+
+  if (opStatus === "inactive") {
+    return (
+      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground whitespace-nowrap">
+        <span className="size-1.5 rounded-full bg-muted-foreground shrink-0" />
+        <span>Inactive</span>
       </span>
     );
   }
 
   return (
-    <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800">
+    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400 whitespace-nowrap">
       <span className="size-1.5 rounded-full bg-emerald-500 shrink-0" />
-      Compliant
+      <span>Standby</span>
     </span>
   );
 }
@@ -229,7 +176,7 @@ export function VehicleTableSection({
         className: "w-[36%] sm:w-[22%]",
         cell: (v) => (
           <div className="flex items-center gap-2.5">
-            <div className="relative size-10 rounded-lg bg-muted/80 border border-border flex items-center justify-center shrink-0 text-muted-foreground shadow-2xs overflow-hidden">
+            <div className="relative size-10 rounded-lg bg-muted border border-border flex items-center justify-center shrink-0 text-muted-foreground overflow-hidden">
               {v.imageUrl ? (
                 <Image
                   src={v.imageUrl}
@@ -241,9 +188,9 @@ export function VehicleTableSection({
                 />
               ) : v.vehicleType.toLowerCase().includes("pickup") ||
                 v.vehicleType.toLowerCase().includes("heavy") ? (
-                <Truck className="size-5 text-primary/80" />
+                <Truck className="size-5 text-muted-foreground" />
               ) : (
-                <Car className="size-5 text-primary/80" />
+                <Car className="size-5 text-muted-foreground" />
               )}
             </div>
 
@@ -286,7 +233,7 @@ export function VehicleTableSection({
       {
         id: "status",
         header: "Status",
-        sortValue: (v) => v.status,
+        sortValue: (v) => resolveOperationalStatus(v),
         sortable: true,
         className: "w-[24%] sm:w-[13%]",
         cell: (v) => getVehicleComplianceBadge(v),
@@ -445,32 +392,48 @@ export function VehicleTableSection({
           );
         },
       },
-      {
-        id: "actions",
-        header: "Actions",
-        align: "right",
-        headerClassName: "text-right w-[10%] sm:w-[9%]",
-        className: "text-right w-[10%] sm:w-[9%]",
-        cell: (v) => {
-          return (
-            <div className="flex items-center justify-end">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onViewProfile(v);
-                }}
-                className="h-7 px-2 text-[11px] font-semibold border-border bg-card hover:bg-muted text-foreground cursor-pointer"
-              >
-                Profile
-              </Button>
-            </div>
-          );
-        },
-      },
+      isReadOnly
+        ? {
+            id: "fuelTank",
+            header: "Fuel / Tank",
+            align: "right",
+            headerClassName: "text-right w-[16%] sm:w-[10%]",
+            className: "text-right w-[16%] sm:w-[10%]",
+            cell: (v) => (
+              <div className="space-y-0.5 text-right">
+                <p className="text-xs font-mono font-bold text-foreground">
+                  {v.fuelBalanceLiters || "0.0"} L
+                </p>
+                <p className="text-[11px] text-muted-foreground">{v.fuelType}</p>
+              </div>
+            ),
+          }
+        : {
+            id: "actions",
+            header: "Actions",
+            align: "right",
+            headerClassName: "text-right w-[10%] sm:w-[9%]",
+            className: "text-right w-[10%] sm:w-[9%]",
+            cell: (v) => {
+              return (
+                <div className="flex items-center justify-end">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onViewProfile(v);
+                    }}
+                    className="h-7 px-2 text-[11px] font-semibold border-border bg-card hover:bg-muted text-foreground cursor-pointer"
+                  >
+                    Profile
+                  </Button>
+                </div>
+              );
+            },
+          },
     ],
-    [onViewProfile, onRenewVehicle, isReadOnly]
+    [onViewProfile, isReadOnly]
   );
 
   const rowActions: DataGridRowAction<VehicleWithDetails>[] = useMemo(() => {
@@ -502,8 +465,8 @@ export function VehicleTableSection({
       data={vehicles}
       columns={columns}
       isLoading={isLoading}
-      pageSize={10}
-      pageSizeOptions={[5, 10, 25, 50]}
+      pageSize={25}
+      pageSizeOptions={[25, 50]}
       preferenceKey="vehicles-table"
       hideToolbar
       rowActions={rowActions}

@@ -54,13 +54,13 @@ export function DriverScheduleView({
             onClick={() => setActiveTab("dgv")}
             className={`px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${
               activeTab === "dgv"
-                ? "bg-card text-foreground shadow-xs border border-border"
+                ? "bg-primary text-primary-foreground shadow-xs"
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            <List className="size-4 text-primary" />
+            <List className={`size-4 ${activeTab === "dgv" ? "text-primary-foreground" : "text-muted-foreground"}`} />
             <span>Schedule Log (Table)</span>
-            <span className="ml-1 text-[10px] font-mono py-0.5 px-2 rounded-full bg-muted text-muted-foreground">
+            <span className={`ml-1 inline-flex items-center justify-center leading-none h-5 min-w-[22px] px-1.5 text-[10px] font-mono tabular-nums rounded-full shrink-0 ${activeTab === "dgv" ? "bg-primary-foreground/20 text-primary-foreground" : "bg-muted text-muted-foreground"}`}>
               {schedule.length}
             </span>
           </button>
@@ -71,11 +71,11 @@ export function DriverScheduleView({
             onClick={() => setActiveTab("calendar")}
             className={`px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${
               activeTab === "calendar"
-                ? "bg-card text-foreground shadow-xs border border-border"
+                ? "bg-primary text-primary-foreground shadow-xs"
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            <CalendarDots className="size-4 text-primary" />
+            <CalendarDots className={`size-4 ${activeTab === "calendar" ? "text-primary-foreground" : "text-muted-foreground"}`} />
             <span>Event Calendar</span>
           </button>
         </div>

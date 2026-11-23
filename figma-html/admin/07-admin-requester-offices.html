@@ -70,6 +70,12 @@
   <header class="h-14 bg-primary text-primary-foreground px-3 sm:px-6 flex items-center justify-between gap-2 shadow-xs shrink-0">
     <!-- Brand / Logo -->
     <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+      <button type="button" onclick="toggleMobileNav(true)" aria-label="Open navigation menu"
+        class="md:hidden size-10 -ml-1 flex items-center justify-center rounded-lg text-primary-foreground/90 hover:text-primary-foreground hover:bg-primary-foreground/10 cursor-pointer shrink-0">
+        <svg class="size-5" viewBox="0 0 256 256" fill="currentColor">
+          <path d="M224,128a8,8,0,0,1-8,8H40a8,8,0,0,1,0-16H216A8,8,0,0,1,224,128ZM40,72H216a8,8,0,0,0,0-16H40a8,8,0,0,0,0,16ZM216,184H40a8,8,0,0,0,0,16H216a8,8,0,0,0,0-16Z"></path>
+        </svg>
+      </button>
       <div class="size-8 rounded-full bg-white flex items-center justify-center p-1 shadow-xs shrink-0 overflow-hidden">
         <img src="../../public/logo.svg" alt="PGSO Provincial Seal" class="size-full object-contain" onerror="this.onerror=null; this.src='/logo.svg';" />
       </div>
@@ -86,7 +92,9 @@
         </svg>
         <input
           type="search"
-          placeholder="Search tickets, vehicles, drivers..."
+          id="global-search"
+          oninput="setOfficeSearch(this.value)"
+          placeholder="Search requester offices, short code, head..."
           class="h-10 pl-9 pr-3 sm:pr-4 rounded-full bg-card text-foreground placeholder:text-muted-foreground text-xs sm:text-sm border-transparent focus:outline-none focus:ring-2 focus:ring-primary/40 shadow-xs w-full"
         />
       </div>
@@ -97,6 +105,7 @@
       <!-- Notification Button -->
       <button
         type="button"
+        onclick="showToast('15 Capitol offices active with 100% COA compliance.')"
         aria-label="Notifications"
         class="relative size-10 flex items-center justify-center text-primary-foreground/90 hover:text-primary-foreground transition-all duration-150 ease-out cursor-pointer shrink-0 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-foreground rounded-lg"
       >
@@ -119,6 +128,7 @@
       <!-- Sign Out Button -->
       <button
         type="button"
+        onclick="showToast('Session active as System Administrator (PGSO). Sign-out disabled in preview.')"
         aria-label="Sign out"
         title="Sign out of PGSO-VTIRMS"
         class="relative size-10 flex items-center justify-center text-primary-foreground/80 hover:text-primary-foreground hover:bg-primary-foreground/10 transition-all duration-150 ease-out cursor-pointer shrink-0 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-foreground rounded-lg"
@@ -135,15 +145,15 @@
     <a href="01-admin-dashboard.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground">
       <span>Dashboard</span>
     </a>
-    <a href="02-admin-user-management.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground">
+    <a href="02-admin-user-management.html?tab=offices" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-primary font-bold">
       <span>User Management</span>
+      <span class="absolute bottom-0 left-0 right-0 h-0.5 bg-primary" aria-hidden="true"></span>
+    </a>
+    <a href="07-admin-vehicle-management.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground">
+      <span>Vehicle Management</span>
     </a>
     <a href="09-admin-driver-management.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground">
       <span>Driver Management</span>
-    </a>
-    <a href="07-admin-requester-offices.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-primary font-bold">
-      <span>Requester Office Management</span>
-      <span class="absolute bottom-0 left-0 right-0 h-0.5 bg-primary" aria-hidden="true"></span>
     </a>
     <a href="05-admin-audit-reports.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground">
       <span>Audit Reports</span>
@@ -153,15 +163,36 @@
     </a>
   </nav>
 
+  <!-- Mobile Navigation Drawer -->
+  <div id="mobile-nav-drawer" onclick="if (event.target === this) toggleMobileNav(false)"
+    class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs md:hidden">
+    <div class="w-72 max-w-[85vw] h-full bg-card border-r border-border shadow-xl p-4 flex flex-col gap-4">
+      <div class="flex items-center justify-between pb-3 border-b border-border">
+        <span class="font-bold text-sm text-foreground">Admin Console</span>
+        <button type="button" onclick="toggleMobileNav(false)" class="size-9 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground flex items-center justify-center cursor-pointer">✕</button>
+      </div>
+      <div class="flex flex-col gap-1 text-sm font-semibold">
+        <a href="01-admin-dashboard.html" class="h-10 px-3 rounded-lg flex items-center text-muted-foreground hover:bg-muted hover:text-foreground">Dashboard</a>
+        <a href="02-admin-user-management.html?tab=offices" class="h-10 px-3 rounded-lg flex items-center bg-primary/10 text-primary font-bold">User Management</a>
+        <a href="07-admin-vehicle-management.html" class="h-10 px-3 rounded-lg flex items-center text-muted-foreground hover:bg-muted hover:text-foreground">Vehicle Management</a>
+        <a href="09-admin-driver-management.html" class="h-10 px-3 rounded-lg flex items-center text-muted-foreground hover:bg-muted hover:text-foreground">Driver Management</a>
+        <a href="05-admin-audit-reports.html" class="h-10 px-3 rounded-lg flex items-center text-muted-foreground hover:bg-muted hover:text-foreground">Audit Reports</a>
+        <a href="12-admin-settings.html" class="h-10 px-3 rounded-lg flex items-center text-muted-foreground hover:bg-muted hover:text-foreground">Settings</a>
+      </div>
+    </div>
+  </div>
+
   <!-- Main Content Container -->
   <main class="flex-1 p-4 sm:p-6 lg:p-8 space-y-4 sm:space-y-6 max-w-7xl w-full mx-auto">
 
     <!-- Breadcrumb & Top Header Banner (matches components/admin/offices/office-header.tsx) -->
     <div class="space-y-3">
       <!-- Breadcrumb -->
-      <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-xs text-muted-foreground">
-        <a href="01-admin-dashboard.html" class="hover:text-foreground transition-colors">Dashboard</a>
-        <span>/</span>
+      <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-xs sm:text-sm">
+        <a href="01-admin-dashboard.html" class="font-bold text-primary hover:underline transition-colors">Dashboard</a>
+        <svg class="size-4 text-muted-foreground shrink-0" viewBox="0 0 256 256" fill="currentColor"><path d="M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z"></path></svg>
+        <a href="02-admin-user-management.html?tab=offices" class="font-bold text-primary hover:underline transition-colors">User Management</a>
+        <svg class="size-4 text-muted-foreground shrink-0" viewBox="0 0 256 256" fill="currentColor"><path d="M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z"></path></svg>
         <span class="font-bold text-foreground">Requester Office Management</span>
       </nav>
 
@@ -212,7 +243,7 @@
       <div class="p-4 sm:p-5 rounded-xl border border-border bg-card shadow-xs flex items-start justify-between gap-3">
         <div class="space-y-1">
           <p class="text-xs font-semibold text-muted-foreground">Registered Offices</p>
-          <p class="text-2xl sm:text-3xl font-extrabold text-foreground font-mono tracking-tight">15</p>
+          <p id="kpi-registered-offices" class="text-2xl sm:text-3xl font-extrabold text-foreground font-mono tracking-tight">15</p>
           <p class="text-[11px] text-muted-foreground mt-1">Authorized Provincial Capitol units</p>
         </div>
         <svg class="size-5 text-muted-foreground/60 shrink-0" viewBox="0 0 256 256" fill="currentColor">
@@ -224,7 +255,7 @@
       <div class="p-4 sm:p-5 rounded-xl border border-border bg-card shadow-xs flex items-start justify-between gap-3">
         <div class="space-y-1">
           <p class="text-xs font-semibold text-muted-foreground">Enrolled Staff</p>
-          <p class="text-2xl sm:text-3xl font-extrabold text-foreground font-mono tracking-tight">48</p>
+          <p id="kpi-enrolled-staff" class="text-2xl sm:text-3xl font-extrabold text-foreground font-mono tracking-tight">51</p>
           <p class="text-[11px] text-muted-foreground mt-1">Designated travel requisition personnel</p>
         </div>
         <svg class="size-5 text-muted-foreground/60 shrink-0" viewBox="0 0 256 256" fill="currentColor">
@@ -278,7 +309,7 @@
           </div>
         </div>
 
-        <span class="inline-flex items-center text-xs font-semibold px-2.5 h-7 rounded-lg border border-border bg-card text-foreground">
+        <span id="office-count-badge" class="inline-flex items-center text-xs font-semibold px-2.5 h-7 rounded-lg border border-border bg-card text-foreground">
           15 Enrolled Offices
         </span>
       </div>
@@ -292,267 +323,53 @@
           </svg>
           <input
             type="text"
+            id="office-search-input"
+            oninput="setOfficeSearch(this.value)"
             placeholder="Search requester offices by name, short code, head, or description..."
             class="h-9 sm:h-10 pl-9 pr-4 text-xs sm:text-sm bg-card border border-input rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/30 w-full"
           />
         </div>
 
         <div class="flex items-center gap-2">
-          <span class="text-xs text-muted-foreground font-medium">Provincial Registry: 15 Capitol Units</span>
+          <span id="office-registry-badge" class="text-xs text-muted-foreground font-medium">Provincial Registry: 15 Capitol Units</span>
         </div>
       </div>
 
-      <!-- DataGrid Table (Matches components/admin/offices/office-table-section.tsx) -->
+      <!-- DataGrid Table (Aligned with TTP Fleet clean bg-card thead & clickable office identifier) -->
       <div class="overflow-x-auto">
         <table class="w-full text-left text-xs table-fixed">
-          <thead>
-            <tr class="bg-muted/40 text-foreground font-bold border-b border-border select-none">
-              <th class="h-11 px-4 text-xs font-bold text-foreground w-[46%] sm:w-[38%] truncate">
-                <span>Requester Office</span>
+          <thead class="bg-card border-b border-border text-foreground">
+            <tr class="select-none">
+              <th class="h-12 px-4 sm:px-6 text-xs font-semibold text-foreground w-[44%] sm:w-[38%] truncate">
+                <button type="button" onclick="sortOfficesBy('name')" class="inline-flex items-center gap-1.5 cursor-pointer hover:text-primary font-semibold">Requester Office</button>
               </th>
-              <th class="hidden md:table-cell h-11 px-4 text-xs font-bold text-foreground w-[28%] truncate">
-                <span>Department Head</span>
+              <th class="hidden md:table-cell h-12 px-4 text-xs font-semibold text-foreground w-[26%] truncate">
+                <button type="button" onclick="sortOfficesBy('head')" class="inline-flex items-center gap-1.5 cursor-pointer hover:text-primary font-semibold">Department Head</button>
               </th>
-              <th class="hidden sm:table-cell h-11 px-4 text-xs font-bold text-foreground text-center w-[16%] truncate">
+              <th class="hidden sm:table-cell h-12 px-4 text-xs font-semibold text-foreground w-[18%] truncate">
+                <span>Office Hotline</span>
+              </th>
+              <th class="h-12 px-4 sm:px-6 text-xs font-semibold text-foreground text-right w-[28%] sm:w-[18%] truncate">
                 <span>Staff Enrolled</span>
-              </th>
-              <th class="h-11 px-4 text-xs font-bold text-foreground text-right w-[26%] sm:w-[18%] truncate">
-                <span>Action</span>
               </th>
             </tr>
           </thead>
-          <tbody class="divide-y divide-border">
-            
-            <!-- Row 1: PGO -->
-            <tr class="hover:bg-muted/30 cursor-pointer transition-colors border-b border-border">
-              <td class="px-4 py-3 sm:py-3.5 align-middle">
-                <div class="flex items-center gap-2.5 min-w-0">
-                  <div class="size-8 rounded-lg border border-border bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                    <svg class="size-4" viewBox="0 0 256 256" fill="currentColor"><path d="M240,208H224V96a16,16,0,0,0-16-16H144V40a16,16,0,0,0-16-16H40A16,16,0,0,0,24,40V208H16a8,8,0,0,0,0,16H240a8,8,0,0,0,0-16ZM40,40h88V208H40ZM208,208H144V96h64V208Z"></path></svg>
-                  </div>
-                  <div class="space-y-0.5 min-w-0">
-                    <div class="flex items-center gap-1.5 flex-wrap">
-                      <span class="font-mono text-[10px] font-bold uppercase px-1.5 py-0 rounded bg-muted text-foreground border border-border">
-                        PGO
-                      </span>
-                      <p class="font-bold text-foreground text-xs sm:text-sm truncate">
-                        Provincial Governor's Office
-                      </p>
-                    </div>
-                    <p class="text-[11px] text-muted-foreground truncate">
-                      Executive office of the Provincial Governor of Camarines Norte.
-                    </p>
-                  </div>
-                </div>
-              </td>
-              <td class="hidden md:table-cell px-4 py-3 sm:py-3.5 align-middle">
-                <div class="space-y-0.5 min-w-0">
-                  <p class="text-xs font-semibold text-foreground truncate">Hon. Ricarte R. Padilla</p>
-                  <p class="text-[11px] text-muted-foreground font-mono truncate">054-721-0001</p>
-                </div>
-              </td>
-              <td class="hidden sm:table-cell px-4 py-3 sm:py-3.5 text-center align-middle">
-                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-muted text-foreground">
-                  <svg class="size-3 text-primary shrink-0" viewBox="0 0 256 256" fill="currentColor"><path d="M117.25,157.92a60,60,0,1,0-66.5,0A95.83,95.83,0,0,0,3.53,195.63a8,8,0,1,0,13.4,8.74,80,80,0,0,1,134.14,0,8,8,0,0,0,13.4-8.74A95.83,95.83,0,0,0,117.25,157.92ZM40,108a44,44,0,1,1,44,44A44.05,44.05,0,0,1,40,108Z"></path></svg>
-                  6 Staff
-                </span>
-              </td>
-              <td class="px-4 py-3 sm:py-3.5 text-right align-middle">
-                <button type="button" onclick="event.stopPropagation(); openOfficeDetailsModal('Provincial Governor''s Office', 'PGO', 'Hon. Ricarte R. Padilla', '054-721-0001', 'Executive governance, provincial administrative leadership, and public service administration.', 6)" class="inline-flex items-center gap-1 h-7 px-2.5 text-xs font-semibold rounded-lg border border-border bg-card hover:bg-muted text-foreground transition-colors cursor-pointer">
-                  <span>View Profile</span>
-                </button>
-              </td>
-            </tr>
-
-            <!-- Row 2: PAO -->
-            <tr class="hover:bg-muted/30 cursor-pointer transition-colors border-b border-border">
-              <td class="px-4 py-3 sm:py-3.5 align-middle">
-                <div class="flex items-center gap-2.5 min-w-0">
-                  <div class="size-8 rounded-lg border border-border bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                    <svg class="size-4" viewBox="0 0 256 256" fill="currentColor"><path d="M240,208H224V96a16,16,0,0,0-16-16H144V40a16,16,0,0,0-16-16H40A16,16,0,0,0,24,40V208H16a8,8,0,0,0,0,16H240a8,8,0,0,0,0-16ZM40,40h88V208H40ZM208,208H144V96h64V208Z"></path></svg>
-                  </div>
-                  <div class="space-y-0.5 min-w-0">
-                    <div class="flex items-center gap-1.5 flex-wrap">
-                      <span class="font-mono text-[10px] font-bold uppercase px-1.5 py-0 rounded bg-muted text-foreground border border-border">
-                        PAO
-                      </span>
-                      <p class="font-bold text-foreground text-xs sm:text-sm truncate">
-                        Provincial Administrator's Office
-                      </p>
-                    </div>
-                    <p class="text-[11px] text-muted-foreground truncate">
-                      Administrative management and executive coordination for Camarines Norte.
-                    </p>
-                  </div>
-                </div>
-              </td>
-              <td class="hidden md:table-cell px-4 py-3 sm:py-3.5 align-middle">
-                <div class="space-y-0.5 min-w-0">
-                  <p class="text-xs font-semibold text-foreground truncate">Atty. Don H. Culvera</p>
-                  <p class="text-[11px] text-muted-foreground font-mono truncate">054-721-0002</p>
-                </div>
-              </td>
-              <td class="hidden sm:table-cell px-4 py-3 sm:py-3.5 text-center align-middle">
-                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-muted text-foreground">
-                  <svg class="size-3 text-primary shrink-0" viewBox="0 0 256 256" fill="currentColor"><path d="M117.25,157.92a60,60,0,1,0-66.5,0A95.83,95.83,0,0,0,3.53,195.63a8,8,0,1,0,13.4,8.74,80,80,0,0,1,134.14,0,8,8,0,0,0,13.4-8.74A95.83,95.83,0,0,0,117.25,157.92ZM40,108a44,44,0,1,1,44,44A44.05,44.05,0,0,1,40,108Z"></path></svg>
-                  4 Staff
-                </span>
-              </td>
-              <td class="px-4 py-3 sm:py-3.5 text-right align-middle">
-                <button type="button" onclick="event.stopPropagation(); openOfficeDetailsModal('Provincial Governor''s Office', 'PGO', 'Hon. Ricarte R. Padilla', '054-721-0001', 'Executive governance, provincial administrative leadership, and public service administration.', 6)" class="inline-flex items-center gap-1 h-7 px-2.5 text-xs font-semibold rounded-lg border border-border bg-card hover:bg-muted text-foreground transition-colors cursor-pointer">
-                  <span>View Profile</span>
-                </button>
-              </td>
-            </tr>
-
-            <!-- Row 3: PHO -->
-            <tr class="hover:bg-muted/30 cursor-pointer transition-colors border-b border-border">
-              <td class="px-4 py-3 sm:py-3.5 align-middle">
-                <div class="flex items-center gap-2.5 min-w-0">
-                  <div class="size-8 rounded-lg border border-border bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                    <svg class="size-4" viewBox="0 0 256 256" fill="currentColor"><path d="M240,208H224V96a16,16,0,0,0-16-16H144V40a16,16,0,0,0-16-16H40A16,16,0,0,0,24,40V208H16a8,8,0,0,0,0,16H240a8,8,0,0,0,0-16ZM40,40h88V208H40ZM208,208H144V96h64V208Z"></path></svg>
-                  </div>
-                  <div class="space-y-0.5 min-w-0">
-                    <div class="flex items-center gap-1.5 flex-wrap">
-                      <span class="font-mono text-[10px] font-bold uppercase px-1.5 py-0 rounded bg-muted text-foreground border border-border">
-                        PHO
-                      </span>
-                      <p class="font-bold text-foreground text-xs sm:text-sm truncate">
-                        Provincial Health Office
-                      </p>
-                    </div>
-                    <p class="text-[11px] text-muted-foreground truncate">
-                      Provincial healthcare services, hospitals, and rural health administration.
-                    </p>
-                  </div>
-                </div>
-              </td>
-              <td class="hidden md:table-cell px-4 py-3 sm:py-3.5 align-middle">
-                <div class="space-y-0.5 min-w-0">
-                  <p class="text-xs font-semibold text-foreground truncate">Dr. Arlene G. Mendoza, MD</p>
-                  <p class="text-[11px] text-muted-foreground font-mono truncate">054-721-0006</p>
-                </div>
-              </td>
-              <td class="hidden sm:table-cell px-4 py-3 sm:py-3.5 text-center align-middle">
-                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-muted text-foreground">
-                  <svg class="size-3 text-primary shrink-0" viewBox="0 0 256 256" fill="currentColor"><path d="M117.25,157.92a60,60,0,1,0-66.5,0A95.83,95.83,0,0,0,3.53,195.63a8,8,0,1,0,13.4,8.74,80,80,0,0,1,134.14,0,8,8,0,0,0,13.4-8.74A95.83,95.83,0,0,0,117.25,157.92ZM40,108a44,44,0,1,1,44,44A44.05,44.05,0,0,1,40,108Z"></path></svg>
-                  5 Staff
-                </span>
-              </td>
-              <td class="px-4 py-3 sm:py-3.5 text-right align-middle">
-                <button type="button" onclick="event.stopPropagation(); openOfficeDetailsModal('Provincial Governor''s Office', 'PGO', 'Hon. Ricarte R. Padilla', '054-721-0001', 'Executive governance, provincial administrative leadership, and public service administration.', 6)" class="inline-flex items-center gap-1 h-7 px-2.5 text-xs font-semibold rounded-lg border border-border bg-card hover:bg-muted text-foreground transition-colors cursor-pointer">
-                  <span>View Profile</span>
-                </button>
-              </td>
-            </tr>
-
-            <!-- Row 4: PEO -->
-            <tr class="hover:bg-muted/30 cursor-pointer transition-colors border-b border-border">
-              <td class="px-4 py-3 sm:py-3.5 align-middle">
-                <div class="flex items-center gap-2.5 min-w-0">
-                  <div class="size-8 rounded-lg border border-border bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                    <svg class="size-4" viewBox="0 0 256 256" fill="currentColor"><path d="M240,208H224V96a16,16,0,0,0-16-16H144V40a16,16,0,0,0-16-16H40A16,16,0,0,0,24,40V208H16a8,8,0,0,0,0,16H240a8,8,0,0,0,0-16ZM40,40h88V208H40ZM208,208H144V96h64V208Z"></path></svg>
-                  </div>
-                  <div class="space-y-0.5 min-w-0">
-                    <div class="flex items-center gap-1.5 flex-wrap">
-                      <span class="font-mono text-[10px] font-bold uppercase px-1.5 py-0 rounded bg-muted text-foreground border border-border">
-                        PEO
-                      </span>
-                      <p class="font-bold text-foreground text-xs sm:text-sm truncate">
-                        Provincial Engineering Office
-                      </p>
-                    </div>
-                    <p class="text-[11px] text-muted-foreground truncate">
-                      Provincial infrastructure, civil works, and engineering operations.
-                    </p>
-                  </div>
-                </div>
-              </td>
-              <td class="hidden md:table-cell px-4 py-3 sm:py-3.5 align-middle">
-                <div class="space-y-0.5 min-w-0">
-                  <p class="text-xs font-semibold text-foreground truncate">Engr. Danilo E. Villa</p>
-                  <p class="text-[11px] text-muted-foreground font-mono truncate">054-721-0005</p>
-                </div>
-              </td>
-              <td class="hidden sm:table-cell px-4 py-3 sm:py-3.5 text-center align-middle">
-                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-muted text-foreground">
-                  <svg class="size-3 text-primary shrink-0" viewBox="0 0 256 256" fill="currentColor"><path d="M117.25,157.92a60,60,0,1,0-66.5,0A95.83,95.83,0,0,0,3.53,195.63a8,8,0,1,0,13.4,8.74,80,80,0,0,1,134.14,0,8,8,0,0,0,13.4-8.74A95.83,95.83,0,0,0,117.25,157.92ZM40,108a44,44,0,1,1,44,44A44.05,44.05,0,0,1,40,108Z"></path></svg>
-                  5 Staff
-                </span>
-              </td>
-              <td class="px-4 py-3 sm:py-3.5 text-right align-middle">
-                <button type="button" onclick="event.stopPropagation(); openOfficeDetailsModal('Provincial Governor''s Office', 'PGO', 'Hon. Ricarte R. Padilla', '054-721-0001', 'Executive governance, provincial administrative leadership, and public service administration.', 6)" class="inline-flex items-center gap-1 h-7 px-2.5 text-xs font-semibold rounded-lg border border-border bg-card hover:bg-muted text-foreground transition-colors cursor-pointer">
-                  <span>View Profile</span>
-                </button>
-              </td>
-            </tr>
-
-            <!-- Row 5: PDRRMO -->
-            <tr class="hover:bg-muted/30 cursor-pointer transition-colors border-b border-border last:border-0">
-              <td class="px-4 py-3 sm:py-3.5 align-middle">
-                <div class="flex items-center gap-2.5 min-w-0">
-                  <div class="size-8 rounded-lg border border-border bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                    <svg class="size-4" viewBox="0 0 256 256" fill="currentColor"><path d="M240,208H224V96a16,16,0,0,0-16-16H144V40a16,16,0,0,0-16-16H40A16,16,0,0,0,24,40V208H16a8,8,0,0,0,0,16H240a8,8,0,0,0,0-16ZM40,40h88V208H40ZM208,208H144V96h64V208Z"></path></svg>
-                  </div>
-                  <div class="space-y-0.5 min-w-0">
-                    <div class="flex items-center gap-1.5 flex-wrap">
-                      <span class="font-mono text-[10px] font-bold uppercase px-1.5 py-0 rounded bg-muted text-foreground border border-border">
-                        PDRRMO
-                      </span>
-                      <p class="font-bold text-foreground text-xs sm:text-sm truncate">
-                        Provincial Disaster Risk Reduction &amp; Management Office
-                      </p>
-                    </div>
-                    <p class="text-[11px] text-muted-foreground truncate">
-                      Disaster preparedness, emergency response, and rescue operations.
-                    </p>
-                  </div>
-                </div>
-              </td>
-              <td class="hidden md:table-cell px-4 py-3 sm:py-3.5 align-middle">
-                <div class="space-y-0.5 min-w-0">
-                  <p class="text-xs font-semibold text-foreground truncate">Gerardo P. Balce</p>
-                  <p class="text-[11px] text-muted-foreground font-mono truncate">054-721-0008</p>
-                </div>
-              </td>
-              <td class="hidden sm:table-cell px-4 py-3 sm:py-3.5 text-center align-middle">
-                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-muted text-foreground">
-                  <svg class="size-3 text-primary shrink-0" viewBox="0 0 256 256" fill="currentColor"><path d="M117.25,157.92a60,60,0,1,0-66.5,0A95.83,95.83,0,0,0,3.53,195.63a8,8,0,1,0,13.4,8.74,80,80,0,0,1,134.14,0,8,8,0,0,0,13.4-8.74A95.83,95.83,0,0,0,117.25,157.92ZM40,108a44,44,0,1,1,44,44A44.05,44.05,0,0,1,40,108Z"></path></svg>
-                  3 Staff
-                </span>
-              </td>
-              <td class="px-4 py-3 sm:py-3.5 text-right align-middle">
-                <button type="button" onclick="event.stopPropagation(); openOfficeDetailsModal('Provincial Governor''s Office', 'PGO', 'Hon. Ricarte R. Padilla', '054-721-0001', 'Executive governance, provincial administrative leadership, and public service administration.', 6)" class="inline-flex items-center gap-1 h-7 px-2.5 text-xs font-semibold rounded-lg border border-border bg-card hover:bg-muted text-foreground transition-colors cursor-pointer">
-                  <span>View Profile</span>
-                </button>
-              </td>
-            </tr>
-
+          <tbody id="offices-tbody" class="divide-y divide-border">
           </tbody>
         </table>
       </div>
 
-      <!-- Table Footer & Pagination -->
+      <!-- Table Footer & Pagination (Default 25 per page, per-page selector hidden per ui-design.md) -->
       <div class="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 border-t border-border bg-card text-xs text-muted-foreground">
-        <div class="flex items-center gap-3">
-          <div>
-            Showing <span class="font-bold text-foreground">1</span> to <span class="font-bold text-foreground">5</span> of <span class="font-bold text-foreground">15</span> entries
-          </div>
-
-          <div class="hidden sm:flex items-center gap-1.5 ml-2 pl-3 border-l border-border">
-            <span>Show</span>
-            <select class="h-7 px-2 text-xs bg-muted/60 border border-border rounded cursor-pointer font-medium text-foreground">
-              <option>5</option>
-              <option>10</option>
-              <option>15</option>
-            </select>
-            <span>per page</span>
-          </div>
+        <div id="offices-showing-summary">
+          Showing <span class="font-bold text-foreground">1</span> to <span class="font-bold text-foreground">15</span> of <span class="font-bold text-foreground">15</span> entries
         </div>
 
         <div class="flex items-center gap-2">
           <button
             type="button"
+            id="offices-prev-btn"
+            onclick="changeOfficesPage(-1)"
             disabled
             class="h-8 px-2.5 text-xs font-semibold rounded-lg border border-border bg-card text-muted-foreground opacity-50 cursor-not-allowed flex items-center gap-1"
           >
@@ -562,13 +379,16 @@
             <span class="hidden sm:inline">Previous</span>
           </button>
 
-          <div class="text-xs font-semibold px-2 min-w-[70px] text-center select-none text-foreground">
-            Page 1 of 3
+          <div id="offices-page-indicator" class="text-xs font-semibold px-2 min-w-[70px] text-center select-none text-foreground">
+            Page 1 of 1
           </div>
 
           <button
             type="button"
-            class="h-8 px-2.5 text-xs font-semibold rounded-lg border border-border bg-card text-foreground hover:bg-muted flex items-center gap-1 cursor-pointer"
+            id="offices-next-btn"
+            onclick="changeOfficesPage(1)"
+            disabled
+            class="h-8 px-2.5 text-xs font-semibold rounded-lg border border-border bg-card text-muted-foreground opacity-50 cursor-not-allowed flex items-center gap-1"
           >
             <span class="hidden sm:inline">Next</span>
             <svg class="size-4" viewBox="0 0 256 256" fill="currentColor">
@@ -616,20 +436,23 @@
       </div>
 
       <!-- Modal Form: Generously spaced out inputs and labels (No cramping!) -->
-      <form class="p-6 sm:p-7 space-y-5 sm:space-y-6">
+      <form id="officeModalForm" onsubmit="handleRegisterOfficeModalSubmit(event)" class="p-6 sm:p-7 space-y-5 sm:space-y-6">
         
         <!-- Field 1: Requester Office Name -->
         <div class="space-y-2">
-          <label class="block text-xs font-bold uppercase tracking-wider text-foreground">
+          <label for="mdlOfficeName" class="block text-xs font-bold uppercase tracking-wider text-foreground">
             Requester Office Name <span class="text-destructive">*</span>
           </label>
           <input
+            id="mdlOfficeName"
             type="text"
+            required
+            maxlength="60"
             placeholder="e.g. Provincial Health Office (PHO)"
             class="h-11 px-3.5 text-xs sm:text-sm bg-card border border-input rounded-xl text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-primary/30 w-full"
           />
           <p class="text-[11px] text-muted-foreground">
-            Full official department or commission title recognized in Provincial Plantilla.
+            Full official department title (max 60 characters).
           </p>
         </div>
 
@@ -637,57 +460,68 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
           <!-- Field 2: Short Code -->
           <div class="space-y-2">
-            <label class="block text-xs font-bold uppercase tracking-wider text-foreground">
+            <label for="mdlOfficeCode" class="block text-xs font-bold uppercase tracking-wider text-foreground">
               Short Code / Acronym <span class="text-destructive">*</span>
             </label>
             <input
+              id="mdlOfficeCode"
               type="text"
+              required
+              maxlength="12"
               placeholder="e.g. PHO"
               class="h-11 px-3.5 text-xs sm:text-sm bg-card border border-input rounded-xl text-foreground placeholder:text-muted-foreground/60 font-mono uppercase focus:outline-none focus:ring-2 focus:ring-primary/30 w-full"
             />
             <p class="text-[11px] text-muted-foreground">
-              Unique 3-6 letter code used in tickets.
+              Unique acronym code (max 12 characters).
             </p>
           </div>
 
           <!-- Field 3: Contact Hotline -->
           <div class="space-y-2">
-            <label class="block text-xs font-bold uppercase tracking-wider text-foreground">
+            <label for="mdlOfficePhone" class="block text-xs font-bold uppercase tracking-wider text-foreground">
               Office Hotline / Phone <span class="text-destructive">*</span>
             </label>
             <input
+              id="mdlOfficePhone"
               type="tel"
+              required
+              maxlength="20"
               placeholder="e.g. 054-721-0006"
               class="h-11 px-3.5 text-xs sm:text-sm bg-card border border-input rounded-xl text-foreground placeholder:text-muted-foreground/60 font-mono focus:outline-none focus:ring-2 focus:ring-primary/30 w-full"
             />
             <p class="text-[11px] text-muted-foreground">
-              Direct line for dispatch verification.
+              Direct line for dispatch verification (max 20 characters).
             </p>
           </div>
         </div>
 
         <!-- Field 4: Department Head -->
         <div class="space-y-2">
-          <label class="block text-xs font-bold uppercase tracking-wider text-foreground">
+          <label for="mdlOfficeHead" class="block text-xs font-bold uppercase tracking-wider text-foreground">
             Department Head / Contact Person <span class="text-destructive">*</span>
           </label>
           <input
+            id="mdlOfficeHead"
             type="text"
+            required
+            maxlength="50"
             placeholder="e.g. Dr. Arlene G. Mendoza, MD"
             class="h-11 px-3.5 text-xs sm:text-sm bg-card border border-input rounded-xl text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-primary/30 w-full"
           />
           <p class="text-[11px] text-muted-foreground">
-            Authorized approving signatory for official travel orders.
+            Authorized approving signatory (max 50 characters).
           </p>
         </div>
 
         <!-- Field 5: Office Description / Functional Mandate -->
         <div class="space-y-2">
-          <label class="block text-xs font-bold uppercase tracking-wider text-foreground">
+          <label for="mdlOfficeDesc" class="block text-xs font-bold uppercase tracking-wider text-foreground">
             Office Description &amp; Operational Mandate
           </label>
           <textarea
+            id="mdlOfficeDesc"
             rows="2"
+            maxlength="100"
             placeholder="e.g. Provincial healthcare services, public hospital administration, and rural health operations."
             class="p-3 text-xs sm:text-sm bg-card border border-input rounded-xl text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-primary/30 w-full resize-none"
           ></textarea>
@@ -698,7 +532,7 @@
           <label class="block text-xs font-bold uppercase tracking-wider text-foreground">
             Department Seal / Crest Upload (Optional)
           </label>
-          <div class="p-6 rounded-xl border-2 border-dashed border-border hover:border-primary/40 bg-muted/20 hover:bg-muted/30 transition-all flex flex-col items-center justify-center text-center gap-2 cursor-pointer">
+          <div onclick="showToast('Provincial Seal default crest will be used unless custom image is uploaded.')" class="p-6 rounded-xl border-2 border-dashed border-border hover:border-primary/40 bg-muted/20 hover:bg-muted/30 transition-all flex flex-col items-center justify-center text-center gap-2 cursor-pointer">
             <div class="size-10 rounded-full bg-primary/10 text-primary flex items-center justify-center">
               <svg class="size-5" viewBox="0 0 256 256" fill="currentColor">
                 <path d="M216,40H40A16,16,0,0,0,24,56V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40Zm0,160H40V56H216V200ZM180,88a12,12,0,1,1-12-12A12,12,0,0,1,180,88Zm36,88-44.69-44.69a16,16,0,0,0-22.62,0L136,144l-21.69-21.69a16,16,0,0,0-22.62,0L40,174.06V56H216Z"></path>
@@ -725,8 +559,7 @@
             Cancel
           </button>
           <button
-            type="button"
-            onclick="closeOfficeModal()"
+            type="submit"
             class="h-10 px-5 text-xs font-bold rounded-lg bg-primary text-primary-foreground hover:bg-primary-hover shadow-xs flex items-center gap-2 transition-colors cursor-pointer"
           >
             <svg class="size-4" viewBox="0 0 256 256" fill="currentColor">
@@ -826,7 +659,7 @@
 
       <!-- Modal Footer -->
       <div class="p-4 bg-muted/20 border-t border-border flex items-center justify-between shrink-0">
-        <a href="03-admin-create-user.html" class="inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:underline">
+        <a id="dtlProvisionUserLink" href="03-admin-create-user.html" class="inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:underline">
           <svg class="size-3.5" viewBox="0 0 256 256" fill="currentColor"><path d="M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z"></path></svg>
           <span>Provision New User for this Office</span>
         </a>
@@ -838,12 +671,230 @@
     </div>
   </div>
 
+  <!-- Office Row Action Options Modal (component-structure.md) -->
+  <div id="officeRowActionModal" onclick="if (event.target === this) closeOfficeRowActionModal()" class="fixed inset-0 z-50 bg-slate-950/40 backdrop-blur-xs hidden items-center justify-center p-4">
+    <div class="w-full max-w-md bg-card border border-border rounded-2xl shadow-xl overflow-hidden">
+      <div class="p-5 border-b border-border bg-muted/15 flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <h3 id="rowActionOfficeName" class="text-sm font-bold text-foreground truncate">Requester Office</h3>
+          <p id="rowActionOfficeSub" class="text-xs text-muted-foreground font-mono truncate">Code • Head</p>
+        </div>
+        <button type="button" onclick="closeOfficeRowActionModal()" class="size-8 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer shrink-0">✕</button>
+      </div>
+      <div class="p-4 space-y-2">
+        <button type="button" onclick="handleActionViewProfile()" class="w-full flex items-start gap-3 p-3 rounded-xl border border-border bg-card hover:bg-muted/40 transition-colors text-left group cursor-pointer">
+          <div class="size-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0 mt-0.5">
+            <svg class="size-4" viewBox="0 0 256 256" fill="currentColor"><path d="M247.31,124.76c-.35-.79-8.82-19.58-27.65-38.41C194.57,61.26,162.88,48,128,48S61.43,61.26,36.34,86.35C17.51,105.18,9,124,8.69,124.76a8,8,0,0,0,0,6.5c.35.79,8.82,19.57,27.65,38.4C61.43,194.74,93.12,208,128,208s66.57-13.26,91.66-38.34c18.83-18.83,27.3-37.61,27.65-38.4A8,8,0,0,0,247.31,124.76ZM128,192c-30.78,0-57.67-11.19-79.93-33.25A133.47,133.47,0,0,1,25,128,133.33,133.33,0,0,1,48.07,97.25C70.33,75.19,97.22,64,128,64s57.67,11.19,79.93,33.25A133.46,133.46,0,0,1,231.05,128C223.84,141.46,192.43,192,128,192Zm0-112a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Z"></path></svg>
+          </div>
+          <div>
+            <p class="text-xs font-bold text-foreground group-hover:text-primary">View Office Profile &amp; Staff</p>
+            <p class="text-[11px] text-muted-foreground">Inspect department mandate, hotline, and enrolled personnel.</p>
+          </div>
+        </button>
+        <a id="rowActionProvisionLink" href="03-admin-create-user.html" class="flex items-start gap-3 p-3 rounded-xl border border-border bg-card hover:bg-muted/40 transition-colors text-left group cursor-pointer">
+          <div class="size-8 rounded-lg bg-emerald-500/10 text-emerald-600 flex items-center justify-center shrink-0 mt-0.5">
+            <svg class="size-4" viewBox="0 0 256 256" fill="currentColor"><path d="M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z"></path></svg>
+          </div>
+          <div>
+            <p class="text-xs font-bold text-foreground group-hover:text-primary">Provision Requester Account</p>
+            <p class="text-[11px] text-muted-foreground">Enroll a trip ticket encoder or liaison for this Capitol office.</p>
+          </div>
+        </a>
+      </div>
+      <div class="p-3 bg-muted/20 border-t border-border flex justify-end">
+        <button type="button" onclick="closeOfficeRowActionModal()" class="px-4 py-2 text-xs font-semibold rounded-lg border border-border bg-card hover:bg-muted cursor-pointer">Dismiss</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-banner" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2.5 rounded-xl bg-foreground text-background px-4 py-3 text-xs font-semibold shadow-lg border border-border/20">
+    <span id="toast-message">Action completed</span>
+  </div>
+
   <script>
-    function openOfficeModal() {
-      document.getElementById('officeModal').classList.remove('hidden');
+    const PAGE_SIZE = 25;
+    const OFFICES_LIST = [
+      { code: 'PGO', name: "Provincial Governor's Office", desc: 'Executive governance, provincial administrative leadership, and public service administration.', head: 'Hon. Ricarte R. Padilla', phone: '054-721-0001', count: 6 },
+      { code: 'PAO', name: "Provincial Administrator's Office", desc: 'Administrative management and executive coordination for Camarines Norte.', head: 'Atty. Don H. Culvera', phone: '054-721-0002', count: 4 },
+      { code: 'PGSO', name: 'Provincial General Services Office', desc: 'Central fleet management, property custodianship, and general services operations.', head: 'Engr. Roberto M. Diaz', phone: '054-721-0003', count: 8 },
+      { code: 'PPDO', name: 'Provincial Planning & Development Office', desc: 'Comprehensive land use planning, provincial socioeconomic research, and monitoring.', head: 'Lorna R. Bautista', phone: '054-721-0004', count: 3 },
+      { code: 'PEO', name: 'Provincial Engineering Office', desc: 'Provincial infrastructure, civil works, and engineering operations.', head: 'Engr. Danilo E. Villa', phone: '054-721-0005', count: 5 },
+      { code: 'PHO', name: 'Provincial Health Office', desc: 'Provincial healthcare services, hospitals, and rural health administration.', head: 'Dr. Arlene G. Mendoza, MD', phone: '054-721-0006', count: 5 },
+      { code: 'OPAg', name: 'Office of the Provincial Agriculturist', desc: 'Agricultural extension, food security, and provincial fisheries programs.', head: 'Ferdinand S. Abad', phone: '054-721-0007', count: 4 },
+      { code: 'PDRRMO', name: 'Provincial Disaster Risk Reduction & Management Office', desc: 'Disaster preparedness, emergency response, and rescue operations.', head: 'Gerardo P. Balce', phone: '054-721-0008', count: 3 },
+      { code: 'PSWDO', name: 'Provincial Social Welfare & Development Office', desc: 'Social protection, crisis assistance, and vulnerable sector welfare.', head: 'Marissa C. Torres', phone: '054-721-0009', count: 3 },
+      { code: 'PTO', name: "Provincial Treasurer's Office", desc: 'Revenue collection, provincial treasury disbursements, and fiscal custody.', head: 'Nelia R. Panganiban', phone: '054-721-0010', count: 2 },
+      { code: 'PACCO', name: 'Provincial Accounting Office', desc: 'Financial audit pre-review, liquidation accounting, and bookkeeping.', head: 'Elena L. Villafuerte', phone: '054-721-0011', count: 2 },
+      { code: 'PBO', name: 'Provincial Budget Office', desc: 'Annual expenditure preparation and department allotment monitoring.', head: 'Rafael C. Mercado', phone: '054-721-0012', count: 1 },
+      { code: 'PAssO', name: "Provincial Assessor's Office", desc: 'Real property appraisal, tax mapping, and field assessment verification.', head: 'Ramon V. Alcantara', phone: '054-721-0013', count: 2 },
+      { code: 'PLO', name: 'Provincial Legal Office', desc: 'Legal counsel, contract review, and administrative case handling.', head: 'Atty. Clarissa D. Reyes', phone: '054-721-0014', count: 1 },
+      { code: 'ProVet', name: 'Provincial Veterinary Office', desc: 'Animal health campaigns, livestock quarantine, and veterinary services.', head: 'Dr. Noel B. Ocampo, DVM', phone: '054-721-0015', count: 2 }
+    ];
+
+    let officePage = 1;
+    let officeSort = { key: 'name', dir: 1 };
+    let selectedOffice = OFFICES_LIST[0];
+    let toastTimer = null;
+
+    function showToast(msg) {
+      const banner = document.getElementById('toast-banner');
+      const txt = document.getElementById('toast-message');
+      if (!banner || !txt) return;
+      txt.textContent = msg;
+      banner.classList.remove('hidden');
+      banner.classList.add('flex');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        banner.classList.add('hidden');
+        banner.classList.remove('flex');
+      }, 2800);
     }
+
+    function toggleMobileNav(open) {
+      const drawer = document.getElementById('mobile-nav-drawer');
+      if (drawer) drawer.classList.toggle('hidden', !open);
+    }
+
+    function setOfficeSearch(val) {
+      const i = document.getElementById('office-search-input');
+      const g = document.getElementById('global-search');
+      if (i && i.value !== val) i.value = val;
+      if (g && g.value !== val) g.value = val;
+      renderOfficesTable(1);
+    }
+
+    function sortOfficesBy(key) {
+      if (officeSort.key === key) officeSort.dir *= -1;
+      else officeSort = { key, dir: 1 };
+      renderOfficesTable(1);
+    }
+
+    function changeOfficesPage(delta) {
+      renderOfficesTable(officePage + delta);
+    }
+
+    function renderOfficesTable(page) {
+      const q = (document.getElementById('office-search-input')?.value || '').trim().toLowerCase();
+      let list = OFFICES_LIST.filter(o => !q || (o.name + ' ' + o.code + ' ' + o.head + ' ' + o.desc).toLowerCase().includes(q));
+      list.sort((a, b) => String(a[officeSort.key] || '').localeCompare(String(b[officeSort.key] || '')) * officeSort.dir);
+
+      const total = list.length;
+      const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+      officePage = Math.max(1, Math.min(page || 1, totalPages));
+      const start = (officePage - 1) * PAGE_SIZE;
+      const slice = list.slice(start, start + PAGE_SIZE);
+
+      document.getElementById('kpi-registered-offices').textContent = OFFICES_LIST.length;
+      document.getElementById('kpi-enrolled-staff').textContent = OFFICES_LIST.reduce((sum, item) => sum + (item.count || 0), 0);
+      document.getElementById('office-count-badge').textContent = `${OFFICES_LIST.length} Enrolled Offices`;
+      document.getElementById('office-registry-badge').textContent = `Provincial Registry: ${OFFICES_LIST.length} Capitol Units`;
+      document.getElementById('offices-showing-summary').innerHTML = total === 0
+        ? 'Showing <span class="font-bold text-foreground">0</span> entries'
+        : `Showing <span class="font-bold text-foreground">${start + 1}</span> to <span class="font-bold text-foreground">${start + slice.length}</span> of <span class="font-bold text-foreground">${total}</span> entries`;
+      document.getElementById('offices-page-indicator').textContent = `Page ${officePage} of ${totalPages}`;
+
+      const prevBtn = document.getElementById('offices-prev-btn');
+      const nextBtn = document.getElementById('offices-next-btn');
+      prevBtn.disabled = officePage <= 1;
+      prevBtn.classList.toggle('opacity-50', officePage <= 1);
+      prevBtn.classList.toggle('cursor-not-allowed', officePage <= 1);
+      nextBtn.disabled = officePage >= totalPages;
+      nextBtn.classList.toggle('opacity-50', officePage >= totalPages);
+      nextBtn.classList.toggle('cursor-not-allowed', officePage >= totalPages);
+
+      const tbody = document.getElementById('offices-tbody');
+      if (!slice.length) {
+        tbody.innerHTML = '<tr><td colspan="4" class="px-4 py-10 text-center text-xs text-muted-foreground">No Capitol offices match your search query.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = slice.map(o => `
+        <tr tabindex="0" onclick="openOfficeRowActionModal('${o.code}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openOfficeRowActionModal('${o.code}');}" class="hover:bg-muted/30 cursor-pointer transition-colors border-b border-border last:border-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary group">
+          <td class="px-4 sm:px-6 py-4 align-middle overflow-hidden">
+            <div class="flex items-center gap-3 min-w-0 overflow-hidden">
+              <div class="size-9 rounded-lg border border-border bg-muted text-muted-foreground flex items-center justify-center shrink-0">
+                <svg class="size-4" viewBox="0 0 256 256" fill="currentColor"><path d="M240,208H224V96a16,16,0,0,0-16-16H144V40a16,16,0,0,0-16-16H40A16,16,0,0,0,24,40V208H16a8,8,0,0,0,0,16H240a8,8,0,0,0,0-16ZM40,40h88V208H40ZM208,208H144V96h64V208Z"></path></svg>
+              </div>
+              <div class="flex-1 space-y-0.5 min-w-0 overflow-hidden">
+                <button type="button" onclick="event.stopPropagation(); openOfficeDetailsDirect('${o.code}')" title="Open profile for ${o.name}"
+                  class="w-full max-w-full font-bold text-xs sm:text-sm text-primary hover:underline truncate block text-left cursor-pointer"><span class="font-mono">${o.code}</span> — ${o.name}</button>
+                <p class="text-[11px] text-muted-foreground truncate">${o.desc}</p>
+              </div>
+            </div>
+          </td>
+          <td class="hidden md:table-cell px-4 py-4 align-middle overflow-hidden">
+            <p class="text-xs font-semibold text-foreground truncate">${o.head}</p>
+            <p class="text-[11px] text-muted-foreground mt-0.5">Approving Signatory</p>
+          </td>
+          <td class="hidden sm:table-cell px-4 py-4 align-middle overflow-hidden">
+            <p class="text-xs font-mono font-semibold text-foreground truncate">${o.phone}</p>
+            <p class="text-[11px] text-muted-foreground mt-0.5">Direct Line</p>
+          </td>
+          <td class="px-4 sm:px-6 py-4 text-right align-middle">
+            <p class="text-xs font-mono font-bold text-foreground">${o.count} Staff</p>
+            <p class="text-[11px] text-emerald-600 font-semibold mt-0.5">Enrolled</p>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function openOfficeDetailsDirect(code) {
+      const o = OFFICES_LIST.find(item => item.code === code) || OFFICES_LIST[0];
+      openOfficeDetailsModal(o.name, o.code, o.head, o.phone, o.desc, o.count);
+    }
+
+    function openOfficeModal() {
+      const m = document.getElementById('officeModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
     function closeOfficeModal() {
-      document.getElementById('officeModal').classList.add('hidden');
+      const m = document.getElementById('officeModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function handleRegisterOfficeModalSubmit(e) {
+      e.preventDefault();
+      const name = document.getElementById('mdlOfficeName').value.trim();
+      const code = document.getElementById('mdlOfficeCode').value.trim().toUpperCase();
+      const phone = document.getElementById('mdlOfficePhone').value.trim();
+      const head = document.getElementById('mdlOfficeHead').value.trim();
+      const desc = document.getElementById('mdlOfficeDesc').value.trim() || 'Authorized Provincial Capitol requisition department.';
+      if (!name || !code || !phone || !head) {
+        showToast('Please complete all required office registration fields.');
+        return;
+      }
+      if (OFFICES_LIST.some(o => o.code.toUpperCase() === code)) {
+        showToast(`Office code ${code} is already registered.`);
+        return;
+      }
+      OFFICES_LIST.unshift({ code, name, head, phone, desc, count: 1 });
+      document.getElementById('officeModalForm').reset();
+      closeOfficeModal();
+      renderOfficesTable(1);
+      showToast(`Registered ${name} (${code}) to Capitol directory.`);
+    }
+
+    function openOfficeRowActionModal(code) {
+      selectedOffice = OFFICES_LIST.find(o => o.code === code) || OFFICES_LIST[0];
+      document.getElementById('rowActionOfficeName').textContent = selectedOffice.name;
+      document.getElementById('rowActionOfficeSub').textContent = `${selectedOffice.code} • ${selectedOffice.head} • ${selectedOffice.count} Staff`;
+      document.getElementById('rowActionProvisionLink').href = '03-admin-create-user.html?office=' + encodeURIComponent(selectedOffice.code);
+      const m = document.getElementById('officeRowActionModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeOfficeRowActionModal() {
+      const m = document.getElementById('officeRowActionModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function handleActionViewProfile() {
+      closeOfficeRowActionModal();
+      openOfficeDetailsModal(selectedOffice.name, selectedOffice.code, selectedOffice.head, selectedOffice.phone, selectedOffice.desc, selectedOffice.count);
     }
 
     function openOfficeDetailsModal(name, code, head, phone, desc, count) {
@@ -852,6 +903,7 @@
       document.getElementById('dtlOfficeHead').textContent = 'Head: ' + head + ' • Hotline: ' + phone;
       document.getElementById('dtlOfficeDesc').textContent = desc;
       document.getElementById('dtlStaffCount').textContent = count + ' Staff Members';
+      document.getElementById('dtlProvisionUserLink').href = '03-admin-create-user.html?office=' + encodeURIComponent(code);
       const m = document.getElementById('officeDetailsModal');
       m.classList.remove('hidden');
       m.classList.add('flex');
@@ -862,6 +914,17 @@
       m.classList.add('hidden');
       m.classList.remove('flex');
     }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        toggleMobileNav(false);
+        closeOfficeRowActionModal();
+        closeOfficeDetailsModal();
+        closeOfficeModal();
+      }
+    });
+
+    renderOfficesTable(1);
   </script>
 
 </body>

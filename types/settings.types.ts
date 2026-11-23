@@ -2,10 +2,21 @@ export interface SystemSettings {
   renewalWindowMonths: number;
   expiringThresholdDays: number;
   userInactivityThresholdDays?: number;
+  fuelPriceDiesel?: string;
+  fuelPriceGasoline?: string;
+  fuelPriceUpdatedAt?: string;
+  nextRisCounter?: number;
+  liquidationVariancePercent?: number;
+  emergencyGraceDays?: number;
   updatedAt?: string;
   updatedBy?: string;
 }
 
 export const DEFAULT_RENEWAL_WINDOW_MONTHS = 3;
 export const DEFAULT_EXPIRING_THRESHOLD_DAYS = 30;
-export const DEFAULT_USER_INACTIVITY_THRESHOLD_DAYS = 7; // 1 week
+export const DEFAULT_USER_INACTIVITY_THRESHOLD_DAYS = 7;
+export const DEFAULT_FUEL_PRICE_DIESEL = "68.50";
+export const DEFAULT_FUEL_PRICE_GASOLINE = "66.20";
+export const DEFAULT_NEXT_RIS_COUNTER = 3206;
+export const DEFAULT_LIQUIDATION_VARIANCE_PERCENT = 20;
+export const DEFAULT_EMERGENCY_GRACE_DAYS = 1;

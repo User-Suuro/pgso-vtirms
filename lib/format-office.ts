@@ -10,7 +10,6 @@ export function getOfficeShortcut(officeName: string | null | undefined): string
   if (lower.includes("govern") || lower.includes("pgo")) return "PGO";
   if (lower.includes("admin") || lower.includes("pao")) return "PAO";
   if (lower.includes("plan") || lower.includes("ppdo")) return "PPDO";
-  if (lower.includes("engineer") || lower.includes("peo")) return "PEO";
   if (lower.includes("health") || lower.includes("pho")) return "PHO";
   if (lower.includes("agricult") || lower.includes("fisher") || lower.includes("opag")) return "OPAg";
   if (lower.includes("disaster") || lower.includes("drrm") || lower.includes("pdrrmo")) return "PDRRMO";

@@ -3,6 +3,29 @@
 import { MagnifyingGlass, Funnel, X } from "@phosphor-icons/react/dist/ssr";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+
+const CATEGORY_ITEMS = [
+  { value: "all", label: "All Categories" },
+  { value: "pgcn_owned", label: "PGCN Owned" },
+  { value: "donated", label: "Donated (One-Time)" },
+  { value: "leased", label: "Leased" },
+];
+
+const STATUS_ITEMS = [
+  { value: "all", label: "All Statuses" },
+  { value: "standby", label: "Standby" },
+  { value: "on_trip", label: "On Trip" },
+  { value: "under_repair", label: "Under Repair" },
+  { value: "compliance_hold", label: "Compliance Hold" },
+  { value: "inactive", label: "Inactive" },
+];
 
 interface VehicleFiltersProps {
   searchQuery: string;
@@ -44,32 +67,46 @@ export function VehicleFilters({
 
       {/* Categories Dropdown */}
       <div className="w-full sm:w-44 md:w-48 shrink-0">
-        <select
+        <Select
           value={selectedCategory}
-          onChange={(e) => onCategoryChange(e.target.value)}
-          className="w-full h-10 px-3 text-xs sm:text-sm font-medium rounded-lg border border-input bg-card text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary shadow-2xs cursor-pointer"
+          items={CATEGORY_ITEMS}
+          onValueChange={(val) => {
+            if (val !== null) onCategoryChange(val);
+          }}
         >
-          <option value="all">All Categories</option>
-          <option value="pgcn_owned">PGCN Owned</option>
-          <option value="donated">Donated (One-Time)</option>
-          <option value="leased">Leased</option>
-        </select>
+          <SelectTrigger aria-label="Filter by vehicle category">
+            <SelectValue placeholder="All Categories" />
+          </SelectTrigger>
+          <SelectContent>
+            {CATEGORY_ITEMS.map((item) => (
+              <SelectItem key={item.value} value={item.value}>
+                {item.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
 
       {/* Statuses Dropdown */}
       <div className="w-full sm:w-44 md:w-48 shrink-0">
-        <select
+        <Select
           value={selectedStatus}
-          onChange={(e) => onStatusChange(e.target.value)}
-          className="w-full h-10 px-3 text-xs sm:text-sm font-medium rounded-lg border border-input bg-card text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary shadow-2xs cursor-pointer"
+          items={STATUS_ITEMS}
+          onValueChange={(val) => {
+            if (val !== null) onStatusChange(val);
+          }}
         >
-          <option value="all">All Statuses</option>
-          <option value="compliant_active">Compliant / Active</option>
-          <option value="expiring_soon">Expiring Soon</option>
-          <option value="under_repair">Under Repair</option>
-          <option value="exempt_active">Exempt / Active</option>
-          <option value="inactive">Inactive</option>
-        </select>
+          <SelectTrigger aria-label="Filter by vehicle status">
+            <SelectValue placeholder="All Statuses" />
+          </SelectTrigger>
+          <SelectContent>
+            {STATUS_ITEMS.map((item) => (
+              <SelectItem key={item.value} value={item.value}>
+                {item.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
 
       {/* Filter Button / Reset */}

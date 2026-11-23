@@ -156,6 +156,17 @@ export async function getVehiclesAction(): Promise<VehicleWithDetails[]> {
       .from(schema.insurances)
       .orderBy(desc(schema.insurances.id));
 
+    const activeTrips = await db
+      .select({ vehicleId: schema.tripTickets.vehicleId })
+      .from(schema.tripTickets)
+      .where(eq(schema.tripTickets.status, "in_transit"));
+
+    const inTransitVehicleIds = new Set<number>(
+      activeTrips
+        .map((t) => t.vehicleId)
+        .filter((id): id is number => typeof id === "number")
+    );
+
     const latestRegMap = new Map<number, typeof schema.registrations.$inferSelect>();
     const completedRegMap = new Map<number, typeof schema.registrations.$inferSelect>();
     for (const reg of allRegistrations) {
@@ -196,15 +207,54 @@ export async function getVehiclesAction(): Promise<VehicleWithDetails[]> {
       const insDaysRemaining = calculateDaysRemaining(insExpiryStr);
 
       const isExempt = v.status === "exempt_active" || v.ownershipType === "donated";
-      const isRegComplete = isExempt || (expiringReg?.documentStatus === "complete" && (expiringReg?.status === "valid" || (regDaysRemaining !== undefined && regDaysRemaining > 0)));
-      const isInsComplete = expiringIns?.documentStatus === "complete" && (expiringIns?.status === "valid" || (insDaysRemaining !== undefined && insDaysRemaining > 0));
+      const isRegComplete =
+        isExempt ||
+        (expiringReg?.documentStatus === "complete" &&
+          (expiringReg?.status === "valid" ||
+            expiringReg?.status === "exempt_perpetual" ||
+            (regDaysRemaining !== undefined && regDaysRemaining > 0)));
+      const isInsComplete =
+        expiringIns?.documentStatus === "complete" &&
+        (expiringIns?.status === "valid" ||
+          expiringIns?.status === "one_time_initial" ||
+          (insDaysRemaining !== undefined && insDaysRemaining > 0));
+
+      const isRegExpired =
+        !isExempt &&
+        (!expiringReg ||
+          expiringReg.status === "expired" ||
+          (regDaysRemaining !== undefined && regDaysRemaining <= 0));
+      const isInsExpired =
+        !expiringIns ||
+        expiringIns.status === "expired" ||
+        (insDaysRemaining !== undefined && insDaysRemaining <= 0);
 
       let effectiveStatus: VehicleStatus = v.status as VehicleStatus;
-      if (v.status !== "under_repair" && v.status !== "inactive" && !isExempt) {
+      if (
+        v.status !== "under_repair" &&
+        v.status !== "inactive" &&
+        v.status !== "unserviceable" &&
+        v.status !== "condemned" &&
+        !isExempt
+      ) {
         if (!isRegComplete || !isInsComplete) {
           effectiveStatus = "expiring_soon";
         }
       }
+
+      const operationalStatus =
+        v.status === "inactive"
+          ? "inactive"
+          : v.status === "under_repair"
+          ? "under_repair"
+          : v.status === "unserviceable" ||
+            v.status === "condemned" ||
+            isRegExpired ||
+            isInsExpired
+          ? "compliance_hold"
+          : inTransitVehicleIds.has(v.id)
+          ? "on_trip"
+          : "standby";
 
       return {
         id: v.id,
@@ -222,6 +272,7 @@ export async function getVehiclesAction(): Promise<VehicleWithDetails[]> {
         officeName: office?.officeName,
         ownershipType: v.ownershipType,
         status: effectiveStatus,
+        operationalStatus,
         odometerKm: v.odometerKm,
         fuelBalanceLiters: v.fuelBalanceLiters,
         imageUrl: sanitizeFileUrl(v.imageUrl, v.imageId),

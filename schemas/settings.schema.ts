@@ -1,5 +1,16 @@
 import { z } from "zod";
 
+const fuelPriceSchema = (label: string) =>
+  z
+    .string()
+    .trim()
+    .min(1, `Enter ${label.toLowerCase()} pump price`)
+    .max(10, `${label} price is too long`)
+    .refine((value) => {
+      const parsed = Number(value);
+      return Number.isFinite(parsed) && parsed >= 20 && parsed <= 300;
+    }, `${label} pump price must be between ₱20.00 and ₱300.00`);
+
 export const systemSettingsSchema = z.object({
   renewalWindowMonths: z
     .number({
@@ -22,6 +33,8 @@ export const systemSettingsSchema = z.object({
     .int("Enter a whole number of days")
     .min(1, "Inactivity threshold must be at least 1 day")
     .max(365, "Inactivity threshold cannot exceed 365 days"),
+  fuelPriceDiesel: fuelPriceSchema("Diesel").optional(),
+  fuelPriceGasoline: fuelPriceSchema("Gasoline").optional(),
 });
 
 export type SystemSettingsFormData = z.infer<typeof systemSettingsSchema>;

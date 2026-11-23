@@ -1,7 +1,46 @@
 import { z } from "zod";
 
+export const walkInConvoyUnitSchema = z.object({
+  sourceType: z.enum([
+    "pgso_pool_both",
+    "pgso_pool_vehicle",
+    "ro_vehicle_pgso_driver",
+    "own_vehicle",
+    "capitol_borrowed",
+    "borrowed_external",
+  ] as const),
+  assignedVehicleId: z.number().optional(),
+  assignedDriverId: z.number().optional(),
+  relayDriverId: z.number().optional(),
+  roDriverName: z.string().optional(),
+  borrowedLendingOffice: z.string().optional(),
+  borrowedPlateNo: z.string().optional(),
+  borrowedModel: z.string().optional(),
+  borrowedDriverName: z.string().optional(),
+  borrowedAgreementFileId: z.number().optional(),
+  borrowedOrcrFileId: z.number().optional(),
+  borrowedDriverLicenseFileId: z.number().optional(),
+  allocatedFuelLiters: z.string().optional(),
+  fuelType: z.string().optional(),
+  chargeTo: z.string().optional(),
+  noFuelNeeded: z.boolean().optional(),
+});
+
+export type WalkInConvoyUnitInput = z.infer<typeof walkInConvoyUnitSchema>;
+
 export const walkInRequestSchema = z.object({
   isWalkIn: z.boolean().optional(),
+  approvalMode: z.enum(["digital", "paper"]).optional(),
+  isCivilianLending: z.boolean().optional(),
+  civilianOrgName: z.string().optional(),
+  civilianRepContact: z.string().optional(),
+  urgentReason: z.string().optional(),
+  approvingAuthority: z.string().optional(),
+  allowanceBasis: z.string().optional(),
+  travelOrderFileId: z.number().optional(),
+  goEndorsementMemoFileId: z.number().optional(),
+  headSigned: z.boolean().optional(),
+  execSigned: z.boolean().optional(),
   officeId: z
     .number({ message: "Select requesting office" })
     .positive({ message: "Select requesting office" }),
@@ -13,7 +52,8 @@ export const walkInRequestSchema = z.object({
     .min(5, { message: "Enter specific mission purpose (minimum 5 characters)" }),
   destination: z
     .string()
-    .min(3, { message: "Enter destination or official travel route" }),
+    .min(3, { message: "Enter destination or official travel route" })
+    .max(100, { message: "Keep destination concise (maximum 100 characters)" }),
   departureDate: z.string().min(1, { message: "Enter departure date" }),
   departureTime: z.string().min(1, { message: "Enter departure time" }),
   returnDate: z.string().min(1, { message: "Enter expected return date" }),
@@ -28,6 +68,7 @@ export const walkInRequestSchema = z.object({
     "emergency",
   ] as const),
   travelOrderNo: z.string().optional(),
+  trackingSlipNo: z.string().optional(),
   estimatedFuelLiters: z.string(),
   fuelType: z.string(),
   isEmergency: z.boolean(),
@@ -43,6 +84,7 @@ export const walkInRequestSchema = z.object({
   borrowedDriverName: z.string().optional(),
   allocatedFuelLiters: z.string().optional(),
   tripTicketNumber: z.string().optional(),
+  convoyUnits: z.array(walkInConvoyUnitSchema).optional(),
 });
 
 export type WalkInRequestInput = z.infer<typeof walkInRequestSchema>;
@@ -55,10 +97,14 @@ export const dispatchTripTicketSchema = z.object({
     .min(3, { message: "Enter official Trip Ticket number (e.g. TT-2026-03-0150)" }),
   vehicleId: z
     .number({ message: "Select an active, compliant vehicle" })
-    .positive({ message: "Select an active, compliant vehicle" }),
+    .int()
+    .nonnegative()
+    .optional(),
   driverId: z
     .number({ message: "Select an available plantilla or pool driver" })
-    .positive({ message: "Select an available plantilla or pool driver" }),
+    .int()
+    .nonnegative()
+    .optional(),
   relayDriverId: z.number().optional(),
   allocatedLiters: z
     .string()
@@ -75,13 +121,28 @@ export const deficiencyNoticeSchema = z.object({
   requestId: z.number({ message: "Request ID is required" }).positive(),
   reasonCategory: z
     .string()
-    .min(2, { message: "Select a deficiency reason category" }),
+    .trim()
+    .min(2, { message: "Select at least one issue area" })
+    .max(255, { message: "Selected categories exceed maximum length" }),
   feedbackRemarks: z
     .string()
+    .trim()
     .min(10, { message: "Enter detailed deficiency notes for requesting office (min 10 characters)" }),
 });
 
 export type DeficiencyNoticeInput = z.infer<typeof deficiencyNoticeSchema>;
+
+export const rejectRequestSchema = z.object({
+  requestId: z.number({ message: "Request ID is required" }).positive(),
+  reasonCategory: z
+    .string()
+    .min(2, { message: "Select a rejection reason" }),
+  rejectionRemarks: z
+    .string()
+    .min(5, { message: "Specify why PGSO cannot accommodate this request (min 5 characters)" }),
+});
+
+export type RejectRequestInput = z.infer<typeof rejectRequestSchema>;
 
 export const itineraryStopSchema = z.object({
   fromPlace: z.string().min(1, { message: "Starting location required" }),
@@ -122,6 +183,13 @@ export const liquidateTripTicketSchema = z
     stops: z.array(itineraryStopSchema).optional(),
     hasOdometerOverride: z.boolean().optional(),
     odometerDiscrepancyRemarks: z.string().optional(),
+    signedCopyReceived: z.boolean().optional(),
+    fuelVariancePercent: z.string().optional(),
+    driverRatingOverall: z.number().min(1).max(5).optional(),
+    driverRatingPunctuality: z.number().min(1).max(5).optional(),
+    driverRatingSafety: z.number().min(1).max(5).optional(),
+    driverRatingProfessionalism: z.number().min(1).max(5).optional(),
+    driverRatingRemarks: z.string().optional(),
   })
   .refine(
     (data) => {
@@ -171,6 +239,18 @@ export const updateTripRequestSchema = z.object({
 });
 
 export type UpdateTripRequestInput = z.infer<typeof updateTripRequestSchema>;
+
+export const followUpTravelOrderSchema = z.object({
+  tripRequestId: z.number({ message: "Request ID is required" }).positive(),
+  travelOrderNo: z
+    .string()
+    .trim()
+    .min(3, { message: "Enter official Follow-Up Travel Order number" })
+    .max(100),
+  travelOrderFileId: z.number().int().positive().nullable().optional(),
+});
+
+export type FollowUpTravelOrderInput = z.infer<typeof followUpTravelOrderSchema>;
 
 export const updateNecessaryDocumentsSchema = z.object({
   tripTicketId: z.number({ message: "Trip ticket ID is required" }).positive(),

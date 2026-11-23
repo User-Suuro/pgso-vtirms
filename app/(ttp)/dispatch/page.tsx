@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { getSession } from "@/lib/auth";
 import { checkDatabaseConnection } from "@/lib/db-health";
 import { getDispatchScheduleAction } from "@/actions/driver.actions";
+import { getTripTicketsAction } from "@/actions/trip-ticket.actions";
 import { DispatchTimelineView } from "@/components/trip-tickets/dispatch-timeline-view";
 
 export const metadata: Metadata = {
@@ -30,11 +31,10 @@ export default async function DispatchPage() {
     redirect("/unauthorized");
   }
 
-  const scheduleData = await getDispatchScheduleAction();
+  const [scheduleData, tripData] = await Promise.all([
+    getDispatchScheduleAction(),
+    getTripTicketsAction(),
+  ]);
 
-  return (
-    <main className="p-4 sm:p-6 lg:p-8">
-      <DispatchTimelineView scheduleData={scheduleData} />
-    </main>
-  );
+  return <DispatchTimelineView scheduleData={scheduleData} tripData={tripData} />;
 }

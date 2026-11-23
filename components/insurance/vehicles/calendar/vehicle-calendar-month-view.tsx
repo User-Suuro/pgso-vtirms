@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import { FileText, ShieldCheck, WarningCircle } from "@phosphor-icons/react/dist/ssr";
+import { MonthDayScrollViewport } from "@/components/shared/month-day-scroll-viewport";
 import {
   getMonthMatrix,
   formatDateKey,
@@ -26,7 +27,6 @@ export function VehicleCalendarMonthView({
   events,
   onSelectEvent,
   onSelectDate,
-  onSelectDateMore,
   onSwitchToWeek,
 }: VehicleCalendarMonthViewProps) {
   const year = currentDate.getFullYear();
@@ -70,16 +70,13 @@ export function VehicleCalendarMonthView({
           const isCurrentMonth = date.getMonth() === month;
           const today = isToday(date);
           const isSelected = isSameDay(date, currentDate);
-          const maxVisible = 2;
-          const visibleEvents = dayEvents.slice(0, maxVisible);
-          const remainingCount = dayEvents.length - maxVisible;
 
           return (
             <div
               key={`${dateKey}-${index}`}
               onClick={() => onSelectDate?.(date)}
               onDoubleClick={() => onSwitchToWeek?.(date)}
-              className={`min-h-24 sm:min-h-28 p-1 sm:p-2 transition-colors flex flex-col justify-between cursor-pointer group ${
+              className={`h-[132px] p-1.5 sm:p-2 transition-colors flex flex-col cursor-pointer group ${
                 isSelected
                   ? "bg-primary/5 ring-2 ring-primary ring-inset z-10"
                   : isCurrentMonth
@@ -88,7 +85,7 @@ export function VehicleCalendarMonthView({
               } hover:bg-muted/20`}
             >
               {/* Day Cell Header: Date Number */}
-              <div className="flex items-center justify-between pb-1">
+              <div className="flex items-center justify-between pb-1 shrink-0">
                 <span
                   className={`text-xs font-semibold size-6 flex items-center justify-center rounded-full transition-colors ${
                     today
@@ -126,9 +123,12 @@ export function VehicleCalendarMonthView({
                 </div>
               </div>
 
-              {/* Day Events Stack */}
-              <div className="space-y-1 overflow-hidden flex-1 flex flex-col justify-start">
-                {visibleEvents.map((ev) => {
+              {/* Scrollable Day Events Viewport with Gradient Fade */}
+              <MonthDayScrollViewport
+                hasOverflow={dayEvents.length > 2}
+                className="flex-1 min-h-0 mt-1"
+              >
+                {dayEvents.map((ev) => {
                   const isLto = ev.type === "lto";
                   const isExpired = ev.status === "expired";
                   const isSoon = ev.status === "expiring_soon";
@@ -162,24 +162,7 @@ export function VehicleCalendarMonthView({
                     </button>
                   );
                 })}
-
-                {/* Overflow Badge */}
-                {remainingCount > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (onSelectDateMore) {
-                        onSelectDateMore(date, dayEvents);
-                      } else if (dayEvents[0]) {
-                        onSelectEvent(dayEvents[0]);
-                      }
-                    }}
-                    className="w-full text-left px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground hover:text-foreground hover:bg-muted/40 rounded transition-colors cursor-pointer"
-                  >
-                    +{remainingCount} more
-                  </button>
-                )}
-              </div>
+              </MonthDayScrollViewport>
             </div>
           );
         })}

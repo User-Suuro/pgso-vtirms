@@ -13,12 +13,40 @@ import {
   DEFAULT_RENEWAL_WINDOW_MONTHS,
   DEFAULT_EXPIRING_THRESHOLD_DAYS,
   DEFAULT_USER_INACTIVITY_THRESHOLD_DAYS,
+  DEFAULT_FUEL_PRICE_DIESEL,
+  DEFAULT_FUEL_PRICE_GASOLINE,
+  DEFAULT_NEXT_RIS_COUNTER,
+  DEFAULT_LIQUIDATION_VARIANCE_PERCENT,
+  DEFAULT_EMERGENCY_GRACE_DAYS,
 } from "@/types/settings.types";
 
 export interface SettingsActionResult {
   success: boolean;
   error?: string;
   settings?: SystemSettings;
+}
+
+async function upsertSystemSetting(settingKey: string, value: string, description: string) {
+  const existing = await db.query.systemSettings.findFirst({
+    where: (settings, { eq }) => eq(settings.settingKey, settingKey),
+  });
+
+  if (existing) {
+    await db
+      .update(schema.systemSettings)
+      .set({
+        value,
+        description,
+        updatedAt: new Date(),
+      })
+      .where(eq(schema.systemSettings.settingKey, settingKey));
+  } else {
+    await db.insert(schema.systemSettings).values({
+      settingKey,
+      value,
+      description,
+    });
+  }
 }
 
 export async function getSystemSettingsAction(): Promise<SystemSettings> {
@@ -31,6 +59,12 @@ export async function getSystemSettingsAction(): Promise<SystemSettings> {
     const renewalMonthsStr = map.get("renewal_window_months");
     const expiringDaysStr = map.get("expiring_threshold_days");
     const inactivityDaysStr = map.get("user_inactivity_threshold_days");
+    const dieselStr = map.get("fuel_price_diesel");
+    const gasolineStr = map.get("fuel_price_gasoline");
+    const fuelUpdatedStr = map.get("fuel_price_updated_at");
+    const nextRisStr = map.get("next_ris_counter");
+    const varianceStr = map.get("liquidation_variance_percent");
+    const graceDaysStr = map.get("emergency_grace_days");
 
     const renewalWindowMonths = renewalMonthsStr
       ? parseInt(renewalMonthsStr, 10) || DEFAULT_RENEWAL_WINDOW_MONTHS
@@ -53,6 +87,16 @@ export async function getSystemSettingsAction(): Promise<SystemSettings> {
       renewalWindowMonths,
       expiringThresholdDays,
       userInactivityThresholdDays,
+      fuelPriceDiesel: dieselStr || DEFAULT_FUEL_PRICE_DIESEL,
+      fuelPriceGasoline: gasolineStr || DEFAULT_FUEL_PRICE_GASOLINE,
+      fuelPriceUpdatedAt: fuelUpdatedStr || undefined,
+      nextRisCounter: nextRisStr ? parseInt(nextRisStr, 10) || DEFAULT_NEXT_RIS_COUNTER : DEFAULT_NEXT_RIS_COUNTER,
+      liquidationVariancePercent: varianceStr
+        ? parseInt(varianceStr, 10) || DEFAULT_LIQUIDATION_VARIANCE_PERCENT
+        : DEFAULT_LIQUIDATION_VARIANCE_PERCENT,
+      emergencyGraceDays: graceDaysStr
+        ? parseInt(graceDaysStr, 10) || DEFAULT_EMERGENCY_GRACE_DAYS
+        : DEFAULT_EMERGENCY_GRACE_DAYS,
       updatedAt: lastUpdatedRow?.updatedAt ? new Date(lastUpdatedRow.updatedAt).toISOString() : undefined,
     };
   } catch (error) {
@@ -61,6 +105,11 @@ export async function getSystemSettingsAction(): Promise<SystemSettings> {
       renewalWindowMonths: DEFAULT_RENEWAL_WINDOW_MONTHS,
       expiringThresholdDays: DEFAULT_EXPIRING_THRESHOLD_DAYS,
       userInactivityThresholdDays: DEFAULT_USER_INACTIVITY_THRESHOLD_DAYS,
+      fuelPriceDiesel: DEFAULT_FUEL_PRICE_DIESEL,
+      fuelPriceGasoline: DEFAULT_FUEL_PRICE_GASOLINE,
+      nextRisCounter: DEFAULT_NEXT_RIS_COUNTER,
+      liquidationVariancePercent: DEFAULT_LIQUIDATION_VARIANCE_PERCENT,
+      emergencyGraceDays: DEFAULT_EMERGENCY_GRACE_DAYS,
     };
   }
 }
@@ -90,73 +139,48 @@ export async function updateSystemSettingsAction(
     renewalWindowMonths,
     expiringThresholdDays,
     userInactivityThresholdDays = DEFAULT_USER_INACTIVITY_THRESHOLD_DAYS,
+    fuelPriceDiesel,
+    fuelPriceGasoline,
   } = parsed.data;
 
   try {
-    // Upsert renewal_window_months
-    const existingRenewal = await db.query.systemSettings.findFirst({
-      where: (settings, { eq }) => eq(settings.settingKey, "renewal_window_months"),
-    });
+    await upsertSystemSetting(
+      "renewal_window_months",
+      String(renewalWindowMonths),
+      "Advance window in months before expiry when document renewal is permitted"
+    );
+    await upsertSystemSetting(
+      "expiring_threshold_days",
+      String(expiringThresholdDays),
+      "Days remaining threshold when document status flags as expiring_soon"
+    );
+    await upsertSystemSetting(
+      "user_inactivity_threshold_days",
+      String(userInactivityThresholdDays),
+      "Days without login before user account is automatically marked inactive"
+    );
 
-    if (existingRenewal) {
-      await db
-        .update(schema.systemSettings)
-        .set({
-          value: String(renewalWindowMonths),
-          description: "Advance window in months before expiry when document renewal is permitted",
-          updatedAt: new Date(),
-        })
-        .where(eq(schema.systemSettings.settingKey, "renewal_window_months"));
-    } else {
-      await db.insert(schema.systemSettings).values({
-        settingKey: "renewal_window_months",
-        value: String(renewalWindowMonths),
-        description: "Advance window in months before expiry when document renewal is permitted",
-      });
-    }
+    const formattedDiesel = fuelPriceDiesel ? Number(fuelPriceDiesel).toFixed(2) : undefined;
+    const formattedGasoline = fuelPriceGasoline ? Number(fuelPriceGasoline).toFixed(2) : undefined;
+    let fuelPriceUpdatedAt: string | undefined;
 
-    // Upsert expiring_threshold_days
-    const existingThreshold = await db.query.systemSettings.findFirst({
-      where: (settings, { eq }) => eq(settings.settingKey, "expiring_threshold_days"),
-    });
-
-    if (existingThreshold) {
-      await db
-        .update(schema.systemSettings)
-        .set({
-          value: String(expiringThresholdDays),
-          description: "Days remaining threshold when document status flags as expiring_soon",
-          updatedAt: new Date(),
-        })
-        .where(eq(schema.systemSettings.settingKey, "expiring_threshold_days"));
-    } else {
-      await db.insert(schema.systemSettings).values({
-        settingKey: "expiring_threshold_days",
-        value: String(expiringThresholdDays),
-        description: "Days remaining threshold when document status flags as expiring_soon",
-      });
-    }
-
-    // Upsert user_inactivity_threshold_days
-    const existingInactivity = await db.query.systemSettings.findFirst({
-      where: (settings, { eq }) => eq(settings.settingKey, "user_inactivity_threshold_days"),
-    });
-
-    if (existingInactivity) {
-      await db
-        .update(schema.systemSettings)
-        .set({
-          value: String(userInactivityThresholdDays),
-          description: "Days without login before user account is automatically marked inactive",
-          updatedAt: new Date(),
-        })
-        .where(eq(schema.systemSettings.settingKey, "user_inactivity_threshold_days"));
-    } else {
-      await db.insert(schema.systemSettings).values({
-        settingKey: "user_inactivity_threshold_days",
-        value: String(userInactivityThresholdDays),
-        description: "Days without login before user account is automatically marked inactive",
-      });
+    if (formattedDiesel && formattedGasoline) {
+      fuelPriceUpdatedAt = new Date().toISOString();
+      await upsertSystemSetting(
+        "fuel_price_diesel",
+        formattedDiesel,
+        "Official Tuesday Daet benchmark Diesel price per liter (PHP)"
+      );
+      await upsertSystemSetting(
+        "fuel_price_gasoline",
+        formattedGasoline,
+        "Official Tuesday Daet benchmark Gasoline price per liter (PHP)"
+      );
+      await upsertSystemSetting(
+        "fuel_price_updated_at",
+        fuelPriceUpdatedAt,
+        "Timestamp of the latest Tuesday Daet fuel benchmark calibration"
+      );
     }
 
     revalidatePath("/settings");
@@ -164,6 +188,8 @@ export async function updateSystemSettingsAction(
     revalidatePath("/vehicles");
     revalidatePath("/dashboard");
     revalidatePath("/insurance-dashboard");
+    revalidatePath("/trip-tickets");
+    revalidatePath("/liquidation");
 
     return {
       success: true,
@@ -171,6 +197,9 @@ export async function updateSystemSettingsAction(
         renewalWindowMonths,
         expiringThresholdDays,
         userInactivityThresholdDays,
+        fuelPriceDiesel: formattedDiesel ?? DEFAULT_FUEL_PRICE_DIESEL,
+        fuelPriceGasoline: formattedGasoline ?? DEFAULT_FUEL_PRICE_GASOLINE,
+        fuelPriceUpdatedAt,
         updatedAt: new Date().toISOString(),
         updatedBy: session.fullName,
       },

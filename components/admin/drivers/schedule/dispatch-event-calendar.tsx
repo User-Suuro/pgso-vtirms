@@ -11,7 +11,6 @@ import {
   CaretLeft,
   CaretRight,
 } from "@phosphor-icons/react/dist/ssr";
-import { useStoredPageSize } from "@/lib/user-preferences";
 import { DispatchHourlyTimeline } from "./dispatch-hourly-timeline";
 import { DispatchWeeklyMatrix } from "./dispatch-weekly-matrix";
 import { DispatchMonthlyOverview } from "./dispatch-monthly-overview";
@@ -57,11 +56,7 @@ export function DispatchEventCalendar({
 
   const [searchQuery, setSearchQuery] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setStoredPageSize] = useStoredPageSize(
-    "driver_schedule",
-    10,
-    [5, 10, 25, 50]
-  );
+  const pageSize = 25;
 
   // Sync items when parent updates timelineItems without cascading render effects
   if (prevTimelineItems !== timelineItems) {
@@ -232,31 +227,10 @@ export function DispatchEventCalendar({
   // Reusable pagination footer matching DGV standards
   const paginationFooter = totalItems > 0 ? (
     <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 border-t border-border bg-card text-xs text-muted-foreground">
-      <div className="flex items-center gap-3">
-        <div>
-          Showing <span className="font-bold text-foreground">{startRecord}</span> to{" "}
-          <span className="font-bold text-foreground">{endRecord}</span> of{" "}
-          <span className="font-bold text-foreground">{totalItems}</span> drivers
-        </div>
-
-        <div className="hidden sm:flex items-center gap-2 ml-2 pl-3 border-l border-border">
-          <span>Show</span>
-          <select
-            value={pageSize}
-            onChange={(e) => {
-              setStoredPageSize(Number(e.target.value));
-              setCurrentPage(1);
-            }}
-            className="h-8 px-2 text-xs bg-muted/60 border border-border rounded cursor-pointer font-medium text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
-          >
-            {[5, 10, 25, 50].map((opt) => (
-              <option key={opt} value={opt}>
-                {opt}
-              </option>
-            ))}
-          </select>
-          <span>per page</span>
-        </div>
+      <div>
+        Showing <span className="font-bold text-foreground">{startRecord}</span> to{" "}
+        <span className="font-bold text-foreground">{endRecord}</span> of{" "}
+        <span className="font-bold text-foreground">{totalItems}</span> drivers
       </div>
 
       <div className="flex items-center gap-2">
@@ -296,21 +270,21 @@ export function DispatchEventCalendar({
 
   return (
     <div className={`space-y-4 ${className}`}>
-      {/* Header with Title, Description, and Mode Switcher */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 sm:p-6 rounded-2xl bg-card border border-border shadow-xs">
+      {/* Header with Title, Description, and Mode Switcher matching 09-admin-driver-management.html */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl sm:text-2xl font-bold text-foreground tracking-tight">
-            {viewMode === "hours" && "Daily Hourly Dispatch Timeline"}
-            {viewMode === "week" && "Weekly Fleet Dispatch Matrix"}
-            {viewMode === "month" && `Monthly Fleet Dispatch Overview (${formattedDateLabel})`}
+          <h2 className="text-base sm:text-lg font-bold text-foreground">
+            {viewMode === "hours" && "Daily Driver Dispatch Schedule"}
+            {viewMode === "week" && "Weekly Driver Availability Matrix"}
+            {viewMode === "month" && `Monthly Driver Schedule (${formattedDateLabel})`}
           </h2>
           <p className="text-xs text-muted-foreground mt-0.5">
             {viewMode === "hours" &&
-              `Track hourly duty readiness and mission dispatches of certified provincial drivers for ${formattedFullDate}.`}
+              `Track chauffeur availability and dispatch missions for ${formattedFullDate} (06:00 AM – 08:00 PM).`}
             {viewMode === "week" &&
-              `Weekly duty and standby matrix of certified provincial chauffeurs (${formattedDateLabel}).`}
+              `Weekly assigned missions and leave status (${formattedDateLabel}).`}
             {viewMode === "month" &&
-              "Track overall provincial driver readiness, peak deployment dates, and standby availability."}
+              "Inspect scheduled trip assignments and monthly deployment peaks across provincial chauffeurs."}
           </p>
         </div>
 
@@ -368,7 +342,7 @@ export function DispatchEventCalendar({
                 setCurrentPage(1);
               }}
               placeholder="Search drivers by name, ID, license, status..."
-              className="h-10 pl-9 pr-8 text-xs sm:text-sm bg-card border-input rounded-lg focus-visible:ring-primary/30"
+              className="h-9 pl-9 pr-8 text-xs md:text-xs bg-card border-input rounded-lg focus-visible:ring-primary/30"
             />
             {searchQuery && (
               <button

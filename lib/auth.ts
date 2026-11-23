@@ -1,5 +1,5 @@
 import "server-only";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import crypto from "crypto";
 
 const SESSION_COOKIE_NAME = "vtirms_session";
@@ -11,8 +11,10 @@ export interface AuthSessionUser {
   employeeId: string;
   fullName: string;
   email: string;
-  role: "admin" | "ro" | "ttp" | "irp" | "driver";
+  role: "admin" | "ro" | "ttp" | "irp" | "driver" | "go";
   capitolOffice: string;
+  isDriver?: boolean;
+  isOfficeHead?: boolean;
 }
 
 function signSession(data: AuthSessionUser): string {
@@ -47,13 +49,24 @@ function verifySession(token: string): AuthSessionUser | null {
   }
 }
 
+async function isHttpsRequest(): Promise<boolean> {
+  if (process.env.FORCE_SECURE_COOKIES === "true") {
+    return true;
+  }
+  const headerList = await headers();
+  const forwardedProto = headerList.get("x-forwarded-proto") || "";
+  const origin = headerList.get("origin") || headerList.get("referer") || "";
+  return forwardedProto.includes("https") || origin.startsWith("https://");
+}
+
 export async function createSession(user: AuthSessionUser): Promise<void> {
   const token = signSession(user);
   const cookieStore = await cookies();
+  const useSecureCookie = await isHttpsRequest();
 
   cookieStore.set(SESSION_COOKIE_NAME, token, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
+    secure: useSecureCookie,
     sameSite: "lax",
     path: "/",
     maxAge: 60 * 60 * 24 * 7, // 7 days

@@ -69,6 +69,12 @@
   <!-- Top Header -->
   <header class="h-14 bg-primary text-primary-foreground px-3 sm:px-6 flex items-center justify-between gap-2 shadow-xs shrink-0">
     <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+      <button type="button" onclick="toggleMobileNav(true)" aria-label="Open navigation menu"
+        class="md:hidden size-10 flex items-center justify-center rounded-lg text-primary-foreground hover:bg-primary-foreground/10 cursor-pointer">
+        <svg class="size-5" viewBox="0 0 256 256" fill="currentColor">
+          <path d="M224,128a8,8,0,0,1-8,8H40a8,8,0,0,1,0-16H216A8,8,0,0,1,224,128ZM40,72H216a8,8,0,0,0,0-16H40a8,8,0,0,0,0,16ZM216,184H40a8,8,0,0,0,0,16H216a8,8,0,0,0,0-16Z"></path>
+        </svg>
+      </button>
       <div class="size-8 rounded-full bg-white flex items-center justify-center p-1 shadow-xs shrink-0 overflow-hidden">
         <img src="../../public/logo.svg" alt="PGSO Provincial Seal" class="size-full object-contain" onerror="this.onerror=null; this.src='/logo.svg';" />
       </div>
@@ -84,8 +90,10 @@
           <path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"></path>
         </svg>
         <input
+          id="global-search"
           type="search"
-          placeholder="Search tickets, vehicles, drivers..."
+          onkeydown="if (event.key === 'Enter') { const q = this.value.trim(); if (q) window.location.href = '09-admin-driver-management.html?search=' + encodeURIComponent(q); }"
+          placeholder="Search drivers, license IDs, or press Enter..."
           class="h-10 pl-9 pr-3 sm:pr-4 rounded-full bg-card text-foreground placeholder:text-muted-foreground text-xs sm:text-sm border-transparent focus:outline-none focus:ring-2 focus:ring-primary/40 shadow-xs w-full"
         />
       </div>
@@ -93,7 +101,7 @@
 
     <!-- Right Controls -->
     <div class="flex items-center gap-1 sm:gap-3 shrink-0">
-      <button type="button" aria-label="Notifications" class="relative size-10 flex items-center justify-center text-primary-foreground/90 hover:text-primary-foreground transition-all duration-150 ease-out cursor-pointer shrink-0 active:scale-95 rounded-lg">
+      <button type="button" onclick="showToast('Driver profile synced with PGSO attendance logs & liquidation ratings.')" aria-label="Notifications" class="relative size-10 flex items-center justify-center text-primary-foreground/90 hover:text-primary-foreground transition-all duration-150 ease-out cursor-pointer shrink-0 active:scale-95 rounded-lg">
         <svg class="size-5" viewBox="0 0 256 256" fill="currentColor">
           <path d="M221.8,175.94C216.25,166.38,208,139.33,208,104a80,80,0,1,0-160,0c0,35.34-8.26,62.38-13.81,71.94A16,16,0,0,0,48,200H88.81a40,40,0,0,0,78.38,0H208a16,16,0,0,0,13.8-24.06ZM128,216a24,24,0,0,1-22.62-16h45.24A24,24,0,0,1,128,216ZM48,184c7.7-13.24,16-43.92,16-80a64,64,0,1,1,128,0c0,36.05,8.28,66.73,16,80Z"></path>
         </svg>
@@ -109,6 +117,13 @@
           <p class="text-xs text-primary-foreground/80 leading-tight">Administrator</p>
         </div>
       </div>
+
+      <!-- Sign Out Button -->
+      <button type="button" onclick="showToast('Session active as System Administrator (PGSO). Sign-out disabled in preview.')" aria-label="Sign out" title="Sign out of PGSO-VTIRMS" class="relative size-10 flex items-center justify-center text-primary-foreground/80 hover:text-primary-foreground hover:bg-primary-foreground/10 transition-all duration-150 ease-out cursor-pointer shrink-0 active:scale-95 rounded-lg">
+        <svg class="size-4" viewBox="0 0 256 256" fill="currentColor">
+          <path d="M112,216a8,8,0,0,1-8,8H48a16,16,0,0,1-16-16V48A16,16,0,0,1,48,32h56a8,8,0,0,1,0,16H48V208h56A8,8,0,0,1,112,216Zm109.66-93.66-40-40a8,8,0,0,0-11.32,11.32L196.69,120H104a8,8,0,0,0,0,16h92.69l-26.35,26.34a8,8,0,0,0,11.32,11.32l40-40A8,8,0,0,0,221.66,122.34Z"></path>
+        </svg>
+      </button>
     </div>
   </header>
 
@@ -135,8 +150,36 @@
     </a>
   </nav>
 
+  <!-- Mobile Navigation Drawer -->
+  <div id="mobile-nav-drawer" onclick="if (event.target === this) toggleMobileNav(false)"
+    class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs md:hidden">
+    <div class="w-72 max-w-[85vw] h-full bg-card border-r border-border shadow-xl p-4 flex flex-col gap-4">
+      <div class="flex items-center justify-between pb-3 border-b border-border">
+        <span class="font-bold text-sm text-foreground">Admin Console</span>
+        <button type="button" onclick="toggleMobileNav(false)" class="size-9 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground flex items-center justify-center cursor-pointer">✕</button>
+      </div>
+      <div class="flex flex-col gap-1 text-sm font-semibold">
+        <a href="01-admin-dashboard.html" class="h-10 px-3 rounded-lg flex items-center text-muted-foreground hover:bg-muted hover:text-foreground">Dashboard</a>
+        <a href="02-admin-user-management.html" class="h-10 px-3 rounded-lg flex items-center text-muted-foreground hover:bg-muted hover:text-foreground">User Management</a>
+        <a href="07-admin-vehicle-management.html" class="h-10 px-3 rounded-lg flex items-center text-muted-foreground hover:bg-muted hover:text-foreground">Vehicle Management</a>
+        <a href="09-admin-driver-management.html" class="h-10 px-3 rounded-lg flex items-center bg-primary/10 text-primary font-bold">Driver Management</a>
+        <a href="05-admin-audit-reports.html" class="h-10 px-3 rounded-lg flex items-center text-muted-foreground hover:bg-muted hover:text-foreground">Audit Reports</a>
+        <a href="12-admin-settings.html" class="h-10 px-3 rounded-lg flex items-center text-muted-foreground hover:bg-muted hover:text-foreground">Settings</a>
+      </div>
+    </div>
+  </div>
+
   <!-- Main Content -->
   <main class="flex-1 p-4 sm:p-6 lg:p-8 space-y-6 max-w-7xl w-full mx-auto pb-12">
+
+    <!-- Page Breadcrumb (Image 1 Standard) -->
+    <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-sm">
+      <a href="09-admin-driver-management.html" class="font-medium text-primary hover:underline">Driver Management</a>
+      <svg class="size-3.5 text-muted-foreground shrink-0" viewBox="0 0 256 256" fill="currentColor">
+        <path d="M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z"></path>
+      </svg>
+      <span id="bc-driver" class="font-semibold text-foreground">Roberto &quot;Bert&quot; Mendoza (PGSO-DRV-004)</span>
+    </nav>
 
     <!-- 1. Cleaned-Up Driver Profile Header -->
     <div class="space-y-4">
@@ -160,12 +203,12 @@
           </span>
 
           <!-- Department Station Tag -->
-          <span class="inline-flex items-center px-2.5 py-1 text-xs font-medium text-muted-foreground bg-muted rounded-lg border border-border whitespace-nowrap shrink-0">
+          <span id="prof-station-badge" class="inline-flex items-center px-2.5 py-1 text-xs font-medium text-muted-foreground bg-muted rounded-lg border border-border whitespace-nowrap shrink-0">
             Provincial General Services Office (PGSO)
           </span>
 
           <!-- Plantilla Designation Tag -->
-          <span class="inline-flex items-center px-2.5 py-1 text-xs font-medium text-muted-foreground bg-muted rounded-lg border border-border whitespace-nowrap shrink-0">
+          <span id="prof-employment-badge" class="inline-flex items-center px-2.5 py-1 text-xs font-medium text-muted-foreground bg-muted rounded-lg border border-border whitespace-nowrap shrink-0">
             Permanent / Plantilla
           </span>
         </div>
@@ -173,6 +216,7 @@
         <div class="flex items-center gap-2 self-start sm:self-auto shrink-0">
           <button
             type="button"
+            onclick="showToast('Generating printable PDF driver dossier archive...')"
             class="inline-flex items-center gap-1.5 h-9 px-3.5 text-xs font-semibold rounded-lg border border-border bg-card hover:bg-muted text-foreground shadow-2xs transition-colors cursor-pointer"
           >
             <svg class="size-4 text-muted-foreground" viewBox="0 0 256 256" fill="currentColor">
@@ -198,21 +242,21 @@
       <!-- Driver Title Banner -->
       <div class="p-5 sm:p-6 rounded-xl border border-border bg-card shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div class="flex items-center gap-4 min-w-0">
-          <div class="size-14 sm:size-16 rounded-xl bg-primary/10 border border-primary/20 text-primary flex items-center justify-center font-extrabold text-xl font-mono shrink-0">
+          <div id="prof-avatar" class="size-14 sm:size-16 rounded-xl bg-primary/10 border border-primary/20 text-primary flex items-center justify-center font-extrabold text-xl font-mono shrink-0">
             BM
           </div>
 
           <div class="space-y-1 min-w-0">
             <h1 class="text-xl sm:text-2xl font-bold text-foreground tracking-tight truncate">
-              Roberto &quot;Bert&quot; Mendoza
-              <span class="text-sm font-semibold text-muted-foreground ml-1.5">— Heavy Vehicle Driver II</span>
+              <span id="prof-name">Roberto &quot;Bert&quot; Mendoza</span>
+              <span id="prof-role" class="text-sm font-semibold text-muted-foreground ml-1.5">— Heavy Vehicle Driver II</span>
             </h1>
             <p class="text-xs text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1">
-              <span>Employee ID: <strong class="font-mono text-foreground">DRV-2024-001</strong></span>
+              <span>Employee ID: <strong id="prof-empid" class="font-mono text-foreground">PGSO-DRV-004</strong></span>
               <span class="text-border">•</span>
-              <span>Mobile: <strong class="font-mono text-foreground">0918-291-8201</strong></span>
+              <span>Mobile: <strong id="prof-phone" class="font-mono text-foreground">+63 918 291 8201</strong></span>
               <span class="text-border">•</span>
-              <span>Provincial Service: <strong class="text-foreground">8 Years</strong></span>
+              <span>Rating: <strong id="prof-rating-inline" class="text-amber-600 font-bold">★ 4.9 (21 trips)</strong></span>
             </p>
           </div>
         </div>
@@ -259,37 +303,37 @@
             </p>
           </div>
           <!-- Strictly single line pill -->
-          <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold text-emerald-700 bg-emerald-500/10 border border-emerald-500/20 whitespace-nowrap shrink-0">
+          <span id="dossier-active-pill" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold text-emerald-700 bg-emerald-500/10 border border-emerald-500/20 whitespace-nowrap shrink-0">
             Active Driver
           </span>
         </div>
 
-        <div class="p-4 sm:p-6 space-y-4 flex-1">
+        <div class="px-4 sm:px-6 pt-6 pb-6 space-y-4 flex-1">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
             <div class="p-3 rounded-lg border border-border bg-muted/20 space-y-1">
               <p class="text-muted-foreground font-medium">Designated Station</p>
-              <p class="font-bold text-foreground">Provincial Motorpool (PGSO)</p>
+              <p id="dossier-station" class="font-bold text-foreground">Provincial General Services Office (PGSO Pool)</p>
             </div>
             <div class="p-3 rounded-lg border border-border bg-muted/20 space-y-1">
               <p class="text-muted-foreground font-medium">Employment Mandate</p>
-              <p class="font-bold text-foreground">Permanent / Regular Plantilla</p>
+              <p id="dossier-mandate" class="font-bold text-foreground">Permanent / Regular Plantilla</p>
             </div>
             <div class="p-3 rounded-lg border border-border bg-muted/20 space-y-1">
               <p class="text-muted-foreground font-medium">Medical Clearance</p>
-              <p class="font-bold text-emerald-700 flex items-center gap-1.5">
+              <p id="dossier-medical" class="font-bold text-emerald-700 flex items-center gap-1.5">
                 <span class="size-1.5 rounded-full bg-emerald-600"></span>
-                <span>Annual Physical Passed (2026)</span>
+                <span>Cleared (Feb 2026)</span>
               </p>
             </div>
             <div class="p-3 rounded-lg border border-border bg-muted/20 space-y-1">
               <p class="text-muted-foreground font-medium">Duty Readiness</p>
-              <p class="font-bold text-foreground">Immediate Dispatch Ready</p>
+              <p id="dossier-readiness" class="font-bold text-foreground">Immediate Dispatch Ready</p>
             </div>
           </div>
 
           <div class="p-3.5 rounded-lg border border-border bg-card space-y-1.5 text-xs">
             <p class="font-bold text-foreground">Fleet Dispatch Authorization Notice</p>
-            <p class="text-muted-foreground leading-relaxed">
+            <p id="dossier-auth-note" class="text-muted-foreground leading-relaxed">
               Authorized to operate light, medium, and heavy multi-passenger provincial vehicles for official travel within Region V and Greater Manila Area.
             </p>
           </div>
@@ -308,24 +352,24 @@
             </p>
           </div>
           <!-- Strictly single line pill -->
-          <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold text-emerald-700 bg-emerald-500/10 border border-emerald-500/20 font-mono whitespace-nowrap shrink-0">
-            Valid until May 2027
+          <span id="lic-pill" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold text-emerald-700 bg-emerald-500/10 border border-emerald-500/20 font-mono whitespace-nowrap shrink-0">
+            Valid (May 18, 2027)
           </span>
         </div>
 
-        <div class="p-4 sm:p-6 space-y-4 flex-1">
+        <div class="px-4 sm:px-6 pt-6 pb-6 space-y-4 flex-1">
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
             <div class="p-3 rounded-lg border border-border bg-muted/20 space-y-1">
               <p class="text-muted-foreground font-medium">License Number</p>
-              <p class="font-mono font-bold text-foreground">N01-18-045621</p>
+              <p id="lic-number" class="font-mono font-bold text-foreground">D02-11-019442</p>
             </div>
             <div class="p-3 rounded-lg border border-border bg-muted/20 space-y-1">
               <p class="text-muted-foreground font-medium">Restriction Codes</p>
-              <p class="font-mono font-bold text-foreground">Codes 1, 2, 3 (A, B)</p>
+              <p id="lic-codes" class="font-mono font-bold text-foreground">Codes 1, 2, 3</p>
             </div>
             <div class="p-3 rounded-lg border border-border bg-muted/20 space-y-1">
-              <p class="text-muted-foreground font-medium">Expiry Date</p>
-              <p class="font-mono font-bold text-emerald-700">May 18, 2027</p>
+              <p class="text-muted-foreground font-medium">Expiry Status</p>
+              <p id="lic-expiry" class="font-mono font-bold text-emerald-700">May 18, 2027</p>
             </div>
           </div>
 
@@ -336,7 +380,7 @@
                 <svg class="size-6 text-muted-foreground/60 mb-1" viewBox="0 0 256 256" fill="currentColor">
                   <path d="M216,40H40A16,16,0,0,0,24,56V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40ZM216,200H40V56H216V200ZM180,88a12,12,0,1,1-12-12A12,12,0,0,1,180,88Zm36,88-44.69-44.69a16,16,0,0,0-22.62,0L136,144l-21.69-21.69a16,16,0,0,0-22.62,0L40,174.06V56H216Z"></path>
                 </svg>
-                <span class="text-xs font-mono font-semibold text-foreground">license_front_DRV001.jpg</span>
+                <span id="lic-front-label" class="text-xs font-mono font-semibold text-foreground">license_front_PGSO-DRV-004.jpg</span>
                 <span class="text-[10px] text-muted-foreground">Verified high-res copy</span>
               </div>
             </div>
@@ -347,7 +391,7 @@
                 <svg class="size-6 text-muted-foreground/60 mb-1" viewBox="0 0 256 256" fill="currentColor">
                   <path d="M216,40H40A16,16,0,0,0,24,56V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40ZM216,200H40V56H216V200ZM180,88a12,12,0,1,1-12-12A12,12,0,0,1,180,88Zm36,88-44.69-44.69a16,16,0,0,0-22.62,0L136,144l-21.69-21.69a16,16,0,0,0-22.62,0L40,174.06V56H216Z"></path>
                 </svg>
-                <span class="text-xs font-mono font-semibold text-foreground">license_back_DRV001.jpg</span>
+                <span id="lic-back-label" class="text-xs font-mono font-semibold text-foreground">license_back_PGSO-DRV-004.jpg</span>
                 <span class="text-[10px] text-muted-foreground">Verified high-res copy</span>
               </div>
             </div>
@@ -356,13 +400,67 @@
       </div>
     </div>
 
+    <!-- 2B. Attendance / Duty Status Log + Passenger Trip Rating Summary (Defense Feedback #6) -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
+      <!-- Attendance & Duty Status Log Card -->
+      <div class="bg-card border border-border rounded-xl shadow-xs overflow-hidden flex flex-col">
+        <div class="px-4 sm:px-6 pt-8 sm:pt-10 pb-5 sm:pb-6 border-b border-border flex items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-foreground">Attendance &amp; Duty Status Log</h2>
+            <p class="text-xs sm:text-sm text-muted-foreground mt-1">Timestamped Admin duty status toggles and authorized leave records</p>
+          </div>
+          <button
+            type="button"
+            onclick="openDutyModal()"
+            class="h-8 px-3 rounded-lg border border-border bg-card hover:bg-muted text-xs font-semibold text-primary shrink-0 cursor-pointer transition-colors"
+          >
+            + Log Status / Leave
+          </button>
+        </div>
+        <div class="px-4 sm:px-6 pt-6 pb-6 flex-1">
+          <div id="attendance-log-list" class="space-y-3"></div>
+        </div>
+      </div>
+
+      <!-- Passenger & Trip Rating Summary Card -->
+      <div class="bg-card border border-border rounded-xl shadow-xs overflow-hidden flex flex-col">
+        <div class="px-4 sm:px-6 pt-8 sm:pt-10 pb-5 sm:pb-6 border-b border-border flex items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-foreground">Passenger &amp; Trip Rating Summary</h2>
+            <p class="text-xs sm:text-sm text-muted-foreground mt-1">Post-trip passenger evaluation fed by Requesting Office liquidation logs</p>
+          </div>
+          <div class="text-right shrink-0">
+            <span id="rating-avg" class="text-lg font-extrabold text-amber-600 font-mono">★ 4.9</span>
+            <p id="rating-trips" class="text-[11px] text-muted-foreground font-mono">21 rated trips</p>
+          </div>
+        </div>
+        <div class="px-4 sm:px-6 pt-6 pb-6 space-y-4 flex-1">
+          <div class="grid grid-cols-3 gap-3 text-xs">
+            <div class="p-3 rounded-lg border border-border bg-muted/20 space-y-0.5">
+              <p class="text-muted-foreground">Punctuality</p>
+              <p id="rating-punctuality" class="font-bold font-mono text-foreground">4.9 / 5.0</p>
+            </div>
+            <div class="p-3 rounded-lg border border-border bg-muted/20 space-y-0.5">
+              <p class="text-muted-foreground">Road Safety</p>
+              <p id="rating-safety" class="font-bold font-mono text-foreground">5.0 / 5.0</p>
+            </div>
+            <div class="p-3 rounded-lg border border-border bg-muted/20 space-y-0.5">
+              <p class="text-muted-foreground">Professionalism</p>
+              <p id="rating-conduct" class="font-bold font-mono text-foreground">4.9 / 5.0</p>
+            </div>
+          </div>
+          <div id="rating-reviews-list" class="space-y-2.5 text-xs"></div>
+        </div>
+      </div>
+    </div>
+
     <!-- 3. Driver Dispatch Schedule & Timetable (Table Schedule Log + Event Calendar) -->
     <div class="space-y-4">
       
       <!-- Schedule Header Card -->
-      <div class="p-5 sm:p-6 rounded-2xl bg-card border border-border shadow-xs">
-        <div class="flex items-center gap-2.5">
-          <div class="size-9 rounded-xl bg-primary/10 text-primary border border-primary/20 flex items-center justify-center font-bold shrink-0">
+      <div class="px-4 sm:px-6 pt-8 sm:pt-10 pb-5 sm:pb-6 rounded-xl bg-card border border-border shadow-xs">
+        <div class="flex items-center gap-3">
+          <div class="size-10 rounded-lg bg-muted border border-border text-muted-foreground flex items-center justify-center shrink-0">
             <svg class="size-5" viewBox="0 0 256 256" fill="currentColor">
               <path d="M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM72,48v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80H48V48ZM208,208H48V96H208V208Z"></path>
             </svg>
@@ -371,54 +469,52 @@
             <h2 class="text-lg sm:text-xl font-bold text-foreground tracking-tight">
               Driver Dispatch Schedule &amp; Availability
             </h2>
-            <p class="text-xs text-muted-foreground mt-0.5">
-              Official PGSO motorpool dispatch schedule, operational availability, and calendar logs for Roberto Mendoza.
+            <p id="sched-subtitle" class="text-xs sm:text-sm text-muted-foreground mt-1">
+              Official PGSO motorpool dispatch schedule, operational availability, and March 2026 calendar logs.
             </p>
           </div>
         </div>
       </div>
 
-      <!-- Mode Switcher: Schedule Log (Table) vs Event Calendar -->
+      <!-- Mode Switcher: Schedule Log (Table) vs Event Calendar (Solid Blue Active Indicator) -->
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border pb-3">
         <div class="inline-flex items-center rounded-xl border border-border bg-muted/40 p-1 shadow-2xs">
-          <!-- Button 1: Schedule Log Table -->
           <button
             type="button"
             id="tabBtnLog"
             onclick="switchMainScheduleTab('log')"
-            class="px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-2 bg-card text-foreground shadow-xs border border-border"
+            class="px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-2 bg-primary text-white shadow-xs"
           >
-            <svg class="size-4 text-primary" viewBox="0 0 256 256" fill="currentColor"><path d="M224,128a8,8,0,0,1-8,8H40a8,8,0,0,1,0-16H216A8,8,0,0,1,224,128ZM40,72H216a8,8,0,0,0,0-16H40a8,8,0,0,0,0,16ZM216,184H40a8,8,0,0,0,0,16H216a8,8,0,0,0,0-16Z"></path></svg>
+            <svg class="size-4" viewBox="0 0 256 256" fill="currentColor"><path d="M224,128a8,8,0,0,1-8,8H40a8,8,0,0,1,0-16H216A8,8,0,0,1,224,128ZM40,72H216a8,8,0,0,0,0-16H40a8,8,0,0,0,0,16ZM216,184H40a8,8,0,0,0,0,16H216a8,8,0,0,0,0-16Z"></path></svg>
             <span>Schedule Log (Table)</span>
-            <span class="ml-1 text-[10px] font-mono py-0.5 px-2 rounded-full bg-muted text-muted-foreground">4</span>
+            <span id="sched-tab-count" class="ml-1 text-[10px] font-mono py-0.5 px-2 rounded-full bg-white/20 text-white">0</span>
           </button>
 
-          <!-- Button 2: Event Calendar -->
           <button
             type="button"
             id="tabBtnCal"
             onclick="switchMainScheduleTab('cal')"
-            class="px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-2 text-muted-foreground hover:text-foreground"
+            class="px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-2 text-muted-foreground hover:text-foreground hover:bg-muted/60"
           >
-            <svg class="size-4 text-primary" viewBox="0 0 256 256" fill="currentColor"><path d="M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM72,48v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80H48V48ZM208,208H48V96H208V208Z"></path></svg>
+            <svg class="size-4" viewBox="0 0 256 256" fill="currentColor"><path d="M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM72,48v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80H48V48ZM208,208H48V96H208V208Z"></path></svg>
             <span>Event Calendar</span>
           </button>
         </div>
 
         <p id="scheduleViewDesc" class="text-xs text-muted-foreground">
-          Interactive schedule log with scannable shift records and modal inspection.
+          Click any mission row to inspect dispatch route, Trip Ticket reference, and vehicle assignment.
         </p>
       </div>
 
-      <!-- VIEW A: SCHEDULE LOG (TABLE DGV) - Active by default -->
+      <!-- VIEW A: SCHEDULE LOG (TABLE DGV) - Clean 3-column TTP style -->
       <div id="sectionScheduleLog" class="bg-card border border-border rounded-xl shadow-xs overflow-hidden">
-        <div class="p-4 sm:p-5 border-b border-border bg-muted/15 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="px-4 sm:px-6 pt-6 pb-4 border-b border-border bg-muted/15 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h3 class="text-sm sm:text-base font-bold text-foreground">Assigned Mission Log</h3>
-            <p class="text-xs text-muted-foreground">Historical and upcoming official travel dispatches</p>
+            <h3 class="text-sm sm:text-base font-bold text-foreground">Assigned Mission Log (March 2026)</h3>
+            <p class="text-xs text-muted-foreground mt-0.5">Historical and upcoming official travel dispatches assigned to this chauffeur</p>
           </div>
-          <span class="inline-flex items-center text-xs font-semibold px-2.5 h-7 rounded-lg border border-border bg-card text-foreground">
-            4 Records
+          <span id="sched-records-pill" class="inline-flex items-center text-xs font-semibold px-2.5 h-7 rounded-lg border border-border bg-card text-foreground font-mono">
+            0 Records
           </span>
         </div>
 
@@ -426,357 +522,68 @@
           <table class="w-full text-left text-xs table-fixed">
             <thead>
               <tr class="bg-muted/40 text-foreground font-bold border-b border-border select-none">
-                <th class="h-11 px-4 text-xs font-bold text-foreground w-[28%] sm:w-[24%]">Date &amp; Shift</th>
-                <th class="h-11 px-4 text-xs font-bold text-foreground w-[46%] sm:w-[48%]">Assignment &amp; Destination</th>
-                <th class="hidden sm:table-cell h-11 px-4 text-xs font-bold text-foreground w-[16%]">Duty Status</th>
-                <th class="h-11 px-4 text-xs font-bold text-foreground text-right w-[26%] sm:w-[12%]">Actions</th>
+                <th class="h-11 px-4 text-xs font-bold text-foreground w-[34%] sm:w-[26%]">Date &amp; Window</th>
+                <th class="h-11 px-4 text-xs font-bold text-foreground w-[44%] sm:w-[54%]">Destination &amp; Trip Ref</th>
+                <th class="h-11 px-4 text-xs font-bold text-foreground w-[22%] sm:w-[20%]">Dispatch Status</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-border">
-              
-              <!-- Shift 1: Today Active -->
-              <tr onclick="openShiftDetail('Wednesday, Oct 21, 2026', '13:00 - 18:00', 'Daet to Jose Panganiban', 'PGSO-26-0104', 'SLA-4209 • Isuzu D-Max', 'In-Transit', 'Engineering Field Survey for Provincial Road rehabilitation.', 'Engr. Manuel Alforte', 3)" class="hover:bg-muted/30 cursor-pointer transition-colors bg-primary/5">
-                <td class="p-4 align-middle">
-                  <div class="space-y-0.5 min-w-0">
-                    <div class="flex items-center gap-1.5 flex-wrap">
-                      <span class="font-bold text-foreground text-xs sm:text-sm">Wednesday (Oct 21)</span>
-                      <span class="bg-primary text-primary-foreground text-[10px] px-1.5 py-0 rounded font-bold">Today</span>
-                    </div>
-                    <p class="text-[11px] font-mono text-muted-foreground">13:00 – 18:00</p>
-                  </div>
-                </td>
-                <td class="p-4 align-middle">
-                  <div class="space-y-0.5 min-w-0">
-                    <p class="font-semibold text-foreground text-xs sm:text-sm truncate">Daet to Jose Panganiban</p>
-                    <p class="text-[11px] font-mono text-muted-foreground truncate">Ref: <strong class="text-foreground">PGSO-26-0104</strong> • Unit: Isuzu D-Max (SLA-4209)</p>
-                  </div>
-                </td>
-                <td class="hidden sm:table-cell p-4 align-middle">
-                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-600 text-white shadow-2xs">
-                    <span class="size-1.5 rounded-full bg-white animate-pulse"></span>
-                    <span>On Duty</span>
-                  </span>
-                </td>
-                <td class="p-4 align-middle text-right">
-                  <button type="button" class="h-7 px-2.5 text-xs font-semibold rounded-lg border border-border bg-card hover:bg-muted text-foreground transition-colors cursor-pointer">
-                    View Details
-                  </button>
-                </td>
-              </tr>
-
-              <!-- Shift 2: Scheduled Basud -->
-              <tr onclick="openShiftDetail('Friday, Oct 23, 2026', '08:00 - 17:00', 'Basud Agricultural Relief Depot', 'PGSO-26-0112', 'SLA-4209 • Isuzu D-Max', 'Scheduled', 'Distribution of high-value seedling kits to agrarian beneficiaries.', 'Maria Teresa Reyes', 4)" class="hover:bg-muted/30 cursor-pointer transition-colors">
-                <td class="p-4 align-middle">
-                  <div class="space-y-0.5 min-w-0">
-                    <span class="font-bold text-foreground text-xs sm:text-sm">Friday (Oct 23)</span>
-                    <p class="text-[11px] font-mono text-muted-foreground">08:00 – 17:00</p>
-                  </div>
-                </td>
-                <td class="p-4 align-middle">
-                  <div class="space-y-0.5 min-w-0">
-                    <p class="font-semibold text-foreground text-xs sm:text-sm truncate">Basud Agricultural Relief Depot</p>
-                    <p class="text-[11px] font-mono text-muted-foreground truncate">Ref: <strong class="text-foreground">PGSO-26-0112</strong> • Unit: Isuzu D-Max (SLA-4209)</p>
-                  </div>
-                </td>
-                <td class="hidden sm:table-cell p-4 align-middle">
-                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold text-blue-700 bg-blue-500/10 border border-blue-500/20">
-                    Scheduled
-                  </span>
-                </td>
-                <td class="p-4 align-middle text-right">
-                  <button type="button" class="h-7 px-2.5 text-xs font-semibold rounded-lg border border-border bg-card hover:bg-muted text-foreground transition-colors cursor-pointer">
-                    View Details
-                  </button>
-                </td>
-              </tr>
-
-              <!-- Shift 3: Completed Labo -->
-              <tr onclick="openShiftDetail('Monday, Oct 19, 2026', '08:00 - 12:30', 'Labo Provincial High School Site', 'PGSO-26-0089', 'SLA-4209 • Isuzu D-Max', 'Completed', 'School building structural inspection with PEO engineers.', 'Arch. Roberto Cruz', 2)" class="hover:bg-muted/30 cursor-pointer transition-colors">
-                <td class="p-4 align-middle">
-                  <div class="space-y-0.5 min-w-0">
-                    <span class="font-bold text-foreground text-xs sm:text-sm">Monday (Oct 19)</span>
-                    <p class="text-[11px] font-mono text-muted-foreground">08:00 – 12:30</p>
-                  </div>
-                </td>
-                <td class="p-4 align-middle">
-                  <div class="space-y-0.5 min-w-0">
-                    <p class="font-semibold text-foreground text-xs sm:text-sm truncate">Labo Provincial High School Site</p>
-                    <p class="text-[11px] font-mono text-muted-foreground truncate">Ref: <strong class="text-foreground">PGSO-26-0089</strong> • Unit: Isuzu D-Max (SLA-4209)</p>
-                  </div>
-                </td>
-                <td class="hidden sm:table-cell p-4 align-middle">
-                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium text-muted-foreground bg-muted border border-border">
-                    Completed
-                  </span>
-                </td>
-                <td class="p-4 align-middle text-right">
-                  <button type="button" class="h-7 px-2.5 text-xs font-semibold rounded-lg border border-border bg-card hover:bg-muted text-foreground transition-colors cursor-pointer">
-                    View Details
-                  </button>
-                </td>
-              </tr>
-
-              <!-- Shift 4: Scheduled Vinzons -->
-              <tr onclick="openShiftDetail('Thursday, Oct 22, 2026', '09:00 - 16:00', 'Vinzons Port Facility', 'M-10-0045', 'SLA-4209 • Isuzu D-Max', 'Scheduled', 'Coordination meeting with coastal fishery wardens.', 'Atty. Grace Ramos', 3)" class="hover:bg-muted/30 cursor-pointer transition-colors">
-                <td class="p-4 align-middle">
-                  <div class="space-y-0.5 min-w-0">
-                    <span class="font-bold text-foreground text-xs sm:text-sm">Thursday (Oct 22)</span>
-                    <p class="text-[11px] font-mono text-muted-foreground">09:00 – 16:00</p>
-                  </div>
-                </td>
-                <td class="p-4 align-middle">
-                  <div class="space-y-0.5 min-w-0">
-                    <p class="font-semibold text-foreground text-xs sm:text-sm truncate">Vinzons Port Facility</p>
-                    <p class="text-[11px] font-mono text-muted-foreground truncate">Ref: <strong class="text-foreground">M-10-0045</strong> • Unit: Isuzu D-Max (SLA-4209)</p>
-                  </div>
-                </td>
-                <td class="hidden sm:table-cell p-4 align-middle">
-                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold text-blue-700 bg-blue-500/10 border border-blue-500/20">
-                    Scheduled
-                  </span>
-                </td>
-                <td class="p-4 align-middle text-right">
-                  <button type="button" class="h-7 px-2.5 text-xs font-semibold rounded-lg border border-border bg-card hover:bg-muted text-foreground transition-colors cursor-pointer">
-                    View Details
-                  </button>
-                </td>
-              </tr>
-
-            </tbody>
+            <tbody id="schedule-log-tbody" class="divide-y divide-border"></tbody>
           </table>
         </div>
       </div>
 
-      <!-- VIEW B: EVENT CALENDAR (Day / Week / Month matching live DriverSpecificEventCalendar) -->
+      <!-- VIEW B: EVENT CALENDAR (Month / Week / Day in March 2026) -->
       <div id="sectionEventCalendar" class="bg-card border border-border rounded-xl shadow-xs overflow-hidden hidden">
         
-        <!-- Calendar Sub-Navbar (Day, Week, Month) -->
-        <div class="px-4 sm:px-6 pt-5 pb-4 border-b border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-muted/15">
-          <div class="flex items-center gap-2">
-            <button type="button" class="h-8 px-2.5 rounded-lg border border-border bg-card text-xs font-semibold text-foreground shadow-2xs hover:bg-muted cursor-pointer flex items-center gap-1">
+        <!-- Calendar Sub-Navbar -->
+        <div class="px-4 sm:px-6 pt-6 pb-4 border-b border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-muted/15">
+          <div class="flex items-center gap-2 flex-wrap">
+            <button type="button" onclick="shiftCalendarPeriod(-1)" class="h-8 px-2.5 rounded-lg border border-border bg-card text-xs font-semibold text-foreground shadow-2xs hover:bg-muted cursor-pointer flex items-center gap-1">
               <svg class="size-3.5" viewBox="0 0 256 256" fill="currentColor"><path d="M165.66,202.34a8,8,0,0,1-11.32,11.32l-80-80a8,8,0,0,1,0-11.32l80-80a8,8,0,0,1,11.32,11.32L91.31,128Z"></path></svg>
               <span>Prev</span>
             </button>
             <div class="px-3 py-1 bg-card border border-border rounded-lg shadow-2xs">
-              <span id="calHeaderDate" class="font-extrabold text-foreground text-xs sm:text-sm font-mono">October 2026</span>
+              <span id="calHeaderDate" class="font-extrabold text-foreground text-xs sm:text-sm font-mono">March 2026</span>
             </div>
-            <button type="button" class="h-8 px-2.5 rounded-lg border border-border bg-card text-xs font-semibold text-foreground shadow-2xs hover:bg-muted cursor-pointer flex items-center gap-1">
+            <button type="button" onclick="shiftCalendarPeriod(1)" class="h-8 px-2.5 rounded-lg border border-border bg-card text-xs font-semibold text-foreground shadow-2xs hover:bg-muted cursor-pointer flex items-center gap-1">
               <span>Next</span>
               <svg class="size-3.5" viewBox="0 0 256 256" fill="currentColor"><path d="M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z"></path></svg>
             </button>
-            <button type="button" onclick="setSubCalendarView('week')" class="h-8 px-2.5 rounded-lg border border-border bg-card hover:bg-muted text-xs font-bold text-primary shadow-2xs cursor-pointer">
+            <button type="button" onclick="resetCalendarToday()" class="h-8 px-2.5 rounded-lg border border-border bg-card hover:bg-muted text-xs font-bold text-primary shadow-2xs cursor-pointer">
               Jump to Today
             </button>
           </div>
 
-          <!-- Day, Week, Month Toggle -->
+          <!-- Day, Week, Month Toggle (Solid Blue Indicator) -->
           <div class="inline-flex p-1 bg-muted rounded-lg border border-border text-xs font-semibold self-start sm:self-auto">
             <button type="button" id="subBtnDay" onclick="setSubCalendarView('day')" class="px-3 py-1 rounded-md text-muted-foreground hover:text-foreground cursor-pointer">Day (Hourly)</button>
             <button type="button" id="subBtnWeek" onclick="setSubCalendarView('week')" class="px-3 py-1 rounded-md text-muted-foreground hover:text-foreground cursor-pointer">Week</button>
-            <button type="button" id="subBtnMonth" onclick="setSubCalendarView('month')" class="px-3 py-1 rounded-md bg-card text-foreground font-bold shadow-2xs cursor-pointer">Month</button>
+            <button type="button" id="subBtnMonth" onclick="setSubCalendarView('month')" class="px-3 py-1 rounded-md bg-primary text-white font-bold shadow-2xs cursor-pointer">Month</button>
           </div>
         </div>
 
-        <!-- 1. MONTH VIEW (Matching live system with real day grid and status cells) -->
+        <!-- 1. MONTH VIEW -->
         <div id="subViewMonth" class="p-4 sm:p-6 overflow-x-auto space-y-3">
           <div class="grid grid-cols-7 border-b border-border bg-muted/40 text-center font-bold text-xs text-muted-foreground py-2.5 min-w-[700px]">
             <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
           </div>
-
-          <div class="grid grid-cols-7 divide-x divide-y divide-border border border-border rounded-xl overflow-hidden min-w-[700px]">
-            <!-- Preceding Month Empty Slots (Oct 2026 starts on Thursday) -->
-            <div class="min-h-[80px] p-2 bg-muted/10 opacity-30 select-none"></div>
-            <div class="min-h-[80px] p-2 bg-muted/10 opacity-30 select-none"></div>
-            <div class="min-h-[80px] p-2 bg-muted/10 opacity-30 select-none"></div>
-            
-            <!-- Day 1 - 31 -->
-            <div class="min-h-[80px] p-2 bg-card hover:bg-muted/30 transition-colors cursor-pointer flex flex-col justify-between">
-              <span class="text-xs font-bold font-mono">1</span>
-              <span class="text-[10px] text-muted-foreground">Standby</span>
-            </div>
-            <div class="min-h-[80px] p-2 bg-card hover:bg-muted/30 transition-colors cursor-pointer flex flex-col justify-between">
-              <span class="text-xs font-bold font-mono">2</span>
-              <span class="text-[10px] text-muted-foreground">Standby</span>
-            </div>
-            <div class="min-h-[80px] p-2 bg-muted/10 select-none text-center pt-6 text-[10px] text-muted-foreground">3 • Rest</div>
-            <div class="min-h-[80px] p-2 bg-muted/10 select-none text-center pt-6 text-[10px] text-muted-foreground">4 • Rest</div>
-
-            <!-- Week 2 -->
-            <div class="min-h-[80px] p-2 bg-card hover:bg-muted/30 transition-colors cursor-pointer flex flex-col justify-between">
-              <span class="text-xs font-bold font-mono">5</span>
-              <span class="text-[10px] font-bold text-emerald-700 bg-emerald-500/10 px-1 py-0.5 rounded truncate">● Daet Survey</span>
-            </div>
-            <div class="min-h-[80px] p-2 bg-card hover:bg-muted/30 transition-colors cursor-pointer flex flex-col justify-between">
-              <span class="text-xs font-bold font-mono">6</span>
-              <span class="text-[10px] font-bold text-emerald-700 bg-emerald-500/10 px-1 py-0.5 rounded truncate">● San Lorenzo</span>
-            </div>
-            <div class="min-h-[80px] p-2 bg-card hover:bg-muted/30 transition-colors cursor-pointer flex flex-col justify-between">
-              <span class="text-xs font-bold font-mono">7</span>
-              <span class="text-[10px] text-muted-foreground">Standby</span>
-            </div>
-            <div class="min-h-[80px] p-2 bg-card hover:bg-muted/30 transition-colors cursor-pointer flex flex-col justify-between">
-              <span class="text-xs font-bold font-mono">8</span>
-              <span class="text-[10px] font-bold text-emerald-700 bg-emerald-500/10 px-1 py-0.5 rounded truncate">● Mercedes Port</span>
-            </div>
-            <div class="min-h-[80px] p-2 bg-card hover:bg-muted/30 transition-colors cursor-pointer flex flex-col justify-between">
-              <span class="text-xs font-bold font-mono">9</span>
-              <span class="text-[10px] text-muted-foreground">Standby</span>
-            </div>
-            <div class="min-h-[80px] p-2 bg-muted/10 select-none text-center pt-6 text-[10px] text-muted-foreground">10 • Rest</div>
-            <div class="min-h-[80px] p-2 bg-muted/10 select-none text-center pt-6 text-[10px] text-muted-foreground">11 • Rest</div>
-
-            <!-- Week 3 -->
-            <div class="min-h-[80px] p-2 bg-card hover:bg-muted/30 transition-colors cursor-pointer flex flex-col justify-between">
-              <span class="text-xs font-bold font-mono">12</span>
-              <span class="text-[10px] font-bold text-emerald-700 bg-emerald-500/10 px-1 py-0.5 rounded truncate">● Capalonga</span>
-            </div>
-            <div class="min-h-[80px] p-2 bg-card hover:bg-muted/30 transition-colors cursor-pointer flex flex-col justify-between">
-              <span class="text-xs font-bold font-mono">13</span>
-              <span class="text-[10px] text-muted-foreground">Standby</span>
-            </div>
-            <div class="min-h-[80px] p-2 bg-card hover:bg-muted/30 transition-colors cursor-pointer flex flex-col justify-between">
-              <span class="text-xs font-bold font-mono">14</span>
-              <span class="text-[10px] text-muted-foreground">Standby</span>
-            </div>
-            <div class="min-h-[80px] p-2 bg-card hover:bg-muted/30 transition-colors cursor-pointer flex flex-col justify-between">
-              <span class="text-xs font-bold font-mono">15</span>
-              <span class="text-[10px] text-muted-foreground">Standby</span>
-            </div>
-            <div class="min-h-[80px] p-2 bg-card hover:bg-muted/30 transition-colors cursor-pointer flex flex-col justify-between">
-              <span class="text-xs font-bold font-mono">16</span>
-              <span class="text-[10px] font-bold text-emerald-700 bg-emerald-500/10 px-1 py-0.5 rounded truncate">● Paracale</span>
-            </div>
-            <div class="min-h-[80px] p-2 bg-muted/10 select-none text-center pt-6 text-[10px] text-muted-foreground">17 • Rest</div>
-            <div class="min-h-[80px] p-2 bg-muted/10 select-none text-center pt-6 text-[10px] text-muted-foreground">18 • Rest</div>
-
-            <!-- Week 4 (Current Week) -->
-            <div class="min-h-[80px] p-2 bg-card hover:bg-muted/30 transition-colors cursor-pointer flex flex-col justify-between">
-              <span class="text-xs font-bold font-mono">19</span>
-              <span class="text-[10px] font-bold text-emerald-700 bg-emerald-500/10 px-1 py-0.5 rounded truncate">● Labo Mission</span>
-            </div>
-            <div class="min-h-[80px] p-2 bg-card hover:bg-muted/30 transition-colors cursor-pointer flex flex-col justify-between">
-              <span class="text-xs font-bold font-mono">20</span>
-              <span class="text-[10px] text-muted-foreground">Standby</span>
-            </div>
-            <!-- Today (Oct 21) -->
-            <div class="min-h-[80px] p-2 bg-primary/10 border-2 border-primary transition-colors cursor-pointer flex flex-col justify-between shadow-xs">
-              <div class="flex items-center justify-between">
-                <span class="text-xs font-extrabold font-mono text-primary">21</span>
-                <span class="text-[9px] font-bold bg-primary text-white px-1 rounded">Today</span>
-              </div>
-              <span class="text-[10px] font-bold text-primary bg-primary/15 px-1 py-0.5 rounded truncate">● In Travel: Jose P.</span>
-            </div>
-            <div class="min-h-[80px] p-2 bg-card hover:bg-muted/30 transition-colors cursor-pointer flex flex-col justify-between">
-              <span class="text-xs font-bold font-mono">22</span>
-              <span class="text-[10px] font-bold text-blue-700 bg-blue-500/10 px-1 py-0.5 rounded truncate">● Vinzons Port</span>
-            </div>
-            <div class="min-h-[80px] p-2 bg-card hover:bg-muted/30 transition-colors cursor-pointer flex flex-col justify-between">
-              <span class="text-xs font-bold font-mono">23</span>
-              <span class="text-[10px] font-bold text-blue-700 bg-blue-500/10 px-1 py-0.5 rounded truncate">● Basud Relief</span>
-            </div>
-            <div class="min-h-[80px] p-2 bg-muted/10 select-none text-center pt-6 text-[10px] text-muted-foreground">24 • Rest</div>
-            <div class="min-h-[80px] p-2 bg-muted/10 select-none text-center pt-6 text-[10px] text-muted-foreground">25 • Rest</div>
-
-            <!-- Week 5 -->
-            <div class="min-h-[80px] p-2 bg-card hover:bg-muted/30 transition-colors cursor-pointer flex flex-col justify-between">
-              <span class="text-xs font-bold font-mono">26</span>
-              <span class="text-[10px] text-muted-foreground">Standby</span>
-            </div>
-            <div class="min-h-[80px] p-2 bg-card hover:bg-muted/30 transition-colors cursor-pointer flex flex-col justify-between">
-              <span class="text-xs font-bold font-mono">27</span>
-              <span class="text-[10px] text-muted-foreground">Standby</span>
-            </div>
-            <div class="min-h-[80px] p-2 bg-card hover:bg-muted/30 transition-colors cursor-pointer flex flex-col justify-between">
-              <span class="text-xs font-bold font-mono">28</span>
-              <span class="text-[10px] text-muted-foreground">Standby</span>
-            </div>
-            <div class="min-h-[80px] p-2 bg-card hover:bg-muted/30 transition-colors cursor-pointer flex flex-col justify-between">
-              <span class="text-xs font-bold font-mono">29</span>
-              <span class="text-[10px] text-muted-foreground">Standby</span>
-            </div>
-            <div class="min-h-[80px] p-2 bg-card hover:bg-muted/30 transition-colors cursor-pointer flex flex-col justify-between">
-              <span class="text-xs font-bold font-mono">30</span>
-              <span class="text-[10px] text-muted-foreground">Standby</span>
-            </div>
-            <div class="min-h-[80px] p-2 bg-muted/10 select-none text-center pt-6 text-[10px] text-muted-foreground">31 • Rest</div>
-            <div class="min-h-[80px] p-2 bg-muted/10 select-none"></div>
-          </div>
+          <div id="cal-month-grid" class="grid grid-cols-7 divide-x divide-y divide-border border border-border rounded-xl overflow-hidden min-w-[700px]"></div>
         </div>
 
         <!-- 2. WEEK VIEW -->
-        <div id="subViewWeek" class="p-4 sm:p-6 overflow-x-auto space-y-3 hidden">
-          <div class="grid grid-cols-7 gap-2 text-center text-xs font-bold text-muted-foreground border-b border-border pb-2 min-w-[700px]">
-            <div>Mon (Oct 19)</div><div>Tue (Oct 20)</div><div class="text-primary font-extrabold">Wed (Oct 21) • Today</div><div>Thu (Oct 22)</div><div>Fri (Oct 23)</div><div>Sat (Oct 24)</div><div>Sun (Oct 25)</div>
-          </div>
-          <div class="grid grid-cols-7 gap-2 min-h-[220px] min-w-[700px]">
-            <div class="p-2.5 rounded-lg border border-border bg-card space-y-1 text-xs">
-              <span class="font-mono font-bold text-[10px] text-emerald-700">PGSO-26-0089</span>
-              <p class="font-bold truncate">Labo Inspection</p>
-              <p class="text-[10px] text-muted-foreground">08:00 - 12:30</p>
-              <span class="text-[10px] font-bold text-emerald-700">● Completed</span>
-            </div>
-            <div class="p-2.5 rounded-lg border border-border bg-muted/10 text-muted-foreground text-xs italic">
-              Standby Motorpool
-            </div>
-            <div class="p-2.5 rounded-lg border-2 border-primary bg-primary/10 text-primary space-y-1 text-xs shadow-xs">
-              <span class="font-mono font-bold text-[10px]">PGSO-26-0104</span>
-              <p class="font-bold text-foreground truncate">Daet to Jose Panganiban</p>
-              <p class="text-[10px] font-semibold text-primary">13:00 - 18:00</p>
-              <span class="text-[10px] font-bold text-primary">● In-Transit</span>
-            </div>
-            <div class="p-2.5 rounded-lg border border-border bg-card space-y-1 text-xs">
-              <span class="font-mono font-bold text-[10px] text-blue-700">M-10-0045</span>
-              <p class="font-bold truncate">Vinzons Facility</p>
-              <p class="text-[10px] text-muted-foreground">09:00 - 16:00</p>
-              <span class="text-[10px] font-bold text-blue-700">● Scheduled</span>
-            </div>
-            <div class="p-2.5 rounded-lg border border-border bg-card space-y-1 text-xs">
-              <span class="font-mono font-bold text-[10px] text-blue-700">PGSO-26-0112</span>
-              <p class="font-bold truncate">Basud Relief</p>
-              <p class="text-[10px] text-muted-foreground">08:00 - 17:00</p>
-              <span class="text-[10px] font-bold text-blue-700">● Scheduled</span>
-            </div>
-            <div class="p-2.5 rounded-lg border border-border bg-muted/10 text-center pt-8 text-xs text-muted-foreground">
-              Off-Duty
-            </div>
-            <div class="p-2.5 rounded-lg border border-border bg-muted/10 text-center pt-8 text-xs text-muted-foreground">
-              Off-Duty
-            </div>
-          </div>
-        </div>
+        <div id="subViewWeek" class="p-4 sm:p-6 overflow-x-auto space-y-3 hidden"></div>
 
         <!-- 3. DAY HOURLY VIEW -->
-        <div id="subViewDay" class="p-4 sm:p-6 overflow-x-auto space-y-2 text-xs hidden">
-          <div class="p-3 bg-muted/30 rounded-lg font-bold text-foreground">
-            Wednesday, October 21, 2026 — 24-Hour Duty &amp; Route Timeline
-          </div>
-          <div class="space-y-1.5 font-mono">
-            <div class="flex items-center gap-3 p-2 border-b border-border">
-              <span class="w-20 text-muted-foreground">08:00 AM</span>
-              <span class="text-muted-foreground italic">Morning Roll Call &amp; Standby Availability</span>
-            </div>
-            <div class="flex items-center gap-3 p-2.5 rounded-lg bg-primary/10 border border-primary/20 text-foreground">
-              <span class="w-20 font-bold text-primary">01:00 PM</span>
-              <div>
-                <p class="font-bold text-primary">PGSO-26-0104 Departure — Daet to Jose Panganiban</p>
-                <p class="text-[11px] text-muted-foreground font-sans">Vehicle: SLA-4209 (Isuzu D-Max) • Purpose: Engineering Field Survey</p>
-              </div>
-            </div>
-            <div class="flex items-center gap-3 p-2 border-b border-border">
-              <span class="w-20 text-muted-foreground">06:00 PM</span>
-              <span class="text-muted-foreground italic">Expected Trip Return &amp; Motorpool Staging</span>
-            </div>
-          </div>
-        </div>
+        <div id="subViewDay" class="p-4 sm:p-6 overflow-x-auto space-y-2 text-xs hidden"></div>
 
       </div>
     </div>
 
   </main>
 
-  <!-- Interactive Shift Details Modal (Opens upon clicking view details or table row) -->
-  <div id="shiftDetailModal" class="fixed inset-0 z-50 bg-slate-950/40 backdrop-blur-xs hidden items-center justify-center p-4">
-    <div class="w-full max-w-lg bg-card border border-border rounded-2xl shadow-xl overflow-hidden animate-in fade-in-50 zoom-in-95 duration-150">
+  <!-- Interactive Shift Details Modal -->
+  <div id="shiftDetailModal" onclick="if (event.target === this) closeShiftDetail()" class="fixed inset-0 z-50 bg-slate-950/40 backdrop-blur-xs hidden items-center justify-center p-4">
+    <div class="w-full max-w-lg bg-card border border-border rounded-2xl shadow-xl overflow-hidden">
       <div class="p-5 border-b border-border bg-muted/15 flex items-center justify-between">
         <div class="flex items-center gap-3">
           <div class="size-9 rounded-xl bg-primary/10 text-primary border border-primary/20 flex items-center justify-center shrink-0">
@@ -784,7 +591,7 @@
           </div>
           <div>
             <h3 class="text-sm font-bold text-foreground">Mission &amp; Shift Inspection</h3>
-            <p id="dtlTripRef" class="text-xs text-muted-foreground font-mono">Trip Ref: PGSO-26-0104</p>
+            <p id="dtlTripRef" class="text-xs text-muted-foreground font-mono">Trip Ref: —</p>
           </div>
         </div>
         <button type="button" onclick="closeShiftDetail()" class="size-8 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer">
@@ -796,32 +603,30 @@
         <div class="grid grid-cols-2 gap-3">
           <div class="p-3 rounded-lg border border-border bg-muted/20 space-y-1">
             <span class="text-muted-foreground font-medium">Date &amp; Schedule Window</span>
-            <p id="dtlDate" class="font-bold text-foreground">Wednesday, Oct 21, 2026</p>
-            <p id="dtlTime" class="font-mono text-[11px] text-primary font-bold">13:00 - 18:00</p>
+            <p id="dtlDate" class="font-bold text-foreground">—</p>
+            <p id="dtlTime" class="font-mono text-[11px] text-primary font-bold">—</p>
           </div>
           <div class="p-3 rounded-lg border border-border bg-muted/20 space-y-1">
             <span class="text-muted-foreground font-medium">Assigned Vehicle Unit</span>
-            <p id="dtlVehicle" class="font-bold text-foreground">SLA-4209 • Isuzu D-Max</p>
-            <p id="dtlStatus" class="font-bold text-emerald-700">● On Duty / In-Transit</p>
+            <p id="dtlVehicle" class="font-bold text-foreground">—</p>
+            <p id="dtlStatus" class="font-bold text-emerald-700">—</p>
           </div>
         </div>
 
         <div class="p-3.5 rounded-lg border border-border bg-card space-y-1.5">
           <span class="font-bold text-foreground uppercase tracking-wider text-[11px]">Authorized Travel Purpose &amp; Route</span>
-          <p id="dtlDestination" class="font-semibold text-foreground text-sm">Daet to Jose Panganiban</p>
-          <p id="dtlNotes" class="text-muted-foreground leading-relaxed">
-            Engineering Field Survey for Provincial Road rehabilitation.
-          </p>
+          <p id="dtlDestination" class="font-semibold text-foreground text-sm">—</p>
+          <p id="dtlNotes" class="text-muted-foreground leading-relaxed">—</p>
         </div>
 
         <div class="grid grid-cols-2 gap-3">
           <div class="p-3 rounded-lg border border-border bg-muted/10 space-y-0.5">
-            <span class="text-muted-foreground">Authorized Passenger Lead</span>
-            <p id="dtlPassenger" class="font-bold text-foreground">Engr. Manuel Alforte</p>
+            <span class="text-muted-foreground">Requesting Office &amp; Travel Order</span>
+            <p id="dtlPassenger" class="font-bold text-foreground">—</p>
           </div>
           <div class="p-3 rounded-lg border border-border bg-muted/10 space-y-0.5">
-            <span class="text-muted-foreground">Passenger Count</span>
-            <p id="dtlPaxCount" class="font-bold text-foreground">3 Personnel</p>
+            <span class="text-muted-foreground">Channel / Fuel Ref</span>
+            <p id="dtlPaxCount" class="font-bold text-foreground">—</p>
           </div>
         </div>
       </div>
@@ -834,11 +639,9 @@
     </div>
   </div>
 
-  <!-- EXACT LIVE UpdateDutyModal Overlay (Copied directly from components/admin/drivers/update-duty-modal.tsx) -->
-  <div id="dutyModal" class="fixed inset-0 z-50 bg-slate-950/40 backdrop-blur-xs hidden items-center justify-center p-4">
-    <div class="sm:max-w-md w-full bg-card border border-border rounded-2xl shadow-xl overflow-hidden animate-in fade-in-0 zoom-in-95 duration-150">
-      
-      <!-- Modal Header (Matches live system exactly) -->
+  <!-- Update Duty & Leave Status Modal -->
+  <div id="dutyModal" onclick="if (event.target === this) closeDutyModal()" class="fixed inset-0 z-50 bg-slate-950/40 backdrop-blur-xs hidden items-center justify-center p-4">
+    <div class="sm:max-w-md w-full bg-card border border-border rounded-2xl shadow-xl overflow-hidden">
       <div class="p-5 pr-14 pb-4 border-b border-border bg-muted/20 w-full min-w-0 relative">
         <div class="flex items-center gap-3 w-full min-w-0">
           <div class="size-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center border border-primary/20 shrink-0">
@@ -850,8 +653,8 @@
             <h3 class="text-base font-bold text-foreground truncate">
               Update Duty &amp; Leave Status
             </h3>
-            <p class="text-xs text-muted-foreground mt-0.5 truncate">
-              Roberto Mendoza • DRV-2024-001
+            <p id="duty-modal-driver" class="text-xs text-muted-foreground mt-0.5 truncate">
+              Roberto "Bert" Mendoza • PGSO-DRV-004
             </p>
           </div>
         </div>
@@ -860,37 +663,35 @@
         </button>
       </div>
 
-      <!-- Form Body with 3 Selector Cards -->
-      <form onsubmit="handleDutySubmit(event)" class="p-5 space-y-4 text-xs">
+      <form onsubmit="handleDutySubmit(event)" class="p-5 space-y-4 text-xs" novalidate>
+        <div id="duty-form-error" class="hidden p-3 rounded-lg border border-destructive/30 bg-destructive/10 text-destructive font-semibold"></div>
+
         <div class="space-y-2">
           <label class="text-xs font-bold text-foreground">
             Operational Status <span class="text-destructive">*</span>
           </label>
           
           <div class="grid grid-cols-3 gap-2">
-            <!-- Choice 1: Active On-Duty -->
             <button
               type="button"
               id="optOnDuty"
               onclick="selectDutyChoice('on_duty')"
-              class="p-3 rounded-xl border text-center transition-all cursor-pointer flex flex-col items-center gap-1.5 bg-emerald-500/10 border-emerald-500 text-emerald-700 font-bold shadow-xs"
+              class="p-3 rounded-xl border text-center transition-all cursor-pointer flex flex-col items-center gap-1.5 bg-card border-border hover:bg-muted/40 text-muted-foreground"
             >
               <svg class="size-4 text-emerald-600" viewBox="0 0 256 256" fill="currentColor"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm45.66,85.66-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35a8,8,0,0,1,11.32,11.32Z"></path></svg>
-              <span class="text-xs">Active On-Duty</span>
+              <span class="text-xs">On Duty</span>
             </button>
 
-            <!-- Choice 2: Standby Ready -->
             <button
               type="button"
               id="optStandby"
               onclick="selectDutyChoice('standby')"
-              class="p-3 rounded-xl border text-center transition-all cursor-pointer flex flex-col items-center gap-1.5 bg-card border-border hover:bg-muted/40 text-muted-foreground"
+              class="p-3 rounded-xl border text-center transition-all cursor-pointer flex flex-col items-center gap-1.5 bg-blue-500/10 border-blue-500 text-blue-700 font-bold shadow-xs"
             >
               <svg class="size-4 text-blue-600" viewBox="0 0 256 256" fill="currentColor"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm64-88a8,8,0,0,1-8,8H128a8,8,0,0,1-8-8V72a8,8,0,0,1,16,0v48h48A8,8,0,0,1,192,128Z"></path></svg>
-              <span class="text-xs">Standby Ready</span>
+              <span class="text-xs">Standby Pool</span>
             </button>
 
-            <!-- Choice 3: On Leave -->
             <button
               type="button"
               id="optOnLeave"
@@ -898,48 +699,60 @@
               class="p-3 rounded-xl border text-center transition-all cursor-pointer flex flex-col items-center gap-1.5 bg-card border-border hover:bg-muted/40 text-muted-foreground"
             >
               <svg class="size-4 text-amber-600" viewBox="0 0 256 256" fill="currentColor"><path d="M236.8,188.09,149.35,36.22h0a24.76,24.76,0,0,0-42.7,0L19.2,188.09a23.51,23.51,0,0,0,0,23.72A24.35,24.35,0,0,0,40.55,224h174.9a24.35,24.35,0,0,0,21.33-12.19A23.51,23.51,0,0,0,236.8,188.09ZM120,104a8,8,0,0,1,16,0v40a8,8,0,0,1-16,0Zm8,88a12,12,0,1,1,12-12A12,12,0,0,1,128,192Z"></path></svg>
-              <span class="text-xs">On Leave</span>
+              <span class="text-xs">On Official Leave</span>
             </button>
           </div>
         </div>
 
-        <!-- Leave Details Conditional Section (Exact match with live component) -->
-        <div id="leaveFormSection" class="p-4 rounded-xl border border-amber-500/30 bg-amber-500/5 space-y-3.5 hidden animate-in fade-in-50 duration-200">
+        <!-- Leave Details Conditional Section -->
+        <div id="leaveFormSection" class="p-4 rounded-xl border border-amber-500/30 bg-amber-500/5 space-y-3.5 hidden">
           <div class="flex items-center gap-2 text-xs font-bold text-amber-700">
             <svg class="size-3.5" viewBox="0 0 256 256" fill="currentColor"><path d="M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM72,48v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80H48V48ZM208,208H48V96H208V208Z"></path></svg>
             <span>Leave Authorization &amp; Return Schedule</span>
           </div>
 
           <div class="space-y-1">
-            <label class="text-xs font-semibold text-foreground">
-              Purpose of Leave <span class="text-destructive">*</span>
+            <label for="inputLeavePurpose" class="text-xs font-semibold text-foreground">
+              Leave Type / Purpose <span class="text-destructive">*</span>
             </label>
             <input
               type="text"
               id="inputLeavePurpose"
-              placeholder="e.g. Mandatory Medical Leave, Vacation Leave..."
+              placeholder="e.g. Medical Leave, Vacation Leave, Wellness Leave"
               class="h-9 px-3 text-xs bg-card border border-border rounded-lg text-foreground w-full outline-none focus:ring-2 focus:ring-amber-500/30"
             />
           </div>
 
           <div class="grid grid-cols-2 gap-3">
             <div class="space-y-1">
-              <label class="text-xs font-medium text-foreground">Start Date</label>
+              <label for="inputLeaveStart" class="text-xs font-medium text-foreground">Start Date <span class="text-destructive">*</span></label>
               <input
                 type="date"
                 id="inputLeaveStart"
+                value="2026-03-27"
                 class="h-9 px-3 text-xs bg-card border border-border rounded-lg text-foreground w-full font-mono outline-none"
               />
             </div>
             <div class="space-y-1">
-              <label class="text-xs font-medium text-foreground">Expected Return Date</label>
+              <label for="inputLeaveReturn" class="text-xs font-medium text-foreground">Expected Return <span class="text-destructive">*</span></label>
               <input
                 type="date"
                 id="inputLeaveReturn"
+                value="2026-03-30"
                 class="h-9 px-3 text-xs bg-card border border-border rounded-lg text-foreground w-full font-mono outline-none"
               />
             </div>
           </div>
+        </div>
+
+        <div class="space-y-1">
+          <label for="duty-audit-note" class="text-xs font-semibold text-foreground">Admin Remarks / Attendance Note</label>
+          <input
+            type="text"
+            id="duty-audit-note"
+            placeholder="Optional audit note recorded in the Attendance &amp; Duty Status Log..."
+            class="h-9 px-3 text-xs bg-card border border-border rounded-lg text-foreground w-full outline-none focus:ring-2 focus:ring-primary/30"
+          />
         </div>
 
         <div class="pt-3 border-t border-border flex items-center justify-end gap-2">
@@ -954,7 +767,7 @@
             type="submit"
             class="h-9 px-4 text-xs font-bold rounded-lg bg-primary text-primary-foreground hover:bg-primary-hover shadow-xs cursor-pointer"
           >
-            Save Status
+            Save &amp; Log Status
           </button>
         </div>
       </form>
@@ -962,8 +775,8 @@
   </div>
 
   <!-- Modal for Assigning / Setting Regular Vehicle -->
-  <div id="assignVehicleModal" class="fixed inset-0 z-50 bg-slate-950/40 backdrop-blur-xs hidden items-center justify-center p-4">
-    <div class="w-full max-w-md bg-card border border-border rounded-2xl shadow-xl overflow-hidden animate-in fade-in-50 zoom-in-95 duration-150">
+  <div id="assignVehicleModal" onclick="if (event.target === this) closeAssignVehicleModal()" class="fixed inset-0 z-50 bg-slate-950/40 backdrop-blur-xs hidden items-center justify-center p-4">
+    <div class="w-full max-w-md bg-card border border-border rounded-2xl shadow-xl overflow-hidden">
       <div class="p-5 border-b border-border bg-muted/15 flex items-center justify-between">
         <div class="flex items-center gap-3">
           <div class="size-9 rounded-xl bg-muted border border-border flex items-center justify-center text-muted-foreground shrink-0">
@@ -973,7 +786,7 @@
           </div>
           <div>
             <h3 class="text-sm font-bold text-foreground">Set Regular Service Vehicle</h3>
-            <p class="text-xs text-muted-foreground font-mono">Roberto Mendoza (DRV-2024-001)</p>
+            <p id="veh-modal-driver" class="text-xs text-muted-foreground font-mono">Roberto "Bert" Mendoza (PGSO-DRV-004)</p>
           </div>
         </div>
         <button type="button" onclick="closeAssignVehicleModal()" class="size-8 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer">
@@ -986,15 +799,31 @@
           Designate an official provincial vehicle as this driver's primary regular service unit. This pre-fills vehicle recommendations during dispatch.
         </p>
 
-        <div class="space-y-1.5">
+        <div class="space-y-1.5 relative" id="admin-veh-combobox">
           <label class="font-bold text-foreground uppercase tracking-wider text-[11px]">Select Provincial Vehicle</label>
-          <select id="vehicleSelect" class="w-full h-10 px-3 bg-card border border-input rounded-lg font-medium text-foreground outline-none focus:ring-2 focus:ring-primary/30 cursor-pointer">
-            <option value="SLA-4209 • Isuzu D-Max 4x4" selected>SLA-4209 • Isuzu D-Max Utility 4x4 (PGSO Pool)</option>
-            <option value="SHS-9912 • Toyota Hilux 2.4L">SHS-9912 • Toyota Hilux 2.4L (Provincial Engineering)</option>
-            <option value="SKK-2104 • Nissan Urvan NV350">SKK-2104 • Nissan Urvan NV350 15-Seater (PGO)</option>
-            <option value="SGL-3021 • Mitsubishi Strada 4x4">SGL-3021 • Mitsubishi Strada 4x4 (Agriculture)</option>
-            <option value="Unassigned (Motorpool Floating Pool)">No Regular Unit (General Floating Driver)</option>
-          </select>
+          <input type="hidden" id="vehicleSelect" value="SLA-4209 • Isuzu D-Max 4x4" />
+          <button
+            type="button"
+            onclick="toggleAdminVehDropdown()"
+            class="w-full h-10 px-3 bg-card border border-input rounded-lg font-medium text-foreground outline-none focus:ring-2 focus:ring-primary/30 cursor-pointer flex items-center justify-between gap-2 text-left"
+          >
+            <span id="admin-veh-trigger-label" class="truncate">SLA-4209 • Isuzu D-Max 4x4 (PGSO Pool)</span>
+            <svg class="size-4 text-muted-foreground shrink-0" viewBox="0 0 256 256" fill="currentColor"><path d="M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z"></path></svg>
+          </button>
+
+          <div id="admin-veh-menu" class="hidden absolute z-40 left-0 right-0 mt-1 rounded-xl border border-border bg-card shadow-xl p-2 space-y-2">
+            <div class="relative">
+              <svg class="size-3.5 text-muted-foreground absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 256 256" fill="currentColor"><path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"></path></svg>
+              <input
+                type="text"
+                id="admin-veh-search"
+                oninput="renderAdminVehOptions(this.value)"
+                placeholder="Search plate, model, or office (e.g. PEO, PGSO, SLA)..."
+                class="h-9 pl-8 pr-3 rounded-lg border border-input bg-muted/30 text-xs w-full focus:outline-none focus:ring-2 focus:ring-primary/40"
+              />
+            </div>
+            <div id="admin-veh-options" class="max-h-48 overflow-y-auto space-y-1"></div>
+          </div>
         </div>
       </div>
 
@@ -1009,72 +838,620 @@
     </div>
   </div>
 
+  <!-- Toast Banner (Sonner Style) -->
+  <div id="toast-banner" class="fixed bottom-4 right-4 z-[60] hidden max-w-sm rounded-xl border border-border bg-slate-900 text-white px-4 py-3 shadow-xl text-xs font-semibold flex items-center gap-2.5">
+    <span class="size-2 rounded-full bg-emerald-400 shrink-0"></span>
+    <span id="toast-message">Action completed.</span>
+  </div>
+
   <script>
-    // Tab Switcher: Schedule Log Table vs Event Calendar
+    const TODAY_ISO = '2026-03-27';
+    const DRIVERS = [
+      {
+        id: 'PGSO-DRV-001', initials: 'DN', name: 'Danilo C. Navarro', role: 'Heavy Vehicle Driver II • Plantilla',
+        isPool: true, office: 'Provincial General Services Office (PGSO Pool)', officeAbbr: 'PGSO',
+        phone: '+63 917 458 1290', regularVehicle: 'SJA-1092 • Toyota Innova 2.8E',
+        license: 'D02-14-089123', licState: 'valid', licLabel: 'Valid (Nov 24, 2027)', codes: 'Codes 1, 2, 3',
+        duty: 'standby', medical: 'Cleared (Jan 2026)', rating: '4.9', ratedTrips: 18,
+        attendanceLogs: [
+          { at: '2026-03-27 07:15', actor: 'Admin (R. De Guzman)', change: 'Standby Pool — Checked in at PGSO Motorpool after Mar 22 Basud mission.' },
+          { at: '2026-03-22 06:30', actor: 'Admin (R. De Guzman)', change: 'Marked On Duty for emergency Sunday PPDO walk-in dispatch.' }
+        ],
+        reviews: [
+          { office: 'PPDO', trip: 'PPDO-26-0005', score: '5.0', comment: 'Prompt response on Sunday emergency dispatch to Basud.' },
+          { office: 'PEO', trip: 'PEO-26-0002', score: '4.8', comment: 'Reliable convoy coordination and defensive driving.' }
+        ]
+      },
+      {
+        id: 'PGSO-DRV-002', initials: 'JS', name: 'Jerome P. Salazar', role: 'Passenger Coaster Driver • Plantilla',
+        isPool: true, office: 'Provincial General Services Office (PGSO Pool)', officeAbbr: 'PGSO',
+        phone: '+63 918 330 4120', regularVehicle: 'SAA-8011 • Toyota Coaster 28-Seater',
+        license: 'D02-15-044918', licState: 'valid', licLabel: 'Valid (Aug 12, 2027)', codes: 'Codes 1, 2, 3, 8',
+        duty: 'on_duty', medical: 'Cleared (Feb 2026)', rating: '5.0', ratedTrips: 24,
+        attendanceLogs: [
+          { at: '2026-03-27 06:45', actor: 'Admin (R. De Guzman)', change: 'Assigned On Duty — Afternoon PSWDO Vinzons Coaster deployment.' }
+        ],
+        reviews: [
+          { office: 'PGSO', trip: 'CIV-26-0007', score: '5.0', comment: 'Smooth long-distance highway handling for Naga outreach bus.' },
+          { office: 'PSWDO', trip: 'PSWDO-26-0015', score: '5.0', comment: 'Top-rated passenger comfort and courteous staging.' }
+        ]
+      },
+      {
+        id: 'PGSO-DRV-003', initials: 'ER', name: 'Eduardo R. Ramos', role: 'Emergency Rescue Driver • Plantilla',
+        isPool: true, office: 'Provincial General Services Office (PGSO Pool)', officeAbbr: 'PGSO',
+        phone: '+63 917 889 2011', regularVehicle: 'SKR-8812 • Ford Ranger 4x4',
+        license: 'D02-12-031882', licState: 'valid', licLabel: 'Valid (Oct 30, 2027)', codes: 'Codes 1, 2, 3',
+        duty: 'on_duty', medical: 'Cleared (Jan 2026)', rating: '4.8', ratedTrips: 15,
+        attendanceLogs: [
+          { at: '2026-03-27 05:50', actor: 'Admin (R. De Guzman)', change: 'Marked On Duty — Live Labo Flood Evacuation support (MDRRMO).' }
+        ],
+        reviews: [
+          { office: 'MDRRMO', trip: 'MDRRMO-26-0031', score: '4.9', comment: 'Navigated flooded Labo access roads safely during relief run.' }
+        ]
+      },
+      {
+        id: 'PGSO-DRV-004', initials: 'BM', name: 'Roberto "Bert" Mendoza', role: 'Heavy Vehicle Driver II • Plantilla',
+        isPool: true, office: 'Provincial General Services Office (PGSO Pool)', officeAbbr: 'PGSO',
+        phone: '+63 918 291 8201', regularVehicle: 'SLA-4209 • Isuzu D-Max 4x4',
+        license: 'D02-11-019442', licState: 'valid', licLabel: 'Valid (May 18, 2027)', codes: 'Codes 1, 2, 3',
+        duty: 'standby', medical: 'Cleared (Feb 2026)', rating: '4.9', ratedTrips: 21,
+        attendanceLogs: [
+          { at: '2026-03-26 17:00', actor: 'Admin (R. De Guzman)', change: 'Returned to Standby Pool — Ready for Mar 29 PHO Sta. Elena backup.' }
+        ],
+        reviews: [
+          { office: 'OPAg', trip: 'PAgO-26-0011-A', score: '5.0', comment: 'Reliable coverage while regular OPAg driver is on leave.' },
+          { office: 'PGSO', trip: 'PGSO-26-0089', score: '4.8', comment: 'Very punctual and maintains clean post-trip mileage log.' }
+        ]
+      },
+      {
+        id: 'PGSO-DRV-005', initials: 'RC', name: 'Ramon C. Castillo', role: 'Motorpool Utility Driver • Casual',
+        isPool: true, office: 'Provincial General Services Office (PGSO Pool)', officeAbbr: 'PGSO',
+        phone: '+63 919 602 1844', regularVehicle: 'SAA-2018 • Nissan Urvan Cargo',
+        license: 'D02-16-072301', licState: 'expiring', licLabel: 'Expiring in 18d (Apr 14)', codes: 'Codes 1, 2',
+        duty: 'standby', medical: 'Cleared (Jan 2026)', rating: '4.7', ratedTrips: 11,
+        attendanceLogs: [
+          { at: '2026-03-25 08:00', actor: 'Admin (HR Sync)', change: 'License renewal reminder flagged (< 30 days remaining).' }
+        ],
+        reviews: [
+          { office: 'OPAg', trip: 'PAgO-26-0011-B', score: '4.7', comment: 'Careful handling of seed cargo across Jose Panganiban.' }
+        ]
+      },
+      {
+        id: 'PEO-DRV-006', initials: 'RM', name: 'Ricardo T. Morales', role: 'Driver II • Office Plantilla',
+        isPool: false, office: 'Provincial Engineering Office (PEO)', officeAbbr: 'PEO',
+        phone: '+63 917 512 9088', regularVehicle: 'SAB-3412 • Toyota Hilux 4x4',
+        license: 'N01-14-051902', licState: 'valid', licLabel: 'Valid (Sep 02, 2027)', codes: 'Codes 1, 2, 3',
+        duty: 'on_duty', medical: 'Cleared (Jan 2026)', rating: '4.9', ratedTrips: 22,
+        attendanceLogs: [
+          { at: '2026-03-27 06:50', actor: 'Admin (R. De Guzman)', change: 'On Duty — PEO Basud Drainage Inspection (Convoy Lead for Mar 28).' }
+        ],
+        reviews: [
+          { office: 'PEO', trip: 'PEO-26-0004', score: '5.0', comment: 'Clean Legazpi NEDA multi-day trip with timely liquidation receipts.' },
+          { office: 'PEO', trip: 'PEO-26-0005', score: '4.9', comment: 'Zero delays during Basud field survey.' }
+        ]
+      },
+      {
+        id: 'PHO-DRV-007', initials: 'NV', name: 'Nelson V. Valencia', role: 'Ambulance & Medical Courier Driver',
+        isPool: false, office: 'Provincial Health Office (PHO)', officeAbbr: 'PHO',
+        phone: '+63 998 221 7743', regularVehicle: 'SJN-636 • Mitsubishi L300',
+        license: 'D02-15-066310', licState: 'valid', licLabel: 'Valid (Jul 14, 2027)', codes: 'Codes 1, 2',
+        duty: 'on_duty', medical: 'Cleared (Feb 2026)', rating: '4.8', ratedTrips: 19,
+        attendanceLogs: [
+          { at: '2026-03-27 07:30', actor: 'Admin (R. De Guzman)', change: 'On Duty — PHO Paracale Hospital Medical Supply Run.' }
+        ],
+        reviews: [
+          { office: 'PHO', trip: 'PHO-26-0020', score: '4.8', comment: 'Safe medical supply transport across municipal RHUs.' }
+        ]
+      },
+      {
+        id: 'PHO-DRV-008', initials: 'MA', name: 'Marco A. Alano', role: 'Driver I • Office Plantilla',
+        isPool: false, office: 'Provincial Health Office (PHO)', officeAbbr: 'PHO',
+        phone: '+63 928 773 1904', regularVehicle: 'SJN-636 • Mitsubishi L300 (Alt)',
+        license: 'N01-18-041209', licState: 'valid', licLabel: 'Valid (Dec 19, 2027)', codes: 'Codes 1, 2',
+        duty: 'standby', medical: 'Cleared (Jan 2026)', rating: '4.7', ratedTrips: 9,
+        attendanceLogs: [
+          { at: '2026-03-24 08:15', actor: 'Admin (R. De Guzman)', change: 'Standby — Scheduled for Mar 29 Sta. Elena RHU once GO signs.' }
+        ],
+        reviews: [
+          { office: 'PHO', trip: 'PHO-26-0019', score: '4.7', comment: 'Always on standby prior to RHU field deployments.' }
+        ]
+      },
+      {
+        id: 'PSWDO-DRV-009', initials: 'LM', name: 'Lester M. Mendoza', role: 'Field Welfare Driver • Plantilla',
+        isPool: false, office: 'Provincial Social Welfare Office (PSWDO)', officeAbbr: 'PSWDO',
+        phone: '+63 998 334 0981', regularVehicle: 'SAA-2024 • Toyota HiAce Commuter',
+        license: 'N01-19-033190', licState: 'valid', licLabel: 'Valid (Oct 11, 2027)', codes: 'Codes 1, 2, 3',
+        duty: 'standby', medical: 'Cleared (Feb 2026)', rating: '4.8', ratedTrips: 14,
+        attendanceLogs: [
+          { at: '2026-03-26 17:15', actor: 'Admin (R. De Guzman)', change: 'Completed PSWDO-26-0014 Vinzons mission; returned to Standby.' }
+        ],
+        reviews: [
+          { office: 'PSWDO', trip: 'PSWDO-26-0014', score: '4.8', comment: 'Courteous assistance with relief goods unloading in Vinzons.' }
+        ]
+      },
+      {
+        id: 'OPAG-DRV-010', initials: 'AQ', name: 'Manuel P. Aquino', role: 'Agricultural Field Driver',
+        isPool: false, office: 'Office of the Provincial Agriculturist (OPAg)', officeAbbr: 'OPAg',
+        phone: '+63 915 204 8819', regularVehicle: 'SGZ-401 • Isuzu D-Max Dropside',
+        license: 'D02-13-056712', licState: 'valid', licLabel: 'Valid (Jul 19, 2027)', codes: 'Codes 1, 2, 3',
+        duty: 'on_leave', medical: 'Cleared (Jan 2026)', rating: '4.9', ratedTrips: 16,
+        attendanceLogs: [
+          { at: '2026-03-26 16:00', actor: 'Admin (R. De Guzman)', change: 'Toggled to On Official Leave (Mar 27–30) — Medical Leave; OPAg requested PGSO Pool Drivers.' }
+        ],
+        reviews: [
+          { office: 'OPAg', trip: 'PAgO-26-0008', score: '4.9', comment: 'Highly dependable agricultural outreach driver prior to scheduled medical leave.' }
+        ]
+      },
+      {
+        id: 'PASSO-DRV-011', initials: 'RV', name: 'Rolando V. Villanueva', role: 'Assessment Field Driver',
+        isPool: false, office: "Provincial Assessor's Office (PAssO)", officeAbbr: 'PASSO',
+        phone: '+63 917 908 1123', regularVehicle: 'SKB-2104 • Toyota Innova 2.8E',
+        license: 'D02-17-019084', licState: 'valid', licLabel: 'Valid (Jan 28, 2028)', codes: 'Codes 1, 2',
+        duty: 'on_duty', medical: 'Cleared (Jan 2026)', rating: '4.8', ratedTrips: 12,
+        attendanceLogs: [
+          { at: '2026-03-27 08:10', actor: 'Admin (R. De Guzman)', change: 'On Duty — PAssO-26-0006 Jose Panganiban tax assessment run (09:00–17:00).' }
+        ],
+        reviews: [
+          { office: 'PAssO', trip: 'PAssO-26-0006', score: '4.8', comment: 'Familiar with all barangay assessment routes.' }
+        ]
+      },
+      {
+        id: 'PDRRMO-DRV-012', initials: 'ED', name: 'Efren B. Domingo', role: 'Rescue Truck Operator',
+        isPool: false, office: 'Provincial Disaster Risk Reduction (PDRRMO)', officeAbbr: 'PDRRMO',
+        phone: '+63 928 411 9022', regularVehicle: 'DON-0101 • Toyota Hilux Rescue',
+        license: 'D04-15-081033', licState: 'valid', licLabel: 'Valid (Apr 05, 2028)', codes: 'Codes 1, 2, 3',
+        duty: 'standby', medical: 'Cleared (Feb 2026)', rating: '5.0', ratedTrips: 20,
+        attendanceLogs: [
+          { at: '2026-03-27 06:00', actor: 'Admin (R. De Guzman)', change: 'Checked in Standby at Rescue Ops Center.' }
+        ],
+        reviews: [
+          { office: 'PDRRMO', trip: 'RES-26-0018', score: '5.0', comment: 'Exemplary readiness and rescue equipment knowledge.' }
+        ]
+      },
+      {
+        id: 'PROVET-DRV-013', initials: 'JB', name: 'Jaime C. Bautista', role: 'Livestock Logistics Driver',
+        isPool: false, office: 'Provincial Veterinary Office (ProVet)', officeAbbr: 'ProVet',
+        phone: '+63 917 611 4029', regularVehicle: 'SEB-7712 • Mitsubishi L300',
+        license: 'N01-16-099412', licState: 'valid', licLabel: 'Valid (Jun 14, 2027)', codes: 'Codes 1, 2',
+        duty: 'standby', medical: 'Cleared (Jan 2026)', rating: '4.7', ratedTrips: 10,
+        attendanceLogs: [
+          { at: '2026-03-25 08:00', actor: 'Admin (R. De Guzman)', change: 'Verified Standby attendance.' }
+        ],
+        reviews: [
+          { office: 'ProVet', trip: 'PROVET-26-0004', score: '4.7', comment: 'Punctual veterinary vaccine cold-chain delivery.' }
+        ]
+      },
+      {
+        id: 'PPDO-DRV-014', initials: 'CG', name: 'Carlo G. Gutierrez', role: 'Planning Office Chauffeur',
+        isPool: false, office: 'Provincial Planning & Dev. Office (PPDO)', officeAbbr: 'PPDO',
+        phone: '+63 918 704 5519', regularVehicle: 'SAA-2023 • Toyota HiAce',
+        license: 'D02-11-028901', licState: 'expired', licLabel: 'Expired (Mar 10, 2026)', codes: 'Codes 1, 2',
+        duty: 'standby', medical: 'Pending Renewal', rating: '4.6', ratedTrips: 8,
+        attendanceLogs: [
+          { at: '2026-03-11 08:30', actor: 'Admin (Compliance Hold)', change: 'License Expired — Dispatch blocked until renewed LTO OR submitted to Admin.' }
+        ],
+        reviews: [
+          { office: 'PPDO', trip: 'PPDO-26-0002', score: '4.6', comment: 'On hold pending LTO renewal verification.' }
+        ]
+      }
+    ];
+
+    const EXTERNAL_DRIVER = {
+      id: 'EXT-DPWH-01', initials: 'LD', name: 'Lending Agency Driver (DPWH)', role: 'External Agency Operator',
+      isPool: false, isExternal: true, office: 'DPWH Camarines Norte (Borrowed by PTO)', officeAbbr: 'PTO • Ext',
+      phone: 'Agency Dispatch Line', regularVehicle: 'DPWH-H1-442 • Borrowed Utility',
+      license: 'EXT-DPWH-9910', licState: 'expiring', licLabel: 'IRP Verification Pending', codes: 'Agency Certified',
+      duty: 'on_duty', medical: 'Agency Verified', rating: '—', ratedTrips: 0,
+      attendanceLogs: [
+        { at: '2026-03-27 07:45', actor: 'PGSO IRP Gate', change: 'External lending driver logged pending IRP OR/CR clearance for PTO-26-0008.' }
+      ],
+      reviews: []
+    };
+
+    const DRIVER_BOOKINGS = [
+      { driverId: 'PEO-DRV-006', date: '2026-03-22', endDate: '2026-03-23', startHour: 7, endHour: 17, tt: 'PEO-26-0004', office: 'PEO', vehicle: 'SJA-4410 • Ford Ranger', dest: 'NEDA Region V, Legazpi City', toRef: 'TO-2026-0365', risRef: 'RIS #3197', statusLabel: 'For Liq. Audit', channel: 'Digital Approval', color: 'green', note: 'Multi-day trip (Mar 22–23); post-trip liquidation submitted.' },
+      { driverId: 'PGSO-DRV-001', date: '2026-03-22', startHour: 8, endHour: 16, tt: 'PPDO-26-0005', office: 'PPDO', vehicle: 'SJA-1092 • Toyota Innova (Pool)', dest: 'Basud Landslide Assessment', toRef: 'FOLLOW-UP TO DUE', risRef: 'RIS #3202', statusLabel: 'Pending Follow-Up TO', channel: 'Counter Walk-In (Sunday)', color: 'amber', note: 'Sunday emergency release; close-out locked until Follow-Up TO arrives.' },
+      { driverId: 'PGSO-DRV-002', date: '2026-03-26', startHour: 6, endHour: 18, tt: 'CIV-26-0007', office: 'PGSO', vehicle: 'SAA-8011 • Toyota Coaster', dest: 'Naga City Medical Outreach', toRef: 'GO-MEMO-2026-091', risRef: 'RIS #3200', statusLabel: 'Approved / In Transit', channel: 'Walk-In • Civilian Lending', color: 'green', note: 'Walk-In Civilian Lending with verified Governor endorsement.' },
+      { driverId: 'PSWDO-DRV-009', date: '2026-03-26', startHour: 8, endHour: 16, tt: 'PSWDO-26-0014', office: 'PSWDO', vehicle: 'SKB-2104 • Toyota Innova (Borrowed PAssO)', dest: 'Vinzons DSWD Social Center', toRef: 'TO-2026-0412', risRef: 'RIS #3199', statusLabel: 'Approved / Scheduled', channel: 'Paper • Borrowed Capitol', color: 'green', note: 'Capitol Inter-Office Borrowed unit with signed consent memo.' },
+      { driverId: 'PGSO-DRV-003', date: '2026-03-27', startHour: 6, endHour: 17, tt: 'MDRRMO-26-0031', office: 'MDRRMO', vehicle: 'SKR-8812 • Rescue Pickup 4x4', dest: 'Labo Flood Evacuation Center', toRef: 'FOLLOW-UP TO DUE', risRef: 'RIS #3201', statusLabel: 'In Transit • Follow-Up TO Due', channel: 'Counter Walk-In • Emergency', color: 'amber', note: 'Urgent emergency release; follow-up signed TO due next working day.' },
+      { driverId: 'PEO-DRV-006', date: '2026-03-27', startHour: 7, endHour: 14, tt: 'PEO-26-0005', office: 'PEO', vehicle: 'SAB-3412 • Toyota Hilux 4x4', dest: 'Basud Drainage Inspection', toRef: 'TO-2026-0420', risRef: 'RIS #3202', statusLabel: 'Approved / Dispatched', channel: 'Digital Approval', color: 'green', note: 'Field engineering inspection dispatched cleanly.' },
+      { driverId: 'PHO-DRV-007', date: '2026-03-27', startHour: 8, endHour: 16, tt: 'PHO-26-0020', office: 'PHO', vehicle: 'SJN-636 • Mitsubishi L300', dest: 'Paracale Hospital Supply Run', toRef: 'TO-2026-0421', risRef: 'RIS #3203', statusLabel: 'Approved / Dispatched', channel: 'Paper Approval', color: 'green', note: 'Medical supply delivery across Paracale RHU.' },
+      { driverId: 'PASSO-DRV-011', date: '2026-03-27', startHour: 9, endHour: 17, tt: 'PAssO-26-0006', office: 'PASSO', vehicle: 'SKB-2104 • Toyota Innova', dest: 'Jose Panganiban Assessment', toRef: 'TO-2026-0423', risRef: 'RIS #3204', statusLabel: 'Approved / Scheduled', channel: 'Walk-In Counter', color: 'blue', note: 'Approved counter release scheduled for municipal assessor visit.' },
+      { driverId: 'PGSO-DRV-002', date: '2026-03-27', startHour: 13, endHour: 18, tt: 'PSWDO-26-0015', office: 'PSWDO', vehicle: 'SAA-8011 • Toyota Coaster (Pool)', dest: 'Vinzons Relief Aid', toRef: 'TO-2026-0424', risRef: 'RIS #3205', statusLabel: 'Approved / Scheduled', channel: 'Digital • PGSO Pool', color: 'blue', note: 'PGSO Pool Coaster requested for afternoon relief deployment.' },
+      { driverId: 'EXT-DPWH-01', date: '2026-03-27', startHour: 8, endHour: 15, tt: 'PTO-26-0008', office: 'PTO', vehicle: 'DPWH-H1-442 • Borrowed Utility', dest: 'Legazpi Treasury (External)', toRef: 'TO-2026-0419', risRef: 'Pending IRP', statusLabel: 'Pending IRP Verification', channel: 'Digital • Borrowed External', color: 'amber', note: 'External borrowed driver & vehicle awaiting PGSO IRP verification.' },
+      { driverId: 'PEO-DRV-006', date: '2026-03-28', startHour: 7, endHour: 17, tt: 'PEO-26-0001', office: 'PEO', vehicle: 'SAB-3412 • Toyota Hilux 4x4', dest: 'Labo Sites (Convoy 1/2)', toRef: 'TO-2026-0418', risRef: 'Pending RIS', statusLabel: 'For PGSO Review', channel: 'Paper Approval • Convoy', color: 'blue', note: 'Convoy lead unit 1 of 2.' },
+      { driverId: 'PGSO-DRV-001', date: '2026-03-28', startHour: 7, endHour: 17, tt: 'PEO-26-0002', office: 'PEO', vehicle: 'SJA-1092 • Toyota Innova (Pool)', dest: 'Labo Sites (Convoy 2/2)', toRef: 'TO-2026-0418', risRef: 'Pending RIS', statusLabel: 'For PGSO Review', channel: 'Paper Approval • Convoy', color: 'blue', note: 'Convoy unit 2 of 2 with PGSO Pool chauffeur.' },
+      { driverId: 'PHO-DRV-008', date: '2026-03-29', startHour: 7, endHour: 16, tt: 'PHO-26-0019', office: 'PHO', vehicle: 'SLA-4209 • Isuzu D-Max (Pool Req.)', dest: 'Sta. Elena RHU (Waiting GO)', toRef: 'TO-2026-0422', risRef: 'Waiting GO', statusLabel: 'Early Visibility • Waiting GO', channel: 'Digital • Early Preview', color: 'amber', note: 'Early visibility after Office Head sign-off; awaiting Governor / PA signature.' },
+      { driverId: 'PGSO-DRV-004', date: '2026-03-30', startHour: 6, endHour: 18, tt: 'PAgO-26-0011-A', office: 'OPAg', vehicle: 'SGZ-401 • Isuzu D-Max Dropside', dest: 'Paracale Seed Monitoring', toRef: 'TO-2026-0425', risRef: 'Pending RIS', statusLabel: 'For PGSO Driver Assignment', channel: 'Paper • Drivers Only', color: 'blue', note: 'PGSO Pool driver assigned while regular OPAg driver is on Admin-logged leave.' },
+      { driverId: 'PGSO-DRV-005', date: '2026-03-30', startHour: 6, endHour: 18, tt: 'PAgO-26-0011-B', office: 'OPAg', vehicle: 'SGZ-402 • Toyota Hilux Utility', dest: 'Jose Panganiban Monitoring', toRef: 'TO-2026-0425', risRef: 'Pending RIS', statusLabel: 'For PGSO Driver Assignment', channel: 'Paper • Drivers Only', color: 'blue', note: 'Second PGSO Pool driver assigned for OPAg multi-unit dispatch.' }
+    ];
+
+    const ADMIN_REGULAR_VEHICLES = [
+      { value: 'SLA-4209 • Isuzu D-Max 4x4', label: 'SLA-4209 • Isuzu D-Max 4x4', office: 'PGSO Pool' },
+      { value: 'SJA-1092 • Toyota Innova 2.8E', label: 'SJA-1092 • Toyota Innova 2.8E', office: 'PGSO Pool' },
+      { value: 'SAA-8011 • Toyota Coaster 28-Seater', label: 'SAA-8011 • Toyota Coaster 28-Seater', office: 'PGSO Pool' },
+      { value: 'SKR-8812 • Ford Ranger 4x4', label: 'SKR-8812 • Ford Ranger 4x4', office: 'PGSO Pool' },
+      { value: 'SAA-2018 • Nissan Urvan Cargo', label: 'SAA-2018 • Nissan Urvan Cargo', office: 'PGSO Pool' },
+      { value: 'SAB-3412 • Toyota Hilux 4x4', label: 'SAB-3412 • Toyota Hilux 4x4', office: 'PEO' },
+      { value: 'SJN-636 • Mitsubishi L300', label: 'SJN-636 • Mitsubishi L300', office: 'PHO' },
+      { value: 'SAA-2024 • Toyota HiAce Commuter', label: 'SAA-2024 • Toyota HiAce Commuter', office: 'PSWDO' },
+      { value: 'SGZ-401 • Isuzu D-Max Dropside', label: 'SGZ-401 • Isuzu D-Max Dropside', office: 'OPAg' },
+      { value: 'SKB-2104 • Toyota Innova 2.8E', label: 'SKB-2104 • Toyota Innova 2.8E', office: 'PAssO' },
+      { value: 'DON-0101 • Toyota Hilux Rescue', label: 'DON-0101 • Toyota Hilux Rescue', office: 'PDRRMO' },
+      { value: 'SEB-7712 • Mitsubishi L300', label: 'SEB-7712 • Mitsubishi L300', office: 'ProVet' },
+      { value: 'SAA-2023 • Toyota HiAce', label: 'SAA-2023 • Toyota HiAce', office: 'PPDO' },
+      { value: 'Unassigned (Motorpool Floating Pool)', label: 'No Regular Unit (Floating Pool)', office: 'Floating' }
+    ];
+
+    let currentDriver = DRIVERS[3];
+    let currentSelectedDuty = 'standby';
+    let subCalView = 'month';
+    let focusDay = 27;
+
+    function toggleMobileNav(open) {
+      const el = document.getElementById('mobile-nav-drawer');
+      if (el) el.classList.toggle('hidden', !open);
+    }
+
+    function showToast(message) {
+      const banner = document.getElementById('toast-banner');
+      const msg = document.getElementById('toast-message');
+      if (!banner || !msg) return;
+      msg.textContent = message;
+      banner.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => banner.classList.add('hidden'), 3200);
+    }
+
+    function findProfileDriver(id) {
+      if (id === EXTERNAL_DRIVER.id) return EXTERNAL_DRIVER;
+      return DRIVERS.find((d) => d.id === id) || DRIVERS[3];
+    }
+
+    function renderDutyBadge(duty) {
+      const badge = document.getElementById('currentStatusBadge');
+      const textSpan = document.getElementById('currentStatusText');
+      if (!badge || !textSpan) return;
+      if (duty === 'on_duty') {
+        textSpan.textContent = 'On Duty / Dispatched';
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-emerald-700 bg-emerald-500/10 rounded-lg border border-emerald-500/20 whitespace-nowrap shrink-0';
+        badge.querySelector('span').className = 'size-2 rounded-full bg-emerald-500 animate-pulse';
+      } else if (duty === 'on_leave') {
+        textSpan.textContent = 'On Official Leave';
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-amber-700 bg-amber-500/10 rounded-lg border border-amber-500/20 whitespace-nowrap shrink-0';
+        badge.querySelector('span').className = 'size-2 rounded-full bg-amber-500';
+      } else {
+        textSpan.textContent = 'Standby Pool';
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-blue-700 bg-blue-500/10 rounded-lg border border-blue-500/20 whitespace-nowrap shrink-0';
+        badge.querySelector('span').className = 'size-2 rounded-full bg-blue-500';
+      }
+    }
+
+    function renderAttendanceAndRatings() {
+      const logHost = document.getElementById('attendance-log-list');
+      if (logHost) {
+        logHost.innerHTML = (currentDriver.attendanceLogs || []).length
+          ? currentDriver.attendanceLogs.map((l) => `
+            <div class="p-3 rounded-lg border border-border bg-muted/20 space-y-1 text-xs">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-bold text-foreground">${l.actor}</span>
+                <span class="font-mono text-[11px] text-muted-foreground">${l.at}</span>
+              </div>
+              <p class="text-muted-foreground leading-relaxed">${l.change}</p>
+            </div>`).join('')
+          : '<p class="text-xs text-muted-foreground italic">No attendance adjustments logged yet.</p>';
+      }
+
+      document.getElementById('rating-avg').textContent = currentDriver.rating === '—' ? 'No Rating' : '★ ' + currentDriver.rating;
+      document.getElementById('rating-trips').textContent = `${currentDriver.ratedTrips} rated trips`;
+      document.getElementById('rating-punctuality').textContent = currentDriver.rating === '—' ? '—' : `${currentDriver.rating} / 5.0`;
+      document.getElementById('rating-safety').textContent = currentDriver.rating === '—' ? '—' : '5.0 / 5.0';
+      document.getElementById('rating-conduct').textContent = currentDriver.rating === '—' ? '—' : `${currentDriver.rating} / 5.0`;
+
+      const revHost = document.getElementById('rating-reviews-list');
+      if (revHost) {
+        revHost.innerHTML = (currentDriver.reviews || []).length
+          ? currentDriver.reviews.map((r) => `
+            <div class="p-3 rounded-lg border border-border bg-card space-y-1">
+              <div class="flex items-center justify-between">
+                <span class="font-bold text-foreground">${r.office} • <span class="font-mono text-primary">${r.trip}</span></span>
+                <span class="font-bold font-mono text-amber-600">★ ${r.score}</span>
+              </div>
+              <p class="text-muted-foreground">${r.comment}</p>
+            </div>`).join('')
+          : '<p class="text-xs text-muted-foreground italic">External/newly onboarded drivers accumulate ratings upon trip liquidation.</p>';
+      }
+    }
+
+    function getDriverMissions() {
+      return DRIVER_BOOKINGS.filter((b) => b.driverId === currentDriver.id);
+    }
+
+    function renderScheduleLogTable() {
+      const missions = getDriverMissions();
+      document.getElementById('sched-tab-count').textContent = missions.length;
+      document.getElementById('sched-records-pill').textContent = `${missions.length} Record${missions.length === 1 ? '' : 's'}`;
+      const tbody = document.getElementById('schedule-log-tbody');
+      if (!tbody) return;
+
+      if (!missions.length) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="3" class="p-8 text-center text-muted-foreground">
+              No March 2026 dispatches scheduled for ${currentDriver.name} — available on Standby Pool.
+            </td>
+          </tr>`;
+        return;
+      }
+
+      tbody.innerHTML = missions.map((b) => {
+        const dotCls = b.color === 'green' ? 'text-emerald-600' : b.color === 'amber' ? 'text-amber-600' : 'text-blue-600';
+        const isToday = b.date === TODAY_ISO;
+        const win = `${String(b.startHour).padStart(2, '0')}:00 – ${String(b.endHour).padStart(2, '0')}:00`;
+        const dateLabel = b.endDate ? `${b.date} → ${b.endDate}` : b.date;
+        const payload = JSON.stringify(b).replace(/'/g, '&#39;');
+        return `
+          <tr tabindex="0"
+              onclick='inspectMission(${payload})'
+              onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); this.click(); }"
+              class="hover:bg-muted/30 cursor-pointer transition-colors ${isToday ? 'bg-primary/5' : ''}">
+            <td class="p-4 align-middle">
+              <div class="space-y-0.5 min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="font-bold text-foreground font-mono">${dateLabel}</span>
+                  ${isToday ? '<span class="bg-primary text-white text-[10px] px-1.5 py-0 rounded font-bold">Today</span>' : ''}
+                </div>
+                <p class="text-[11px] font-mono text-muted-foreground">${win}</p>
+              </div>
+            </td>
+            <td class="p-4 align-middle">
+              <div class="space-y-0.5 min-w-0">
+                <p class="font-semibold text-foreground truncate">${b.dest}</p>
+                <p class="text-[11px] font-mono text-muted-foreground truncate">Ref: <strong class="text-foreground">${b.tt}</strong> • ${b.vehicle}</p>
+              </div>
+            </td>
+            <td class="p-4 align-middle">
+              <span class="font-semibold ${dotCls} inline-flex items-center gap-1.5">● ${b.statusLabel}</span>
+            </td>
+          </tr>`;
+      }).join('');
+    }
+
+    function renderEventCalendars() {
+      const missions = getDriverMissions();
+      // March 2026 starts on Sunday (day index 0), 31 days
+      const monthHost = document.getElementById('cal-month-grid');
+      if (monthHost) {
+        let cells = '';
+        for (let day = 1; day <= 31; day++) {
+          const iso = `2026-03-${String(day).padStart(2, '0')}`;
+          const isToday = iso === TODAY_ISO;
+          const isFocused = day === focusDay;
+          const dayMissions = missions.filter((m) => m.date === iso || (m.endDate && iso >= m.date && iso <= m.endDate));
+          const isWeekend = new Date(2026, 2, day).getDay() === 0 || new Date(2026, 2, day).getDay() === 6;
+
+          const badges = dayMissions.map((m) => {
+            const cls = m.color === 'amber' ? 'text-amber-700 bg-amber-500/10' : m.color === 'green' ? 'text-emerald-700 bg-emerald-500/10' : 'text-blue-700 bg-blue-500/10';
+            return `<span class="text-[10px] font-bold ${cls} px-1 py-0.5 rounded truncate block">● ${m.tt}</span>`;
+          }).join('');
+
+          const fallback = currentDriver.duty === 'on_leave' && day >= 27 && day <= 30
+            ? '<span class="text-[10px] font-bold text-amber-700">On Leave</span>'
+            : isWeekend && !dayMissions.length
+              ? '<span class="text-[10px] text-muted-foreground">Weekend</span>'
+              : '<span class="text-[10px] text-muted-foreground">Standby</span>';
+
+          cells += `
+            <button type="button" onclick="focusDay = ${day}; setSubCalendarView('day');"
+              class="min-h-[82px] p-2 text-left transition-colors cursor-pointer flex flex-col justify-between ${isToday ? 'bg-primary/10 ring-2 ring-inset ring-primary' : isFocused ? 'bg-muted/40' : 'bg-card hover:bg-muted/30'}">
+              <div class="flex items-center justify-between w-full">
+                <span class="text-xs font-bold font-mono ${isToday ? 'text-primary' : 'text-foreground'}">${day}</span>
+                ${isToday ? '<span class="text-[9px] font-bold bg-primary text-white px-1 rounded">Today</span>' : ''}
+              </div>
+              <div class="space-y-1 w-full">${badges || fallback}</div>
+            </button>`;
+        }
+        for (let pad = 0; pad < 4; pad++) {
+          cells += '<div class="min-h-[82px] p-2 bg-muted/10 select-none"></div>';
+        }
+        monthHost.innerHTML = cells;
+      }
+
+      // Week view centered around week containing focusDay
+      const weekHost = document.getElementById('subViewWeek');
+      if (weekHost) {
+        const dObj = new Date(2026, 2, focusDay);
+        const startOffset = focusDay - dObj.getDay();
+        const names = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+        let headers = '';
+        let cols = '';
+        for (let i = 0; i < 7; i++) {
+          const dayNum = startOffset + i;
+          if (dayNum < 1 || dayNum > 31) {
+            headers += '<div class="text-muted-foreground/50">—</div>';
+            cols += '<div class="p-2.5 rounded-lg border border-border bg-muted/10 text-muted-foreground/50 text-center pt-8">—</div>';
+            continue;
+          }
+          const iso = `2026-03-${String(dayNum).padStart(2, '0')}`;
+          const isToday = iso === TODAY_ISO;
+          headers += `<div class="${isToday ? 'text-primary font-extrabold' : ''}">${names[i]} (Mar ${dayNum})${isToday ? ' • Today' : ''}</div>`;
+          const dayMissions = missions.filter((m) => m.date === iso || (m.endDate && iso >= m.date && iso <= m.endDate));
+          const cards = dayMissions.map((m) => {
+            const payload = JSON.stringify(m).replace(/'/g, '&#39;');
+            return `
+              <button type="button" onclick='inspectMission(${payload})' class="w-full text-left p-2 rounded-lg border ${isToday ? 'border-primary bg-primary/10' : 'border-border bg-card hover:bg-muted/40'} space-y-1 cursor-pointer">
+                <span class="font-mono font-bold text-[10px] text-primary block">${m.tt}</span>
+                <p class="font-bold truncate text-foreground">${m.dest}</p>
+                <p class="text-[10px] text-muted-foreground font-mono">${String(m.startHour).padStart(2, '0')}:00–${String(m.endHour).padStart(2, '0')}:00</p>
+              </button>`;
+          }).join('');
+          cols += `<div class="p-2 rounded-lg border ${isToday ? 'border-primary/40 bg-primary/5' : 'border-border bg-muted/10'} space-y-2">${cards || '<p class="text-[11px] text-muted-foreground italic text-center pt-6">Standby</p>'}</div>`;
+        }
+        weekHost.innerHTML = `
+          <div class="grid grid-cols-7 gap-2 text-center text-xs font-bold text-muted-foreground border-b border-border pb-2 min-w-[700px]">${headers}</div>
+          <div class="grid grid-cols-7 gap-2 min-h-[200px] min-w-[700px]">${cols}</div>`;
+      }
+
+      // Day hourly view for focusDay
+      const dayHost = document.getElementById('subViewDay');
+      if (dayHost) {
+        const iso = `2026-03-${String(focusDay).padStart(2, '0')}`;
+        const dayMissions = missions.filter((m) => m.date === iso || (m.endDate && iso >= m.date && iso <= m.endDate));
+        const blocks = dayMissions.length
+          ? dayMissions.map((m) => {
+              const payload = JSON.stringify(m).replace(/'/g, '&#39;');
+              return `
+                <button type="button" onclick='inspectMission(${payload})' class="w-full text-left flex items-center gap-3 p-3 rounded-lg bg-primary/10 border border-primary/20 text-foreground hover:bg-primary/15 cursor-pointer">
+                  <span class="w-28 font-bold text-primary font-mono shrink-0">${String(m.startHour).padStart(2, '0')}:00 – ${String(m.endHour).padStart(2, '0')}:00</span>
+                  <div class="min-w-0">
+                    <p class="font-bold text-primary truncate">${m.tt} — ${m.dest}</p>
+                    <p class="text-[11px] text-muted-foreground">${m.vehicle} • ${m.channel} (${m.toRef})</p>
+                  </div>
+                </button>`;
+            }).join('')
+          : '<div class="p-4 rounded-lg border border-border bg-muted/20 text-muted-foreground">No dispatched Trip Ticket on this day — Chauffeur remains on Standby Pool.</div>';
+
+        dayHost.innerHTML = `
+          <div class="p-3 bg-muted/30 rounded-lg font-bold text-foreground">
+            March ${focusDay}, 2026${iso === TODAY_ISO ? ' (Today)' : ''} — 24-Hour Duty &amp; Route Timeline
+          </div>
+          <div class="space-y-2">${blocks}</div>`;
+      }
+
+      const lbl = document.getElementById('calHeaderDate');
+      if (lbl) {
+        lbl.textContent = subCalView === 'month'
+          ? 'March 2026'
+          : subCalView === 'week'
+            ? `March 2026 (Week of Mar ${focusDay})`
+            : `March ${focusDay}, 2026`;
+      }
+    }
+
+    function hydrateDriverProfile(driverId) {
+      currentDriver = findProfileDriver(driverId);
+      const roleShort = currentDriver.role.split('•')[0].trim();
+
+      document.getElementById('bc-driver').textContent = `${currentDriver.name} (${currentDriver.id})`;
+      document.getElementById('prof-avatar').textContent = currentDriver.initials;
+      document.getElementById('prof-name').textContent = currentDriver.name;
+      document.getElementById('prof-role').textContent = `— ${roleShort}`;
+      document.getElementById('prof-empid').textContent = currentDriver.id;
+      document.getElementById('prof-phone').textContent = currentDriver.phone;
+      document.getElementById('prof-rating-inline').textContent = currentDriver.rating === '—' ? 'New / Ext' : `★ ${currentDriver.rating} (${currentDriver.ratedTrips} trips)`;
+      document.getElementById('prof-station-badge').textContent = currentDriver.office;
+      document.getElementById('prof-employment-badge').textContent = currentDriver.isPool ? 'PGSO Motorpool Pool' : 'Office Dedicated';
+      document.getElementById('assignedVehicleText').textContent = currentDriver.regularVehicle;
+
+      document.getElementById('dossier-station').textContent = currentDriver.office;
+      document.getElementById('dossier-mandate').textContent = currentDriver.role;
+      document.getElementById('dossier-medical').innerHTML = `<span class="size-1.5 rounded-full bg-emerald-600"></span><span>${currentDriver.medical}</span>`;
+      document.getElementById('dossier-readiness').textContent =
+        currentDriver.licState === 'expired'
+          ? 'Blocked (Expired LTO)'
+          : currentDriver.duty === 'on_leave'
+            ? 'On Official Leave'
+            : currentDriver.duty === 'on_duty'
+              ? 'Active Mission Assigned'
+              : 'Immediate Dispatch Ready';
+      document.getElementById('dossier-active-pill').textContent = currentDriver.licState === 'expired' ? 'Compliance Hold' : 'Active Driver';
+      document.getElementById('dossier-active-pill').className = currentDriver.licState === 'expired'
+        ? 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold text-rose-700 bg-rose-500/10 border border-rose-500/20 whitespace-nowrap shrink-0'
+        : 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold text-emerald-700 bg-emerald-500/10 border border-emerald-500/20 whitespace-nowrap shrink-0';
+
+      document.getElementById('lic-pill').textContent = currentDriver.licLabel;
+      document.getElementById('lic-number').textContent = currentDriver.license;
+      document.getElementById('lic-codes').textContent = currentDriver.codes;
+      document.getElementById('lic-expiry').textContent = currentDriver.licLabel;
+      document.getElementById('lic-expiry').className = `font-mono font-bold ${currentDriver.licState === 'expired' ? 'text-rose-600' : currentDriver.licState === 'expiring' ? 'text-amber-600' : 'text-emerald-700'}`;
+      document.getElementById('lic-front-label').textContent = `license_front_${currentDriver.id}.jpg`;
+      document.getElementById('lic-back-label').textContent = `license_back_${currentDriver.id}.jpg`;
+      document.getElementById('sched-subtitle').textContent = `Official PGSO motorpool dispatch schedule, operational availability, and March 2026 calendar logs for ${currentDriver.name}.`;
+
+      renderDutyBadge(currentDriver.duty);
+      selectDutyChoice(currentDriver.duty);
+      renderAttendanceAndRatings();
+      renderScheduleLogTable();
+      renderEventCalendars();
+    }
+
     function switchMainScheduleTab(mode) {
       const logSec = document.getElementById('sectionScheduleLog');
       const calSec = document.getElementById('sectionEventCalendar');
       const btnLog = document.getElementById('tabBtnLog');
       const btnCal = document.getElementById('tabBtnCal');
+      const cnt = document.getElementById('sched-tab-count');
       const desc = document.getElementById('scheduleViewDesc');
 
       if (mode === 'log') {
         logSec.classList.remove('hidden');
         calSec.classList.add('hidden');
-        btnLog.className = 'px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-2 bg-card text-foreground shadow-xs border border-border';
-        btnCal.className = 'px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-2 text-muted-foreground hover:text-foreground';
-        desc.textContent = 'Interactive schedule log with scannable shift records and modal inspection.';
+        btnLog.className = 'px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-2 bg-primary text-white shadow-xs';
+        btnCal.className = 'px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-2 text-muted-foreground hover:text-foreground hover:bg-muted/60';
+        if (cnt) cnt.className = 'ml-1 text-[10px] font-mono py-0.5 px-2 rounded-full bg-white/20 text-white';
+        desc.textContent = 'Click any mission row to inspect dispatch route, Trip Ticket reference, and vehicle assignment.';
       } else {
         logSec.classList.add('hidden');
         calSec.classList.remove('hidden');
-        btnCal.className = 'px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-2 bg-card text-foreground shadow-xs border border-border';
-        btnLog.className = 'px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-2 text-muted-foreground hover:text-foreground';
-        desc.textContent = 'Interactive availability timeline, weekly duty matrix, and monthly calendar.';
+        btnCal.className = 'px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-2 bg-primary text-white shadow-xs';
+        btnLog.className = 'px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-2 text-muted-foreground hover:text-foreground hover:bg-muted/60';
+        if (cnt) cnt.className = 'ml-1 text-[10px] font-mono py-0.5 px-2 rounded-full bg-muted text-muted-foreground';
+        desc.textContent = 'Interactive availability timeline, weekly duty matrix, and March 2026 monthly calendar.';
+        renderEventCalendars();
       }
     }
 
-    // Sub Calendar Views (Month, Week, Day)
     function setSubCalendarView(mode) {
+      subCalView = mode;
       const vMonth = document.getElementById('subViewMonth');
       const vWeek = document.getElementById('subViewWeek');
       const vDay = document.getElementById('subViewDay');
       const bMonth = document.getElementById('subBtnMonth');
       const bWeek = document.getElementById('subBtnWeek');
       const bDay = document.getElementById('subBtnDay');
-      const lbl = document.getElementById('calHeaderDate');
 
-      [vMonth, vWeek, vDay].forEach(v => v.classList.add('hidden'));
-      [bMonth, bWeek, bDay].forEach(b => {
+      [vMonth, vWeek, vDay].forEach((v) => v.classList.add('hidden'));
+      [bMonth, bWeek, bDay].forEach((b) => {
         b.className = 'px-3 py-1 rounded-md text-muted-foreground hover:text-foreground cursor-pointer';
       });
 
+      const activeBtnCls = 'px-3 py-1 rounded-md bg-primary text-white font-bold shadow-2xs cursor-pointer';
       if (mode === 'month') {
         vMonth.classList.remove('hidden');
-        bMonth.className = 'px-3 py-1 rounded-md bg-card text-foreground font-bold shadow-2xs cursor-pointer';
-        lbl.textContent = 'October 2026';
+        bMonth.className = activeBtnCls;
       } else if (mode === 'week') {
         vWeek.classList.remove('hidden');
-        bWeek.className = 'px-3 py-1 rounded-md bg-card text-foreground font-bold shadow-2xs cursor-pointer';
-        lbl.textContent = 'Oct 19 – 25, 2026 (Week 43)';
+        bWeek.className = activeBtnCls;
       } else {
         vDay.classList.remove('hidden');
-        bDay.className = 'px-3 py-1 rounded-md bg-card text-foreground font-bold shadow-2xs cursor-pointer';
-        lbl.textContent = 'Wednesday, Oct 21, 2026';
+        bDay.className = activeBtnCls;
       }
+      renderEventCalendars();
     }
 
-    // Shift Details Modal
-    function openShiftDetail(date, time, dest, ref, veh, status, notes, pax, count) {
-      document.getElementById('dtlDate').textContent = date;
-      document.getElementById('dtlTime').textContent = time;
-      document.getElementById('dtlDestination').textContent = dest;
-      document.getElementById('dtlTripRef').textContent = 'Trip Ref: ' + ref;
-      document.getElementById('dtlVehicle').textContent = veh;
-      document.getElementById('dtlStatus').textContent = '● ' + status;
-      document.getElementById('dtlNotes').textContent = notes;
-      document.getElementById('dtlPassenger').textContent = pax;
-      document.getElementById('dtlPaxCount').textContent = count + ' Personnel';
-      
+    function shiftCalendarPeriod(delta) {
+      const step = subCalView === 'week' ? delta * 7 : delta;
+      focusDay = Math.max(1, Math.min(31, focusDay + step));
+      renderEventCalendars();
+    }
+
+    function resetCalendarToday() {
+      focusDay = 27;
+      setSubCalendarView('week');
+    }
+
+    function inspectMission(b) {
+      const win = `${String(b.startHour).padStart(2, '0')}:00 - ${String(b.endHour).padStart(2, '0')}:00`;
+      document.getElementById('dtlDate').textContent = b.endDate ? `${b.date} to ${b.endDate}` : b.date;
+      document.getElementById('dtlTime').textContent = win;
+      document.getElementById('dtlDestination').textContent = b.dest;
+      document.getElementById('dtlTripRef').textContent = 'Trip Ref: ' + b.tt;
+      document.getElementById('dtlVehicle').textContent = b.vehicle;
+      document.getElementById('dtlStatus').textContent = '● ' + b.statusLabel;
+      document.getElementById('dtlNotes').textContent = b.note;
+      document.getElementById('dtlPassenger').textContent = `${b.office} (${b.toRef})`;
+      document.getElementById('dtlPaxCount').textContent = `${b.channel} • ${b.risRef}`;
+
       const m = document.getElementById('shiftDetailModal');
       m.classList.remove('hidden');
       m.classList.add('flex');
@@ -1086,17 +1463,16 @@
       m.classList.remove('flex');
     }
 
-    // Exact Live UpdateDutyModal Logic
-    let currentSelectedDuty = 'on_duty';
     function selectDutyChoice(choice) {
       currentSelectedDuty = choice;
       const bOnDuty = document.getElementById('optOnDuty');
       const bStandby = document.getElementById('optStandby');
       const bOnLeave = document.getElementById('optOnLeave');
       const leaveSec = document.getElementById('leaveFormSection');
+      const errBox = document.getElementById('duty-form-error');
+      if (errBox) errBox.classList.add('hidden');
 
-      // Reset
-      [bOnDuty, bStandby, bOnLeave].forEach(b => {
+      [bOnDuty, bStandby, bOnLeave].forEach((b) => {
         b.className = 'p-3 rounded-xl border text-center transition-all cursor-pointer flex flex-col items-center gap-1.5 bg-card border-border hover:bg-muted/40 text-muted-foreground';
       });
 
@@ -1113,6 +1489,9 @@
     }
 
     function openDutyModal() {
+      document.getElementById('duty-modal-driver').textContent = `${currentDriver.name} • ${currentDriver.id}`;
+      document.getElementById('duty-form-error').classList.add('hidden');
+      selectDutyChoice(currentDriver.duty);
       const m = document.getElementById('dutyModal');
       m.classList.remove('hidden');
       m.classList.add('flex');
@@ -1126,24 +1505,48 @@
 
     function handleDutySubmit(e) {
       e.preventDefault();
-      const textSpan = document.getElementById('currentStatusText');
-      const badge = document.getElementById('currentStatusBadge');
+      const errBox = document.getElementById('duty-form-error');
+      const noteInput = document.getElementById('duty-audit-note');
+      let summary = '';
 
-      if (currentSelectedDuty === 'on_duty') {
-        textSpan.textContent = 'Available / On-Duty';
-        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-emerald-700 bg-emerald-500/10 rounded-lg border border-emerald-500/20 whitespace-nowrap shrink-0';
-      } else if (currentSelectedDuty === 'standby') {
-        textSpan.textContent = 'Standby Pool';
-        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-blue-700 bg-blue-500/10 rounded-lg border border-blue-500/20 whitespace-nowrap shrink-0';
+      if (currentSelectedDuty === 'on_leave') {
+        const purpose = (document.getElementById('inputLeavePurpose').value || '').trim();
+        const start = document.getElementById('inputLeaveStart').value;
+        const ret = document.getElementById('inputLeaveReturn').value;
+        if (!purpose || !start || !ret) {
+          errBox.textContent = 'Enter leave purpose, start date, and expected return date before logging Official Leave.';
+          errBox.classList.remove('hidden');
+          return;
+        }
+        summary = `Toggled to On Official Leave (${start} to ${ret}) — ${purpose}.`;
+      } else if (currentSelectedDuty === 'on_duty') {
+        summary = 'Marked On Duty by PGSO Admin.';
       } else {
-        textSpan.textContent = 'On Leave';
-        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-amber-700 bg-amber-500/10 rounded-lg border border-amber-500/20 whitespace-nowrap shrink-0';
+        summary = 'Returned to Standby Pool by PGSO Admin.';
       }
+
+      const extraNote = (noteInput.value || '').trim();
+      if (extraNote) summary += ` Note: ${extraNote}`;
+
+      currentDriver.duty = currentSelectedDuty;
+      currentDriver.attendanceLogs.unshift({
+        at: '2026-03-27 Just now',
+        actor: 'Admin (R. De Guzman)',
+        change: summary
+      });
+      noteInput.value = '';
+      renderDutyBadge(currentDriver.duty);
+      document.getElementById('dossier-readiness').textContent = currentDriver.duty === 'on_leave' ? 'On Official Leave' : currentDriver.duty === 'on_duty' ? 'Active Mission Assigned' : 'Immediate Dispatch Ready';
+      renderAttendanceAndRatings();
+      renderEventCalendars();
       closeDutyModal();
+      showToast(`Updated ${currentDriver.name} duty status & recorded in Attendance Log.`);
     }
 
-    // Assign Vehicle Modal
     function openAssignVehicleModal() {
+      document.getElementById('veh-modal-driver').textContent = `${currentDriver.name} (${currentDriver.id})`;
+      document.getElementById('vehicleSelect').value = currentDriver.regularVehicle;
+      document.getElementById('admin-veh-trigger-label').textContent = currentDriver.regularVehicle;
       const m = document.getElementById('assignVehicleModal');
       m.classList.remove('hidden');
       m.classList.add('flex');
@@ -1155,11 +1558,66 @@
       m.classList.remove('flex');
     }
 
-    function saveVehicleAssignment() {
-      const sel = document.getElementById('vehicleSelect');
-      document.getElementById('assignedVehicleText').textContent = sel.value;
-      closeAssignVehicleModal();
+    function toggleAdminVehDropdown(forceClose) {
+      const menu = document.getElementById('admin-veh-menu');
+      if (!menu) return;
+      const shouldOpen = forceClose === false ? false : menu.classList.contains('hidden');
+      menu.classList.toggle('hidden', !shouldOpen);
+      if (shouldOpen) {
+        const s = document.getElementById('admin-veh-search');
+        if (s) { s.value = ''; renderAdminVehOptions(''); s.focus(); }
+      }
     }
+
+    function renderAdminVehOptions(q) {
+      const list = document.getElementById('admin-veh-options');
+      if (!list) return;
+      const current = document.getElementById('vehicleSelect').value;
+      const query = (q || '').trim().toLowerCase();
+      const filtered = ADMIN_REGULAR_VEHICLES.filter((v) => `${v.value} ${v.label} ${v.office}`.toLowerCase().includes(query));
+      list.innerHTML = filtered.length ? filtered.map((v) => `
+        <button type="button" onclick="selectAdminRegularVehicle('${v.value.replace(/'/g, "\\'")}', '${v.label.replace(/'/g, "\\'")} (${v.office})')" class="w-full px-2.5 py-2 rounded-lg text-left text-xs flex items-center justify-between gap-2 hover:bg-blue-50 cursor-pointer ${v.value === current ? 'bg-blue-50 text-primary font-bold' : 'text-foreground'}">
+          <span class="truncate">${v.label}</span>
+          <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-muted text-muted-foreground shrink-0">${v.office}</span>
+        </button>`).join('') : '<p class="text-[11px] text-muted-foreground text-center py-3">No matching provincial unit.</p>';
+    }
+
+    function selectAdminRegularVehicle(val, displayLabel) {
+      document.getElementById('vehicleSelect').value = val;
+      document.getElementById('admin-veh-trigger-label').textContent = displayLabel;
+      toggleAdminVehDropdown(false);
+    }
+
+    function saveVehicleAssignment() {
+      const nextVeh = document.getElementById('vehicleSelect').value;
+      currentDriver.regularVehicle = nextVeh;
+      document.getElementById('assignedVehicleText').textContent = nextVeh;
+      currentDriver.attendanceLogs.unshift({
+        at: '2026-03-27 Just now',
+        actor: 'Admin (R. De Guzman)',
+        change: `Updated regular designated service vehicle to ${nextVeh}.`
+      });
+      renderAttendanceAndRatings();
+      closeAssignVehicleModal();
+      showToast(`Designated ${nextVeh} for ${currentDriver.name}.`);
+    }
+
+    document.addEventListener('click', (e) => {
+      const box = document.getElementById('admin-veh-combobox');
+      if (box && !box.contains(e.target)) toggleAdminVehDropdown(false);
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeShiftDetail();
+        closeDutyModal();
+        closeAssignVehicleModal();
+        toggleMobileNav(false);
+      }
+    });
+
+    const params = new URLSearchParams(window.location.search);
+    hydrateDriverProfile(params.get('id') || 'PGSO-DRV-004');
   </script>
 
 </body>

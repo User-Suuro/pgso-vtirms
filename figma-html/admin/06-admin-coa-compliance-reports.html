@@ -13,43 +13,18 @@
       theme: {
         extend: {
           colors: {
-            primary: {
-              DEFAULT: '#1b3fa1',
-              foreground: '#ffffff',
-              hover: '#153282'
-            },
+            primary: { DEFAULT: '#1b3fa1', foreground: '#ffffff', hover: '#153282' },
             background: '#f8fafc',
             foreground: '#0f172a',
-            card: {
-              DEFAULT: '#ffffff',
-              foreground: '#0f172a'
-            },
-            muted: {
-              DEFAULT: '#f1f5f9',
-              foreground: '#64748b'
-            },
+            card: { DEFAULT: '#ffffff', foreground: '#0f172a' },
+            muted: { DEFAULT: '#f1f5f9', foreground: '#64748b' },
             border: '#e2e8f0',
             input: '#cbd5e1',
-            destructive: {
-              DEFAULT: '#dc2626',
-              foreground: '#ffffff'
-            },
-            success: {
-              DEFAULT: '#15803d',
-              foreground: '#ffffff'
-            },
-            warning: {
-              DEFAULT: '#b45309',
-              foreground: '#ffffff'
-            },
-            secondary: {
-              DEFAULT: '#f1f5f9',
-              foreground: '#1e293b'
-            },
-            accent: {
-              DEFAULT: '#dbeafe',
-              foreground: '#1b3fa1'
-            }
+            destructive: { DEFAULT: '#dc2626', foreground: '#ffffff' },
+            success: { DEFAULT: '#15803d', foreground: '#ffffff' },
+            warning: { DEFAULT: '#b45309', foreground: '#ffffff' },
+            secondary: { DEFAULT: '#f1f5f9', foreground: '#1e293b' },
+            accent: { DEFAULT: '#dbeafe', foreground: '#1b3fa1' }
           },
           fontFamily: {
             sans: ['"Plus Jakarta Sans"', 'sans-serif'],
@@ -66,62 +41,65 @@
 </head>
 <body class="min-h-screen bg-background font-sans text-foreground antialiased flex flex-col">
 
-  <!-- Top Header (matches components/layout/top-header.tsx exactly) -->
+  <!-- Top Header -->
   <header class="h-14 bg-primary text-primary-foreground px-3 sm:px-6 flex items-center justify-between gap-2 shadow-xs shrink-0">
-    <!-- Brand / Logo -->
     <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+      <button type="button" onclick="toggleMobileNav(true)" aria-label="Open navigation menu"
+        class="md:hidden size-10 flex items-center justify-center rounded-lg text-primary-foreground hover:bg-primary-foreground/10 cursor-pointer">
+        <svg class="size-5" viewBox="0 0 256 256" fill="currentColor">
+          <path d="M224,128a8,8,0,0,1-8,8H40a8,8,0,0,1,0-16H216A8,8,0,0,1,224,128ZM40,72H216a8,8,0,0,0,0-16H40a8,8,0,0,0,0,16ZM216,184H40a8,8,0,0,0,0,16H216a8,8,0,0,0,0-16Z"></path>
+        </svg>
+      </button>
       <div class="size-8 rounded-full bg-white flex items-center justify-center p-1 shadow-xs shrink-0 overflow-hidden">
         <img src="../../public/logo.svg" alt="PGSO Provincial Seal" class="size-full object-contain" onerror="this.onerror=null; this.src='/logo.svg';" />
       </div>
-      <span class="font-bold text-xs sm:text-base tracking-wider text-primary-foreground">
-        PGSO-VTIRMS
-      </span>
+      <span class="font-bold text-xs sm:text-base tracking-wider text-primary-foreground">PGSO-VTIRMS</span>
     </div>
 
-    <!-- Center Search Bar -->
+    <!-- Global Search -->
     <div class="flex-1 max-w-xs sm:max-w-xl mx-1 sm:mx-4 md:mx-8">
       <div class="relative flex items-center">
         <svg class="absolute left-3 size-4 text-muted-foreground pointer-events-none z-10" viewBox="0 0 256 256" fill="currentColor">
           <path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"></path>
         </svg>
         <input
+          id="global-search"
           type="search"
-          placeholder="Search tickets, vehicles, drivers..."
+          oninput="setReportSearch(this.value)"
+          placeholder="Search plates, offices, drivers, or Trip Tickets..."
           class="h-10 pl-9 pr-3 sm:pr-4 rounded-full bg-card text-foreground placeholder:text-muted-foreground text-xs sm:text-sm border-transparent focus:outline-none focus:ring-2 focus:ring-primary/40 shadow-xs w-full"
         />
       </div>
     </div>
 
-    <!-- Right Controls: Notification, User Profile, Sign Out -->
+    <!-- Right Controls -->
     <div class="flex items-center gap-1 sm:gap-3 shrink-0">
-      <!-- Notification Button -->
       <button
         type="button"
+        onclick="showToast('COA Circular 75-6 Audit: Daet fuel rate ₱68.50/L synced for March 2026.')"
         aria-label="Notifications"
-        class="relative size-10 flex items-center justify-center text-primary-foreground/90 hover:text-primary-foreground transition-all duration-150 ease-out cursor-pointer shrink-0 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-foreground rounded-lg"
+        class="relative size-10 flex items-center justify-center text-primary-foreground/90 hover:text-primary-foreground transition-all cursor-pointer shrink-0 rounded-lg"
       >
         <svg class="size-5" viewBox="0 0 256 256" fill="currentColor">
           <path d="M221.8,175.94C216.25,166.38,208,139.33,208,104a80,80,0,1,0-160,0c0,35.34-8.26,62.38-13.81,71.94A16,16,0,0,0,48,200H88.81a40,40,0,0,0,78.38,0H208a16,16,0,0,0,13.8-24.06ZM128,216a24,24,0,0,1-22.62-16h45.24A24,24,0,0,1,128,216ZM48,184c7.7-13.24,16-43.92,16-80a64,64,0,1,1,128,0c0,36.05,8.28,66.73,16,80Z"></path>
         </svg>
+        <span class="absolute top-2 right-2 size-2 rounded-full bg-amber-400"></span>
       </button>
 
-      <!-- User Profile (AD - Admin) -->
       <div class="flex items-center gap-2 pl-2 border-l border-primary-foreground/20">
-        <div class="size-8 rounded-full bg-primary-foreground text-primary font-bold text-xs flex items-center justify-center shadow-xs">
-          AD
-        </div>
+        <div class="size-8 rounded-full bg-primary-foreground text-primary font-bold text-xs flex items-center justify-center shadow-xs">AD</div>
         <div class="text-left hidden sm:block">
           <p class="text-xs font-bold text-primary-foreground leading-tight">Admin</p>
           <p class="text-xs text-primary-foreground/80 leading-tight">Administrator</p>
         </div>
       </div>
 
-      <!-- Sign Out Button -->
       <button
         type="button"
+        onclick="showToast('Session active as System Administrator (PGSO). Sign-out disabled in preview.')"
         aria-label="Sign out"
         title="Sign out of PGSO-VTIRMS"
-        class="relative size-10 flex items-center justify-center text-primary-foreground/80 hover:text-primary-foreground hover:bg-primary-foreground/10 transition-all duration-150 ease-out cursor-pointer shrink-0 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-foreground rounded-lg"
+        class="relative size-10 flex items-center justify-center text-primary-foreground/80 hover:text-primary-foreground hover:bg-primary-foreground/10 transition-all cursor-pointer shrink-0 rounded-lg"
       >
         <svg class="size-4" viewBox="0 0 256 256" fill="currentColor">
           <path d="M112,216a8,8,0,0,1-8,8H48a16,16,0,0,1-16-16V48A16,16,0,0,1,48,32h56a8,8,0,0,1,0,16H48V208h56A8,8,0,0,1,112,216Zm109.66-93.66-40-40a8,8,0,0,0-11.32,11.32L196.69,120H104a8,8,0,0,0,0,16h92.69l-26.35,26.34a8,8,0,0,0,11.32,11.32l40-40A8,8,0,0,0,221.66,122.34Z"></path>
@@ -130,66 +108,72 @@
     </div>
   </header>
 
-  <!-- Navbar (matches components/layout/navbar.tsx with Audit Reports active) -->
+  <!-- Desktop Navigation -->
   <nav class="hidden md:flex bg-card border-b border-border px-6 items-center gap-8 text-sm font-semibold overflow-x-auto shadow-2xs" aria-label="Desktop Module Navigation">
-    <a href="01-admin-dashboard.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground">
-      <span>Dashboard</span>
-    </a>
-    <a href="02-admin-user-management.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground">
-      <span>User Management</span>
-    </a>
-    <a href="07-admin-vehicle-management.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground">
-      <span>Vehicle Management</span>
-    </a>
-    <a href="09-admin-driver-management.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground">
-      <span>Driver Management</span>
-    </a>
+    <a href="01-admin-dashboard.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground"><span>Dashboard</span></a>
+    <a href="02-admin-user-management.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground"><span>User Management</span></a>
+    <a href="07-admin-vehicle-management.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground"><span>Vehicle Management</span></a>
+    <a href="09-admin-driver-management.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground"><span>Driver Management</span></a>
     <a href="05-admin-audit-reports.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-primary font-bold">
       <span>Audit Reports</span>
       <span class="absolute bottom-0 left-0 right-0 h-0.5 bg-primary" aria-hidden="true"></span>
     </a>
-    <a href="12-admin-settings.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground">
-      <span>Settings</span>
-    </a>
+    <a href="12-admin-settings.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground"><span>Settings</span></a>
   </nav>
 
-  <!-- Main Content Container -->
-  <main class="flex-1 p-4 sm:p-6 lg:p-8 space-y-4 sm:space-y-6 max-w-7xl w-full mx-auto">
+  <!-- Mobile Navigation Drawer -->
+  <div id="mobile-nav-drawer" onclick="if (event.target === this) toggleMobileNav(false)"
+    class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs md:hidden">
+    <div class="w-72 max-w-[85vw] h-full bg-card border-r border-border shadow-xl p-4 flex flex-col gap-4">
+      <div class="flex items-center justify-between pb-3 border-b border-border">
+        <span class="font-bold text-sm text-foreground">Admin Console</span>
+        <button type="button" onclick="toggleMobileNav(false)" class="size-9 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground flex items-center justify-center cursor-pointer">✕</button>
+      </div>
+      <div class="flex flex-col gap-1 text-sm font-semibold">
+        <a href="01-admin-dashboard.html" class="h-10 px-3 rounded-lg flex items-center text-muted-foreground hover:bg-muted hover:text-foreground">Dashboard</a>
+        <a href="02-admin-user-management.html" class="h-10 px-3 rounded-lg flex items-center text-muted-foreground hover:bg-muted hover:text-foreground">User Management</a>
+        <a href="07-admin-vehicle-management.html" class="h-10 px-3 rounded-lg flex items-center text-muted-foreground hover:bg-muted hover:text-foreground">Vehicle Management</a>
+        <a href="09-admin-driver-management.html" class="h-10 px-3 rounded-lg flex items-center text-muted-foreground hover:bg-muted hover:text-foreground">Driver Management</a>
+        <a href="05-admin-audit-reports.html" class="h-10 px-3 rounded-lg flex items-center bg-primary/10 text-primary font-bold">Audit Reports</a>
+        <a href="12-admin-settings.html" class="h-10 px-3 rounded-lg flex items-center text-muted-foreground hover:bg-muted hover:text-foreground">Settings</a>
+      </div>
+    </div>
+  </div>
 
-    <!-- Breadcrumb & Header Banner -->
-    <div class="space-y-3">
-      <!-- Breadcrumb -->
-      <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-xs text-muted-foreground">
-        <a href="01-admin-dashboard.html" class="hover:text-foreground transition-colors">Dashboard</a>
-        <span>/</span>
-        <a href="05-admin-audit-reports.html" class="hover:text-foreground transition-colors">Audit Reports</a>
-        <span>/</span>
-        <span class="font-bold text-foreground">COA Fleet Compliance</span>
-      </nav>
+  <!-- Main Content -->
+  <main class="flex-1 p-4 sm:p-6 lg:p-8 space-y-5 max-w-7xl w-full mx-auto">
 
-      <!-- Title & Action Banner (CLEANED UP: Proper GasPump icon, unified font sizes, whitespace-nowrap badge) -->
-      <div class="p-4 sm:p-5 rounded-xl border border-border bg-card shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <!-- Image 1 Chevron Breadcrumb -->
+    <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-sm flex-wrap">
+      <a href="01-admin-dashboard.html" class="font-medium text-primary hover:underline">Dashboard</a>
+      <svg class="size-3.5 text-muted-foreground shrink-0" viewBox="0 0 256 256" fill="currentColor">
+        <path d="M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z"></path>
+      </svg>
+      <a href="05-admin-audit-reports.html" class="font-medium text-primary hover:underline">Audit Reports</a>
+      <svg class="size-3.5 text-muted-foreground shrink-0" viewBox="0 0 256 256" fill="currentColor">
+        <path d="M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z"></path>
+      </svg>
+      <span class="font-semibold text-foreground">COA Fleet Compliance</span>
+    </nav>
+
+    <!-- Title & Action Banner -->
+    <div class="bg-card border border-border rounded-xl shadow-xs overflow-hidden">
+      <div class="px-4 sm:px-6 pt-8 sm:pt-10 pb-5 sm:pb-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div class="flex items-center gap-3.5 min-w-0">
-          <!-- Phosphor GasPump Icon (replacing dollar sign) -->
-          <div class="size-11 sm:size-12 rounded-xl bg-primary/10 text-primary border border-primary/20 flex items-center justify-center shrink-0">
+          <div class="size-11 sm:size-12 rounded-xl bg-muted text-muted-foreground border border-border flex items-center justify-center shrink-0">
             <svg class="size-5" viewBox="0 0 256 256" fill="currentColor">
               <path d="M240,104a32,32,0,0,0-54.63-22.63l-.09.09L168,98.74V56a16,16,0,0,0-16-16H56A16,16,0,0,0,40,56V216a8,8,0,0,0,16,0V144h96v72a8,8,0,0,0,16,0V114.75l22.63-22.63a16,16,0,0,1,27.31,11.31v80.14a24,24,0,0,1-48,0V160a8,8,0,0,0-16,0v23.57a40,40,0,0,0,80,0V104ZM56,56h96v72H56ZM136,88a8,8,0,0,1-8,8H80a8,8,0,0,1,0-16h48A8,8,0,0,1,136,88Z"></path>
             </svg>
           </div>
-
           <div class="space-y-1 min-w-0">
             <div class="flex flex-wrap items-center gap-2">
-              <h1 class="text-base sm:text-lg font-bold text-foreground truncate">
-                COA Fuel Consumption &amp; Fleet Operations Report
-              </h1>
-              <!-- Fixed Badge with whitespace-nowrap & non-breaking hyphen so it never breaks to 75- and 6 -->
+              <h1 class="text-lg sm:text-xl font-bold text-foreground truncate">COA Fuel Consumption &amp; Fleet Operations Report</h1>
               <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-primary/10 text-primary border border-primary/20 whitespace-nowrap shrink-0">
                 COA Circular 75&#8209;6
               </span>
             </div>
-
-            <p class="text-xs text-muted-foreground truncate sm:whitespace-normal">
-              Official statutory liquidations, monthly fuel consumption per office, and operational fleet distance auditing.
+            <p class="text-xs sm:text-sm text-muted-foreground">
+              Official statutory liquidations, Daet municipal fuel outlays, LTO/GSIS cost forecasts, office travel counts, and certified driver performance.
             </p>
           </div>
         </div>
@@ -197,7 +181,7 @@
         <div class="flex items-center gap-2 self-start md:self-auto shrink-0 flex-wrap">
           <a
             href="05-admin-audit-reports.html"
-            class="inline-flex items-center gap-1.5 h-8 px-3 text-xs font-semibold rounded-lg bg-card border border-border text-foreground hover:bg-muted shadow-2xs transition-all cursor-pointer"
+            class="inline-flex items-center gap-1.5 h-9 px-3.5 text-xs font-semibold rounded-lg bg-card border border-border text-foreground hover:bg-muted shadow-2xs transition-all cursor-pointer"
           >
             <svg class="size-3.5 text-muted-foreground" viewBox="0 0 256 256" fill="currentColor">
               <path d="M208,40H48A16,16,0,0,0,32,56V200a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V56A16,16,0,0,0,208,40ZM48,56H208V72H48ZM208,200H48V88H208V200Z"></path>
@@ -207,7 +191,8 @@
 
           <button
             type="button"
-            class="inline-flex items-center gap-1.5 h-8 px-3 text-xs font-semibold rounded-lg bg-primary text-primary-foreground hover:bg-primary-hover shadow-xs transition-all cursor-pointer"
+            onclick="batchExportAll()"
+            class="inline-flex items-center gap-1.5 h-9 px-3.5 text-xs font-bold rounded-lg bg-primary text-primary-foreground hover:bg-primary-hover shadow-xs transition-all cursor-pointer"
           >
             <svg class="size-3.5" viewBox="0 0 256 256" fill="currentColor">
               <path d="M224,152v56a16,16,0,0,1-16,16H48a16,16,0,0,1-16-16V152a8,8,0,0,1,16,0v56H208V152a8,8,0,0,1,16,0Zm-101.66,5.66a8,8,0,0,0,11.32,0l40-40a8,8,0,0,0-11.32-11.32L136,132.69V40a8,8,0,0,0-16,0v92.69L93.66,106.34a8,8,0,0,0-11.32,11.32Z"></path>
@@ -216,39 +201,51 @@
           </button>
         </div>
       </div>
+
+      <!-- Daet Weekly Reference Rate Notice (Defense Feedback #7 + _suggestions.md) -->
+      <div class="px-4 sm:px-6 py-3 bg-muted/20 border-t border-border flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-2 text-muted-foreground">
+          <span class="size-2 rounded-full bg-primary shrink-0"></span>
+          <span>
+            <strong class="text-foreground">Daet, Camarines Norte Weekly Fuel Rate:</strong>
+            <span id="daet-rate-banner" class="font-mono font-bold text-primary">₱68.50/L Diesel</span>
+            <span class="hidden sm:inline">• Official Tuesday PGSO PO benchmark used for RIS &amp; COA liquidation costing.</span>
+          </span>
+        </div>
+        <a href="12-admin-settings.html" class="font-semibold text-primary hover:underline shrink-0">
+          Update Weekly Daet Fuel Rate →
+        </a>
+      </div>
     </div>
 
-    <!-- 4 Statutory KPI Metric Cards (Refined to match live system KpiCard standard: clean, no heavy colored boxes) -->
+    <!-- 4 Statutory KPI Summary Cards -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-      <!-- KPI 1 -->
       <div class="p-4 sm:p-5 rounded-xl border border-border bg-card shadow-xs flex items-start justify-between gap-3">
         <div class="space-y-1">
           <p class="text-xs font-semibold text-muted-foreground">Total Fuel Consumed</p>
-          <p class="text-2xl sm:text-3xl font-extrabold text-foreground font-mono tracking-tight">4,820.0 L</p>
-          <p class="text-[11px] text-muted-foreground mt-1">Across 14 active heavy &amp; light units</p>
+          <p id="kpi-liters" class="text-2xl sm:text-3xl font-extrabold text-foreground font-mono tracking-tight">2,980.0 L</p>
+          <p id="kpi-liters-sub" class="text-[11px] text-muted-foreground mt-1">Across active PGCN &amp; PGSO units</p>
         </div>
         <svg class="size-5 text-muted-foreground/60 shrink-0" viewBox="0 0 256 256" fill="currentColor">
           <path d="M240,104a32,32,0,0,0-54.63-22.63l-.09.09L168,98.74V56a16,16,0,0,0-16-16H56A16,16,0,0,0,40,56V216a8,8,0,0,0,16,0V144h96v72a8,8,0,0,0,16,0V114.75l22.63-22.63a16,16,0,0,1,27.31,11.31v80.14a24,24,0,0,1-48,0V160a8,8,0,0,0-16,0v23.57a40,40,0,0,0,80,0V104ZM56,56h96v72H56ZM136,88a8,8,0,0,1-8,8H80a8,8,0,0,1,0-16h48A8,8,0,0,1,136,88Z"></path>
         </svg>
       </div>
 
-      <!-- KPI 2 -->
       <div class="p-4 sm:p-5 rounded-xl border border-border bg-card shadow-xs flex items-start justify-between gap-3">
         <div class="space-y-1">
           <p class="text-xs font-semibold text-muted-foreground">Total Fuel Expenditure</p>
-          <p class="text-2xl sm:text-3xl font-extrabold text-foreground font-mono tracking-tight">₱361,500.00</p>
-          <p class="text-[11px] text-muted-foreground mt-1">Billed via Provincial Fuel PO</p>
+          <p id="kpi-cost" class="text-2xl sm:text-3xl font-extrabold text-foreground font-mono tracking-tight">₱204,130.00</p>
+          <p id="kpi-cost-sub" class="text-[11px] text-muted-foreground mt-1">Daet PO @ ₱68.50/L Diesel</p>
         </div>
         <svg class="size-5 text-muted-foreground/60 shrink-0" viewBox="0 0 256 256" fill="currentColor">
-          <path d="M224,48H32a8,8,0,0,0-8,8V192a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A8,8,0,0,0,224,48ZM208,192H48V160h160v32Zm0-48H48V64H208v80Zm-80-32a24,24,0,1,1-24-24A24,24,0,0,1,128,112Z"></path>
+          <path d="M224,48H32a8,8,0,0,0-8,8V192a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A8,8,0,0,0,224,48ZM208,192H48V160h160v32Zm0-48H48V64H208v80Z"></path>
         </svg>
       </div>
 
-      <!-- KPI 3 -->
       <div class="p-4 sm:p-5 rounded-xl border border-border bg-card shadow-xs flex items-start justify-between gap-3">
         <div class="space-y-1">
           <p class="text-xs font-semibold text-muted-foreground">Official Fleet Distance</p>
-          <p class="text-2xl sm:text-3xl font-extrabold text-foreground font-mono tracking-tight">19,450 km</p>
+          <p id="kpi-km" class="text-2xl sm:text-3xl font-extrabold text-foreground font-mono tracking-tight">14,560 km</p>
           <p class="text-[11px] text-muted-foreground mt-1">Audited via Certified Trip Tickets</p>
         </div>
         <svg class="size-5 text-muted-foreground/60 shrink-0" viewBox="0 0 256 256" fill="currentColor">
@@ -256,381 +253,175 @@
         </svg>
       </div>
 
-      <!-- KPI 4 -->
       <div class="p-4 sm:p-5 rounded-xl border border-border bg-card shadow-xs flex items-start justify-between gap-3">
         <div class="space-y-1">
           <p class="text-xs font-semibold text-muted-foreground">Average Fleet Efficiency</p>
-          <p class="text-2xl sm:text-3xl font-extrabold text-foreground font-mono tracking-tight">4.03 km/L</p>
-          <p class="text-[11px] text-muted-foreground mt-1">Normal provincial benchmark</p>
+          <p id="kpi-eff" class="text-2xl sm:text-3xl font-extrabold text-foreground font-mono tracking-tight">4.89 km/L</p>
+          <p class="text-[11px] text-muted-foreground mt-1">Provincial highway/municipal mix</p>
         </div>
         <svg class="size-5 text-muted-foreground/60 shrink-0" viewBox="0 0 256 256" fill="currentColor">
-          <path d="M240,112H214.33l-20.2-40.4A16.14,16.14,0,0,0,180,64H76a16.14,16.14,0,0,0-14.13,8.4L41.67,112H16a8,8,0,0,0,0,16h8v64a16,16,0,0,0,16,16H56a16,16,0,0,0,16-16V176H184v16a16,16,0,0,0,16,16h16a16,16,0,0,0,16-16V128h8a8,8,0,0,0,0-16ZM76,80H180l16,32H60ZM56,176H40V128H72v32A16,16,0,0,0,56,176Zm160,0H200a16,16,0,0,0-16-16V128h32Z"></path>
+          <path d="M240,112H214.33l-20.2-40.4A16.14,16.14,0,0,0,180,64H76a16.14,16.14,0,0,0-14.13,8.4L41.67,112H16a8,8,0,0,0,0,16h8v64a16,16,0,0,0,16,16H56a16,16,0,0,0,16-16V176H184v16a16,16,0,0,0,16,16h16a16,16,0,0,0,16-16V128h8a8,8,0,0,0,0-16Z"></path>
         </svg>
       </div>
     </div>
 
-    <!-- Report Sub-Navigation Tabs (Unified sizing and clean borders) -->
-    <div class="border-b border-border flex items-center gap-6 text-xs font-bold text-muted-foreground overflow-x-auto">
-      <button type="button" id="tabBtnFuel" onclick="switchReportTab('fuel')" class="pb-3 text-primary border-b-2 border-primary flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors">
-        <svg class="size-3.5" viewBox="0 0 256 256" fill="currentColor"><path d="M240,104a32,32,0,0,0-54.63-22.63l-.09.09L168,98.74V56a16,16,0,0,0-16-16H56A16,16,0,0,0,40,56V216a8,8,0,0,0,16,0V144h96v72a8,8,0,0,0,16,0V114.75l22.63-22.63a16,16,0,0,1,27.31,11.31v80.14a24,24,0,0,1-48,0V160a8,8,0,0,0-16,0v23.57a40,40,0,0,0,80,0V104ZM56,56h96v72H56ZM136,88a8,8,0,0,1-8,8H80a8,8,0,0,1,0-16h48A8,8,0,0,1,136,88Z"></path></svg>
-        <span>COA Monthly Fuel &amp; Distance</span>
-      </button>
-      <button type="button" id="tabBtnExpiry" onclick="switchReportTab('expiry')" class="pb-3 hover:text-foreground flex items-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer">
-        <svg class="size-3.5" viewBox="0 0 256 256" fill="currentColor"><path d="M208,40H48A16,16,0,0,0,32,56v58.78c0,89.61,75.82,119.34,91,124.39a15.54,15.54,0,0,0,10,0c15.2-5.05,91-34.78,91-124.39V56A16,16,0,0,0,208,40Zm0,74.79c0,78.42-66.35,105.44-80,110.16C114.34,220.22,48,193.2,48,114.79V56h160ZM82.34,133.66,112,163.31l61.66-61.65a8,8,0,0,1,11.31,11.32l-67.31,67.31a8,8,0,0,1-11.32,0L71,145a8,8,0,0,1,11.32-11.32Z"></path></svg>
-        <span>LTO &amp; GSIS Expiry Forecast</span>
-        <span class="ml-1 text-[10px] font-mono py-0.2 px-1.5 rounded-full bg-primary/10 text-primary border border-primary/20">Client</span>
-      </button>
-      <button type="button" id="tabBtnOffice" onclick="switchReportTab('office')" class="pb-3 hover:text-foreground flex items-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer">
-        <svg class="size-3.5" viewBox="0 0 256 256" fill="currentColor"><path d="M240,208H224V96a16,16,0,0,0-16-16H144V40a16,16,0,0,0-16-16H40A16,16,0,0,0,24,40V208H16a8,8,0,0,0,0,16H240a8,8,0,0,0,0-16ZM40,40h88V208H40ZM208,208H144V96h64V208Z"></path></svg>
-        <span>Capitol Office Travel Frequency</span>
-      </button>
-      <button type="button" id="tabBtnDriver" onclick="switchReportTab('driver')" class="pb-3 hover:text-foreground flex items-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer">
-        <svg class="size-3.5" viewBox="0 0 256 256" fill="currentColor"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm-24-88a24,24,0,1,1,24,24A24,24,0,0,1,104,128Z"></path></svg>
-        <span>Driver Duty &amp; Shift Log</span>
-      </button>
+    <!-- Solid-Blue Sub-Navigation Switcher -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="inline-flex items-center rounded-xl border border-border bg-card p-1 shadow-2xs overflow-x-auto max-w-full">
+        <button type="button" id="tabBtnFuel" onclick="switchReportTab('fuel')"
+          class="px-3.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap bg-primary text-white shadow-xs">
+          COA Monthly Fuel &amp; Distance
+        </button>
+        <button type="button" id="tabBtnExpiry" onclick="switchReportTab('expiry')"
+          class="px-3.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap text-muted-foreground hover:text-foreground hover:bg-muted/60">
+          LTO &amp; GSIS Expiry Forecast
+        </button>
+        <button type="button" id="tabBtnOffice" onclick="switchReportTab('office')"
+          class="px-3.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap text-muted-foreground hover:text-foreground hover:bg-muted/60">
+          Capitol Office Travel Frequency
+        </button>
+        <button type="button" id="tabBtnDriver" onclick="switchReportTab('driver')"
+          class="px-3.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap text-muted-foreground hover:text-foreground hover:bg-muted/60">
+          Driver Duty &amp; Shift Log
+        </button>
+      </div>
     </div>
 
     <!-- TAB 1: COA Monthly Fuel & Distance -->
     <div id="tabContentFuel" class="space-y-4">
-<!-- DataGrid Card: Monthly Fuel & Distance Table (Unified standard) -->
-    <div class="bg-card border border-border rounded-xl shadow-xs overflow-hidden">
-      
-      <!-- Filter Bar: Longer Search / Selectors -->
-      <div class="p-4 sm:p-5 border-b border-border flex flex-col md:flex-row md:items-center justify-between gap-3 bg-card">
-        <div class="flex items-center gap-3 flex-wrap">
-          <div class="flex items-center gap-1.5 text-xs text-muted-foreground font-semibold">
-            <span>Fiscal Month:</span>
-            <select class="px-3 py-1.5 text-xs rounded-lg border border-border bg-card font-bold text-foreground focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer">
-              <option>October 2026</option>
-              <option>September 2026</option>
-              <option>August 2026</option>
-              <option>July 2026</option>
-            </select>
+      <div class="bg-card border border-border rounded-xl shadow-xs overflow-hidden">
+        <div class="px-4 sm:px-6 pt-8 sm:pt-10 pb-5 sm:pb-6 border-b border-border flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div class="flex items-center gap-3 flex-wrap">
+            <div class="flex items-center gap-1.5 text-xs text-muted-foreground font-semibold">
+              <span>Fiscal Month:</span>
+              <select id="fiscal-month-select" onchange="setFiscalMonth(this.value)"
+                class="h-9 px-3 text-xs rounded-lg border border-input bg-card font-bold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 cursor-pointer">
+                <option value="2026-03">March 2026</option>
+                <option value="2026-02">February 2026</option>
+                <option value="2026-01">January 2026</option>
+              </select>
+            </div>
+            <div class="flex items-center gap-1.5 text-xs text-muted-foreground font-semibold">
+              <span>Assigned Office:</span>
+              <select id="office-filter-select" onchange="setOfficeFilter(this.value)"
+                class="h-9 px-3 text-xs rounded-lg border border-input bg-card font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 cursor-pointer">
+                <option value="all">All 15 Capitol Offices</option>
+                <option value="PGSO">Provincial General Services Office (PGSO)</option>
+                <option value="PEO">Provincial Engineering Office (PEO)</option>
+                <option value="PHO">Provincial Health Office (PHO)</option>
+                <option value="PAssO">Provincial Assessor's Office (PAssO)</option>
+                <option value="OPAg">Office of the Provincial Agriculturist (OPAg)</option>
+                <option value="ProVet">Provincial Veterinary Office (ProVet)</option>
+              </select>
+            </div>
           </div>
-          <div class="flex items-center gap-1.5 text-xs text-muted-foreground font-semibold">
-            <span>Assigned Office:</span>
-            <select class="px-3 py-1.5 text-xs rounded-lg border border-border bg-card font-medium text-foreground focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer">
-              <option>All 15 Capitol Offices</option>
-              <option>Provincial Governor's Office (PGO)</option>
-              <option>Provincial Health Office (PHO)</option>
-              <option>Provincial Engineer's Office (PEO)</option>
-              <option>Provincial General Services Office (PGSO)</option>
-            </select>
+
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="printCoaForm48()"
+              class="h-9 px-3 text-xs font-semibold rounded-lg border border-border bg-card hover:bg-muted text-foreground flex items-center gap-1.5 transition-colors cursor-pointer">
+              <svg class="size-3.5 text-muted-foreground" viewBox="0 0 256 256" fill="currentColor">
+                <path d="M216,40H40A16,16,0,0,0,24,56V176a16,16,0,0,0,16,16H72v24a8,8,0,0,0,8,8H176a8,8,0,0,0,8-8V192h32a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40ZM168,208H88V160h80Zm48-32H184V152a8,8,0,0,0-8-8H80a8,8,0,0,0-8,8v24H40V56H216Z"></path>
+              </svg>
+              <span>Print COA Form 48</span>
+            </button>
+            <button type="button" onclick="exportCurrentTabSheet()"
+              class="h-9 px-3 text-xs font-semibold rounded-lg border border-border bg-card hover:bg-muted text-foreground flex items-center gap-1.5 transition-colors cursor-pointer">
+              <svg class="size-3.5 text-muted-foreground" viewBox="0 0 256 256" fill="currentColor">
+                <path d="M224,152v56a16,16,0,0,1-16,16H48a16,16,0,0,1-16-16V152a8,8,0,0,1,16,0v56H208V152a8,8,0,0,1,16,0Zm-101.66,5.66a8,8,0,0,0,11.32,0l40-40a8,8,0,0,0-11.32-11.32L136,132.69V40a8,8,0,0,0-16,0v92.69L93.66,106.34a8,8,0,0,0-11.32,11.32Z"></path>
+              </svg>
+              <span>Export Sheet</span>
+            </button>
           </div>
         </div>
 
-        <div class="flex items-center gap-2">
-          <button class="h-8 px-3 text-xs font-semibold rounded-lg border border-border bg-card hover:bg-muted text-foreground flex items-center gap-1.5 transition-colors cursor-pointer">
-            <svg class="size-3.5 text-muted-foreground" viewBox="0 0 256 256" fill="currentColor">
-              <path d="M216,40H40A16,16,0,0,0,24,56V176a16,16,0,0,0,16,16H72v24a8,8,0,0,0,8,8H176a8,8,0,0,0,8-8V192h32a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40ZM168,208H88V160h80Zm48-32H184V152a8,8,0,0,0-8-8H80a8,8,0,0,0-8,8v24H40V56H216Z"></path>
-            </svg>
-            <span>Print COA Form 48</span>
-          </button>
-          <button class="h-8 px-3 text-xs font-semibold rounded-lg border border-border bg-card hover:bg-muted text-foreground flex items-center gap-1.5 transition-colors cursor-pointer">
-            <svg class="size-3.5 text-muted-foreground" viewBox="0 0 256 256" fill="currentColor">
-              <path d="M224,152v56a16,16,0,0,1-16,16H48a16,16,0,0,1-16-16V152a8,8,0,0,1,16,0v56H208V152a8,8,0,0,1,16,0Zm-101.66,5.66a8,8,0,0,0,11.32,0l40-40a8,8,0,0,0-11.32-11.32L136,132.69V40a8,8,0,0,0-16,0v92.69L93.66,106.34a8,8,0,0,0-11.32,11.32Z"></path>
-            </svg>
-            <span>Export Sheet</span>
-          </button>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs table-fixed">
+            <thead>
+              <tr class="bg-muted/40 text-foreground font-bold border-b border-border select-none">
+                <th class="h-11 px-4 w-[24%] truncate">Vehicle &amp; Model</th>
+                <th class="h-11 px-4 w-[22%] truncate">Assigned Office</th>
+                <th class="h-11 px-4 text-right w-[14%] truncate">Fuel Consumed</th>
+                <th class="h-11 px-4 text-right w-[14%] truncate">Daet Cost (₱)</th>
+                <th class="h-11 px-4 text-right w-[13%] truncate">Distance</th>
+                <th class="h-11 px-4 text-right w-[13%] truncate">Efficiency</th>
+              </tr>
+            </thead>
+            <tbody id="fuel-table-body" class="divide-y divide-border"></tbody>
+            <tfoot id="fuel-table-foot"></tfoot>
+          </table>
+        </div>
+
+        <div class="px-4 sm:px-6 py-3 bg-muted/20 border-t border-border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-1 text-xs text-muted-foreground">
+          <span>Audited in accordance with Commission on Audit (COA) Circular No. 75-6</span>
+          <span class="text-[11px] font-semibold text-primary">Certified by Provincial General Services Officer</span>
         </div>
       </div>
-
-      <!-- Table View (Clean typography & font consistency) -->
-      <div class="overflow-x-auto">
-        <table class="w-full text-left text-xs table-fixed">
-          <thead>
-            <tr class="bg-muted/40 text-foreground font-bold border-b border-border select-none">
-              <th class="py-3 px-4 w-[22%] truncate">Vehicle / Plate</th>
-              <th class="py-3 px-4 w-[22%] truncate">Assigned Office</th>
-              <th class="py-3 px-4 text-right w-[14%] truncate">Fuel Liters (L)</th>
-              <th class="py-3 px-4 text-right w-[14%] truncate">Total Cost (₱)</th>
-              <th class="py-3 px-4 text-right w-[14%] truncate">Distance (km)</th>
-              <th class="py-3 px-4 text-right w-[14%] truncate">Fuel Efficiency</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-border">
-            
-            <!-- Vehicle 1 (Clickable Representative Row) -->
-            <tr onclick="openReportModal('fuel', 'Toyota Hilux 4x4 (SAA-1234)', 'PGO • Governor\'s Office', '420.0 L (Diesel)', '₱31,500.00', '2,150 km', '5.12 km/L', 'Daet - Metro Manila / Regional Route', 'PGO-26-0001', 'RIS #3199')" class="hover:bg-muted/30 cursor-pointer transition-colors border-b border-border group">
-              <td class="py-3.5 px-4 align-middle">
-                <p class="font-bold font-mono text-foreground text-xs">SAA-1234</p>
-                <p class="text-[11px] text-muted-foreground truncate">Toyota Hilux 4x4 (White)</p>
-              </td>
-              <td class="py-3.5 px-4 align-middle">
-                <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-blue-500/10 text-blue-700 border border-blue-500/20 truncate">
-                  PGO • Governor's Office
-                </span>
-              </td>
-              <td class="py-3.5 px-4 text-right font-mono font-bold text-foreground align-middle">
-                420.0 L <span class="text-[10px] text-muted-foreground font-normal">Diesel</span>
-              </td>
-              <td class="py-3.5 px-4 text-right font-mono font-bold text-foreground align-middle">
-                ₱31,500.00
-              </td>
-              <td class="py-3.5 px-4 text-right font-mono font-bold text-foreground align-middle">
-                2,150 km
-              </td>
-              <td class="py-3.5 px-4 text-right align-middle">
-                <span class="inline-flex items-center gap-1 font-mono font-bold text-emerald-700 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20 text-[11px]">
-                  5.12 km/L
-                </span>
-              </td>
-            </tr>
-
-            <!-- Vehicle 2 -->
-            <tr class="hover:bg-muted/30 cursor-pointer transition-colors border-b border-border">
-              <td class="py-3.5 px-4 align-middle">
-                <p class="font-bold font-mono text-foreground text-xs">SAB-5678</p>
-                <p class="text-[11px] text-muted-foreground truncate">Nissan Urvan NV350 (Silver)</p>
-              </td>
-              <td class="py-3.5 px-4 align-middle">
-                <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-purple-500/10 text-purple-700 border border-purple-500/20 truncate">
-                  PHO • Health Office
-                </span>
-              </td>
-              <td class="py-3.5 px-4 text-right font-mono font-bold text-foreground align-middle">
-                380.0 L <span class="text-[10px] text-muted-foreground font-normal">Diesel</span>
-              </td>
-              <td class="py-3.5 px-4 text-right font-mono font-bold text-foreground align-middle">
-                ₱28,500.00
-              </td>
-              <td class="py-3.5 px-4 text-right font-mono font-bold text-foreground align-middle">
-                1,890 km
-              </td>
-              <td class="py-3.5 px-4 text-right align-middle">
-                <span class="inline-flex items-center gap-1 font-mono font-bold text-emerald-700 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20 text-[11px]">
-                  4.97 km/L
-                </span>
-              </td>
-            </tr>
-
-            <!-- Vehicle 3 -->
-            <tr class="hover:bg-muted/30 cursor-pointer transition-colors border-b border-border">
-              <td class="py-3.5 px-4 align-middle">
-                <p class="font-bold font-mono text-foreground text-xs">SAC-9012</p>
-                <p class="text-[11px] text-muted-foreground truncate">Isuzu D-Max (Grey)</p>
-              </td>
-              <td class="py-3.5 px-4 align-middle">
-                <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-amber-500/10 text-amber-700 border border-amber-500/20 truncate">
-                  PEO • Engineer's Office
-                </span>
-              </td>
-              <td class="py-3.5 px-4 text-right font-mono font-bold text-foreground align-middle">
-                510.0 L <span class="text-[10px] text-muted-foreground font-normal">Diesel</span>
-              </td>
-              <td class="py-3.5 px-4 text-right font-mono font-bold text-foreground align-middle">
-                ₱38,250.00
-              </td>
-              <td class="py-3.5 px-4 text-right font-mono font-bold text-foreground align-middle">
-                1,940 km
-              </td>
-              <td class="py-3.5 px-4 text-right align-middle">
-                <span class="inline-flex items-center gap-1 font-mono font-bold text-amber-700 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/20 text-[11px]">
-                  3.80 km/L
-                </span>
-              </td>
-            </tr>
-
-            <!-- Vehicle 4 -->
-            <tr class="hover:bg-muted/30 cursor-pointer transition-colors border-b border-border">
-              <td class="py-3.5 px-4 align-middle">
-                <p class="font-bold font-mono text-foreground text-xs">SAD-3456</p>
-                <p class="text-[11px] text-muted-foreground truncate">Toyota Innova 2.8 E (Black)</p>
-              </td>
-              <td class="py-3.5 px-4 align-middle">
-                <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-slate-500/10 text-slate-700 border border-slate-500/20 truncate">
-                  SP • Sangguniang Panlalawigan
-                </span>
-              </td>
-              <td class="py-3.5 px-4 text-right font-mono font-bold text-foreground align-middle">
-                295.0 L <span class="text-[10px] text-muted-foreground font-normal">Diesel</span>
-              </td>
-              <td class="py-3.5 px-4 text-right font-mono font-bold text-foreground align-middle">
-                ₱22,125.00
-              </td>
-              <td class="py-3.5 px-4 text-right font-mono font-bold text-foreground align-middle">
-                1,620 km
-              </td>
-              <td class="py-3.5 px-4 text-right align-middle">
-                <span class="inline-flex items-center gap-1 font-mono font-bold text-emerald-700 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20 text-[11px]">
-                  5.49 km/L
-                </span>
-              </td>
-            </tr>
-
-            <!-- Vehicle 5 -->
-            <tr class="hover:bg-muted/30 cursor-pointer transition-colors border-b border-border last:border-0">
-              <td class="py-3.5 px-4 align-middle">
-                <p class="font-bold font-mono text-foreground text-xs">SAE-7890</p>
-                <p class="text-[11px] text-muted-foreground truncate">Mitsubishi Strada (Blue)</p>
-              </td>
-              <td class="py-3.5 px-4 align-middle">
-                <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-primary/10 text-primary border border-primary/20 truncate">
-                  PGSO • General Services Office
-                </span>
-              </td>
-              <td class="py-3.5 px-4 text-right font-mono font-bold text-foreground align-middle">
-                440.0 L <span class="text-[10px] text-muted-foreground font-normal">Diesel</span>
-              </td>
-              <td class="py-3.5 px-4 text-right font-mono font-bold text-foreground align-middle">
-                ₱33,000.00
-              </td>
-              <td class="py-3.5 px-4 text-right font-mono font-bold text-foreground align-middle">
-                2,080 km
-              </td>
-              <td class="py-3.5 px-4 text-right align-middle">
-                <span class="inline-flex items-center gap-1 font-mono font-bold text-emerald-700 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20 text-[11px]">
-                  4.73 km/L
-                </span>
-              </td>
-            </tr>
-
-          </tbody>
-
-          <!-- Grand Summary Footer Row -->
-          <tfoot>
-            <tr class="bg-muted/60 font-bold border-t-2 border-border text-foreground">
-              <td class="py-3.5 px-4">
-                <span>Total Fleet Liquidations (14 Units)</span>
-              </td>
-              <td class="py-3.5 px-4 text-muted-foreground text-[11px]">
-                15 Capitol Offices Billed
-              </td>
-              <td class="py-3.5 px-4 text-right font-mono text-primary text-xs font-extrabold">
-                4,820.0 L
-              </td>
-              <td class="py-3.5 px-4 text-right font-mono text-emerald-700 text-xs font-extrabold">
-                ₱361,500.00
-              </td>
-              <td class="py-3.5 px-4 text-right font-mono text-foreground text-xs font-extrabold">
-                19,450 km
-              </td>
-              <td class="py-3.5 px-4 text-right font-mono text-blue-700 text-xs font-extrabold">
-                Avg: 4.03 km/L
-              </td>
-            </tr>
-          </tfoot>
-        </table>
-      </div>
-
-      <!-- Compliance Certification Notice -->
-      <div class="p-3 bg-muted/20 border-t border-border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-1 text-xs text-muted-foreground">
-        <span>Audited in accordance with Commission on Audit (COA) Circular No. 75-6</span>
-        <span class="text-[11px] font-semibold text-primary">Certified by Provincial General Services Officer</span>
-      </div>
-
-    </div>
     </div>
 
-    <!-- TAB 2: LTO & GSIS Expiry Forecast (Client-Requested Monthly Prediction Model) -->
+    <!-- TAB 2: LTO & GSIS Expiry Forecast (_suggestions.md Client Extra) -->
     <div id="tabContentExpiry" class="space-y-4 hidden">
-      <!-- Notice Alert Banner -->
       <div class="p-4 rounded-xl border border-primary/20 bg-primary/5 flex items-start gap-3">
         <svg class="size-5 text-primary shrink-0 mt-0.5" viewBox="0 0 256 256" fill="currentColor">
           <path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm16-40a8,8,0,0,1-8,8,16,16,0,0,1-16-16V128a8,8,0,0,1,0-16,16,16,0,0,1,16,16v40A8,8,0,0,1,144,176Zm-16-80a12,12,0,1,1,12-12A12,12,0,0,1,128,96Z"></path>
         </svg>
         <div class="space-y-0.5 text-xs text-foreground">
-          <p class="font-bold text-primary">Monthly Statutory Renewal Estimation Engine</p>
+          <p class="font-bold text-primary">Monthly Renewal Cost Estimation Report</p>
           <p class="text-muted-foreground leading-relaxed">
-            Estimates upcoming monthly expenditure derived from historical registration fees (LTO MVUC + emission tests) and GSIS comprehensive insurance schedules from previous fiscal years.
+            Projects monthly LTO MVUC registration and GSIS comprehensive insurance outlays based on prior-year provincial official receipts for upcoming fleet expirations.
           </p>
         </div>
       </div>
 
-      <!-- 3 Forecast Summary Cards -->
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div class="p-4 rounded-xl border border-border bg-card shadow-xs flex items-center justify-between">
           <div>
-            <p class="text-xs font-semibold text-muted-foreground">Next Month (Nov 2026)</p>
-            <p class="text-2xl font-extrabold font-mono text-primary mt-1">₱28,450.00</p>
-            <p class="text-[11px] text-muted-foreground">3 vehicles due for renewal</p>
+            <p class="text-xs font-semibold text-muted-foreground">Next Month (Apr 2026)</p>
+            <p class="text-2xl font-extrabold font-mono text-primary mt-1">₱29,850.00</p>
+            <p class="text-[11px] text-muted-foreground">3 vehicles approaching renewal</p>
           </div>
-          <span class="text-xs font-bold px-2 py-1 rounded bg-amber-500/10 text-amber-700 border border-amber-500/20">3 Units</span>
+          <span class="text-xs font-bold text-amber-700 font-mono">● 3 Units</span>
         </div>
 
         <div class="p-4 rounded-xl border border-border bg-card shadow-xs flex items-center justify-between">
           <div>
-            <p class="text-xs font-semibold text-muted-foreground">Q4 2026 Projected</p>
-            <p class="text-2xl font-extrabold font-mono text-foreground mt-1">₱64,200.00</p>
-            <p class="text-[11px] text-muted-foreground">7 total fleet units scheduled</p>
+            <p class="text-xs font-semibold text-muted-foreground">Q2 2026 Projected</p>
+            <p class="text-2xl font-extrabold font-mono text-foreground mt-1">₱72,400.00</p>
+            <p class="text-[11px] text-muted-foreground">7 scheduled Q2 renewals</p>
           </div>
-          <span class="text-xs font-bold px-2 py-1 rounded bg-muted text-muted-foreground border border-border">7 Units</span>
+          <span class="text-xs font-bold text-foreground font-mono">7 Units</span>
         </div>
 
         <div class="p-4 rounded-xl border border-border bg-card shadow-xs flex items-center justify-between">
           <div>
-            <p class="text-xs font-semibold text-muted-foreground">FY 2027 Total Estimated</p>
+            <p class="text-xs font-semibold text-muted-foreground">FY 2026 Total Estimated</p>
             <p class="text-2xl font-extrabold font-mono text-emerald-700 mt-1">₱248,000.00</p>
-            <p class="text-[11px] text-muted-foreground">All 14 provincial units combined</p>
+            <p class="text-[11px] text-muted-foreground">Full provincial fleet coverage</p>
           </div>
-          <span class="text-xs font-bold px-2 py-1 rounded bg-emerald-500/10 text-emerald-700 border border-emerald-500/20">Full Fleet</span>
+          <span class="text-xs font-bold text-emerald-700 font-mono">● Full Fleet</span>
         </div>
       </div>
 
-      <!-- Forecast DataGrid Table -->
       <div class="bg-card border border-border rounded-xl shadow-xs overflow-hidden">
-        <div class="p-4 border-b border-border flex items-center justify-between bg-muted/10">
+        <div class="px-4 sm:px-6 pt-8 sm:pt-10 pb-5 sm:pb-6 border-b border-border flex items-center justify-between">
           <div>
-            <h3 class="text-sm font-bold text-foreground">Monthly Renewal Cost Projections</h3>
-            <p class="text-xs text-muted-foreground">Click November 2026 for unit breakdown and historical fee basis</p>
+            <h3 class="text-base sm:text-lg font-bold text-foreground">Monthly Renewal Cost Projections (Q2–Q4 2026)</h3>
+            <p class="text-xs text-muted-foreground mt-1">Click any window to inspect unit plates and previous-year premium basis</p>
           </div>
-          <span class="text-xs font-mono font-bold text-muted-foreground">FY 2026 - 2027</span>
+          <span class="text-xs font-mono font-bold text-muted-foreground">FY 2026 Forecast</span>
         </div>
 
         <div class="overflow-x-auto">
           <table class="w-full text-left text-xs table-fixed">
             <thead>
               <tr class="bg-muted/40 font-bold border-b border-border select-none">
-                <th class="py-3 px-4 w-[24%]">Renewal Window</th>
-                <th class="py-3 px-4 w-[16%]">Units Due</th>
-                <th class="py-3 px-4 text-right w-[18%]">Est. LTO (₱)</th>
-                <th class="py-3 px-4 text-right w-[18%]">Est. GSIS (₱)</th>
-                <th class="py-3 px-4 text-right w-[24%]">Total Projected (₱)</th>
+                <th class="h-11 px-4 w-[24%]">Renewal Window</th>
+                <th class="h-11 px-4 w-[18%]">Units Due</th>
+                <th class="h-11 px-4 text-right w-[18%]">Est. LTO (₱)</th>
+                <th class="h-11 px-4 text-right w-[18%]">Est. GSIS (₱)</th>
+                <th class="h-11 px-4 text-right w-[22%]">Total Projected (₱)</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-border">
-              <!-- Row 1: Clickable Representative Row -->
-              <tr onclick="openReportModal('expiry', 'November 2026 Fleet Renewal Window', '3 Provincial Heavy & Light Units Due', 'LTO Est: ₱8,750.00', 'GSIS Est: ₱19,700.00', 'Total Projected: ₱28,450.00', 'Based on 2025 official receipts', 'SAA-1234, SAB-5678, SAC-9012', 'Budget Batch #2026-Q4-02', 'Scheduled')" class="hover:bg-muted/30 cursor-pointer transition-colors border-b border-border group">
-                <td class="py-3.5 px-4 font-bold text-foreground">
-                  <div class="flex items-center gap-2">
-                    <span class="size-2 rounded-full bg-amber-500"></span>
-                    <span class="group-hover:text-primary transition-colors">November 2026</span>
-                  </div>
-                </td>
-                <td class="py-3.5 px-4 text-muted-foreground">3 Vehicles</td>
-                <td class="py-3.5 px-4 text-right font-mono font-medium text-foreground">₱8,750.00</td>
-                <td class="py-3.5 px-4 text-right font-mono font-medium text-foreground">₱19,700.00</td>
-                <td class="py-3.5 px-4 text-right font-mono font-bold text-primary">₱28,450.00</td>
-              </tr>
-
-              <!-- Row 2 -->
-              <tr class="hover:bg-muted/30 transition-colors border-b border-border">
-                <td class="py-3.5 px-4 font-bold text-foreground">
-                  <div class="flex items-center gap-2">
-                    <span class="size-2 rounded-full bg-slate-300"></span>
-                    <span>December 2026</span>
-                  </div>
-                </td>
-                <td class="py-3.5 px-4 text-muted-foreground">4 Vehicles</td>
-                <td class="py-3.5 px-4 text-right font-mono font-medium text-foreground">₱11,200.00</td>
-                <td class="py-3.5 px-4 text-right font-mono font-medium text-foreground">₱24,550.00</td>
-                <td class="py-3.5 px-4 text-right font-mono font-bold text-foreground">₱35,750.00</td>
-              </tr>
-
-              <!-- Row 3 -->
-              <tr class="hover:bg-muted/30 transition-colors border-b border-border">
-                <td class="py-3.5 px-4 font-bold text-foreground">
-                  <div class="flex items-center gap-2">
-                    <span class="size-2 rounded-full bg-slate-300"></span>
-                    <span>January 2027</span>
-                  </div>
-                </td>
-                <td class="py-3.5 px-4 text-muted-foreground">2 Vehicles</td>
-                <td class="py-3.5 px-4 text-right font-mono font-medium text-foreground">₱5,800.00</td>
-                <td class="py-3.5 px-4 text-right font-mono font-medium text-foreground">₱14,200.00</td>
-                <td class="py-3.5 px-4 text-right font-mono font-bold text-foreground">₱20,000.00</td>
-              </tr>
-            </tbody>
+            <tbody id="expiry-table-body" class="divide-y divide-border"></tbody>
           </table>
         </div>
       </div>
@@ -639,74 +430,26 @@
     <!-- TAB 3: Capitol Office Travel Frequency -->
     <div id="tabContentOffice" class="space-y-4 hidden">
       <div class="bg-card border border-border rounded-xl shadow-xs overflow-hidden">
-        <div class="p-4 border-b border-border flex items-center justify-between bg-muted/10">
+        <div class="px-4 sm:px-6 pt-8 sm:pt-10 pb-5 sm:pb-6 border-b border-border flex items-center justify-between">
           <div>
-            <h3 class="text-sm font-bold text-foreground">Department Travel Frequency &amp; Consumption Quotas</h3>
-            <p class="text-xs text-muted-foreground">Official dispatches and fuel allocations per Capitol department (15 offices)</p>
+            <h3 class="text-base sm:text-lg font-bold text-foreground">Department Travel Frequency &amp; Fuel Quotas</h3>
+            <p class="text-xs text-muted-foreground mt-1">Official March 2026 dispatches and Daet PO fuel outlays across Capitol Requesting Offices</p>
           </div>
-          <span class="text-xs font-semibold px-2.5 py-0.5 rounded bg-muted text-foreground">15 Registered Offices</span>
+          <span class="text-xs font-semibold font-mono text-muted-foreground">15 Pilot Capitol Offices</span>
         </div>
 
         <div class="overflow-x-auto">
           <table class="w-full text-left text-xs table-fixed">
             <thead>
               <tr class="bg-muted/40 font-bold border-b border-border select-none">
-                <th class="py-3 px-4 w-[30%]">Requester Office</th>
-                <th class="py-3 px-4 text-center w-[16%]">Dispatches</th>
-                <th class="py-3 px-4 text-right w-[18%]">Fuel Consumed</th>
-                <th class="py-3 px-4 text-right w-[18%]">Total Outlay</th>
-                <th class="py-3 px-4 text-right w-[18%]">Status</th>
+                <th class="h-11 px-4 w-[32%]">Requester Office</th>
+                <th class="h-11 px-4 text-center w-[16%]">Dispatches</th>
+                <th class="h-11 px-4 text-right w-[18%]">Fuel Consumed</th>
+                <th class="h-11 px-4 text-right w-[18%]">Total Outlay (₱)</th>
+                <th class="h-11 px-4 text-right w-[16%]">Quota Status</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-border">
-              <!-- Row 1: Clickable Representative Row -->
-              <tr onclick="openReportModal('office', 'Provincial Governor\'s Office (PGO)', 'Hon. Ricarte R. Padilla', '18 Official Dispatches', '1,020.0 L Consumed', '₱76,500.00 Billed Outlay', 'Top Routes: Daet - Manila / Regional Offices', 'PGO Executive Fleet', 'PGSO-TTP-001', 'Within Quota')" class="hover:bg-muted/30 cursor-pointer transition-colors border-b border-border group">
-                <td class="py-3.5 px-4 font-bold text-foreground">
-                  <div class="space-y-0.5">
-                    <p class="group-hover:text-primary transition-colors">Provincial Governor's Office (PGO)</p>
-                    <p class="text-[11px] text-muted-foreground font-normal">Executive governance &amp; travel</p>
-                  </div>
-                </td>
-                <td class="py-3.5 px-4 text-center font-mono font-bold text-foreground">18 Trips</td>
-                <td class="py-3.5 px-4 text-right font-mono font-bold text-foreground">1,020.0 L</td>
-                <td class="py-3.5 px-4 text-right font-mono font-bold text-primary">₱76,500.00</td>
-                <td class="py-3.5 px-4 text-right">
-                  <span class="text-emerald-700 font-bold text-xs">● Within Quota</span>
-                </td>
-              </tr>
-
-              <!-- Row 2 -->
-              <tr class="hover:bg-muted/30 transition-colors border-b border-border">
-                <td class="py-3.5 px-4 font-bold text-foreground">
-                  <div class="space-y-0.5">
-                    <p>Provincial Health Office (PHO)</p>
-                    <p class="text-[11px] text-muted-foreground font-normal">District medical missions &amp; clinics</p>
-                  </div>
-                </td>
-                <td class="py-3.5 px-4 text-center font-mono font-bold text-foreground">14 Trips</td>
-                <td class="py-3.5 px-4 text-right font-mono font-bold text-foreground">840.0 L</td>
-                <td class="py-3.5 px-4 text-right font-mono font-bold text-foreground">₱63,000.00</td>
-                <td class="py-3.5 px-4 text-right">
-                  <span class="text-emerald-700 font-bold text-xs">● Within Quota</span>
-                </td>
-              </tr>
-
-              <!-- Row 3 -->
-              <tr class="hover:bg-muted/30 transition-colors border-b border-border">
-                <td class="py-3.5 px-4 font-bold text-foreground">
-                  <div class="space-y-0.5">
-                    <p>Provincial Engineer's Office (PEO)</p>
-                    <p class="text-[11px] text-muted-foreground font-normal">Infrastructure site inspection</p>
-                  </div>
-                </td>
-                <td class="py-3.5 px-4 text-center font-mono font-bold text-foreground">11 Trips</td>
-                <td class="py-3.5 px-4 text-right font-mono font-bold text-foreground">690.0 L</td>
-                <td class="py-3.5 px-4 text-right font-mono font-bold text-foreground">₱51,750.00</td>
-                <td class="py-3.5 px-4 text-right">
-                  <span class="text-emerald-700 font-bold text-xs">● Within Quota</span>
-                </td>
-              </tr>
-            </tbody>
+            <tbody id="office-table-body" class="divide-y divide-border"></tbody>
           </table>
         </div>
       </div>
@@ -715,76 +458,49 @@
     <!-- TAB 4: Driver Duty & Shift Log -->
     <div id="tabContentDriver" class="space-y-4 hidden">
       <div class="bg-card border border-border rounded-xl shadow-xs overflow-hidden">
-        <div class="p-4 border-b border-border flex items-center justify-between bg-muted/10">
+        <div class="px-4 sm:px-6 pt-8 sm:pt-10 pb-5 sm:pb-6 border-b border-border flex items-center justify-between">
           <div>
-            <h3 class="text-sm font-bold text-foreground">Driver Operational Hours &amp; Mission Logs</h3>
-            <p class="text-xs text-muted-foreground">Certified monthly travel duration and distance per motorpool driver</p>
+            <h3 class="text-base sm:text-lg font-bold text-foreground">Driver Operational Hours, Mileage &amp; Ratings</h3>
+            <p class="text-xs text-muted-foreground mt-1">Certified March 2026 mission totals and post-trip passenger star ratings per PGSO/Office driver</p>
           </div>
-          <span class="text-xs font-semibold px-2.5 py-0.5 rounded bg-muted text-foreground">14 Drivers</span>
+          <span class="text-xs font-semibold font-mono text-muted-foreground">14 Certified Drivers</span>
         </div>
 
         <div class="overflow-x-auto">
           <table class="w-full text-left text-xs table-fixed">
             <thead>
               <tr class="bg-muted/40 font-bold border-b border-border select-none">
-                <th class="py-3 px-4 w-[30%]">Driver Name &amp; ID</th>
-                <th class="py-3 px-4 w-[24%]">Department Station</th>
-                <th class="py-3 px-4 text-center w-[16%]">Missions</th>
-                <th class="py-3 px-4 text-right w-[15%]">Mileage</th>
-                <th class="py-3 px-4 text-right w-[15%]">Operating Hrs</th>
+                <th class="h-11 px-4 w-[28%]">Driver Name &amp; ID</th>
+                <th class="h-11 px-4 w-[24%]">Department Station</th>
+                <th class="h-11 px-4 text-center w-[14%]">Missions</th>
+                <th class="h-11 px-4 text-right w-[16%]">Mileage / Hrs</th>
+                <th class="h-11 px-4 text-right w-[18%]">Rating</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-border">
-              <!-- Row 1: Clickable Representative Row -->
-              <tr onclick="openReportModal('driver', 'Danilo C. Navarro (PGSO-DRV-001)', 'PGSO Motorpool Pool', '24 Missions Logged', '1,850 km Distance', '168 Operating Hours', 'Assigned Unit: Toyota Hilux 4x4 (SAA-1234)', 'Trip Tickets: PGO-26-0001 to PGO-26-0014', 'Ref Shift #202610-01', 'On Duty')" class="hover:bg-muted/30 cursor-pointer transition-colors border-b border-border group">
-                <td class="py-3.5 px-4 font-bold text-foreground">
-                  <div class="space-y-0.5">
-                    <p class="group-hover:text-primary transition-colors">Danilo C. Navarro</p>
-                    <p class="text-[11px] text-muted-foreground font-mono">PGSO-DRV-001</p>
-                  </div>
-                </td>
-                <td class="py-3.5 px-4 text-muted-foreground">PGSO Motorpool</td>
-                <td class="py-3.5 px-4 text-center font-mono font-bold text-foreground">24</td>
-                <td class="py-3.5 px-4 text-right font-mono font-medium text-foreground">1,850 km</td>
-                <td class="py-3.5 px-4 text-right font-mono font-bold text-primary">168 hrs</td>
-              </tr>
-
-              <!-- Row 2 -->
-              <tr class="hover:bg-muted/30 transition-colors border-b border-border">
-                <td class="py-3.5 px-4 font-bold text-foreground">
-                  <div class="space-y-0.5">
-                    <p>Roberto S. Cruz</p>
-                    <p class="text-[11px] text-muted-foreground font-mono">PGSO-DRV-002</p>
-                  </div>
-                </td>
-                <td class="py-3.5 px-4 text-muted-foreground">PHO Health Services</td>
-                <td class="py-3.5 px-4 text-center font-mono font-bold text-foreground">19</td>
-                <td class="py-3.5 px-4 text-right font-mono font-medium text-foreground">1,540 km</td>
-                <td class="py-3.5 px-4 text-right font-mono font-bold text-foreground">152 hrs</td>
-              </tr>
-            </tbody>
+            <tbody id="driver-table-body" class="divide-y divide-border"></tbody>
           </table>
         </div>
       </div>
     </div>
+
   </main>
 
-  <!-- Shared Report Inspection Detail Modal (Clean & Token Efficient) -->
-  <div id="reportDetailModal" class="fixed inset-0 z-50 bg-slate-950/40 backdrop-blur-xs hidden items-center justify-center p-4">
-    <div class="w-full max-w-lg bg-card border border-border rounded-2xl shadow-xl overflow-hidden animate-in fade-in-50 zoom-in-95 duration-150">
+  <!-- Shared Report Inspection Detail Modal -->
+  <div id="reportDetailModal" onclick="if (event.target === this) closeReportModal()" class="fixed inset-0 z-50 bg-slate-950/40 backdrop-blur-xs hidden items-center justify-center p-4">
+    <div class="w-full max-w-lg bg-card border border-border rounded-2xl shadow-xl overflow-hidden">
       <div class="p-5 border-b border-border bg-muted/15 flex items-center justify-between">
-        <div class="flex items-center gap-3">
+        <div class="flex items-center gap-3 min-w-0">
           <div class="size-10 rounded-xl bg-primary/10 text-primary border border-primary/20 flex items-center justify-center shrink-0">
             <svg class="size-5" viewBox="0 0 256 256" fill="currentColor">
               <path d="M200,32H163.74a47.92,47.92,0,0,0-71.48,0H56A16,16,0,0,0,40,48V216a16,16,0,0,0,16,16H200a16,16,0,0,0,16-16V48A16,16,0,0,0,200,32Zm-72,0a32,32,0,0,1,32,32H96A32,32,0,0,1,128,32Zm72,184H56V48H82.75A47.93,47.93,0,0,0,80,64v8a8,8,0,0,0,8,8h80a8,8,0,0,0,8-8V64a47.93,47.93,0,0,0-2.75-16H200Z"></path>
             </svg>
           </div>
-          <div>
-            <h3 id="mdlReportTitle" class="text-sm font-bold text-foreground">Report Inspection Details</h3>
-            <p id="mdlReportSubtitle" class="text-xs text-muted-foreground font-mono">Provincial General Services Office Audit</p>
+          <div class="min-w-0">
+            <h3 id="mdlReportTitle" class="text-sm font-bold text-foreground truncate">—</h3>
+            <p id="mdlReportSubtitle" class="text-xs text-muted-foreground font-mono truncate">—</p>
           </div>
         </div>
-        <button type="button" onclick="closeReportModal()" class="size-8 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer">
+        <button type="button" onclick="closeReportModal()" class="size-8 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer shrink-0">
           <svg class="size-4" viewBox="0 0 256 256" fill="currentColor"><path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"></path></svg>
         </button>
       </div>
@@ -792,15 +508,15 @@
       <div class="p-5 space-y-4 text-xs">
         <div class="grid grid-cols-2 gap-3 p-3.5 rounded-xl border border-border bg-muted/20">
           <div>
-            <p class="text-[11px] text-muted-foreground uppercase font-bold">Metric 1</p>
+            <p id="mdlLabel1" class="text-[11px] text-muted-foreground uppercase font-bold">Metric 1</p>
             <p id="mdlField1" class="text-xs font-semibold text-foreground mt-0.5 font-mono">—</p>
           </div>
           <div>
-            <p class="text-[11px] text-muted-foreground uppercase font-bold">Metric 2</p>
+            <p id="mdlLabel2" class="text-[11px] text-muted-foreground uppercase font-bold">Metric 2</p>
             <p id="mdlField2" class="text-xs font-semibold text-foreground mt-0.5 font-mono">—</p>
           </div>
           <div>
-            <p class="text-[11px] text-muted-foreground uppercase font-bold">Metric 3</p>
+            <p id="mdlLabel3" class="text-[11px] text-muted-foreground uppercase font-bold">Metric 3</p>
             <p id="mdlField3" class="text-xs font-semibold text-foreground mt-0.5 font-mono">—</p>
           </div>
           <div>
@@ -810,49 +526,320 @@
         </div>
 
         <div class="space-y-1">
-          <p class="text-[11px] text-muted-foreground uppercase font-bold">Audit Reference &amp; Notes</p>
+          <p class="text-[11px] text-muted-foreground uppercase font-bold">Audit Reference, Trip Tickets &amp; Basis</p>
           <p id="mdlNotes" class="p-3 rounded-lg border border-border bg-card text-foreground font-medium leading-relaxed">—</p>
         </div>
 
         <div class="p-2.5 rounded-lg bg-muted/40 border border-border flex items-center justify-between text-[11px]">
-          <span class="text-muted-foreground">COA Circular 75-6 Compliance</span>
-          <span class="font-bold text-foreground">Verified by PGSO Fleet Officer</span>
+          <span class="text-muted-foreground">COA Circular 75-6 Reference</span>
+          <span id="mdlRefCode" class="font-bold font-mono text-foreground">—</span>
         </div>
       </div>
 
-      <div class="p-3 bg-muted/20 border-t border-border flex justify-end gap-2">
-        <button type="button" onclick="closeReportModal()" class="px-4 py-2 text-xs font-semibold rounded-lg border border-border bg-card hover:bg-muted transition-colors cursor-pointer">
-          Close Inspection
+      <div class="p-4 bg-muted/20 border-t border-border flex justify-end gap-2">
+        <button type="button" onclick="showToast('Downloading COA inspection snippet PDF...'); closeReportModal();"
+          class="h-9 px-4 text-xs font-bold rounded-lg bg-primary text-primary-foreground hover:bg-primary-hover cursor-pointer">
+          Export PDF
+        </button>
+        <button type="button" onclick="closeReportModal()"
+          class="h-9 px-4 text-xs font-semibold rounded-lg border border-border bg-card hover:bg-muted transition-colors cursor-pointer">
+          Close
         </button>
       </div>
     </div>
   </div>
 
+  <!-- Toast Banner -->
+  <div id="toast-banner" class="fixed bottom-4 right-4 z-[60] hidden max-w-sm rounded-xl border border-border bg-slate-900 text-white px-4 py-3 shadow-xl text-xs font-semibold flex items-center gap-2.5">
+    <span class="size-2 rounded-full bg-emerald-400 shrink-0"></span>
+    <span id="toast-message">Action completed.</span>
+  </div>
+
   <script>
+    const MONTH_RATES = {
+      '2026-03': { label: 'March 2026', dieselRate: 68.50, factor: 1.0 },
+      '2026-02': { label: 'February 2026', dieselRate: 67.80, factor: 0.91 },
+      '2026-01': { label: 'January 2026', dieselRate: 66.90, factor: 0.86 }
+    };
+
+    const FUEL_LEDGER = [
+      { plate: 'SLA-4209', model: 'Isuzu D-Max Utility (Pool)', office: 'PGSO', officeFull: 'PGSO Pool', baseLiters: 410, baseKm: 2140, ttRef: 'PGSO-26-0104, PAgO-26-0011', risRef: 'RIS #3200–3205', routeNote: 'Daet Motorpool regional dispatch & PAssO/OPAg augmentation.' },
+      { plate: 'SJA-1092', model: 'Toyota Innova 2.8E (Pool)', office: 'PGSO', officeFull: 'PGSO Pool', baseLiters: 365, baseKm: 2080, ttRef: 'PPDO-26-0005, PEO-26-0002', routeNote: 'Basud landslide emergency deployment & PEO Labo convoy.' },
+      { plate: 'SAA-8011', model: 'Toyota Coaster 28-Seater (Pool)', office: 'PGSO', officeFull: 'PGSO Pool', baseLiters: 540, baseKm: 1920, ttRef: 'CIV-26-0007, PSWDO-26-0015', routeNote: 'Naga City Medical Outreach & Vinzons relief aid bus.' },
+      { plate: 'SKR-8812', model: 'Ford Ranger Rescue 4x4 (Pool)', office: 'PGSO', officeFull: 'PGSO Pool', baseLiters: 430, baseKm: 1850, ttRef: 'MDRRMO-26-0031', routeNote: 'Labo Flood Evacuation Support & rescue standby patrols.' },
+      { plate: 'SAB-3412', model: 'Toyota Hilux 4x4 Pick-up', office: 'PEO', officeFull: 'PEO • Engineering', baseLiters: 390, baseKm: 1790, ttRef: 'PEO-26-0001, PEO-26-0005', routeNote: 'Basud Drainage Inspection & Labo infrastructure convoy lead.' },
+      { plate: 'SJA-4410', model: 'Ford Ranger 4x4', office: 'PEO', officeFull: 'PEO • Engineering', baseLiters: 295, baseKm: 1410, ttRef: 'PEO-26-0004', routeNote: 'Multi-day NEDA Region V Legazpi engineering coordination.' },
+      { plate: 'SJN-636', model: 'Mitsubishi L300 Exceed', office: 'PHO', officeFull: 'PHO • Health Office', baseLiters: 245, baseKm: 1320, ttRef: 'PHO-26-0020', routeNote: 'Paracale Hospital Supply Run & Sta. Elena RHU cold chain.' },
+      { plate: 'SKB-2104', model: 'Toyota Innova 2.8E', office: 'PAssO', officeFull: "PAssO • Assessor's", baseLiters: 165, baseKm: 1120, ttRef: 'PAssO-26-0006, PSWDO-26-0014', routeNote: 'Jose Panganiban municipal tax mapping + Vinzons inter-office share.' },
+      { plate: 'SGZ-401', model: 'Isuzu D-Max Dropside', office: 'OPAg', officeFull: 'OPAg • Agriculture', baseLiters: 140, baseKm: 930, ttRef: 'PAgO-26-0011-A', routeNote: 'Paracale agricultural seed monitoring & delivery.' }
+    ];
+
+    const EXPIRY_FORECAST = [
+      { id: 'exp-apr', window: 'April 2026', units: '3 Vehicles', lto: 8950, gsis: 20900, status: '● Immediate (Next Month)', plates: 'SLG-2019 (PPDO), SJA-1092 (PGSO), SAA-2024 (PSWDO)', refCode: 'LTO-Q2-BATCH-01', basis: 'Derived from 2025 OR/MVUC receipts and GSIS comprehensive coverage schedules.' },
+      { id: 'exp-may', window: 'May 2026', units: '2 Vehicles', lto: 6150, gsis: 15800, status: '● Scheduled Q2', plates: 'SJA-4410 (PEO), SEB-7712 (ProVet)', refCode: 'LTO-Q2-BATCH-02', basis: 'Includes mandatory emission tests and GSIS renewal endorsements.' },
+      { id: 'exp-jun', window: 'June 2026', units: '2 Vehicles', lto: 5800, gsis: 14800, status: '● Scheduled Q2', plates: 'SGZ-401 (OPAg), SAA-8011 (PGSO Coaster)', refCode: 'LTO-Q2-BATCH-03', basis: 'Heavy utility / passenger bus tier LTO MVUC estimate.' },
+      { id: 'exp-q4', window: 'Q4 2026 (Oct–Dec)', units: '4 Vehicles', lto: 12100, gsis: 28900, status: '● Planned', plates: 'SLA-4209, SKR-8812, SJN-636, SKB-2104', refCode: 'LTO-Q4-ANNUAL', basis: 'Q4 statutory renewal reserve for FY 2026 budget allocation.' }
+    ];
+
+    const OFFICE_FREQUENCY = [
+      { abbr: 'PGSO', name: 'Provincial General Services Office (PGSO Pool)', desc: 'Motorpool fleet lending & emergency augmentation', trips: 19, liters: 1745.0, cost: 119532.50, status: '● High Utilization', ttSample: 'CIV-26-0007, PSWDO-26-0015, MDRRMO-26-0031' },
+      { abbr: 'PEO', name: 'Provincial Engineering Office (PEO)', desc: 'Road rehabilitation & infrastructure inspection', trips: 14, liters: 685.0, cost: 46922.50, status: '● Within Quota', ttSample: 'PEO-26-0001, PEO-26-0004, PEO-26-0005' },
+      { abbr: 'PHO', name: 'Provincial Health Office (PHO)', desc: 'District hospital logistics & RHU missions', trips: 12, liters: 420.0, cost: 28770.00, status: '● Within Quota', ttSample: 'PHO-26-0019, PHO-26-0020' },
+      { abbr: 'PSWDO', name: 'Provincial Social Welfare Office (PSWDO)', desc: 'Disaster relief & social assistance dispatches', trips: 9, liters: 310.0, cost: 21235.00, status: '● Within Quota', ttSample: 'PSWDO-26-0014, PSWDO-26-0015' },
+      { abbr: 'OPAg', name: 'Office of the Provincial Agriculturist (OPAg)', desc: 'Agrarian seed distribution & barangay visits', trips: 7, liters: 245.0, cost: 16782.50, status: '● Within Quota', ttSample: 'PAgO-26-0011-A, PAgO-26-0011-B' },
+      { abbr: 'PAssO', name: "Provincial Assessor's Office (PAssO)", desc: 'Municipal property assessment & tax runs', trips: 5, liters: 165.0, cost: 11302.50, status: '● Within Quota', ttSample: 'PAssO-26-0006' }
+    ];
+
+    const DRIVER_PERF = [
+      { id: 'PGSO-DRV-002', name: 'Jerome P. Salazar', station: 'PGSO Motorpool', missions: 24, km: '1,920 km', hrs: '172 hrs', rating: '★ 5.0 (24 trips)', unit: 'SAA-8011 • Toyota Coaster', status: 'On Duty', notes: 'Completed Naga City Medical Outreach (CIV-26-0007) and Vinzons relief deployment (PSWDO-26-0015).' },
+      { id: 'PGSO-DRV-004', name: 'Roberto "Bert" Mendoza', station: 'PGSO Motorpool', missions: 21, km: '1,680 km', hrs: '158 hrs', rating: '★ 4.9 (21 trips)', unit: 'SLA-4209 • Isuzu D-Max 4x4', status: 'Standby Pool', notes: 'Assigned Mar 30 OPAg Paracale seed monitoring backup dispatch.' },
+      { id: 'PEO-DRV-006', name: 'Ricardo T. Morales', station: 'PEO Engineering', missions: 22, km: '1,840 km', hrs: '164 hrs', rating: '★ 4.9 (22 trips)', unit: 'SAB-3412 • Toyota Hilux 4x4', status: 'On Duty', notes: 'Legazpi NEDA multi-day audit verified cleanly (PEO-26-0004) & Basud drainage run.' },
+      { id: 'PDRRMO-DRV-012', name: 'Efren B. Domingo', station: 'PDRRMO Rescue', missions: 20, km: '1,420 km', hrs: '150 hrs', rating: '★ 5.0 (20 trips)', unit: 'DON-0101 • Toyota Hilux Rescue', status: 'Standby Pool', notes: 'High emergency readiness rating across provincial storm deployments.' },
+      { id: 'PHO-DRV-007', name: 'Nelson V. Valencia', station: 'PHO Health', missions: 19, km: '1,540 km', hrs: '152 hrs', rating: '★ 4.8 (19 trips)', unit: 'SJN-636 • Mitsubishi L300', status: 'On Duty', notes: 'Active Paracale Hospital medical supply deliveries (PHO-26-0020).' },
+      { id: 'PGSO-DRV-001', name: 'Danilo C. Navarro', station: 'PGSO Motorpool', missions: 18, km: '1,590 km', hrs: '146 hrs', rating: '★ 4.9 (18 trips)', unit: 'SJA-1092 • Toyota Innova 2.8E', status: 'Standby Pool', notes: 'Handled Sunday emergency walk-in PPDO-26-0005 & PEO Labo convoy unit 2.' },
+      { id: 'OPAG-DRV-010', name: 'Manuel P. Aquino', station: 'OPAg Agriculture', missions: 16, km: '1,210 km', hrs: '128 hrs', rating: '★ 4.9 (16 trips)', unit: 'SGZ-401 • Isuzu D-Max Dropside', status: 'On Official Leave', notes: 'On Admin-logged Medical Leave (Mar 27–30); trips covered by PGSO Pool drivers.' }
+    ];
+
+    let activeTab = 'fuel';
+    let fiscalMonth = '2026-03';
+    let officeFilter = 'all';
+    let searchQuery = '';
+    let renderedItems = {};
+
+    function toggleMobileNav(open) {
+      const el = document.getElementById('mobile-nav-drawer');
+      if (el) el.classList.toggle('hidden', !open);
+    }
+
+    function showToast(msg) {
+      const banner = document.getElementById('toast-banner');
+      const m = document.getElementById('toast-message');
+      if (!banner || !m) return;
+      m.textContent = msg;
+      banner.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => banner.classList.add('hidden'), 3200);
+    }
+
+    function fmtPeso(num) {
+      return '₱' + num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function setFiscalMonth(val) {
+      fiscalMonth = val || '2026-03';
+      renderAllReports();
+    }
+
+    function setOfficeFilter(val) {
+      officeFilter = val || 'all';
+      renderAllReports();
+    }
+
+    function setReportSearch(val) {
+      searchQuery = (val || '').trim().toLowerCase();
+      renderAllReports();
+    }
+
     function switchReportTab(tab) {
+      activeTab = tab;
       const tabs = ['fuel', 'expiry', 'office', 'driver'];
-      tabs.forEach(t => {
-        const btn = document.getElementById('tabBtn' + t.charAt(0).toUpperCase() + t.slice(1));
-        const view = document.getElementById('tabContent' + t.charAt(0).toUpperCase() + t.slice(1));
+      tabs.forEach((t) => {
+        const cap = t.charAt(0).toUpperCase() + t.slice(1);
+        const btn = document.getElementById('tabBtn' + cap);
+        const view = document.getElementById('tabContent' + cap);
         if (t === tab) {
           view.classList.remove('hidden');
-          btn.className = 'pb-3 text-primary border-b-2 border-primary flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors';
+          btn.className = 'px-3.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap bg-primary text-white shadow-xs';
         } else {
           view.classList.add('hidden');
-          btn.className = 'pb-3 hover:text-foreground flex items-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer text-muted-foreground';
+          btn.className = 'px-3.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap text-muted-foreground hover:text-foreground hover:bg-muted/60';
         }
       });
     }
 
-    function openReportModal(type, title, subtitle, f1, f2, f3, status, notes) {
-      document.getElementById('mdlReportTitle').textContent = title;
-      document.getElementById('mdlReportSubtitle').textContent = subtitle;
-      document.getElementById('mdlField1').textContent = f1 || '—';
-      document.getElementById('mdlField2').textContent = f2 || '—';
-      document.getElementById('mdlField3').textContent = f3 || '—';
-      document.getElementById('mdlFieldStatus').textContent = status ? '● ' + status : '● Certified';
-      document.getElementById('mdlNotes').textContent = notes || 'Audited and verified under Provincial Fleet Management and COA Circular guidelines.';
-      
+    function renderAllReports() {
+      const cfg = MONTH_RATES[fiscalMonth] || MONTH_RATES['2026-03'];
+      document.getElementById('daet-rate-banner').textContent = `₱${cfg.dieselRate.toFixed(2)}/L Diesel`;
+
+      // Tab 1: Fuel Ledger
+      const filteredFuel = FUEL_LEDGER.filter((item) => {
+        if (officeFilter !== 'all' && item.office !== officeFilter) return false;
+        if (searchQuery && !`${item.plate} ${item.model} ${item.officeFull} ${item.ttRef} ${item.risRef}`.toLowerCase().includes(searchQuery)) return false;
+        return true;
+      });
+
+      let sumL = 0, sumCost = 0, sumKm = 0;
+      const fuelRows = filteredFuel.map((item, idx) => {
+        const liters = Math.round(item.baseLiters * cfg.factor * 10) / 10;
+        const km = Math.round(item.baseKm * cfg.factor);
+        const cost = liters * cfg.dieselRate;
+        const eff = liters ? (km / liters).toFixed(2) : '0.00';
+        sumL += liters;
+        sumCost += cost;
+        sumKm += km;
+        const effCls = Number(eff) >= 4.5 ? 'text-emerald-700' : 'text-amber-700';
+
+        const modalEntry = {
+          title: `${item.plate} — ${item.model}`,
+          subtitle: `${item.officeFull} • ${cfg.label}`,
+          l1: 'Fuel Consumed', v1: `${liters.toFixed(1)} L (Diesel)`,
+          l2: 'Daet PO Outlay', v2: `${fmtPeso(cost)} (@ ₱${cfg.dieselRate.toFixed(2)}/L)`,
+          l3: 'Distance & Efficiency', v3: `${km.toLocaleString()} km (${eff} km/L)`,
+          status: '● COA Form 48 Certified',
+          notes: `${item.routeNote} Audited Trip Tickets: ${item.ttRef}.`,
+          refCode: item.risRef
+        };
+        renderedItems['fuel_' + idx] = modalEntry;
+
+        return `
+          <tr tabindex="0"
+              onclick="openReportModalByKey('fuel_${idx}')"
+              onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openReportModalByKey('fuel_${idx}'); }"
+              class="hover:bg-muted/30 cursor-pointer transition-colors">
+            <td class="px-4 py-3.5 align-middle">
+              <p class="font-bold font-mono text-foreground">${item.plate}</p>
+              <p class="text-[11px] text-muted-foreground truncate">${item.model}</p>
+            </td>
+            <td class="px-4 py-3.5 align-middle">
+              <p class="font-semibold text-foreground truncate">${item.officeFull}</p>
+              <p class="text-[11px] font-mono text-muted-foreground truncate">${item.risRef}</p>
+            </td>
+            <td class="px-4 py-3.5 text-right font-mono font-bold text-foreground align-middle">${liters.toFixed(1)} L</td>
+            <td class="px-4 py-3.5 text-right font-mono font-bold text-foreground align-middle">${fmtPeso(cost)}</td>
+            <td class="px-4 py-3.5 text-right font-mono font-bold text-foreground align-middle">${km.toLocaleString()} km</td>
+            <td class="px-4 py-3.5 text-right font-mono font-bold ${effCls} align-middle">${eff} km/L</td>
+          </tr>`;
+      });
+
+      document.getElementById('fuel-table-body').innerHTML = fuelRows.length
+        ? fuelRows.join('')
+        : '<tr><td colspan="6" class="p-8 text-center text-muted-foreground">No fuel liquidation records match your filter.</td></tr>';
+
+      const avgEff = sumL ? (sumKm / sumL).toFixed(2) : '0.00';
+      document.getElementById('fuel-table-foot').innerHTML = `
+        <tr class="bg-muted/60 font-bold border-t-2 border-border text-foreground">
+          <td class="py-3.5 px-4"><span>Filtered Total (${filteredFuel.length} Units)</span></td>
+          <td class="py-3.5 px-4 text-muted-foreground text-[11px]">${officeFilter === 'all' ? 'Capitol Pilot Offices' : officeFilter}</td>
+          <td class="py-3.5 px-4 text-right font-mono text-primary font-extrabold">${sumL.toFixed(1)} L</td>
+          <td class="py-3.5 px-4 text-right font-mono text-emerald-700 font-extrabold">${fmtPeso(sumCost)}</td>
+          <td class="py-3.5 px-4 text-right font-mono text-foreground font-extrabold">${sumKm.toLocaleString()} km</td>
+          <td class="py-3.5 px-4 text-right font-mono text-blue-700 font-extrabold">Avg: ${avgEff} km/L</td>
+        </tr>`;
+
+      // Update top 4 KPI cards dynamically
+      document.getElementById('kpi-liters').textContent = `${sumL.toFixed(1)} L`;
+      document.getElementById('kpi-liters-sub').textContent = `${cfg.label} • ${filteredFuel.length} active unit${filteredFuel.length === 1 ? '' : 's'}`;
+      document.getElementById('kpi-cost').textContent = fmtPeso(sumCost);
+      document.getElementById('kpi-cost-sub').textContent = `Daet PO @ ₱${cfg.dieselRate.toFixed(2)}/L Diesel`;
+      document.getElementById('kpi-km').textContent = `${sumKm.toLocaleString()} km`;
+      document.getElementById('kpi-eff').textContent = `${avgEff} km/L`;
+
+      // Tab 2: Expiry Forecast
+      const expFiltered = EXPIRY_FORECAST.filter((x) => !searchQuery || `${x.window} ${x.plates} ${x.refCode}`.toLowerCase().includes(searchQuery));
+      document.getElementById('expiry-table-body').innerHTML = expFiltered.map((x, idx) => {
+        const total = x.lto + x.gsis;
+        renderedItems['exp_' + idx] = {
+          title: `${x.window} Renewal Projection`,
+          subtitle: `${x.units} Scheduled for Statutory Renewal`,
+          l1: 'Est. LTO MVUC', v1: fmtPeso(x.lto),
+          l2: 'Est. GSIS Insurance', v2: fmtPeso(x.gsis),
+          l3: 'Total Projected', v3: fmtPeso(total),
+          status: x.status,
+          notes: `Scheduled units: ${x.plates}. Basis: ${x.basis}`,
+          refCode: x.refCode
+        };
+        return `
+          <tr tabindex="0"
+              onclick="openReportModalByKey('exp_${idx}')"
+              onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openReportModalByKey('exp_${idx}'); }"
+              class="hover:bg-muted/30 cursor-pointer transition-colors">
+            <td class="px-4 py-3.5 font-bold text-foreground">${x.window}</td>
+            <td class="px-4 py-3.5 text-muted-foreground">${x.units}</td>
+            <td class="px-4 py-3.5 text-right font-mono text-foreground">${fmtPeso(x.lto)}</td>
+            <td class="px-4 py-3.5 text-right font-mono text-foreground">${fmtPeso(x.gsis)}</td>
+            <td class="px-4 py-3.5 text-right font-mono font-bold text-primary">${fmtPeso(total)}</td>
+          </tr>`;
+      }).join('');
+
+      // Tab 3: Office Travel Frequency
+      const offFiltered = OFFICE_FREQUENCY.filter((o) => {
+        if (officeFilter !== 'all' && o.abbr !== officeFilter) return false;
+        if (searchQuery && !`${o.abbr} ${o.name} ${o.ttSample}`.toLowerCase().includes(searchQuery)) return false;
+        return true;
+      });
+      document.getElementById('office-table-body').innerHTML = offFiltered.map((o, idx) => {
+        renderedItems['off_' + idx] = {
+          title: o.name,
+          subtitle: `${cfg.label} Office Utilization Summary`,
+          l1: 'Dispatches Logged', v1: `${o.trips} Trips`,
+          l2: 'Fuel Consumed', v2: `${o.liters.toFixed(1)} L`,
+          l3: 'Daet Fuel Outlay', v3: fmtPeso(o.cost),
+          status: o.status,
+          notes: `${o.desc}. Sample audited Trip Tickets: ${o.ttSample}.`,
+          refCode: `OFFICE-${o.abbr}-2026`
+        };
+        const stCls = o.status.includes('High') ? 'text-amber-700' : 'text-emerald-700';
+        return `
+          <tr tabindex="0"
+              onclick="openReportModalByKey('off_${idx}')"
+              onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openReportModalByKey('off_${idx}'); }"
+              class="hover:bg-muted/30 cursor-pointer transition-colors">
+            <td class="px-4 py-3.5 font-bold text-foreground">
+              <p class="truncate">${o.name}</p>
+              <p class="text-[11px] text-muted-foreground font-normal truncate">${o.desc}</p>
+            </td>
+            <td class="px-4 py-3.5 text-center font-mono font-bold text-foreground">${o.trips} Trips</td>
+            <td class="px-4 py-3.5 text-right font-mono font-bold text-foreground">${o.liters.toFixed(1)} L</td>
+            <td class="px-4 py-3.5 text-right font-mono font-bold text-primary">${fmtPeso(o.cost)}</td>
+            <td class="px-4 py-3.5 text-right font-bold ${stCls} whitespace-nowrap">${o.status}</td>
+          </tr>`;
+      }).join('');
+
+      // Tab 4: Driver Duty & Shift Log
+      const drvFiltered = DRIVER_PERF.filter((d) => !searchQuery || `${d.id} ${d.name} ${d.station} ${d.unit}`.toLowerCase().includes(searchQuery));
+      document.getElementById('driver-table-body').innerHTML = drvFiltered.map((d, idx) => {
+        renderedItems['drv_' + idx] = {
+          title: `${d.name} (${d.id})`,
+          subtitle: `${d.station} • ${d.unit}`,
+          l1: 'Completed Missions', v1: `${d.missions} Trips (${d.hrs})`,
+          l2: 'Distance Driven', v2: d.km,
+          l3: 'Passenger Rating', v3: d.rating,
+          status: `● ${d.status}`,
+          notes: d.notes,
+          refCode: d.id
+        };
+        return `
+          <tr tabindex="0"
+              onclick="openReportModalByKey('drv_${idx}')"
+              onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openReportModalByKey('drv_${idx}'); }"
+              class="hover:bg-muted/30 cursor-pointer transition-colors">
+            <td class="px-4 py-3.5 font-bold text-foreground">
+              <p class="truncate">${d.name}</p>
+              <p class="text-[11px] text-muted-foreground font-mono">${d.id}</p>
+            </td>
+            <td class="px-4 py-3.5 text-muted-foreground truncate">${d.station}</td>
+            <td class="px-4 py-3.5 text-center font-mono font-bold text-foreground">${d.missions}</td>
+            <td class="px-4 py-3.5 text-right font-mono text-foreground">${d.km} • <span class="font-bold text-primary">${d.hrs}</span></td>
+            <td class="px-4 py-3.5 text-right font-mono font-bold text-amber-600">${d.rating}</td>
+          </tr>`;
+      }).join('');
+    }
+
+    function openReportModalByKey(key) {
+      const entry = renderedItems[key];
+      if (!entry) return;
+      document.getElementById('mdlReportTitle').textContent = entry.title;
+      document.getElementById('mdlReportSubtitle').textContent = entry.subtitle;
+      document.getElementById('mdlLabel1').textContent = entry.l1;
+      document.getElementById('mdlField1').textContent = entry.v1;
+      document.getElementById('mdlLabel2').textContent = entry.l2;
+      document.getElementById('mdlField2').textContent = entry.v2;
+      document.getElementById('mdlLabel3').textContent = entry.l3;
+      document.getElementById('mdlField3').textContent = entry.v3;
+      document.getElementById('mdlFieldStatus').textContent = entry.status;
+      document.getElementById('mdlNotes').textContent = entry.notes;
+      document.getElementById('mdlRefCode').textContent = entry.refCode;
+
       const m = document.getElementById('reportDetailModal');
       m.classList.remove('hidden');
       m.classList.add('flex');
@@ -863,6 +850,31 @@
       m.classList.add('hidden');
       m.classList.remove('flex');
     }
+
+    function printCoaForm48() {
+      const cfg = MONTH_RATES[fiscalMonth] || MONTH_RATES['2026-03'];
+      showToast(`Preparing printable COA Form 48 Monthly Fuel Report for ${cfg.label}...`);
+    }
+
+    function exportCurrentTabSheet() {
+      const cfg = MONTH_RATES[fiscalMonth] || MONTH_RATES['2026-03'];
+      showToast(`Exported ${activeTab.toUpperCase()} ledger (${cfg.label}) to CSV.`);
+    }
+
+    function batchExportAll() {
+      const cfg = MONTH_RATES[fiscalMonth] || MONTH_RATES['2026-03'];
+      showToast(`Bundling all 4 COA statutory reports (${cfg.label}) into PDF/Excel archive...`);
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeReportModal();
+        toggleMobileNav(false);
+      }
+    });
+
+    renderAllReports();
   </script>
+
 </body>
 </html>

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { CaretRight, House, Users, User } from "@phosphor-icons/react/dist/ssr";
+import { CaretRight } from "@phosphor-icons/react/dist/ssr";
 
 interface UserDetailsBreadcrumbProps {
   userName: string;
@@ -9,26 +9,16 @@ interface UserDetailsBreadcrumbProps {
 
 export function UserDetailsBreadcrumb({ userName }: UserDetailsBreadcrumbProps) {
   return (
-    <nav className="flex items-center gap-2 text-xs text-muted-foreground">
-      <Link
-        href="/dashboard"
-        className="flex items-center gap-1.5 hover:text-foreground transition-colors"
-      >
-        <House className="size-3.5" />
-        <span>Dashboard</span>
-      </Link>
-      <CaretRight className="size-3 text-muted-foreground/60" />
+    <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs sm:text-sm">
       <Link
         href="/users"
-        className="flex items-center gap-1.5 hover:text-foreground transition-colors"
+        className="font-medium text-primary hover:underline transition-colors"
       >
-        <Users className="size-3.5" />
-        <span>Personnel Directory</span>
+        User Management
       </Link>
-      <CaretRight className="size-3 text-muted-foreground/60" />
-      <span className="flex items-center gap-1 font-semibold text-foreground truncate max-w-[200px] sm:max-w-none">
-        <User className="size-3.5 text-primary" />
-        <span>{userName}</span>
+      <CaretRight className="size-3.5 text-muted-foreground shrink-0" aria-hidden="true" />
+      <span className="font-semibold text-foreground truncate max-w-[240px] sm:max-w-none">
+        {userName}
       </span>
     </nav>
   );

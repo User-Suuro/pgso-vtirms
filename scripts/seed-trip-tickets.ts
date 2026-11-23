@@ -39,7 +39,6 @@ async function seed() {
   const getVehicle = (plateSnippet: string) => vehicles.find((v: any) => v.plate_no.includes(plateSnippet)) || vehicles[0];
 
   const pho = getOffice("PHO");
-  const peo = getOffice("PEO");
   const ppdo = getOffice("PPDO");
   const pswdo = getOffice("PSWDO");
   const pdrrmo = getOffice("PDRRMO");
@@ -49,7 +48,6 @@ async function seed() {
   const pgo = getOffice("PGO");
 
   const hilux = getVehicle("3412"); // SAB-3412 (Toyota Hilux)
-  const strada = getVehicle("9012"); // SFK-9012 (Mitsubishi Strada)
   const coaster = getVehicle("5510"); // SGE-5510 (Isuzu Coaster Bus)
   const innova = getVehicle("1092"); // SJA-1092 (Toyota Innova)
   const fortuner = getVehicle("3105"); // SKL-3105 (Toyota Fortuner)
@@ -84,10 +82,6 @@ async function seed() {
     INSERT INTO files (file_type, relative_path, original_filename, mime_type, size_bytes, sha256)
     VALUES ('documents', 'documents/2026/10/dpwh_vehicle_loan_moa.pdf', 'DPWH_InterAgency_Coaster_Bus_Borrowing_MOA.pdf', 'application/pdf', 312050, 'c3d4e5f60718293a4b5c6d7e8f901234567890abcdef1234567890abcdefa1b2')
   `);
-  const [fToPeo]: any = await c.query(`
-    INSERT INTO files (file_type, relative_path, original_filename, mime_type, size_bytes, sha256)
-    VALUES ('documents', 'documents/2026/10/to_2026_peo_0142.pdf', 'Travel_Order_TO_2026_PEO_0142_Certified.pdf', 'application/pdf', 182300, 'd4e5f60718293a4b5c6d7e8f901234567890abcdef1234567890abcdefa1b2c3')
-  `);
 
   console.log("Seeding rich, authentic sample requests and trip tickets...");
 
@@ -107,7 +101,7 @@ async function seed() {
       'Paracale Rural Health Unit & Jose Panganiban District Hospital',
       '2026-10-18', '07:30 AM', '2026-10-18', '05:30 PM', 5,
       'Dr. M. Santos (Team Lead), Nurse R. Cruz, 3 Cold-Chain Logistics Specialists',
-      'TO-2026-PHO-0150', ?, '38.0', 'Diesel', false, 'pending_dispatch'
+      'TO--', ?, '38.0', 'Diesel', false, 'pending_dispatch'
     )
   `, [pho.id, fToPho.insertId]);
 
@@ -126,26 +120,9 @@ async function seed() {
       '2026-10-19', '05:00 AM', '2026-10-20', '08:00 PM', 18,
       'PSWDO Relief Logistics Team (14 Personnel), 4 Volunteer Cargo Handlers',
       'Department of Public Works and Highways (DPWH) 1st DEO', 'SGE-5510', 'Toyota Coaster 29-Seater Executive Bus', 'Mario Alano (DPWH Certified Chauffeur)',
-      'TO-2026-PSWDO-0148', ?, ?, '65.0', 'Diesel', false, 'pending_dispatch'
+      'TO--', ?, ?, '65.0', 'Diesel', false, 'pending_dispatch'
     )
   `, [pswdo.id, fToPswdo.insertId, fLoanPswdo.insertId]);
-
-  // Pending 3: Own Vehicle (PEO requesting fuel for assigned Strada)
-  await c.query(`
-    INSERT INTO trip_requests (
-      request_number, request_type, office_id, requesting_office, requester_name, purpose, destination,
-      departure_date, departure_time, return_date, return_time, passenger_count, passenger_names,
-      requested_vehicle_id, requested_driver_id,
-      travel_order_no, travel_order_file_id, estimated_fuel_liters, fuel_type, is_walk_in, status
-    ) VALUES (
-      'REQ-2026-10-0142', 'own_vehicle', ?, 'Provincial Engineering Office (PEO)', 'Engr. Jesus Balce (Provincial Engineer)',
-      'Mercedes Coastal Dike & Port Infrastructure Structural Safety Audit',
-      'Mercedes Fish Port & San Roque Shoreline Project Sites',
-      '2026-10-18', '08:00 AM', '2026-10-18', '05:00 PM', 4,
-      'Engr. J. Balce, 2 Civil Structural Inspectors, 1 Materials Quality Analyst',
-      ?, ?, 'TO-2026-PEO-0142', ?, '28.5', 'Diesel', false, 'pending_dispatch'
-    )
-  `, [peo.id, strada.id, driver1.id, fToPeo.insertId]);
 
   // Pending 4: Walk-in Paper Request (OPAg Agricultural Seedling Dispersion)
   await c.query(`
@@ -159,7 +136,7 @@ async function seed() {
       'Basud Agro-Industrial Center & Talisay Agricultural Demonstration Station',
       '2026-10-18', '07:00 AM', '2026-10-18', '05:30 PM', 6,
       'Engr. N. Rivera, 3 Extension Agronomists, 2 Crop Specialists',
-      'TO-2026-OPAG-0152', '32.0', 'Diesel', true, 'pending_dispatch'
+      'TO--', '32.0', 'Diesel', true, 'pending_dispatch'
     )
   `, [opag.id]);
 
@@ -170,12 +147,28 @@ async function seed() {
       departure_date, departure_time, return_date, return_time, passenger_count, passenger_names,
       travel_order_no, estimated_fuel_liters, fuel_type, is_walk_in, status
     ) VALUES (
-      'REQ-2026-10-0154', 'convoy', ?, 'Provincial Governor''s Office (PGO)', 'Atty. Francis Balce (Provincial Administrator)',
-      'Multi-Agency Serbisyo Caravan & Community Medical Mission (Convoy 3 Units)',
+      'PGO-26-0154', 'convoy', ?, 'Provincial Governor''s Office (PGO)', 'Atty. Francis Balce (Provincial Administrator)',
+      'Multi-Agency Serbisyo Caravan & Community Medical Mission (Convoy Lead Unit)',
       'Labo River Upstream Barangays & Santa Elena Tribal Communities',
-      '2026-10-19', '06:00 AM', '2026-10-19', '08:00 PM', 24,
-      'Executive Delegation (6), Medical Outreach Team (12), Security Detail (6)',
-      'TO-2026-PGO-0154', '110.0', 'Diesel', false, 'pending_dispatch'
+      '2026-10-19', '06:00 AM', '2026-10-19', '08:00 PM', 12,
+      'Executive Delegation (6), Security Detail (6)',
+      'TO--', '55.0', 'Diesel', false, 'pending_dispatch'
+    )
+  `, [pgo.id]);
+
+  // Pending 5B: Convoy Companion Unit sharing same Travel Order TO--
+  await c.query(`
+    INSERT INTO trip_requests (
+      request_number, request_type, office_id, requesting_office, requester_name, purpose, destination,
+      departure_date, departure_time, return_date, return_time, passenger_count, passenger_names,
+      travel_order_no, estimated_fuel_liters, fuel_type, is_walk_in, status
+    ) VALUES (
+      'PGO-26-0156', 'convoy', ?, 'Provincial Governor''s Office (PGO)', 'Atty. Francis Balce (Provincial Administrator)',
+      'Multi-Agency Serbisyo Caravan — Medical & Relief Companion Unit',
+      'Labo River Upstream Barangays & Santa Elena Tribal Communities',
+      '2026-10-19', '06:00 AM', '2026-10-19', '08:00 PM', 12,
+      'Medical Outreach Team (12 Personnel)',
+      'TO--', '55.0', 'Diesel', false, 'pending_dispatch'
     )
   `, [pgo.id]);
 
@@ -192,7 +185,7 @@ async function seed() {
       'NEDA Central (Pasig City) & DILG National Office (Quezon City)',
       '2026-10-20', '03:30 AM', '2026-10-21', '10:30 PM', 5,
       'Arch. V. Gomez, 3 Senior Urban Planners, 1 Spatial GIS Analyst',
-      ?, ?, 'TO-2026-PPDO-0155', '95.0', 'Diesel', false, 'pending_dispatch'
+      ?, ?, 'TO--', '95.0', 'Diesel', false, 'pending_dispatch'
     )
   `, [ppdo.id, fortuner.id, driver3.id]);
 
@@ -225,9 +218,9 @@ async function seed() {
       'San Lorenzo Ruiz & San Vicente Farming Communities',
       '2026-10-19', '08:00 AM', '2026-10-19', '05:00 PM', 4,
       'Veterinary Field Technicians (4 Personnel)',
-      'TO-2026-PROVET-0144', '30.0', 'Diesel', 'deficiency_flagged',
+      'TO--', '30.0', 'Diesel', 'deficiency_flagged',
       'Missing Official Signatory Endorsement & Incomplete Manifest',
-      'The attached scanned copy of Travel Order TO-2026-PROVET-0144 is missing the approving signature of the Provincial Governor on page 2, and the itemized passenger manifest names are omitted. Please upload an endorsed copy to proceed with central motorpool dispatch.'
+      'The attached scanned copy of Travel Order TO-- is missing the approving signature of the Provincial Governor on page 2, and the itemized passenger manifest names are omitted. Please upload an endorsed copy to proceed with central motorpool dispatch.'
     )
   `, [provet.id]);
 
@@ -247,7 +240,7 @@ async function seed() {
       'Paracale Rural Health Unit & Coastal Clinics',
       '2026-10-17', '08:00 AM', '2026-10-17', '06:00 PM', 5,
       'Nurse E. Reyes, 2 Immunization Nurses, 2 Cold-Chain Technicians',
-      'TO-2026-PHO-0129', '35.0', 'Diesel', 'dispatched'
+      'TO--', '35.0', 'Diesel', 'dispatched'
     )
   `, [pho.id]);
 
@@ -256,7 +249,7 @@ async function seed() {
       trip_ticket_number, trip_request_id, vehicle_id, driver_id, travel_order_no,
       destination, purpose, departure_date_time, return_date_time, passenger_count, passenger_names, status
     ) VALUES (
-      'TT-2026-10-0101', ?, ?, ?, 'TO-2026-PHO-0129',
+      'TT-2026-10-0101', ?, ?, ?, 'TO--',
       'Paracale Rural Health Unit & Coastal Clinics', 'Paracale Rural Health Unit Vaccine & Cold-Chain Turnover',
       '2026-10-17 08:00:00', '2026-10-17 18:00:00', 5,
       'Nurse E. Reyes, 2 Immunization Nurses, 2 Cold-Chain Technicians', 'in_transit'
@@ -277,48 +270,6 @@ async function seed() {
       (?, 4, 'Batobalani Barangay Health Station', 'Provincial Capitol Motorpool, Daet', '03:45 PM', '05:30 PM', 37, 'Return to motorpool depot')
   `, [resTt101.insertId, resTt101.insertId, resTt101.insertId, resTt101.insertId]);
 
-  // Active 2: PEO Capalonga Coastal Dike Structural QA Testing
-  const [resReq102]: any = await c.query(`
-    INSERT INTO trip_requests (
-      request_number, request_type, office_id, requesting_office, requester_name, purpose, destination,
-      departure_date, departure_time, return_date, return_time, passenger_count, passenger_names,
-      travel_order_no, estimated_fuel_liters, fuel_type, status
-    ) VALUES (
-      'REQ-2026-10-0136', 'pgso_pool', ?, 'Provincial Engineering Office (PEO)', 'Engr. Arnel Chavez (PEO QA Head)',
-      'Capalonga Coastal Dike Seawall Structural Quality Testing',
-      'Capalonga Coastal Dike Site & Municipal Engineering Depot',
-      '2026-10-17', '07:00 AM', '2026-10-17', '06:30 PM', 4,
-      'Engr. A. Chavez, 2 Quality Control Engineers, 1 Soil Analyst',
-      'TO-2026-PEO-0136', '40.0', 'Diesel', 'dispatched'
-    )
-  `, [peo.id]);
-
-  const [resTt102]: any = await c.query(`
-    INSERT INTO trip_tickets (
-      trip_ticket_number, trip_request_id, vehicle_id, driver_id, travel_order_no,
-      destination, purpose, departure_date_time, return_date_time, passenger_count, passenger_names, status
-    ) VALUES (
-      'TT-2026-10-0102', ?, ?, ?, 'TO-2026-PEO-0136',
-      'Capalonga Coastal Dike Site & Municipal Engineering Depot', 'Capalonga Coastal Dike Seawall Structural Quality Testing',
-      '2026-10-17 07:00:00', '2026-10-17 18:30:00', 4,
-      'Engr. A. Chavez, 2 Quality Control Engineers, 1 Soil Analyst', 'in_transit'
-    )
-  `, [resReq102.insertId, hilux.id, driver1.id]);
-
-  await c.query(`
-    INSERT INTO ris_issuances (ris_number, trip_ticket_id, fuel_type, allocated_liters, depot_source, net_issued_liters)
-    VALUES ('RIS-2026-10-0102', ?, 'Diesel', '40.0', 'Motorpool Fuel Depot', '40.0')
-  `, [resTt102.insertId]);
-
-  await c.query(`
-    INSERT INTO itinerary_stops (trip_ticket_id, order_index, from_place, to_place, departure_time, arrival_time, kms_travelled, purpose)
-    VALUES
-      (?, 1, 'Provincial Capitol Motorpool, Daet', 'Labo Central Highway Junction', '07:15 AM', '07:45 AM', 15, 'En-route inspection'),
-      (?, 2, 'Labo Central Highway Junction', 'Capalonga Coastal Dike Site', '07:50 AM', '09:30 AM', 56, 'Concrete core drilling & seawall audit'),
-      (?, 3, 'Capalonga Coastal Dike Site', 'Capalonga Municipal Hall', '01:30 PM', '02:00 PM', 8, 'Coordination with municipal engineers'),
-      (?, 4, 'Capalonga Municipal Hall', 'Provincial Capitol Motorpool, Daet', '04:15 PM', '06:15 PM', 64, 'Return to base')
-  `, [resTt102.insertId, resTt102.insertId, resTt102.insertId, resTt102.insertId]);
-
   // Active 3: PAO Border Logistics Inspection in Santa Elena
   const [resReq103]: any = await c.query(`
     INSERT INTO trip_requests (
@@ -331,7 +282,7 @@ async function seed() {
       'Santa Elena Border Quarantine Station, Tabugon',
       '2026-10-17', '06:30 AM', '2026-10-17', '07:30 PM', 4,
       'Atty. F. Balce, 2 Executive Assistants, 1 Legal Inspector',
-      'TO-2026-PAO-0138', '45.0', 'Diesel', 'dispatched'
+      'TO--', '45.0', 'Diesel', 'dispatched'
     )
   `, [pao.id]);
 
@@ -340,7 +291,7 @@ async function seed() {
       trip_ticket_number, trip_request_id, vehicle_id, driver_id, travel_order_no,
       destination, purpose, departure_date_time, return_date_time, passenger_count, passenger_names, status
     ) VALUES (
-      'TT-2026-10-0103', ?, ?, ?, 'TO-2026-PAO-0138',
+      'TT-2026-10-0103', ?, ?, ?, 'TO--',
       'Santa Elena Border Quarantine Station, Tabugon', 'Santa Elena Provincial Border Checkpoint Logistics',
       '2026-10-17 06:30:00', '2026-10-17 19:30:00', 4,
       'Atty. F. Balce, 2 Executive Assistants, 1 Legal Inspector', 'in_transit'
@@ -377,7 +328,7 @@ async function seed() {
       'Southern District Hospital, Vinzons',
       '2026-10-16', '08:00 AM', '2026-10-16', '05:00 PM', 3,
       'Dr. M. Santos, Nurse Perez, 1 Medical Technologist',
-      'TO-2026-PHO-0118', '30.0', 'Diesel', 'completed'
+      'TO--', '30.0', 'Diesel', 'completed'
     )
   `, [pho.id]);
 
@@ -386,7 +337,7 @@ async function seed() {
       trip_ticket_number, trip_request_id, vehicle_id, driver_id, travel_order_no,
       destination, purpose, departure_date_time, return_date_time, passenger_count, passenger_names, status
     ) VALUES (
-      'TT-2026-10-0091', ?, ?, ?, 'TO-2026-PHO-0118',
+      'TT-2026-10-0091', ?, ?, ?, 'TO--',
       'Southern District Hospital, Vinzons', 'Emergency Medical Supplies & Specimen Transport',
       '2026-10-16 08:00:00', '2026-10-16 17:00:00', 3,
       'Dr. M. Santos, Nurse Perez, 1 Medical Technologist', 'completed_awaiting_liquidation'
@@ -418,7 +369,7 @@ async function seed() {
       'Mercedes Central Evacuation Gymnasium & Barangay San Roque',
       '2026-10-16', '07:30 AM', '2026-10-16', '04:30 PM', 4,
       'Rowena Dela Cruz, 2 Social Welfare Officers, 1 Relief Driver Assistant',
-      'TO-2026-PSWDO-0120', '25.0', 'Diesel', 'completed'
+      'TO--', '25.0', 'Diesel', 'completed'
     )
   `, [pswdo.id]);
 
@@ -427,7 +378,7 @@ async function seed() {
       trip_ticket_number, trip_request_id, vehicle_id, driver_id, travel_order_no,
       destination, purpose, departure_date_time, return_date_time, passenger_count, passenger_names, status
     ) VALUES (
-      'TT-2026-10-0092', ?, ?, ?, 'TO-2026-PSWDO-0120',
+      'TT-2026-10-0092', ?, ?, ?, 'TO--',
       'Mercedes Central Evacuation Gymnasium & Barangay San Roque', 'Community Evacuation Center Feeding Supplies',
       '2026-10-16 07:30:00', '2026-10-16 16:30:00', 4,
       'Rowena Dela Cruz, 2 Social Welfare Officers, 1 Relief Driver Assistant', 'completed_awaiting_liquidation'
@@ -459,7 +410,7 @@ async function seed() {
       'San Lorenzo Ruiz & San Vicente Upland Farmers Demonstration Farms',
       '2026-10-16', '08:00 AM', '2026-10-16', '05:30 PM', 3,
       'Engr. N. Rivera, 2 Agricultural Technicians',
-      'TO-2026-OPAG-0122', '25.0', 'Diesel', 'completed'
+      'TO--', '25.0', 'Diesel', 'completed'
     )
   `, [opag.id]);
 
@@ -468,12 +419,12 @@ async function seed() {
       trip_ticket_number, trip_request_id, vehicle_id, driver_id, travel_order_no,
       destination, purpose, departure_date_time, return_date_time, passenger_count, passenger_names, status
     ) VALUES (
-      'TT-2026-10-0093', ?, ?, ?, 'TO-2026-OPAG-0122',
+      'TT-2026-10-0093', ?, ?, ?, 'TO--',
       'San Lorenzo Ruiz & San Vicente Upland Farmers Demonstration Farms', 'Highland Coffee & Cacao Demonstration Farm Verification',
       '2026-10-16 08:00:00', '2026-10-16 17:30:00', 3,
       'Engr. N. Rivera, 2 Agricultural Technicians', 'completed_awaiting_liquidation'
     )
-  `, [resReq203.insertId, strada.id, driver1.id]);
+  `, [resReq203.insertId, coaster.id, driver1.id]);
 
   await c.query(`
     INSERT INTO ris_issuances (ris_number, trip_ticket_id, fuel_type, allocated_liters, depot_source, net_issued_liters)
@@ -504,7 +455,7 @@ async function seed() {
       'Jose Panganiban & Larap Industrial Port Zone',
       '2026-10-12', '07:00 AM', '2026-10-12', '06:00 PM', 4,
       'Arch. V. Gomez, 2 Planning Analysts, 1 GIS Field Specialist',
-      'TO-2026-PPDO-0090', '45.0', 'Diesel', 'liquidated'
+      'TO--', '45.0', 'Diesel', 'liquidated'
     )
   `, [ppdo.id]);
 
@@ -513,7 +464,7 @@ async function seed() {
       trip_ticket_number, trip_request_id, vehicle_id, driver_id, travel_order_no,
       destination, purpose, departure_date_time, return_date_time, passenger_count, passenger_names, status
     ) VALUES (
-      'TT-2026-10-0075', ?, ?, ?, 'TO-2026-PPDO-0090',
+      'TT-2026-10-0075', ?, ?, ?, 'TO--',
       'Jose Panganiban & Larap Industrial Port Zone', 'Comprehensive Land Use Plan (CLUP) Coastal Zone Survey',
       '2026-10-12 07:00:00', '2026-10-12 18:00:00', 4,
       'Arch. V. Gomez, 2 Planning Analysts, 1 GIS Field Specialist', 'liquidated_closed'
@@ -558,7 +509,7 @@ async function seed() {
       'Mercedes Coastal Communities & Fish Port',
       '2026-10-14', '08:00 AM', '2026-10-14', '05:00 PM', 4,
       'Capt. R. Almonte, 3 Disaster Technical Personnel',
-      'TO-2026-PDRRMO-0079', '25.0', 'Diesel', 'liquidated'
+      'TO--', '25.0', 'Diesel', 'liquidated'
     )
   `, [pdrrmo.id]);
 
@@ -567,7 +518,7 @@ async function seed() {
       trip_ticket_number, trip_request_id, vehicle_id, driver_id, travel_order_no,
       destination, purpose, departure_date_time, return_date_time, passenger_count, passenger_names, status
     ) VALUES (
-      'TT-2026-10-0068', ?, ?, ?, 'TO-2026-PDRRMO-0079',
+      'TT-2026-10-0068', ?, ?, ?, 'TO--',
       'Mercedes Coastal Communities & Fish Port', 'Pre-Disaster Risk Assessment & Coastal Warning Siren Testing',
       '2026-10-14 08:00:00', '2026-10-14 17:00:00', 4,
       'Capt. R. Almonte, 3 Disaster Technical Personnel', 'liquidated_closed'
@@ -611,7 +562,7 @@ async function seed() {
       'Basud & San Vicente Livestock Barangays',
       '2026-10-15', '08:00 AM', '2026-10-15', '05:30 PM', 4,
       'Dr. R. Morales, 3 Veterinary Inspectors',
-      'TO-2026-PROVET-0062', '30.0', 'Diesel', 'liquidated'
+      'TO--', '30.0', 'Diesel', 'liquidated'
     )
   `, [provet.id]);
 
@@ -620,7 +571,7 @@ async function seed() {
       trip_ticket_number, trip_request_id, vehicle_id, driver_id, travel_order_no,
       destination, purpose, departure_date_time, return_date_time, passenger_count, passenger_names, status
     ) VALUES (
-      'TT-2026-10-0052', ?, ?, ?, 'TO-2026-PROVET-0062',
+      'TT-2026-10-0052', ?, ?, ?, 'TO--',
       'Basud & San Vicente Livestock Barangays', 'African Swine Fever (ASF) Biosecurity Inspection',
       '2026-10-15 08:00:00', '2026-10-15 17:30:00', 4,
       'Dr. R. Morales, 3 Veterinary Inspectors', 'liquidated_closed'

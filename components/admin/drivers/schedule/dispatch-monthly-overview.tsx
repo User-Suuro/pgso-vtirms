@@ -14,16 +14,15 @@ import {
 import {
   Calendar,
   Clock,
-  CheckCircle,
   UserCheck,
   CaretLeft,
   CaretRight,
   Car,
   User,
-  MapPin,
   Warning,
   ArrowRight,
 } from "@phosphor-icons/react/dist/ssr";
+import { MonthDayScrollViewport } from "@/components/shared/month-day-scroll-viewport";
 import type {
   MonthOverviewDay,
   DayMissionDetail,
@@ -191,7 +190,7 @@ export function DispatchMonthlyOverview({
           {Array.from({ length: monthData.firstDayOfWeek }).map((_, idx) => (
             <div
               key={`pad-${idx}`}
-              className="min-h-[75px] sm:min-h-[85px] p-2.5 bg-muted/10 opacity-40 select-none"
+              className="h-[132px] p-2.5 bg-muted/15 opacity-40 select-none"
             />
           ))}
 
@@ -200,29 +199,32 @@ export function DispatchMonthlyOverview({
             const isToday = day.isActiveToday;
             const hasTrips = day.tripCount > 0;
             const isSelected = selectedDay?.dayNumber === day.dayNumber;
+            const hasOverflow = (day.missions?.length || 0) > 2;
 
             return (
-              <button
-                type="button"
+              <div
                 key={day.dayNumber}
+                role="button"
+                tabIndex={0}
                 onClick={() => setSelectedDay(day)}
-                className={`min-h-[75px] sm:min-h-[85px] p-2.5 flex flex-col justify-between text-left transition-all cursor-pointer select-none ${
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    setSelectedDay(day);
+                  }
+                }}
+                className={`h-[132px] p-2.5 flex flex-col justify-start text-left transition-colors cursor-pointer select-none ${
                   isSelected
                     ? "ring-2 ring-primary ring-inset bg-primary/10"
                     : isToday
                     ? "bg-primary/5 dark:bg-primary/10 hover:bg-primary/15"
-                    : "hover:bg-muted/30 bg-background/50"
+                    : "hover:bg-muted/30 bg-card"
                 }`}
               >
-                {/* Day Number */}
-                <div className="flex items-center justify-between w-full">
+                <div className="flex items-center justify-between w-full shrink-0">
                   <span
                     className={`text-xs font-bold font-mono ${
-                      isToday
-                        ? "text-primary font-extrabold"
-                        : isSelected
-                        ? "text-primary font-bold"
-                        : "text-foreground"
+                      isToday || isSelected ? "text-primary" : "text-foreground"
                     }`}
                   >
                     {day.dayNumber}{" "}
@@ -232,21 +234,49 @@ export function DispatchMonthlyOverview({
                       </span>
                     )}
                   </span>
-                </div>
 
-                {/* Status Badge */}
-                <div className="mt-1 w-full">
-                  {hasTrips ? (
-                    <div className="w-full py-1 px-1.5 rounded-md bg-emerald-500/20 text-emerald-800 dark:text-emerald-200 text-center font-semibold text-[10px] sm:text-[11px] truncate shadow-2xs border border-emerald-500/30 hover:border-emerald-500/50 transition-colors">
-                      {day.tripCount} Dispatched
-                    </div>
-                  ) : (
-                    <div className="w-full py-1 px-1.5 rounded-md bg-blue-500/10 text-blue-700 dark:text-blue-300 text-center font-medium text-[10px] sm:text-[11px] truncate border border-blue-500/15">
-                      Standby Pool
-                    </div>
+                  {hasOverflow && (
+                    <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-primary/10 text-primary border border-primary/20 leading-none">
+                      {day.tripCount}
+                    </span>
                   )}
                 </div>
-              </button>
+
+                {/* Mission Chips with TTP-matched scrollable viewport & top/bottom fade gradients */}
+                {day.missions && day.missions.length > 0 ? (
+                  <MonthDayScrollViewport hasOverflow={hasOverflow}>
+                    {day.missions.map((m) => {
+                      const shortName = m.driverName ? m.driverName.split(" ")[0] : "Driver";
+                      const chipStyle =
+                        m.status === "completed" || m.status === "in_transit"
+                          ? "bg-emerald-500/15 border-emerald-500/30 text-emerald-800 dark:text-emerald-200 hover:bg-emerald-500/25"
+                          : "bg-blue-500/15 border-blue-500/30 text-blue-800 dark:text-blue-200 hover:bg-blue-500/25";
+                      return (
+                        <button
+                          key={`${m.tripRef}-${m.driverName}`}
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedDay(day);
+                          }}
+                          className={`w-full h-6 px-2 rounded-md border text-left font-mono font-semibold text-[10px] leading-none flex items-center truncate cursor-pointer transition-colors shrink-0 ${chipStyle}`}
+                          title={`${m.driverName} • ${m.tripRef} — ${m.destination}`}
+                        >
+                          <span className="truncate">
+                            {shortName} • {m.tripRef}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </MonthDayScrollViewport>
+                ) : hasTrips ? (
+                  <div className="mt-2 w-full">
+                    <div className="w-full py-1 px-1.5 rounded-md bg-emerald-500/15 text-emerald-800 dark:text-emerald-200 text-center font-semibold text-[10px] truncate border border-emerald-500/30">
+                      {day.tripCount} Dispatched
+                    </div>
+                  </div>
+                ) : null}
+              </div>
             );
           })}
         </div>

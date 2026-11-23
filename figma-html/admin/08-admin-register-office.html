@@ -90,7 +90,7 @@
       </div>
 
       <a
-        href="07-admin-requester-offices.html"
+        href="02-admin-user-management.html?tab=offices"
         class="size-8 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
         title="Close dialog"
       >
@@ -101,21 +101,24 @@
     </div>
 
     <!-- Modal Form: Generously spaced out inputs and labels (Uncramped, High Legibility) -->
-    <form class="p-6 sm:p-8 space-y-6">
+    <form id="register-office-form" onsubmit="handleRegisterOffice(event)" class="p-6 sm:p-8 space-y-6">
       
       <!-- Field 1: Requester Office Name -->
       <div class="space-y-2">
-        <label class="block text-xs font-bold uppercase tracking-wider text-foreground">
+        <label for="officeNameInput" class="block text-xs font-bold uppercase tracking-wider text-foreground">
           Requester Office Name <span class="text-destructive">*</span>
         </label>
         <input
+          id="officeNameInput"
           type="text"
+          required
+          maxlength="60"
           value="Provincial Health Office (PHO)"
           placeholder="e.g. Provincial Health Office (PHO)"
           class="h-11 px-3.5 text-xs sm:text-sm bg-card border border-input rounded-xl text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-primary/30 w-full"
         />
         <p class="text-[11px] text-muted-foreground">
-          Full official department or agency title recognized in Provincial Plantilla.
+          Full official department title (max 60 characters).
         </p>
       </div>
 
@@ -123,60 +126,71 @@
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
         <!-- Field 2: Short Code / Acronym -->
         <div class="space-y-2">
-          <label class="block text-xs font-bold uppercase tracking-wider text-foreground">
+          <label for="officeCodeInput" class="block text-xs font-bold uppercase tracking-wider text-foreground">
             Short Code / Acronym <span class="text-destructive">*</span>
           </label>
           <input
+            id="officeCodeInput"
             type="text"
+            required
+            maxlength="12"
             value="PHO"
             placeholder="e.g. PHO"
             class="h-11 px-3.5 text-xs sm:text-sm bg-card border border-input rounded-xl text-foreground placeholder:text-muted-foreground/60 font-mono font-bold uppercase focus:outline-none focus:ring-2 focus:ring-primary/30 w-full"
           />
           <p class="text-[11px] text-muted-foreground">
-            Unique acronym code prefix for dispatches.
+            Unique acronym code prefix (max 12 characters).
           </p>
         </div>
 
         <!-- Field 3: Contact Hotline -->
         <div class="space-y-2">
-          <label class="block text-xs font-bold uppercase tracking-wider text-foreground">
+          <label for="officePhoneInput" class="block text-xs font-bold uppercase tracking-wider text-foreground">
             Contact Number / Hotline <span class="text-destructive">*</span>
           </label>
           <input
+            id="officePhoneInput"
             type="tel"
+            required
+            maxlength="20"
             value="054-721-0006"
             placeholder="e.g. 054-721-0006"
             class="h-11 px-3.5 text-xs sm:text-sm bg-card border border-input rounded-xl text-foreground placeholder:text-muted-foreground/60 font-mono focus:outline-none focus:ring-2 focus:ring-primary/30 w-full"
           />
           <p class="text-[11px] text-muted-foreground">
-            Provincial direct trunkline or mobile number.
+            Provincial direct trunkline or mobile (max 20 characters).
           </p>
         </div>
       </div>
 
       <!-- Field 4: Department Head / Contact Person -->
       <div class="space-y-2">
-        <label class="block text-xs font-bold uppercase tracking-wider text-foreground">
+        <label for="officeHeadInput" class="block text-xs font-bold uppercase tracking-wider text-foreground">
           Department Head / Contact Person <span class="text-destructive">*</span>
         </label>
         <input
+          id="officeHeadInput"
           type="text"
+          required
+          maxlength="50"
           value="Dr. Arlene G. Mendoza, MD"
           placeholder="e.g. Dr. Arlene G. Mendoza, MD"
           class="h-11 px-3.5 text-xs sm:text-sm bg-card border border-input rounded-xl text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-primary/30 w-full"
         />
         <p class="text-[11px] text-muted-foreground">
-          Designated department head authorized to sign official travel orders.
+          Designated department head authorized to sign travel orders (max 50 characters).
         </p>
       </div>
 
       <!-- Field 5: Office Description & Functional Mandate -->
       <div class="space-y-2">
-        <label class="block text-xs font-bold uppercase tracking-wider text-foreground">
+        <label for="officeDescInput" class="block text-xs font-bold uppercase tracking-wider text-foreground">
           Office Description &amp; Operational Notes
         </label>
         <textarea
+          id="officeDescInput"
           rows="2"
+          maxlength="100"
           placeholder="e.g. Provincial healthcare services, public hospital administration, and rural health operations."
           class="p-3.5 text-xs sm:text-sm bg-card border border-input rounded-xl text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-primary/30 w-full resize-none"
         >Provincial healthcare services, hospital administration, and medical logistics.</textarea>
@@ -187,7 +201,7 @@
         <label class="block text-xs font-bold uppercase tracking-wider text-foreground">
           Department Seal / Crest (Optional)
         </label>
-        <div class="p-6 sm:p-7 rounded-xl border-2 border-dashed border-border hover:border-primary/40 bg-muted/20 hover:bg-muted/30 transition-all flex flex-col items-center justify-center text-center gap-2.5 cursor-pointer">
+        <div onclick="showToast('Default Provincial Seal crest attached unless custom upload is provided.')" class="p-6 sm:p-7 rounded-xl border-2 border-dashed border-border hover:border-primary/40 bg-muted/20 hover:bg-muted/30 transition-all flex flex-col items-center justify-center text-center gap-2.5 cursor-pointer">
           <div class="size-11 rounded-full bg-primary/10 text-primary flex items-center justify-center">
             <svg class="size-5" viewBox="0 0 256 256" fill="currentColor">
               <path d="M216,40H40A16,16,0,0,0,24,56V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40Zm0,160H40V56H216V200ZM180,88a12,12,0,1,1-12-12A12,12,0,0,1,180,88Zm36,88-44.69-44.69a16,16,0,0,0-22.62,0L136,144l-21.69-21.69a16,16,0,0,0-22.62,0L40,174.06V56H216Z"></path>
@@ -207,13 +221,13 @@
       <!-- Modal Footer Actions (Spacious, prominent primary button) -->
       <div class="pt-5 border-t border-border flex items-center justify-end gap-3">
         <a
-          href="07-admin-requester-offices.html"
+          href="02-admin-user-management.html?tab=offices"
           class="inline-flex items-center justify-center h-10 px-4 text-xs font-semibold rounded-lg border border-border bg-card hover:bg-muted text-foreground transition-colors cursor-pointer"
         >
           Cancel
         </a>
         <button
-          type="button"
+          type="submit"
           class="inline-flex items-center justify-center gap-2 h-10 px-5 text-xs font-bold rounded-lg bg-primary text-primary-foreground hover:bg-primary-hover shadow-xs transition-colors cursor-pointer"
         >
           <svg class="size-4" viewBox="0 0 256 256" fill="currentColor">
@@ -225,6 +239,41 @@
 
     </form>
   </div>
+
+  <div id="toast-banner" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2.5 rounded-xl bg-foreground text-background px-4 py-3 text-xs font-semibold shadow-lg border border-border/20">
+    <span id="toast-message">Action completed</span>
+  </div>
+
+  <script>
+    let toastTimer = null;
+    function showToast(msg) {
+      const banner = document.getElementById('toast-banner');
+      const txt = document.getElementById('toast-message');
+      if (!banner || !txt) return;
+      txt.textContent = msg;
+      banner.classList.remove('hidden');
+      banner.classList.add('flex');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        banner.classList.add('hidden');
+        banner.classList.remove('flex');
+      }, 2800);
+    }
+
+    function handleRegisterOffice(e) {
+      e.preventDefault();
+      const name = document.getElementById('officeNameInput').value.trim();
+      const code = document.getElementById('officeCodeInput').value.trim().toUpperCase();
+      const phone = document.getElementById('officePhoneInput').value.trim();
+      const head = document.getElementById('officeHeadInput').value.trim();
+      if (!name || !code || !phone || !head) {
+        showToast('Please complete all required Requester Office fields.');
+        return;
+      }
+      showToast(`Registered ${name} (${code}) under Capitol directory.`);
+      setTimeout(() => { window.location.href = '02-admin-user-management.html?tab=offices'; }, 1100);
+    }
+  </script>
 
 </body>
 </html>

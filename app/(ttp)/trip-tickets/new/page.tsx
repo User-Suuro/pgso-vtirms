@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { getSession } from "@/lib/auth";
 import { checkDatabaseConnection } from "@/lib/db-health";
 import { getCreateTripTicketOptionsAction } from "@/actions/trip-ticket.actions";
+import { getSystemSettingsAction } from "@/actions/settings.actions";
 import { CreateTripTicketForm } from "@/components/trip-tickets/new/create-trip-ticket-form";
 
 export const metadata: Metadata = {
@@ -30,11 +31,19 @@ export default async function NewTripTicketPage() {
     redirect("/unauthorized");
   }
 
-  const options = await getCreateTripTicketOptionsAction();
+  const [options, settings] = await Promise.all([
+    getCreateTripTicketOptionsAction(),
+    getSystemSettingsAction(),
+  ]);
 
   return (
     <main className="p-4 sm:p-6 lg:p-8">
-      <CreateTripTicketForm options={options} />
+      <CreateTripTicketForm
+        options={options}
+        nextRisCounter={settings.nextRisCounter ?? 3206}
+        fuelPriceDiesel={settings.fuelPriceDiesel || "68.50"}
+        fuelPriceGasoline={settings.fuelPriceGasoline || "66.20"}
+      />
     </main>
   );
 }

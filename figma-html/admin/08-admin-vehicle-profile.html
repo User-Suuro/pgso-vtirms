@@ -69,6 +69,12 @@
   <!-- Top System Header (Admin) -->
   <header class="h-14 bg-primary text-primary-foreground px-3 sm:px-6 flex items-center justify-between gap-2 shadow-xs shrink-0">
     <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+      <button type="button" onclick="toggleMobileNav(true)" aria-label="Open navigation menu"
+        class="md:hidden size-10 flex items-center justify-center rounded-lg text-primary-foreground hover:bg-primary-foreground/10 cursor-pointer">
+        <svg class="size-5" viewBox="0 0 256 256" fill="currentColor">
+          <path d="M224,128a8,8,0,0,1-8,8H40a8,8,0,0,1,0-16H216A8,8,0,0,1,224,128ZM40,72H216a8,8,0,0,0,0-16H40a8,8,0,0,0,0,16ZM216,184H40a8,8,0,0,0,0,16H216a8,8,0,0,0,0-16Z"></path>
+        </svg>
+      </button>
       <div class="size-8 rounded-full bg-white flex items-center justify-center p-1 shadow-xs shrink-0 overflow-hidden">
         <img src="../../public/logo.svg" alt="PGSO Provincial Seal" class="size-full object-contain" onerror="this.onerror=null; this.src='/logo.svg';" />
       </div>
@@ -84,8 +90,10 @@
           <path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"></path>
         </svg>
         <input
+          id="global-search"
           type="search"
-          placeholder="Search tickets, vehicles, drivers..."
+          onkeydown="if (event.key === 'Enter') { const q = this.value.trim(); if (q) window.location.href = '07-admin-vehicle-management.html?search=' + encodeURIComponent(q); }"
+          placeholder="Search fleet plates, models, or press Enter..."
           class="h-10 pl-9 pr-3 sm:pr-4 rounded-full bg-card text-foreground placeholder:text-muted-foreground text-xs sm:text-sm border-transparent focus:outline-none focus:ring-2 focus:ring-primary/40 shadow-xs w-full"
         />
       </div>
@@ -95,6 +103,7 @@
     <div class="flex items-center gap-1 sm:gap-3 shrink-0">
       <button
         type="button"
+        onclick="showToast('Vehicle registry audit record is read-only. Compliance updates are managed by IRP.')"
         aria-label="Notifications"
         class="relative size-10 flex items-center justify-center text-primary-foreground/90 hover:text-primary-foreground transition-all duration-150 ease-out cursor-pointer shrink-0 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-foreground rounded-lg"
       >
@@ -117,6 +126,7 @@
       <!-- Sign Out Button -->
       <button
         type="button"
+        onclick="showToast('Session active as System Administrator (PGSO). Sign-out disabled in preview.')"
         aria-label="Sign out"
         title="Sign out of PGSO-VTIRMS"
         class="relative size-10 flex items-center justify-center text-primary-foreground/80 hover:text-primary-foreground hover:bg-primary-foreground/10 transition-all duration-150 ease-out cursor-pointer shrink-0 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-foreground rounded-lg"
@@ -151,8 +161,36 @@
     </a>
   </nav>
 
+  <!-- Mobile Navigation Drawer -->
+  <div id="mobile-nav-drawer" onclick="if (event.target === this) toggleMobileNav(false)"
+    class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs md:hidden">
+    <div class="w-72 max-w-[85vw] h-full bg-card border-r border-border shadow-xl p-4 flex flex-col gap-4">
+      <div class="flex items-center justify-between pb-3 border-b border-border">
+        <span class="font-bold text-sm text-foreground">Admin Console</span>
+        <button type="button" onclick="toggleMobileNav(false)" class="size-9 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground flex items-center justify-center cursor-pointer">✕</button>
+      </div>
+      <div class="flex flex-col gap-1 text-sm font-semibold">
+        <a href="01-admin-dashboard.html" class="h-10 px-3 rounded-lg flex items-center text-muted-foreground hover:bg-muted hover:text-foreground">Dashboard</a>
+        <a href="02-admin-user-management.html" class="h-10 px-3 rounded-lg flex items-center text-muted-foreground hover:bg-muted hover:text-foreground">User Management</a>
+        <a href="07-admin-vehicle-management.html" class="h-10 px-3 rounded-lg flex items-center bg-primary/10 text-primary font-bold">Vehicle Management</a>
+        <a href="09-admin-driver-management.html" class="h-10 px-3 rounded-lg flex items-center text-muted-foreground hover:bg-muted hover:text-foreground">Driver Management</a>
+        <a href="05-admin-audit-reports.html" class="h-10 px-3 rounded-lg flex items-center text-muted-foreground hover:bg-muted hover:text-foreground">Audit Reports</a>
+        <a href="12-admin-settings.html" class="h-10 px-3 rounded-lg flex items-center text-muted-foreground hover:bg-muted hover:text-foreground">Settings</a>
+      </div>
+    </div>
+  </div>
+
   <!-- Main Content Container: Vehicle Profile View -->
   <main class="flex-1 p-4 sm:p-6 lg:p-8 space-y-6 max-w-7xl w-full mx-auto pb-12">
+
+    <!-- Page Breadcrumb (Image 1 Standard) -->
+    <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-sm">
+      <a href="07-admin-vehicle-management.html" class="font-medium text-primary hover:underline">Vehicle Management</a>
+      <svg class="size-3.5 text-muted-foreground shrink-0" viewBox="0 0 256 256" fill="currentColor">
+        <path d="M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z"></path>
+      </svg>
+      <span id="bc-plate" class="font-semibold text-foreground">SEB-7712 (Mitsubishi L300 FB Exceed)</span>
+    </nav>
 
     <!-- 1. Header with Back Button, Badges, Title, and Admin Actions (strictly read-only compliance) -->
     <div class="space-y-4">
@@ -1037,9 +1075,19 @@
     </div>
   </div>
 
+  <!-- Toast Banner -->
+  <div id="toast-banner" class="fixed bottom-5 right-5 z-50 hidden bg-slate-900 text-white text-xs font-medium px-4 py-3 rounded-xl shadow-lg border border-slate-700 max-w-sm"></div>
+
   <!-- Dynamic Vehicle Population Script -->
   <script>
-    // Fleet records
+    const PHOTO_DEFAULT = {
+      front: { src: '../../public/images/vehicles/hilux/front.jpg', title: 'Front View', desc: 'Front grille, provincial seal decal, and bumper check.' },
+      angle: { src: '../../public/images/vehicles/hilux/angle.jpg', title: 'Front 3/4 Angle', desc: 'Driver side 3/4 angle showing front panel and tires.' },
+      side: { src: '../../public/images/vehicles/hilux/side.jpg', title: 'Side Profile', desc: 'Side profile showing complete body and door insignias.' },
+      rear: { src: '../../public/images/vehicles/hilux/rear.jpg', title: 'Rear / Cargo Bed', desc: 'Rear loading gate, tail lamps, and official government plate.' }
+    };
+
+    // Fleet records (synchronized with 07-admin-vehicle-management, 01-admin-dashboard, and TTP Dispatch)
     const VEHICLE_DATA = {
       'SEB-7712': {
         plate: 'SEB-7712',
@@ -1089,6 +1137,195 @@
           status: 'Active Policy'
         }
       },
+      'SKR-8812': {
+        plate: 'SKR-8812',
+        brand: 'Ford',
+        model: 'Ranger Rescue 4x4 (Pool)',
+        year: '2024',
+        type: 'Rescue Pickup 4x4',
+        color: 'Rescue Orange / White',
+        officeLong: 'Provincial General Services Office (PGSO Pool)',
+        officeAbbr: 'PGSO',
+        category: 'PGCN Owned',
+        driver: 'E. Ramos (Pool)',
+        engine: 'P4AT-88120',
+        chassis: 'MNB881290123',
+        fuelType: 'Diesel (Euro 4)',
+        odo: '19,840 km',
+        fuelBal: '38.5 Liters Diesel',
+        dateAcquired: 'June 18, 2024',
+        photos: PHOTO_DEFAULT,
+        lto: { orNo: 'OR-2025-LTO-008812', crNo: 'CR-0924-2024-112', emissionOr: 'EM-2025-008812', dateRegistered: 'December 18, 2025', expiry: 'December 18, 2026', remaining: 'Valid', fee: 'PHP 5,200.00', checkNo: 'LBP-CHK-008812', mvFileNo: 'MV-05-881201', status: 'Valid' },
+        gsis: { policyNo: 'GSIS-MV-2025-008812', cocNo: 'COC-2025-88120', coverage: 'Comprehensive + CTPL', dateInsured: 'December 18, 2025', expiry: 'December 18, 2026', remaining: 'Active', premium: 'PHP 21,300.00', insuredSum: 'PHP 1,750,000.00', checkNo: 'LBP-CHK-008813', status: 'Active Policy' }
+      },
+      'SAB-3412': {
+        plate: 'SAB-3412',
+        brand: 'Toyota',
+        model: 'Hilux 4x4 Pick-up',
+        year: '2023',
+        type: 'Pickup Truck / Utility',
+        color: 'Super White',
+        officeLong: 'Provincial Engineering Office (PEO)',
+        officeAbbr: 'PEO',
+        category: 'PGCN Owned',
+        driver: 'Ricardo Morales',
+        engine: '2GD-FTV-34120',
+        chassis: 'MROFR22G983412',
+        fuelType: 'Diesel (Euro 4)',
+        odo: '48,210 km',
+        fuelBal: '14.5 Liters Diesel',
+        dateAcquired: 'April 12, 2023',
+        photos: PHOTO_DEFAULT,
+        lto: { orNo: 'OR-2026-LTO-003412', crNo: 'CR-0823-2023-341', emissionOr: 'EM-2026-003412', dateRegistered: 'April 12, 2026', expiry: 'April 12, 2027', remaining: 'Valid', fee: 'PHP 5,450.00', checkNo: 'LBP-CHK-003412', mvFileNo: 'MV-05-341200', status: 'Valid' },
+        gsis: { policyNo: 'GSIS-MV-2026-003412', cocNo: 'COC-2026-34120', coverage: 'Comprehensive + Commercial CTPL', dateInsured: 'April 12, 2026', expiry: 'April 12, 2027', remaining: 'Active', premium: 'PHP 20,900.00', insuredSum: 'PHP 1,680,000.00', checkNo: 'LBP-CHK-003413', status: 'Active Policy' }
+      },
+      'SJN-636': {
+        plate: 'SJN-636',
+        brand: 'Mitsubishi',
+        model: 'L300 Exceed',
+        year: '2021',
+        type: 'Utility / Medical Support Van',
+        color: 'Polar White',
+        officeLong: 'Provincial Health Office (PHO)',
+        officeAbbr: 'PHO',
+        category: 'PGCN Owned',
+        driver: 'Nelson V. Valencia',
+        engine: '4D56-63601',
+        chassis: 'PABLS6360012',
+        fuelType: 'Diesel (Euro 4)',
+        odo: '64,190 km',
+        fuelBal: '16.0 Liters Diesel',
+        dateAcquired: 'November 28, 2021',
+        photos: PHOTO_DEFAULT,
+        lto: { orNo: 'OR-2025-LTO-000636', crNo: 'CR-0621-2021-636', emissionOr: 'EM-2025-000636', dateRegistered: 'November 28, 2025', expiry: 'November 28, 2026', remaining: 'Valid', fee: 'PHP 4,600.00', checkNo: 'LBP-CHK-000636', mvFileNo: 'MV-05-000636', status: 'Valid' },
+        gsis: { policyNo: 'GSIS-MV-2025-000636', cocNo: 'COC-2025-06360', coverage: 'Comprehensive + CTPL', dateInsured: 'November 28, 2025', expiry: 'November 28, 2026', remaining: 'Active', premium: 'PHP 16,800.00', insuredSum: 'PHP 1,250,000.00', checkNo: 'LBP-CHK-000637', status: 'Active Policy' }
+      },
+      'SKB-2104': {
+        plate: 'SKB-2104',
+        brand: 'Toyota',
+        model: 'Innova 2.8E',
+        year: '2023',
+        type: 'MPV / Executive Utility',
+        color: 'Silver Metallic',
+        officeLong: "Provincial Assessor's Office (PAssO)",
+        officeAbbr: 'PASSO',
+        category: 'PGCN Owned',
+        driver: 'Rolando V. Villanueva',
+        engine: '2GD-FTV-21040',
+        chassis: 'MROFR2104009',
+        fuelType: 'Diesel (Euro 4)',
+        odo: '27,676 km',
+        fuelBal: '19.8 Liters Diesel',
+        dateAcquired: 'December 10, 2023',
+        photos: PHOTO_DEFAULT,
+        lto: { orNo: 'OR-2025-LTO-002104', crNo: 'CR-1223-2023-210', emissionOr: 'EM-2025-002104', dateRegistered: 'December 10, 2025', expiry: 'December 10, 2026', remaining: 'Valid', fee: 'PHP 4,900.00', checkNo: 'LBP-CHK-002104', mvFileNo: 'MV-05-210400', status: 'Valid' },
+        gsis: { policyNo: 'GSIS-MV-2025-002104', cocNo: 'COC-2025-21040', coverage: 'Comprehensive + CTPL', dateInsured: 'December 10, 2025', expiry: 'December 10, 2026', remaining: 'Active', premium: 'PHP 19,200.00', insuredSum: 'PHP 1,500,000.00', checkNo: 'LBP-CHK-002105', status: 'Active Policy' }
+      },
+      'SAA-8011': {
+        plate: 'SAA-8011',
+        brand: 'Toyota',
+        model: 'Coaster 28-Seater (Pool)',
+        year: '2020',
+        type: 'Passenger Bus / Coaster',
+        color: 'White / Blue Trim',
+        officeLong: 'Provincial General Services Office (PGSO Pool)',
+        officeAbbr: 'PGSO',
+        category: 'PGCN Owned',
+        driver: 'Jerome Salazar',
+        engine: '1HZ-992011',
+        chassis: 'JTFC801190281',
+        fuelType: 'Diesel (Euro 4)',
+        odo: '71,120 km',
+        fuelBal: '48.0 Liters Diesel',
+        dateAcquired: 'January 20, 2020',
+        photos: PHOTO_DEFAULT,
+        lto: { orNo: 'OR-2026-LTO-008011', crNo: 'CR-0120-2020-801', emissionOr: 'EM-2026-008011', dateRegistered: 'January 20, 2026', expiry: 'January 20, 2027', remaining: 'Valid', fee: 'PHP 7,200.00', checkNo: 'LBP-CHK-008011', mvFileNo: 'MV-05-801100', status: 'Valid' },
+        gsis: { policyNo: 'GSIS-MV-2026-008011', cocNo: 'COC-2026-80110', coverage: 'Comprehensive + Passenger Liability', dateInsured: 'January 20, 2026', expiry: 'January 20, 2027', remaining: 'Active', premium: 'PHP 28,400.00', insuredSum: 'PHP 3,200,000.00', checkNo: 'LBP-CHK-008012', status: 'Active Policy' }
+      },
+      'SJA-1092': {
+        plate: 'SJA-1092',
+        brand: 'Toyota',
+        model: 'Innova 2.8E (Pool)',
+        year: '2024',
+        type: 'MPV / Dispatch Pool',
+        color: 'White Pearl',
+        officeLong: 'Provincial General Services Office (PGSO Pool)',
+        officeAbbr: 'PGSO',
+        category: 'PGCN Owned',
+        driver: 'D. Navarro (Pool)',
+        engine: '1GD-FTV-881290',
+        chassis: 'MROFR22G9810921',
+        fuelType: 'Diesel (Euro 4)',
+        odo: '22,450 km',
+        fuelBal: '31.0 Liters Diesel',
+        dateAcquired: 'January 15, 2024',
+        photos: PHOTO_DEFAULT,
+        lto: { orNo: 'OR-2026-LTO-001092', crNo: 'CR-0124-2024-109', emissionOr: 'EM-2026-001092', dateRegistered: 'January 15, 2026', expiry: 'January 15, 2027', remaining: 'Valid', fee: 'PHP 4,900.00', checkNo: 'LBP-CHK-001092', mvFileNo: 'MV-05-109200', status: 'Valid' },
+        gsis: { policyNo: 'GSIS-MV-2026-001092', cocNo: 'COC-2026-10920', coverage: 'Comprehensive + CTPL', dateInsured: 'January 15, 2026', expiry: 'January 15, 2027', remaining: 'Active', premium: 'PHP 19,500.00', insuredSum: 'PHP 1,550,000.00', checkNo: 'LBP-CHK-001093', status: 'Active Policy' }
+      },
+      'SAA-1021': {
+        plate: 'SAA-1021',
+        brand: 'Nissan',
+        model: 'Navara EL 4x4',
+        year: '2022',
+        type: 'Pickup Truck / Rescue',
+        color: 'Brilliant Silver',
+        officeLong: 'Provincial Disaster Risk Reduction Office (PDRRMO)',
+        officeAbbr: 'PDRRMO',
+        category: 'PGCN Owned',
+        driver: 'J. Bautista',
+        engine: 'YD25-DDTi-99120',
+        chassis: 'JN1CPND40009182',
+        fuelType: 'Diesel (Euro 4)',
+        odo: '38,200 km',
+        fuelBal: '50.0 Liters Diesel',
+        dateAcquired: 'November 2, 2022',
+        photos: PHOTO_DEFAULT,
+        lto: { orNo: 'OR-2025-LTO-001021', crNo: 'CR-1122-2022-102', emissionOr: 'EM-2025-001021', dateRegistered: 'November 2, 2025', expiry: 'November 2, 2026', remaining: '14 days remaining', fee: 'PHP 5,100.00', checkNo: 'LBP-CHK-001021', mvFileNo: 'MV-05-102100', status: 'Due Soon' },
+        gsis: { policyNo: 'GSIS-MV-2025-001021', cocNo: 'COC-2025-10210', coverage: 'Comprehensive + CTPL', dateInsured: 'November 2, 2025', expiry: 'November 2, 2026', remaining: '14 days remaining', premium: 'PHP 20,100.00', insuredSum: 'PHP 1,620,000.00', checkNo: 'LBP-CHK-001022', status: 'Due Soon' }
+      },
+      'SFN-2019': {
+        plate: 'SFN-2019',
+        brand: 'Nissan',
+        model: 'Navara 4x4',
+        year: '2019',
+        type: 'Pickup Truck / Utility',
+        color: 'White',
+        officeLong: 'Provincial Engineering Office (PEO)',
+        officeAbbr: 'PEO',
+        category: 'PGCN Owned',
+        driver: 'C. Mendoza',
+        engine: 'YD25-881204',
+        chassis: 'JN1CPND40002019',
+        fuelType: 'Diesel (Euro 4)',
+        odo: '74,500 km',
+        fuelBal: '45.0 Liters Diesel',
+        dateAcquired: 'March 15, 2019',
+        photos: PHOTO_DEFAULT,
+        lto: { orNo: 'OR-2025-LTO-002019', crNo: 'CR-0319-2019-201', emissionOr: 'EM-2025-002019', dateRegistered: 'March 15, 2025', expiry: 'March 15, 2026', remaining: 'Expired — Renewal Required', fee: 'PHP 5,100.00', checkNo: 'LBP-CHK-002019', mvFileNo: 'MV-05-201900', status: 'Expired' },
+        gsis: { policyNo: 'GSIS-MV-2026-002019', cocNo: 'COC-2026-20190', coverage: 'Comprehensive + CTPL', dateInsured: 'January 10, 2026', expiry: 'January 10, 2027', remaining: 'Active', premium: 'PHP 19,800.00', insuredSum: 'PHP 1,450,000.00', checkNo: 'LBP-CHK-002020', status: 'Active Policy' }
+      },
+      'DON-0101': {
+        plate: 'DON-0101',
+        brand: 'Toyota',
+        model: 'Hilux Rescue',
+        year: '2021',
+        type: 'Donated Rescue Unit',
+        color: 'White / Red Rescue Stripes',
+        officeLong: 'Provincial Disaster Risk Reduction Office (PDRRMO)',
+        officeAbbr: 'PDRRMO',
+        category: 'Donated (One-Time Registration)',
+        driver: 'R. Velasco',
+        engine: '2KD-881920',
+        chassis: 'MROFR22G98DON01',
+        fuelType: 'Diesel (Euro 4)',
+        odo: '29,400 km',
+        fuelBal: '58.0 Liters Diesel',
+        dateAcquired: 'August 4, 2021',
+        photos: PHOTO_DEFAULT,
+        lto: { orNo: 'DEED-2021-DRRM-01', crNo: 'CR-DON-2021-0101', emissionOr: 'EXEMPT-LTO', dateRegistered: 'August 4, 2021', expiry: 'Perpetual Deed (Exempt)', remaining: 'Exempt', fee: 'PHP 0.00 (Donated)', checkNo: 'N/A', mvFileNo: 'MV-05-DON0101', status: 'Exempt' },
+        gsis: { policyNo: 'GSIS-DON-0012', cocNo: 'COC-DON-0101', coverage: 'Perpetual Donated Asset Coverage', dateInsured: 'August 4, 2021', expiry: 'Perpetual / Donated', remaining: 'Active', premium: 'PHP 0.00', insuredSum: 'PHP 1,600,000.00', checkNo: 'N/A', status: 'Active Policy' }
+      },
       'SAA-1004': {
         plate: 'SAA-1004',
         brand: 'Toyota',
@@ -1106,47 +1343,48 @@
         odo: '64,210 km',
         fuelBal: '45.0 Liters Diesel',
         dateAcquired: 'January 20, 2023',
-        photos: {
-          front: { src: '../../public/images/vehicles/hilux/front.jpg', title: 'Front View', desc: 'Front grille, bullbar, and high-mount lights.' },
-          angle: { src: '../../public/images/vehicles/hilux/angle.jpg', title: 'Front 3/4 Angle', desc: 'Front 3/4 angle showing offroad wheels and snorkel.' },
-          side: { src: '../../public/images/vehicles/hilux/side.jpg', title: 'Side Profile', desc: 'Side profile showing engineering office door markings.' },
-          rear: { src: '../../public/images/vehicles/hilux/rear.jpg', title: 'Rear / Cargo Bed', desc: 'Rear bed showing equipment rack and towing hook.' }
-        },
-        lto: {
-          orNo: 'OR-2026-LTO-001004',
-          crNo: 'CR-0812-2023-412',
-          emissionOr: 'EM-2026-003112',
-          dateRegistered: 'March 15, 2026',
-          expiry: 'March 15, 2027',
-          remaining: '146 days remaining',
-          fee: 'PHP 5,450.00',
-          checkNo: 'LBP-CHK-008124',
-          mvFileNo: 'MV-05-881920',
-          status: 'Valid'
-        },
-        gsis: {
-          policyNo: 'GSIS-MV-2026-001004',
-          cocNo: 'COC-2026-77192',
-          coverage: 'Comprehensive + Heavy Duty Commercial CTPL',
-          dateInsured: 'March 15, 2026',
-          expiry: 'March 15, 2027',
-          remaining: '146 days remaining',
-          premium: 'PHP 22,100.00',
-          insuredSum: 'PHP 1,850,000.00',
-          checkNo: 'LBP-CHK-008125',
-          status: 'Active Policy'
-        }
+        photos: PHOTO_DEFAULT,
+        lto: { orNo: 'OR-984120334', crNo: 'CR-0812-2023-412', emissionOr: 'EM-2025-003112', dateRegistered: 'January 15, 2025', expiry: 'January 15, 2026', remaining: 'Expired — Renewal Required', fee: 'PHP 5,450.00', checkNo: 'LBP-CHK-008124', mvFileNo: 'MV-05-881920', status: 'Expired' },
+        gsis: { policyNo: 'GSIS-MV-2025-0891', cocNo: 'COC-2025-77192', coverage: 'Comprehensive + Heavy Duty Commercial CTPL', dateInsured: 'January 15, 2025', expiry: 'January 15, 2026', remaining: 'Expired — Renewal Required', premium: 'PHP 22,100.00', insuredSum: 'PHP 1,850,000.00', checkNo: 'LBP-CHK-008125', status: 'Expired' }
       }
     };
 
+    function resolveVehicleRecord(plate) {
+      if (VEHICLE_DATA[plate]) return VEHICLE_DATA[plate];
+      const clean = (plate || 'SEB-7712').toUpperCase();
+      return {
+        plate: clean,
+        brand: 'Provincial Fleet',
+        model: 'Government Service Unit',
+        year: '2023',
+        type: 'Capitol Service Vehicle',
+        color: 'Polar White',
+        officeLong: 'Provincial General Services Office (PGSO)',
+        officeAbbr: 'PGSO',
+        category: 'PGCN Owned',
+        driver: 'Assigned Capitol Driver',
+        engine: `ENG-${clean.replace(/[^A-Z0-9]/g, '')}`,
+        chassis: `CHS-${clean.replace(/[^A-Z0-9]/g, '')}-PGSO`,
+        fuelType: 'Diesel (Euro 4)',
+        odo: '34,500 km',
+        fuelBal: '42.0 Liters Diesel',
+        dateAcquired: 'May 18, 2023',
+        photos: PHOTO_DEFAULT,
+        lto: { orNo: `OR-2026-${clean}`, crNo: `CR-2023-${clean}`, emissionOr: `EM-2026-${clean}`, dateRegistered: 'May 18, 2026', expiry: 'May 18, 2027', remaining: 'Valid', fee: 'PHP 4,900.00', checkNo: 'LBP-CHK-202601', mvFileNo: `MV-05-${clean}`, status: 'Valid' },
+        gsis: { policyNo: `GSIS-MV-2026-${clean}`, cocNo: `COC-2026-${clean}`, coverage: 'Comprehensive + CTPL', dateInsured: 'May 18, 2026', expiry: 'May 18, 2027', remaining: 'Active', premium: 'PHP 18,900.00', insuredSum: 'PHP 1,500,000.00', checkNo: 'LBP-CHK-202602', status: 'Active Policy' }
+      };
+    }
+
     // Parse URL parameter
     const urlParams = new URLSearchParams(window.location.search);
-    const requestedPlate = urlParams.get('plate') || 'SEB-7712';
-    const vehicle = VEHICLE_DATA[requestedPlate] || VEHICLE_DATA['SEB-7712'];
+    const requestedPlate = (urlParams.get('plate') || 'SEB-7712').trim().toUpperCase();
+    const vehicle = resolveVehicleRecord(requestedPlate);
 
     function populateVehicleData() {
-      // Title and Header
+      // Title, Breadcrumb, and Header
       document.title = `${vehicle.plate} (${vehicle.brand} ${vehicle.model}) Profile | PGSO-VTIRMS`;
+      const bcPlate = document.getElementById('bc-plate');
+      if (bcPlate) bcPlate.textContent = `${vehicle.plate} (${vehicle.brand} ${vehicle.model})`;
       document.getElementById('prof-title').textContent = `${vehicle.plate} — ${vehicle.brand} ${vehicle.model}`;
       document.getElementById('prof-category').textContent = vehicle.category;
       document.getElementById('prof-office-full').textContent = vehicle.officeLong;
@@ -1154,6 +1392,34 @@
       document.getElementById('prof-driver').textContent = vehicle.driver;
       document.getElementById('ledger-driver').textContent = vehicle.driver;
       document.getElementById('admin-audit-btn').href = `06-admin-coa-compliance-reports.html?vehicle=${encodeURIComponent(vehicle.plate)}`;
+
+      // Header Compliance Badges (LTO & GSIS)
+      const ltoBadge = document.getElementById('prof-lto-badge');
+      const ltoDot = document.getElementById('prof-lto-dot');
+      const ltoText = document.getElementById('prof-lto-text');
+      if (vehicle.lto.status === 'Expired') {
+        ltoBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border bg-rose-500/10 text-rose-700 border-rose-500/20';
+        ltoDot.className = 'size-2 rounded-full bg-rose-500';
+        ltoText.textContent = 'LTO Expired';
+      } else if (vehicle.lto.status === 'Due Soon') {
+        ltoBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border bg-amber-500/10 text-amber-700 border-amber-500/20';
+        ltoDot.className = 'size-2 rounded-full bg-amber-500';
+        ltoText.textContent = 'LTO Due Soon';
+      } else if (vehicle.lto.status === 'Exempt') {
+        ltoBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border bg-blue-500/10 text-blue-700 border-blue-500/20';
+        ltoDot.className = 'size-2 rounded-full bg-blue-500';
+        ltoText.textContent = 'LTO Exempt (Donated)';
+      }
+
+      const gsisBadge = document.getElementById('prof-gsis-badge');
+      const gsisText = document.getElementById('prof-gsis-text');
+      if (vehicle.gsis.status === 'Expired') {
+        gsisBadge.className = 'inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold border bg-rose-500/10 text-rose-600 border-rose-500/20';
+        gsisText.textContent = 'GSIS Expired';
+      } else if (vehicle.gsis.status === 'Due Soon') {
+        gsisBadge.className = 'inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold border bg-amber-500/10 text-amber-700 border-amber-500/20';
+        gsisText.textContent = 'GSIS Due Soon';
+      }
 
       // Card 1: Specs
       document.getElementById('card-specs-year').textContent = `${vehicle.year} Model`;
@@ -1420,19 +1686,36 @@
       document.getElementById('lightbox-modal').classList.add('hidden');
     }
 
-    // Helper Actions
+    // Helper Actions & Toast Banner
+    function toggleMobileNav(open) {
+      const el = document.getElementById('mobile-nav-drawer');
+      if (el) el.classList.toggle('hidden', !open);
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast-banner');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 3500);
+    }
+
     function copyText(val, label) {
       if (!val) return;
-      navigator.clipboard.writeText(val);
-      alert(`${label} (${val}) copied to clipboard.`);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(val).catch(() => {});
+      }
+      showToast(`${label} (${val}) copied to clipboard.`);
     }
 
     function openSimulatedPdf(docName) {
-      alert(`Opening verified digital scan for "${docName}" (Vehicle: ${vehicle.plate}).`);
+      showToast(`Opening verified digital scan for "${docName}" (${vehicle.plate}).`);
     }
 
     function simulateDownloadScan() {
-      alert(`Preparing downloadable certified PDF archive package for ${vehicle.plate}.`);
+      showToast(`Preparing certified PDF archive package for ${vehicle.plate}.`);
     }
 
     // Keyboard dismissal
@@ -1441,6 +1724,7 @@
         closeSpecsDialog();
         closeDocumentDialog();
         closePhotoLightbox();
+        toggleMobileNav(false);
       }
     });
 

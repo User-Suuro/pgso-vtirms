@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import Image from "next/image";
-import { Users, Eye, Trash, Phone, UserCheck, Buildings } from "@phosphor-icons/react/dist/ssr";
+import { Users, Eye, Trash, UserCheck, Buildings } from "@phosphor-icons/react/dist/ssr";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -11,7 +11,6 @@ import {
   type DataGridRowAction,
 } from "@/components/shared/data-grid";
 import type { OfficeWithEmployees } from "@/actions/office.actions";
-import { formatDate } from "@/lib/format-date";
 
 interface OfficeTableSectionProps {
   offices: OfficeWithEmployees[];
@@ -33,55 +32,68 @@ export function OfficeTableSection({
         header: "Requester Office",
         accessorKey: "officeName",
         sortable: true,
-        className: "w-[46%] sm:w-[38%]",
-        cell: (item) => (
-          <div className="flex items-center gap-2.5 min-w-0">
-            {item.logoUrl ? (
-              <div className="size-8 rounded-lg overflow-hidden border border-border bg-white flex items-center justify-center shrink-0 p-0.5 shadow-2xs">
-                <Image
-                  src={item.logoUrl}
-                  alt={item.officeName}
-                  width={32}
-                  height={32}
-                  unoptimized
-                  className="size-full object-contain"
-                />
-              </div>
-            ) : item.shortCode === "PGSO" || item.officeName.includes("General Services") ? (
-              <div className="size-8 rounded-lg overflow-hidden border border-border bg-white flex items-center justify-center shrink-0 p-0.5 shadow-2xs">
-                <Image
-                  src="/logo.svg"
-                  alt="PGSO Seal"
-                  width={32}
-                  height={32}
-                  className="size-full object-contain"
-                />
-              </div>
-            ) : (
-              <div className="size-8 rounded-lg border border-border bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                <Buildings className="size-4" />
-              </div>
-            )}
-            <div className="space-y-0.5 min-w-0">
-              <div className="flex items-center gap-1.5 flex-wrap">
-                <Badge
-                  variant="secondary"
-                  className="font-mono text-[10px] font-bold uppercase px-1.5 py-0"
-                >
-                  {item.shortCode || "N/A"}
-                </Badge>
-                <p className="font-bold text-foreground text-xs sm:text-sm truncate">
-                  {item.officeName}
-                </p>
-              </div>
-              {item.description && (
-                <p className="text-[11px] text-muted-foreground truncate">
-                  {item.description}
-                </p>
+        className: "w-[54%] sm:w-[50%]",
+        cell: (item) => {
+          const cleanName = item.shortCode
+            ? item.officeName.replace(/\s*\([^)]+\)\s*$/, "").trim()
+            : item.officeName;
+          return (
+            <div className="flex items-center gap-2.5 min-w-0">
+              {item.logoUrl ? (
+                <div className="size-8 rounded-lg overflow-hidden border border-border bg-white flex items-center justify-center shrink-0 p-0.5 shadow-2xs">
+                  <Image
+                    src={item.logoUrl}
+                    alt={item.officeName}
+                    width={32}
+                    height={32}
+                    unoptimized
+                    className="size-full object-contain"
+                  />
+                </div>
+              ) : item.shortCode === "PGSO" || item.officeName.includes("General Services") ? (
+                <div className="size-8 rounded-lg overflow-hidden border border-border bg-white flex items-center justify-center shrink-0 p-0.5 shadow-2xs">
+                  <Image
+                    src="/logo.svg"
+                    alt="PGSO Seal"
+                    width={32}
+                    height={32}
+                    className="size-full object-contain"
+                  />
+                </div>
+              ) : (
+                <div className="size-8 rounded-lg border border-border bg-muted text-muted-foreground flex items-center justify-center shrink-0">
+                  <Buildings className="size-4" />
+                </div>
               )}
+              <div className="flex-1 space-y-0.5 min-w-0 overflow-hidden">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <Badge
+                    variant="secondary"
+                    className="font-mono text-[10px] font-semibold uppercase px-1.5 py-0 shrink-0"
+                  >
+                    {item.shortCode || "N/A"}
+                  </Badge>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onViewDetails(item);
+                    }}
+                    className="font-bold text-primary hover:underline text-xs sm:text-sm truncate min-w-0 flex-1 text-left cursor-pointer"
+                    title={item.officeName}
+                  >
+                    {cleanName}
+                  </button>
+                </div>
+                {item.description && (
+                  <p className="text-[11px] text-muted-foreground truncate" title={item.description}>
+                    {item.description}
+                  </p>
+                )}
+              </div>
             </div>
-          </div>
-        ),
+          );
+        },
       },
       {
         id: "contactPerson",
@@ -89,10 +101,10 @@ export function OfficeTableSection({
         accessorKey: "contactPerson",
         sortable: true,
         headerClassName: "hidden md:table-cell",
-        className: "hidden md:table-cell w-[28%]",
+        className: "hidden md:table-cell w-[25%]",
         cell: (item) => (
           <div className="space-y-0.5 min-w-0">
-            <div className="flex items-center gap-1.5 text-xs text-foreground font-medium truncate">
+            <div className="flex items-center gap-1.5 text-xs text-foreground font-bold truncate">
               <UserCheck className="size-3.5 text-muted-foreground shrink-0" />
               <span className="truncate">{item.contactPerson || "Not assigned"}</span>
             </div>
@@ -111,7 +123,7 @@ export function OfficeTableSection({
         sortable: true,
         align: "center",
         headerClassName: "hidden sm:table-cell",
-        className: "hidden sm:table-cell w-[16%]",
+        className: "hidden sm:table-cell w-[12%]",
         cell: (item) => (
           <button
             type="button"
@@ -119,7 +131,7 @@ export function OfficeTableSection({
               e.stopPropagation();
               onViewDetails(item);
             }}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-muted hover:bg-muted/80 text-foreground cursor-pointer transition-colors"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-muted hover:bg-muted/80 text-foreground cursor-pointer transition-colors"
           >
             <Users className="size-3.5 text-primary" />
             <span>{item.employeeCount}</span>
@@ -130,8 +142,8 @@ export function OfficeTableSection({
         id: "actions",
         header: "Action",
         align: "right",
-        headerClassName: "text-right w-[26%] sm:w-[18%]",
-        className: "text-right w-[26%] sm:w-[18%]",
+        headerClassName: "text-right w-[24%] sm:w-[13%]",
+        className: "text-right w-[24%] sm:w-[13%]",
         cell: (item) => (
           <div className="flex items-center justify-end">
             <Button
@@ -150,7 +162,7 @@ export function OfficeTableSection({
         ),
       },
     ],
-    [onViewDetails, onDeleteOffice]
+    [onViewDetails]
   );
 
   const rowActions: DataGridRowAction<OfficeWithEmployees>[] = useMemo(
@@ -184,8 +196,7 @@ export function OfficeTableSection({
           `${item.officeName} ${item.shortCode || ""} ${item.contactPerson || ""}`
         }
         searchPlaceholder="Filter requester offices by name, acronym, or head..."
-        pageSize={10}
-        pageSizeOptions={[5, 10, 25, 50]}
+        pageSize={25}
         preferenceKey="offices-table"
         rowActions={rowActions}
         rowActionTitle={(item) => `${item.officeName} (${item.shortCode || "Office"})`}

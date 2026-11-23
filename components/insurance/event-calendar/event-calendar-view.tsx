@@ -15,8 +15,20 @@ interface EventCalendarViewProps {
 }
 
 export function EventCalendarView({ vehicles }: EventCalendarViewProps) {
-  // Default to matrix view matching the screenshot concept
-  const [viewMode, setViewMode] = useState<EventCalendarPageViewMode>("matrix");
+  const [viewMode, setViewMode] = useState<EventCalendarPageViewMode>("calendar");
+
+  const targetVehicle =
+    vehicles.find(
+      (v) =>
+        v.latestRegistration?.status === "expired" ||
+        v.latestRegistration?.status === "expiring_soon" ||
+        v.latestInsurance?.status === "expired" ||
+        v.latestInsurance?.status === "expiring_soon"
+    ) || vehicles[0];
+
+  const renewalHref = targetVehicle
+    ? `/vehicles/${encodeURIComponent(targetVehicle.chassisNo)}/renewal`
+    : "/vehicles";
 
   return (
     <div className="space-y-6">
@@ -24,17 +36,16 @@ export function EventCalendarView({ vehicles }: EventCalendarViewProps) {
       <EventCalendarHeader
         viewMode={viewMode}
         onViewModeChange={setViewMode}
+        renewalHref={renewalHref}
       />
 
-      {/* Validity Schedules & Policy Tracking Cards (Screenshot concept) */}
-      {viewMode === "matrix" ? (
+      {viewMode === "calendar" ? (
+        <VehicleCalendarView vehicles={vehicles} />
+      ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 items-start">
           <LtoRenewalCycleMatrixCard vehicles={vehicles} />
           <GsisPolicyTrackingCard vehicles={vehicles} />
         </div>
-      ) : (
-        /* Interactive Expiration Event Calendar */
-        <VehicleCalendarView vehicles={vehicles} />
       )}
     </div>
   );

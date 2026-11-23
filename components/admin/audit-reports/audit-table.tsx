@@ -1,8 +1,7 @@
 "use client";
 
-import { ClipboardText, Eye, Copy, ShieldCheck, Warning, Info, Clock, User, Buildings, Car, Key } from "@phosphor-icons/react/dist/ssr";
+import { ClipboardText, Eye, Copy, ShieldCheck, User, Buildings, Car, Key } from "@phosphor-icons/react/dist/ssr";
 import { DataGrid, type DataGridColumn, type DataGridRowAction } from "@/components/shared/data-grid";
-import { Badge } from "@/components/ui/badge";
 import { toast } from "@/lib/toast";
 import { formatDateTime } from "@/lib/format-date";
 import type { AuditEventItem } from "@/types/audit.types";
@@ -52,15 +51,13 @@ export function AuditTable({ events, isLoading = false }: AuditTableProps) {
         const Icon = iconMap[row.module] || ClipboardText;
 
         return (
-          <div className="space-y-1 min-w-0">
-            <p className="text-xs font-mono font-bold text-foreground truncate">
+          <div className="space-y-0.5 min-w-0">
+            <p className="text-xs font-semibold text-foreground truncate">
               {row.action}
             </p>
-            <div className="flex items-center gap-1">
-              <Badge variant="outline" className="capitalize text-[10px] gap-1 font-semibold px-1.5 py-0 bg-muted/30">
-                <Icon className="size-2.5" />
-                <span>{row.module}</span>
-              </Badge>
+            <div className="flex items-center gap-1 text-[11px] text-muted-foreground capitalize">
+              <Icon className="size-3 shrink-0" />
+              <span>{row.module}</span>
             </div>
           </div>
         );
@@ -102,33 +99,33 @@ export function AuditTable({ events, isLoading = false }: AuditTableProps) {
       cell: (row: AuditEventItem) => {
         if (row.severity === "critical") {
           return (
-            <Badge variant="destructive" className="text-[10px] gap-1 px-1.5 py-0">
-              <Warning className="size-3" />
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-rose-600">
+              <span className="size-1.5 rounded-full bg-rose-500" />
               <span>Critical</span>
-            </Badge>
+            </span>
           );
         }
         if (row.severity === "warning") {
           return (
-            <Badge variant="outline" className="text-[10px] bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/30 gap-1 font-semibold px-1.5 py-0">
-              <Clock className="size-3" />
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-600">
+              <span className="size-1.5 rounded-full bg-amber-500" />
               <span>Notice</span>
-            </Badge>
+            </span>
           );
         }
         if (row.severity === "success") {
           return (
-            <Badge variant="outline" className="text-[10px] bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/30 gap-1 font-semibold px-1.5 py-0">
-              <ShieldCheck className="size-3" />
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-600">
+              <span className="size-1.5 rounded-full bg-emerald-500" />
               <span>Verified</span>
-            </Badge>
+            </span>
           );
         }
         return (
-          <Badge variant="secondary" className="text-[10px] gap-1 px-1.5 py-0">
-            <Info className="size-3" />
+          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+            <span className="size-1.5 rounded-full bg-muted-foreground/60" />
             <span>Info</span>
-          </Badge>
+          </span>
         );
       },
     },
@@ -176,8 +173,7 @@ export function AuditTable({ events, isLoading = false }: AuditTableProps) {
       emptyMessage="No Audit Events Recorded"
       emptySubMessage="Administrative operations and compliance actions will appear here."
       preferenceKey="pgso-vtirms-audit-preferences"
-      pageSize={10}
-      pageSizeOptions={[5, 10, 25, 50]}
+      pageSize={25}
     />
   );
 }

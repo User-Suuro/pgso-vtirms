@@ -3,13 +3,6 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { getSession } from "@/lib/auth";
 import { checkDatabaseConnection } from "@/lib/db-health";
-import {
-  getInsuredVehiclesWithIncidentsAction,
-  getActiveDriversAction,
-} from "@/actions/incident.actions";
-import { FileIncidentBreadcrumb } from "@/components/insurance/incident-reports/file-incident-breadcrumb";
-import { FileIncidentHeader } from "@/components/insurance/incident-reports/file-incident-header";
-import { FileIncidentForm } from "@/components/insurance/incident-reports/file-incident-form";
 
 export const metadata: Metadata = {
   title: "Filing Incident Report | PGSO-VTIRMS",
@@ -19,11 +12,7 @@ export const metadata: Metadata = {
 
 export const instant = false;
 
-export default async function NewIncidentReportPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ vehicleId?: string }>;
-}) {
+export default async function NewIncidentReportPage() {
   await connection();
 
   const dbStatus = await checkDatabaseConnection();
@@ -36,24 +25,6 @@ export default async function NewIncidentReportPage({
     redirect("/");
   }
 
-  const { vehicleId } = await searchParams;
-  const initialVehicleId = vehicleId ? Number(vehicleId) : null;
-
-  const [vehicles, drivers] = await Promise.all([
-    getInsuredVehiclesWithIncidentsAction(),
-    getActiveDriversAction(),
-  ]);
-
-  return (
-    <div className="space-y-4 sm:space-y-6 max-w-4xl mx-auto pb-12">
-      <FileIncidentBreadcrumb />
-      <FileIncidentHeader />
-      <FileIncidentForm
-        vehicles={vehicles}
-        drivers={drivers}
-        defaultVehicleId={initialVehicleId}
-        currentUserName={session.fullName}
-      />
-    </div>
-  );
+  // Incident Reports are deferred/hidden from active deployment unless commissioned as paid extra scope.
+  redirect("/insurance-dashboard");
 }

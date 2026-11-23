@@ -3,7 +3,17 @@
 import { useState } from "react";
 import { useForm, useWatch, type FieldErrors } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CheckCircle, ArrowCounterClockwise, CircleNotch, Warning, Info, Calendar, Clock, CalendarCheck } from "@phosphor-icons/react/dist/ssr";
+import {
+  CheckCircle,
+  ArrowCounterClockwise,
+  CircleNotch,
+  Warning,
+  Info,
+  Calendar,
+  Clock,
+  CalendarCheck,
+  GasPump,
+} from "@phosphor-icons/react/dist/ssr";
 import {
   Card,
   CardHeader,
@@ -13,7 +23,7 @@ import {
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
+import { ConfirmationModal } from "@/components/shared/confirmation-modal";
 import {
   Form,
   FormField,
@@ -37,6 +47,8 @@ import {
   DEFAULT_RENEWAL_WINDOW_MONTHS,
   DEFAULT_EXPIRING_THRESHOLD_DAYS,
   DEFAULT_USER_INACTIVITY_THRESHOLD_DAYS,
+  DEFAULT_FUEL_PRICE_DIESEL,
+  DEFAULT_FUEL_PRICE_GASOLINE,
 } from "@/types/settings.types";
 
 interface ComplianceSettingsFormProps {
@@ -77,6 +89,10 @@ export function ComplianceSettingsForm({
 }: ComplianceSettingsFormProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isResetting, setIsResetting] = useState(false);
+  const [isResetModalOpen, setIsResetModalOpen] = useState(false);
+
+  const defaultDiesel = initialSettings.fuelPriceDiesel ?? DEFAULT_FUEL_PRICE_DIESEL;
+  const defaultGasoline = initialSettings.fuelPriceGasoline ?? DEFAULT_FUEL_PRICE_GASOLINE;
 
   const form = useForm<SystemSettingsFormData>({
     resolver: zodResolver(systemSettingsSchema),
@@ -87,6 +103,8 @@ export function ComplianceSettingsForm({
         initialSettings.expiringThresholdDays ?? DEFAULT_EXPIRING_THRESHOLD_DAYS,
       userInactivityThresholdDays:
         initialSettings.userInactivityThresholdDays ?? DEFAULT_USER_INACTIVITY_THRESHOLD_DAYS,
+      fuelPriceDiesel: defaultDiesel,
+      fuelPriceGasoline: defaultGasoline,
     },
     mode: "onTouched",
   });
@@ -100,6 +118,10 @@ export function ComplianceSettingsForm({
   const watchedInactivityDays =
     useWatch({ control: form.control, name: "userInactivityThresholdDays" }) ??
     DEFAULT_USER_INACTIVITY_THRESHOLD_DAYS;
+  const watchedDiesel =
+    useWatch({ control: form.control, name: "fuelPriceDiesel" }) ?? defaultDiesel;
+  const watchedGasoline =
+    useWatch({ control: form.control, name: "fuelPriceGasoline" }) ?? defaultGasoline;
   const calculatedRenewalDays = Number(watchedMonths) * 30;
 
   function onInvalid(errors: FieldErrors<SystemSettingsFormData>) {
@@ -185,6 +207,7 @@ export function ComplianceSettingsForm({
       if (result.settings && onSettingsUpdated) {
         onSettingsUpdated(result.settings);
       }
+      setIsResetModalOpen(false);
     } catch (error: unknown) {
       toast.dismiss(toastId);
       toast.error("Reset Error", {
@@ -199,44 +222,163 @@ export function ComplianceSettingsForm({
   const isFormModified =
     watchedMonths !== initialSettings.renewalWindowMonths ||
     watchedDays !== initialSettings.expiringThresholdDays ||
-    watchedInactivityDays !== initialSettings.userInactivityThresholdDays;
+    watchedInactivityDays !== initialSettings.userInactivityThresholdDays ||
+    watchedDiesel !== defaultDiesel ||
+    watchedGasoline !== defaultGasoline;
+
+  const fuelUpdatedLabel = initialSettings.fuelPriceUpdatedAt
+    ? `● Updated ${new Date(initialSettings.fuelPriceUpdatedAt).toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+      })}`
+    : "● Weekly Daet Reference Active";
 
   return (
-    <Card className="border-border bg-card shadow-xs rounded-2xl overflow-hidden p-0">
-      <CardHeader className="p-4 sm:p-6 border-b border-border bg-muted/20">
+    <Card className="border-border bg-card shadow-xs rounded-xl overflow-hidden p-0">
+      <CardHeader className="px-4 sm:px-6 pt-8 sm:pt-10 pb-5 sm:pb-6 border-b border-border bg-card">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <CalendarCheck className="size-5 text-primary" />
-              <CardTitle className="text-base sm:text-lg font-bold text-foreground">
-                Document Renewal &amp; Compliance Configuration
-              </CardTitle>
+          <div className="flex items-start sm:items-center gap-3">
+            <div className="size-10 rounded-lg bg-muted border border-border text-muted-foreground flex items-center justify-center shrink-0">
+              <CalendarCheck className="size-5" />
             </div>
-            <CardDescription className="text-xs sm:text-sm text-muted-foreground">
-              Define the advance renewal threshold for provincial vehicles and compliance warning triggers.
-            </CardDescription>
+            <div className="space-y-1">
+              <CardTitle className="text-base sm:text-lg font-bold text-foreground">
+                Fuel Benchmark &amp; Compliance Configuration
+              </CardTitle>
+              <CardDescription className="text-xs sm:text-sm text-muted-foreground">
+                Manage Tuesday Daet weekly fuel rates, document renewal advance windows, and warning triggers.
+              </CardDescription>
+            </div>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <Badge
-              variant="outline"
+            <span
               className={
                 watchedMonths === DEFAULT_RENEWAL_WINDOW_MONTHS
-                  ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/30 text-xs font-semibold"
-                  : "bg-amber-500/10 text-amber-600 border-amber-500/30 text-xs font-semibold"
+                  ? "text-xs font-semibold text-emerald-700 dark:text-emerald-400"
+                  : "text-xs font-semibold text-amber-700 dark:text-amber-400"
               }
             >
               {watchedMonths === DEFAULT_RENEWAL_WINDOW_MONTHS
-                ? "3-Month Default Active"
-                : `Custom: ${watchedMonths} Months`}
-            </Badge>
+                ? "● 3-Month Default Active"
+                : `● Custom: ${watchedMonths} Months`}
+            </span>
           </div>
         </div>
       </CardHeader>
 
-      <CardContent className="p-4 sm:p-6 space-y-6">
+      <CardContent className="px-4 sm:px-6 pt-6 pb-6 space-y-6">
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit, onInvalid)} className="space-y-6">
+            {/* Tuesday Fuel Adjustment Notice */}
+            <div className="p-4 rounded-xl border border-amber-500/20 bg-amber-500/10 flex items-start gap-3">
+              <Info className="size-5 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5" />
+              <div className="space-y-0.5">
+                <p className="text-xs sm:text-sm font-bold text-amber-800 dark:text-amber-300">
+                  Weekly Tuesday Daet Fuel Price Calibration
+                </p>
+                <p className="text-xs text-amber-800/80 dark:text-amber-300/80">
+                  Provincial motorpool benchmark rates reset every Tuesday. Publishing updates RIS issuance costing and COA Form 48 liquidation calculations without altering historical records.
+                </p>
+              </div>
+            </div>
+
+            {/* Weekly Official Fuel Pricing (Daet Depot) */}
+            <div className="space-y-4 p-4 sm:p-5 rounded-xl border border-border bg-muted/20">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5">
+                  <div className="size-8 rounded-lg bg-muted border border-border text-muted-foreground flex items-center justify-center shrink-0">
+                    <GasPump className="size-4" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-bold text-foreground">
+                      Weekly Official Fuel Pricing (Daet Depot &amp; Partner Stations)
+                    </h3>
+                    <p className="text-xs text-muted-foreground">
+                      Official reference rates for Trip Ticket RIS issuance and post-trip liquidation accounting
+                    </p>
+                  </div>
+                </div>
+                <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 font-mono whitespace-nowrap shrink-0">
+                  {fuelUpdatedLabel}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <FormField
+                  control={form.control}
+                  name="fuelPriceDiesel"
+                  render={({ field }) => (
+                    <FormItem className="p-4 rounded-xl border border-border bg-card space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <FormLabel className="text-xs sm:text-sm font-semibold text-foreground">
+                          Diesel Price per Liter <span className="text-destructive">*</span>
+                        </FormLabel>
+                        <span className="text-[11px] font-mono text-muted-foreground">PHP / Liter</span>
+                      </div>
+                      <FormControl>
+                        <div className="relative flex items-center">
+                          <span className="absolute left-3 text-sm font-semibold font-mono text-muted-foreground">
+                            ₱
+                          </span>
+                          <Input
+                            type="text"
+                            inputMode="decimal"
+                            maxLength={10}
+                            placeholder="68.50"
+                            value={field.value ?? ""}
+                            onChange={field.onChange}
+                            onBlur={field.onBlur}
+                            className="h-10 pl-7 font-bold font-mono text-sm"
+                          />
+                        </div>
+                      </FormControl>
+                      <FormDescription className="text-[11px] text-muted-foreground">
+                        Standard provincial utility, Coaster, &amp; rescue fleet
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="fuelPriceGasoline"
+                  render={({ field }) => (
+                    <FormItem className="p-4 rounded-xl border border-border bg-card space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <FormLabel className="text-xs sm:text-sm font-semibold text-foreground">
+                          Gasoline (Unleaded / Premium) <span className="text-destructive">*</span>
+                        </FormLabel>
+                        <span className="text-[11px] font-mono text-muted-foreground">PHP / Liter</span>
+                      </div>
+                      <FormControl>
+                        <div className="relative flex items-center">
+                          <span className="absolute left-3 text-sm font-semibold font-mono text-muted-foreground">
+                            ₱
+                          </span>
+                          <Input
+                            type="text"
+                            inputMode="decimal"
+                            maxLength={10}
+                            placeholder="66.20"
+                            value={field.value ?? ""}
+                            onChange={field.onChange}
+                            onBlur={field.onBlur}
+                            className="h-10 pl-7 font-bold font-mono text-sm"
+                          />
+                        </div>
+                      </FormControl>
+                      <FormDescription className="text-[11px] text-muted-foreground">
+                        Light service vehicles and municipal liaison units
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+            </div>
             {/* Setting 1: Renewal Advance Window (Months) */}
             <div className="space-y-4 p-4 sm:p-5 rounded-xl border border-border bg-muted/10">
               <FormField
@@ -428,7 +570,7 @@ export function ComplianceSettingsForm({
             <div className="p-4 sm:p-5 rounded-xl border border-border bg-card space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5">
-                  <div className="size-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center border border-primary/20 shrink-0">
+                  <div className="size-8 rounded-lg bg-muted text-muted-foreground flex items-center justify-center border border-border shrink-0">
                     <Clock className="size-4" />
                   </div>
                   <div>
@@ -441,18 +583,17 @@ export function ComplianceSettingsForm({
                   </div>
                 </div>
 
-                <Badge
-                  variant="outline"
+                <span
                   className={
                     Number(watchedInactivityDays) === DEFAULT_USER_INACTIVITY_THRESHOLD_DAYS
-                      ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/30 text-xs font-semibold self-start sm:self-auto"
-                      : "bg-primary/10 text-primary border-primary/30 text-xs font-semibold self-start sm:self-auto"
+                      ? "text-xs font-semibold text-emerald-700 dark:text-emerald-400 self-start sm:self-auto"
+                      : "text-xs font-semibold text-primary self-start sm:self-auto"
                   }
                 >
-                  {Number(watchedInactivityDays) === 7
-                    ? "1 Week Default Active"
-                    : `${watchedInactivityDays} Days Policy`}
-                </Badge>
+                  {Number(watchedInactivityDays) === DEFAULT_USER_INACTIVITY_THRESHOLD_DAYS
+                    ? "● 1 Week Default Active"
+                    : `● ${watchedInactivityDays} Days Policy`}
+                </span>
               </div>
 
               <FormField
@@ -519,7 +660,7 @@ export function ComplianceSettingsForm({
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={handleResetToDefaults}
+                onClick={() => setIsResetModalOpen(true)}
                 disabled={isResetting || isSubmitting}
                 className="h-10 px-4 text-xs font-semibold text-muted-foreground hover:text-foreground cursor-pointer"
               >
@@ -531,7 +672,7 @@ export function ComplianceSettingsForm({
                 ) : (
                   <>
                     <ArrowCounterClockwise className="size-3.5 mr-1.5" />
-                    <span>Reset to 3 Months Default</span>
+                    <span>Reset to Defaults</span>
                   </>
                 )}
               </Button>
@@ -559,6 +700,18 @@ export function ComplianceSettingsForm({
             </div>
           </form>
         </Form>
+
+        <ConfirmationModal
+          isOpen={isResetModalOpen}
+          onOpenChange={setIsResetModalOpen}
+          variant="destructive"
+          title="Reset Compliance Policies?"
+          description="Restores Renewal Advance Window to 3 Months, Expiring Soon Alert to 30 Days, and User Account Inactivity Threshold to 7 Days (1 Week)."
+          confirmText="Confirm Reset"
+          cancelText="Cancel"
+          isLoading={isResetting}
+          onConfirm={handleResetToDefaults}
+        />
       </CardContent>
     </Card>
   );

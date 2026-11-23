@@ -11,6 +11,9 @@ export const PREFERENCE_KEYS = {
   REMEMBERED_USERNAME: "vtirms_pref_saved_username",
   DGV_DEFAULT_PAGE_SIZE: "vtirms_pref_dgv_default_pagesize",
   DGV_PAGE_SIZE_PREFIX: "vtirms_pref_dgv_pagesize_",
+  READ_NOTIFICATIONS_PREFIX: "vtirms_pref_read_notif_",
+  RECENT_SEARCHES_PREFIX: "vtirms_pref_recent_search_",
+  HIDDEN_SEARCH_CATEGORIES_PREFIX: "vtirms_pref_hidden_search_cats_",
 } as const;
 
 const preferenceListeners = new Set<() => void>();
@@ -218,4 +221,222 @@ export function saveRememberedCredentials(username: string, rememberMe: boolean)
     removeStorageItem(PREFERENCE_KEYS.REMEMBER_ME);
     removeStorageItem(PREFERENCE_KEYS.REMEMBERED_USERNAME);
   }
+}
+
+const EMPTY_READ_IDS: string[] = [];
+const readNotifCache = new Map<string, { raw: string; ids: string[] }>();
+
+function getStoredReadNotificationIds(userKey: string): string[] {
+  if (typeof window === "undefined" || !userKey) {
+    return EMPTY_READ_IDS;
+  }
+  try {
+    const storageKey = `${PREFERENCE_KEYS.READ_NOTIFICATIONS_PREFIX}${userKey}`;
+    const raw = window.localStorage.getItem(storageKey) || "";
+    const cached = readNotifCache.get(storageKey);
+    if (cached && cached.raw === raw) {
+      return cached.ids;
+    }
+    if (!raw) {
+      readNotifCache.set(storageKey, { raw: "", ids: EMPTY_READ_IDS });
+      return EMPTY_READ_IDS;
+    }
+    const parsed = JSON.parse(raw);
+    const ids = Array.isArray(parsed)
+      ? parsed.filter((x): x is string => typeof x === "string")
+      : EMPTY_READ_IDS;
+    readNotifCache.set(storageKey, { raw, ids });
+    return ids;
+  } catch {
+    return EMPTY_READ_IDS;
+  }
+}
+
+function getServerReadNotificationIds(): string[] {
+  return EMPTY_READ_IDS;
+}
+
+/**
+ * React 19 hook tracking read notification IDs per user cleanly without hydration flicker.
+ */
+export function useReadNotificationIds(userKey: string): [string[], (ids: string[]) => void] {
+  const readIds = useSyncExternalStore(
+    subscribePreferences,
+    () => getStoredReadNotificationIds(userKey),
+    getServerReadNotificationIds
+  );
+
+  const markAsRead = useCallback(
+    (ids: string[]) => {
+      if (!userKey || ids.length === 0) return;
+      const existing = getStoredReadNotificationIds(userKey);
+      const merged = Array.from(new Set([...existing, ...ids])).slice(-100);
+      setStorageItem(
+        `${PREFERENCE_KEYS.READ_NOTIFICATIONS_PREFIX}${userKey}`,
+        merged
+      );
+    },
+    [userKey]
+  );
+
+  return [readIds, markAsRead];
+}
+
+const EMPTY_RECENT_SEARCHES: string[] = [];
+const recentSearchCache = new Map<string, { raw: string; terms: string[] }>();
+
+function getStoredRecentSearches(userKey: string): string[] {
+  if (typeof window === "undefined" || !userKey) {
+    return EMPTY_RECENT_SEARCHES;
+  }
+  try {
+    const storageKey = `${PREFERENCE_KEYS.RECENT_SEARCHES_PREFIX}${userKey}`;
+    const raw = window.localStorage.getItem(storageKey) || "";
+    const cached = recentSearchCache.get(storageKey);
+    if (cached && cached.raw === raw) {
+      return cached.terms;
+    }
+    if (!raw) {
+      recentSearchCache.set(storageKey, { raw: "", terms: EMPTY_RECENT_SEARCHES });
+      return EMPTY_RECENT_SEARCHES;
+    }
+    const parsed = JSON.parse(raw);
+    const terms = Array.isArray(parsed)
+      ? parsed.filter((x): x is string => typeof x === "string" && x.trim().length > 0)
+      : EMPTY_RECENT_SEARCHES;
+    recentSearchCache.set(storageKey, { raw, terms });
+    return terms;
+  } catch {
+    return EMPTY_RECENT_SEARCHES;
+  }
+}
+
+function getServerRecentSearches(): string[] {
+  return EMPTY_RECENT_SEARCHES;
+}
+
+/**
+ * React 19 hook managing per-user recent search pills safely via useSyncExternalStore.
+ */
+export function useRecentSearches(userKey: string): {
+  recentSearches: string[];
+  addRecentSearch: (term: string) => void;
+  removeRecentSearch: (term: string) => void;
+  clearRecentSearches: () => void;
+} {
+  const recentSearches = useSyncExternalStore(
+    subscribePreferences,
+    () => getStoredRecentSearches(userKey),
+    getServerRecentSearches
+  );
+
+  const addRecentSearch = useCallback(
+    (term: string) => {
+      const clean = term.trim();
+      if (!userKey || clean.length < 2) return;
+      const existing = getStoredRecentSearches(userKey);
+      const next = [
+        clean,
+        ...existing.filter((item) => item.toLowerCase() !== clean.toLowerCase()),
+      ].slice(0, 6);
+      setStorageItem(`${PREFERENCE_KEYS.RECENT_SEARCHES_PREFIX}${userKey}`, next);
+    },
+    [userKey]
+  );
+
+  const removeRecentSearch = useCallback(
+    (term: string) => {
+      if (!userKey) return;
+      const existing = getStoredRecentSearches(userKey);
+      const next = existing.filter((item) => item !== term);
+      setStorageItem(`${PREFERENCE_KEYS.RECENT_SEARCHES_PREFIX}${userKey}`, next);
+    },
+    [userKey]
+  );
+
+  const clearRecentSearches = useCallback(() => {
+    if (!userKey) return;
+    removeStorageItem(`${PREFERENCE_KEYS.RECENT_SEARCHES_PREFIX}${userKey}`);
+  }, [userKey]);
+
+  return {
+    recentSearches,
+    addRecentSearch,
+    removeRecentSearch,
+    clearRecentSearches,
+  };
+}
+
+const EMPTY_HIDDEN_CATEGORIES: string[] = [];
+const hiddenCatCache = new Map<string, { raw: string; cats: string[] }>();
+
+function getStoredHiddenSearchCategories(userKey: string): string[] {
+  if (typeof window === "undefined" || !userKey) {
+    return EMPTY_HIDDEN_CATEGORIES;
+  }
+  try {
+    const storageKey = `${PREFERENCE_KEYS.HIDDEN_SEARCH_CATEGORIES_PREFIX}${userKey}`;
+    const raw = window.localStorage.getItem(storageKey) || "";
+    const cached = hiddenCatCache.get(storageKey);
+    if (cached && cached.raw === raw) {
+      return cached.cats;
+    }
+    if (!raw) {
+      hiddenCatCache.set(storageKey, { raw: "", cats: EMPTY_HIDDEN_CATEGORIES });
+      return EMPTY_HIDDEN_CATEGORIES;
+    }
+    const parsed = JSON.parse(raw);
+    const cats = Array.isArray(parsed)
+      ? parsed.filter((x): x is string => typeof x === "string")
+      : EMPTY_HIDDEN_CATEGORIES;
+    hiddenCatCache.set(storageKey, { raw, cats });
+    return cats;
+  } catch {
+    return EMPTY_HIDDEN_CATEGORIES;
+  }
+}
+
+function getServerHiddenSearchCategories(): string[] {
+  return EMPTY_HIDDEN_CATEGORIES;
+}
+
+/**
+ * React 19 hook persisting which global search categories a user chose to hide.
+ */
+export function useHiddenSearchCategories(userKey: string): {
+  hiddenCategories: string[];
+  toggleCategory: (category: string) => void;
+  resetCategories: () => void;
+} {
+  const hiddenCategories = useSyncExternalStore(
+    subscribePreferences,
+    () => getStoredHiddenSearchCategories(userKey),
+    getServerHiddenSearchCategories
+  );
+
+  const toggleCategory = useCallback(
+    (category: string) => {
+      if (!userKey) return;
+      const existing = getStoredHiddenSearchCategories(userKey);
+      const next = existing.includes(category)
+        ? existing.filter((c) => c !== category)
+        : [...existing, category];
+      setStorageItem(
+        `${PREFERENCE_KEYS.HIDDEN_SEARCH_CATEGORIES_PREFIX}${userKey}`,
+        next
+      );
+    },
+    [userKey]
+  );
+
+  const resetCategories = useCallback(() => {
+    if (!userKey) return;
+    removeStorageItem(`${PREFERENCE_KEYS.HIDDEN_SEARCH_CATEGORIES_PREFIX}${userKey}`);
+  }, [userKey]);
+
+  return {
+    hiddenCategories,
+    toggleCategory,
+    resetCategories,
+  };
 }

@@ -19,6 +19,13 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 
 export interface DateTimePickerProps {
   value?: string | Date | null
@@ -204,39 +211,48 @@ export const DateTimePicker = React.forwardRef<HTMLButtonElement, DateTimePicker
             </Button>
 
             <div className="flex items-center gap-1.5 flex-1 justify-center">
-              <select
-                value={visibleMonth.getMonth()}
-                onChange={(e) => {
+              <Select
+                value={String(visibleMonth.getMonth())}
+                items={Object.fromEntries(MONTH_NAMES.map((m, idx) => [String(idx), m]))}
+                onValueChange={(val) => {
+                  if (val === null) return
                   const updated = new Date(visibleMonth)
-                  updated.setMonth(Number(e.target.value))
+                  updated.setMonth(Number(val))
                   setVisibleMonth(updated)
                 }}
-                className="h-8 text-xs font-semibold bg-background border border-border rounded-md px-2 py-0 text-foreground cursor-pointer focus:outline-none focus:ring-1 focus:ring-ring shadow-2xs"
-                aria-label="Select month"
               >
-                {MONTH_NAMES.map((m, idx) => (
-                  <option key={m} value={idx}>
-                    {m}
-                  </option>
-                ))}
-              </select>
+                <SelectTrigger size="sm" className="h-8 w-[112px] px-2 text-xs font-semibold" aria-label="Select month">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {MONTH_NAMES.map((m, idx) => (
+                    <SelectItem key={m} value={String(idx)} className="text-xs">
+                      {m}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
 
-              <select
-                value={visibleMonth.getFullYear()}
-                onChange={(e) => {
+              <Select
+                value={String(visibleMonth.getFullYear())}
+                onValueChange={(val) => {
+                  if (val === null) return
                   const updated = new Date(visibleMonth)
-                  updated.setFullYear(Number(e.target.value))
+                  updated.setFullYear(Number(val))
                   setVisibleMonth(updated)
                 }}
-                className="h-8 text-xs font-bold font-mono bg-background border border-border rounded-md px-2 py-0 text-foreground cursor-pointer focus:outline-none focus:ring-1 focus:ring-ring shadow-2xs"
-                aria-label="Select year"
               >
-                {yearsList.map((y) => (
-                  <option key={y} value={y}>
-                    {y}
-                  </option>
-                ))}
-              </select>
+                <SelectTrigger size="sm" className="h-8 w-[84px] px-2 text-xs font-bold font-mono" aria-label="Select year">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {yearsList.map((y) => (
+                    <SelectItem key={y} value={String(y)} className="text-xs font-mono">
+                      {y}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
 
             <Button

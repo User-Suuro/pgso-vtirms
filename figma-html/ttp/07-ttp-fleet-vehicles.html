@@ -1,0 +1,1723 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fleet Vehicles (PGSO TTP) — PGSO-VTIRMS</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+    rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'ui-sans-serif', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
+          },
+          colors: {
+            border: '#e2e8f0',
+            input: '#cbd5e1',
+            ring: '#1b3fa1',
+            background: '#f8fafc',
+            foreground: '#0f172a',
+            primary: {
+              DEFAULT: '#1b3fa1',
+              foreground: '#ffffff',
+            },
+            secondary: {
+              DEFAULT: '#f1f5f9',
+              foreground: '#0f172a',
+            },
+            destructive: {
+              DEFAULT: '#ef4444',
+              foreground: '#ffffff',
+            },
+            muted: {
+              DEFAULT: '#f1f5f9',
+              foreground: '#64748b',
+            },
+            accent: {
+              DEFAULT: '#dbeafe',
+              foreground: '#1b3fa1',
+            },
+            card: {
+              DEFAULT: '#ffffff',
+              foreground: '#0f172a',
+            },
+          },
+          boxShadow: {
+            '2xs': '0 1px 2px 0 rgb(0 0 0 / 0.04)',
+            xs: '0 1px 3px 0 rgb(0 0 0 / 0.07), 0 1px 2px -1px rgb(0 0 0 / 0.05)',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+
+<body class="bg-background text-foreground min-h-screen flex flex-col font-sans antialiased selection:bg-blue-100 selection:text-primary">
+
+  <!-- =====================================================
+       TOP APP HEADER (PGSO TTP)
+       ===================================================== -->
+  <header class="h-14 bg-primary text-primary-foreground px-4 sm:px-6 flex items-center justify-between gap-2 shadow-xs shrink-0">
+    <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+      <button type="button" onclick="toggleMobileNav(true)" aria-label="Open navigation menu"
+        class="md:hidden size-10 -ml-2 flex items-center justify-center rounded-lg text-primary-foreground/90 hover:text-primary-foreground hover:bg-primary-foreground/10 cursor-pointer shrink-0">
+        <svg class="size-5" viewBox="0 0 256 256" fill="currentColor">
+          <path d="M224,128a8,8,0,0,1-8,8H40a8,8,0,0,1,0-16H216A8,8,0,0,1,224,128ZM40,72H216a8,8,0,0,0,0-16H40a8,8,0,0,0,0,16ZM216,184H40a8,8,0,0,0,0,16H216a8,8,0,0,0,0-16Z"></path>
+        </svg>
+      </button>
+      <div class="size-8 rounded-full bg-white flex items-center justify-center p-1 shadow-xs shrink-0 overflow-hidden">
+        <img src="../../public/logo.svg" alt="PGSO Provincial Seal" class="size-full object-contain"
+          onerror="this.onerror=null; this.src='/logo.svg';" />
+      </div>
+      <span class="font-bold text-xs sm:text-base tracking-wider text-primary-foreground">
+        PGSO-VTIRMS
+      </span>
+    </div>
+
+    <div class="flex-1 max-w-xs sm:max-w-xl mx-2 sm:mx-4 md:mx-8">
+      <div class="relative flex items-center">
+        <svg class="absolute left-3.5 size-4 text-muted-foreground pointer-events-none z-10" viewBox="0 0 256 256" fill="currentColor">
+          <path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"></path>
+        </svg>
+        <input
+          type="search"
+          id="global-search"
+          placeholder="Search plate number, vehicle model, office..."
+          oninput="syncSearch(this.value)"
+          class="h-10 pl-10 pr-4 rounded-full bg-card text-foreground placeholder:text-muted-foreground text-xs sm:text-sm border-transparent focus:outline-none focus:ring-2 focus:ring-primary/40 shadow-xs w-full"
+        />
+      </div>
+    </div>
+
+    <div class="flex items-center gap-1.5 sm:gap-3 shrink-0">
+      <button type="button" aria-label="Notifications"
+        class="relative size-10 flex items-center justify-center text-primary-foreground/90 hover:text-primary-foreground transition-all duration-150 ease-out cursor-pointer shrink-0 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-foreground rounded-lg">
+        <svg class="size-5" viewBox="0 0 256 256" fill="currentColor">
+          <path d="M221.8,175.94C216.25,166.38,208,139.33,208,104a80,80,0,1,0-160,0c0,35.34-8.26,62.38-13.81,71.94A16,16,0,0,0,48,200H88.81a40,40,0,0,0,78.38,0H208a16,16,0,0,0,13.8-24.06ZM128,216a24,24,0,0,1-22.62-16h45.24A24,24,0,0,1,128,216ZM48,184c7.7-13.24,16-43.92,16-80a64,64,0,1,1,128,0c0,36.05,8.28,66.73,16,80Z"></path>
+        </svg>
+        <span class="absolute top-2.5 right-2.5 size-2 rounded-full bg-amber-400 ring-2 ring-primary"></span>
+      </button>
+
+      <div class="flex items-center gap-2.5 pl-2.5 border-l border-primary-foreground/20">
+        <div class="size-8 rounded-full bg-primary-foreground text-primary font-bold text-xs flex items-center justify-center shadow-xs">
+          MV
+        </div>
+        <div class="text-left hidden sm:block">
+          <p class="text-xs font-bold text-primary-foreground leading-tight">Marco Villanueva</p>
+          <p class="text-xs text-primary-foreground/80 leading-tight mt-0.5">PGSO • Trip Ticket Officer</p>
+        </div>
+      </div>
+
+      <button type="button" aria-label="Sign out" title="Sign out"
+        class="relative size-10 flex items-center justify-center text-primary-foreground/80 hover:text-primary-foreground hover:bg-primary-foreground/10 transition-all duration-150 ease-out cursor-pointer shrink-0 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-foreground rounded-lg">
+        <svg class="size-4" viewBox="0 0 256 256" fill="currentColor">
+          <path d="M112,216a8,8,0,0,1-8,8H48a16,16,0,0,1-16-16V48A16,16,0,0,1,48,32h56a8,8,0,0,1,0,16H48V208h56A8,8,0,0,1,112,216Zm109.66-93.66-40-40a8,8,0,0,0-11.32,11.32L196.69,120H104a8,8,0,0,0,0,16h92.69l-26.35,26.34a8,8,0,0,0,11.32,11.32l40-40A8,8,0,0,0,221.66,122.34Z"></path>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- =====================================================
+       MODULE NAVIGATION (PGSO TTP - Matches TTP_NAV_LINKS)
+       ===================================================== -->
+  <nav class="hidden md:flex bg-card border-b border-border px-6 items-center gap-8 text-sm font-semibold overflow-x-auto shadow-2xs shrink-0" aria-label="Trip Ticket Officer Module Navigation">
+    <a href="00-ttp-dashboard.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground">
+      <span>Dashboard</span>
+    </a>
+    <a href="01-ttp-requests-queue.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground">
+      <span>Trip Tickets</span>
+    </a>
+    <a href="05-ttp-dispatch-schedule.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground">
+      <span>Dispatch</span>
+    </a>
+    <a href="07-ttp-fleet-vehicles.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-primary font-bold">
+      <span>Fleet Vehicles</span>
+      <span class="absolute bottom-0 left-0 right-0 h-0.5 bg-primary" aria-hidden="true"></span>
+    </a>
+    <a href="08-ttp-driver-management.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground">
+      <span>Driver Management</span>
+    </a>
+  </nav>
+
+  <!-- Mobile Navigation Drawer (Sheet) -->
+  <div id="mobile-nav-drawer" onclick="if (event.target === this) toggleMobileNav(false)"
+    class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs md:hidden">
+    <div class="w-72 max-w-[85vw] h-full bg-card border-r border-border shadow-xl p-4 flex flex-col gap-4">
+      <div class="flex items-center justify-between pb-3 border-b border-border">
+        <span class="font-bold text-sm text-foreground">PGSO TTP Modules</span>
+        <button type="button" onclick="toggleMobileNav(false)" class="size-9 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground flex items-center justify-center cursor-pointer">✕</button>
+      </div>
+      <div class="flex flex-col gap-1 text-sm font-semibold">
+        <a href="00-ttp-dashboard.html" class="h-10 px-3 rounded-lg flex items-center text-muted-foreground hover:bg-muted hover:text-foreground">Dashboard</a>
+        <a href="01-ttp-requests-queue.html" class="h-10 px-3 rounded-lg flex items-center text-muted-foreground hover:bg-muted hover:text-foreground">Trip Tickets</a>
+        <a href="05-ttp-dispatch-schedule.html" class="h-10 px-3 rounded-lg flex items-center text-muted-foreground hover:bg-muted hover:text-foreground">Dispatch</a>
+        <a href="07-ttp-fleet-vehicles.html" class="h-10 px-3 rounded-lg flex items-center bg-primary/10 text-primary font-bold">Fleet Vehicles</a>
+        <a href="08-ttp-driver-management.html" class="h-10 px-3 rounded-lg flex items-center text-muted-foreground hover:bg-muted hover:text-foreground">Driver Management</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================
+       MAIN CONTENT (Matches 07-admin-vehicle-management.html Layout)
+       ===================================================== -->
+  <main class="flex-1 p-4 sm:p-6 space-y-5 max-w-7xl w-full mx-auto pb-12">
+
+    <!-- 1. Page Header (Read-Only TTP Access — No Add/Delete Vehicle CTA) -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-1">
+      <div class="space-y-1">
+        <div class="flex items-center gap-2 flex-wrap">
+          <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
+            Fleet Vehicles
+          </h1>
+          <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-muted text-muted-foreground border border-border">
+            View-Only • Registration Managed by IRP
+          </span>
+        </div>
+        <p class="text-xs sm:text-sm text-muted-foreground">
+          Check PGSO Central Pool units, department-assigned fleet compliance, tank carryovers, and per-vehicle dispatch schedules.
+        </p>
+      </div>
+
+      <div class="flex items-center gap-2.5 self-start sm:self-auto shrink-0">
+        <a href="05-ttp-dispatch-schedule.html"
+          class="h-10 px-4 rounded-lg border border-border bg-card hover:bg-muted text-foreground font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-2 shadow-2xs transition-colors">
+          <span>Trip Tickets Calendar</span>
+        </a>
+        <a href="03-ttp-walkin-request.html"
+          class="h-10 px-4 rounded-lg bg-primary hover:bg-blue-800 text-white font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-2 shadow-xs transition-colors">
+          <svg class="size-4" viewBox="0 0 256 256" fill="currentColor">
+            <path d="M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z"></path>
+          </svg>
+          <span>New Walk-In Request</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- 2. Summary KPI Cards (Unified Admin/IRP Fleet Structure) -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="p-4 sm:p-5 rounded-xl border border-border bg-card shadow-xs flex items-start justify-between gap-3">
+        <div class="space-y-1">
+          <p class="text-xs font-semibold text-muted-foreground">Capitol Fleet Registry</p>
+          <p id="kpi-total-fleet" class="text-2xl sm:text-3xl font-extrabold text-foreground font-mono tracking-tight">120</p>
+          <p class="text-[11px] text-muted-foreground mt-1">Across 15 pilot offices</p>
+        </div>
+        <svg class="size-5 text-muted-foreground/60 shrink-0" viewBox="0 0 256 256" fill="currentColor">
+          <path d="M240,112H214.33l-20.2-40.4A16.14,16.14,0,0,0,180,64H76a16.14,16.14,0,0,0-14.13,8.4L41.67,112H16a8,8,0,0,0,0,16h8v64a16,16,0,0,0,16,16H56a16,16,0,0,0,16-16V176H184v16a16,16,0,0,0,16,16h16a16,16,0,0,0,16-16V128h8a8,8,0,0,0,0-16ZM76,80H180l16,32H60ZM56,176H40V128H72v32A16,16,0,0,0,56,176Zm160,0H200a16,16,0,0,0-16-16V128h32Z"></path>
+        </svg>
+      </div>
+
+      <div class="p-4 sm:p-5 rounded-xl border border-border bg-card shadow-xs flex items-start justify-between gap-3">
+        <div class="space-y-1">
+          <p class="text-xs font-semibold text-muted-foreground">PGSO Central Pool (Own)</p>
+          <p id="kpi-pool-count" class="text-2xl sm:text-3xl font-extrabold text-foreground font-mono tracking-tight">6</p>
+          <p class="text-[11px] text-muted-foreground mt-1">Assignable for Pool / Civilian</p>
+        </div>
+        <svg class="size-5 text-muted-foreground/60 shrink-0" viewBox="0 0 256 256" fill="currentColor">
+          <path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm45.66,85.66-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35a8,8,0,0,1,11.32,11.32Z"></path>
+        </svg>
+      </div>
+
+      <div class="p-4 sm:p-5 rounded-xl border border-border bg-card shadow-xs flex items-start justify-between gap-3">
+        <div class="space-y-1">
+          <p class="text-xs font-semibold text-muted-foreground">Other Office Units</p>
+          <p id="kpi-other-count" class="text-2xl sm:text-3xl font-extrabold text-foreground font-mono tracking-tight">114</p>
+          <p class="text-[11px] text-muted-foreground mt-1">Department-owned Capitol fleet</p>
+        </div>
+        <svg class="size-5 text-muted-foreground/60 shrink-0" viewBox="0 0 256 256" fill="currentColor">
+          <path d="M240,208H224V96a16,16,0,0,0-16-16H144V40a16,16,0,0,0-16-16H40A16,16,0,0,0,24,40V208H16a8,8,0,0,0,0,16H240a8,8,0,0,0,0-16ZM40,40h88V208H40ZM208,208H144V96h64V208Z"></path>
+        </svg>
+      </div>
+
+      <div class="p-4 sm:p-5 rounded-xl border border-border bg-card shadow-xs flex items-start justify-between gap-3">
+        <div class="space-y-1">
+          <p class="text-xs font-semibold text-muted-foreground">Grounded / Dispatch Hold</p>
+          <p id="kpi-blocked-count" class="text-2xl sm:text-3xl font-extrabold text-rose-600 font-mono tracking-tight">9</p>
+          <p class="text-[11px] text-muted-foreground mt-1">Expired LTO/GSIS or under repair</p>
+        </div>
+        <svg class="size-5 text-muted-foreground/60 shrink-0" viewBox="0 0 256 256" fill="currentColor">
+          <path d="M236.8,188.09,149.35,36.22h0a24.76,24.76,0,0,0-42.7,0L19.2,188.09a23.51,23.51,0,0,0,0,23.72A24.35,24.35,0,0,0,40.55,224h174.9a24.35,24.35,0,0,0,21.33-12.19A23.51,23.51,0,0,0,236.8,188.09ZM120,104a8,8,0,0,1,16,0v40a8,8,0,0,1-16,0Zm8,88a12,12,0,1,1,12-12A12,12,0,0,1,128,192Z"></path>
+        </svg>
+      </div>
+    </div>
+
+    <!-- 3. Sub-Tab Switcher (Vehicle Directory vs Vehicle Schedule) + Ownership Scope Filter -->
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-border pb-3">
+      <div class="inline-flex items-center rounded-xl border border-border bg-muted/40 p-1 shadow-2xs self-start">
+        <button type="button" id="tab-btn-directory" onclick="setMainTab('directory')"
+          class="px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-2 bg-primary text-white shadow-xs">
+          <svg class="size-4 text-white" viewBox="0 0 256 256" fill="currentColor">
+            <path d="M240,112H214.33l-20.2-40.4A16.14,16.14,0,0,0,180,64H76a16.14,16.14,0,0,0-14.13,8.4L41.67,112H16a8,8,0,0,0,0,16h8v64a16,16,0,0,0,16,16H56a16,16,0,0,0,16-16V176H184v16a16,16,0,0,0,16,16h16a16,16,0,0,0,16-16V128h8a8,8,0,0,0,0-16ZM76,80H180l16,32H60ZM56,176H40V128H72v32A16,16,0,0,0,56,176Zm160,0H200a16,16,0,0,0-16-16V128h32Z"></path>
+          </svg>
+          <span>Vehicle Directory</span>
+          <span id="tab-count-dir" class="text-[10px] font-mono py-0.5 px-2 rounded-full bg-white/20 text-white font-bold">120</span>
+        </button>
+
+        <button type="button" id="tab-btn-schedule" onclick="setMainTab('schedule')"
+          class="px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-2 text-muted-foreground hover:text-foreground">
+          <svg class="size-4 text-muted-foreground" viewBox="0 0 256 256" fill="currentColor">
+            <path d="M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM72,48v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80H48V48ZM208,208H48V96H208V208Z"></path>
+          </svg>
+          <span>Vehicle Schedule</span>
+        </button>
+      </div>
+
+      <!-- Scope Switcher: All | PGSO Own Pool | Other Capitol Offices -->
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="text-xs font-semibold text-muted-foreground hidden sm:inline">View Scope:</span>
+        <div class="inline-flex items-center rounded-xl border border-border bg-card p-1 shadow-2xs text-xs font-semibold">
+          <button type="button" id="scope-btn-all" onclick="setFleetScope('all')"
+            class="px-3 py-1.5 rounded-lg transition-all cursor-pointer bg-primary text-white font-bold">
+            All Vehicles
+          </button>
+          <button type="button" id="scope-btn-pgso" onclick="setFleetScope('pgso')"
+            class="px-3 py-1.5 rounded-lg transition-all cursor-pointer text-muted-foreground hover:text-foreground">
+            PGSO Pool (Own)
+          </button>
+          <button type="button" id="scope-btn-other" onclick="setFleetScope('other')"
+            class="px-3 py-1.5 rounded-lg transition-all cursor-pointer text-muted-foreground hover:text-foreground">
+            Other Offices
+          </button>
+        </div>
+
+        <select id="office-subfilter" onchange="setSpecificOffice(this.value)"
+          class="hidden h-9 px-3 rounded-lg border border-border bg-card text-xs font-semibold text-foreground cursor-pointer shadow-2xs">
+          <option value="all">All Other Offices</option>
+          <option value="PEO">PEO — Engineering</option>
+          <option value="PHO">PHO — Health</option>
+          <option value="OPAg">PAgO / OPAg — Agriculture</option>
+          <option value="PDRRMO">PDRRMO / MDRRMO</option>
+          <option value="PPDO">PPDO — Planning &amp; Dev.</option>
+          <option value="PGO">PGO — Governor's Office</option>
+          <option value="PSWDO">PSWDO — Social Welfare</option>
+          <option value="PASSO">PAssO — Assessor</option>
+          <option value="ProVet">ProVet — Veterinary</option>
+          <option value="PTO">PTO — Treasury</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- =====================================================
+         VIEW A: VEHICLE DIRECTORY DATAGRID (Exact 07-admin-vehicle-management.html Layout)
+         ===================================================== -->
+    <div id="section-directory" class="space-y-4">
+      <!-- Search & Filter Bar -->
+      <div class="flex flex-col md:flex-row items-stretch md:items-center gap-3 w-full">
+        <div class="relative flex-1">
+          <svg class="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" viewBox="0 0 256 256" fill="currentColor">
+            <path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"></path>
+          </svg>
+          <input
+            id="search-input"
+            type="search"
+            placeholder="Search by Plate Number, Make/Model, Engine No., or Assigned Office..."
+            oninput="syncSearch(this.value)"
+            class="h-10 pl-9 pr-4 rounded-lg bg-card text-foreground placeholder:text-muted-foreground text-xs sm:text-sm border border-input shadow-2xs w-full focus:outline-none focus:ring-2 focus:ring-primary/40"
+          />
+        </div>
+
+        <div class="w-full sm:w-44 md:w-48 shrink-0">
+          <select id="category-filter" onchange="applyDirectoryFilters()"
+            class="w-full h-10 px-3 text-xs sm:text-sm font-medium rounded-lg border border-input bg-card text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary shadow-2xs cursor-pointer">
+            <option value="all">All Categories</option>
+            <option value="pgcn_owned">PGCN Owned</option>
+            <option value="donated">Donated (One-Time)</option>
+            <option value="leased">Leased</option>
+          </select>
+        </div>
+
+        <div class="w-full sm:w-44 md:w-48 shrink-0">
+          <select id="status-filter" onchange="applyDirectoryFilters()"
+            class="w-full h-10 px-3 text-xs sm:text-sm font-medium rounded-lg border border-input bg-card text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary shadow-2xs cursor-pointer">
+            <option value="all">All Statuses</option>
+            <option value="standby">Standby</option>
+            <option value="on_trip">On Trip</option>
+            <option value="under_repair">Under Repair</option>
+            <option value="compliance_hold">Compliance Hold</option>
+            <option value="inactive">Inactive</option>
+          </select>
+        </div>
+
+        <button type="button" onclick="resetDirectoryFilters()"
+          class="h-10 px-4 text-xs sm:text-sm font-medium shrink-0 border border-input bg-card hover:bg-muted text-foreground rounded-lg shadow-2xs inline-flex items-center justify-center cursor-pointer transition-colors">
+          Reset
+        </button>
+      </div>
+
+      <!-- DataGrid Table (25 vehicles per page default per ui-design.md) -->
+      <div class="border border-border bg-card shadow-2xs rounded-xl overflow-hidden w-full">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left table-fixed">
+            <thead class="bg-card border-b border-border text-foreground">
+              <tr>
+                <th scope="col" class="h-12 px-4 sm:px-6 text-xs font-semibold text-foreground w-[36%] sm:w-[26%] select-none cursor-pointer hover:text-primary" onclick="sortTable('plate')">
+                  Vehicle &amp; Plate #
+                </th>
+                <th scope="col" class="h-12 px-4 text-xs font-semibold text-foreground w-[26%] sm:w-[17%] select-none cursor-pointer hover:text-primary" onclick="sortTable('office')">
+                  Office &amp; Allocation
+                </th>
+                <th scope="col" class="h-12 px-4 text-xs font-semibold text-foreground w-[22%] sm:w-[15%] select-none cursor-pointer hover:text-primary" onclick="sortTable('status')">
+                  Status
+                </th>
+                <th scope="col" class="h-12 px-4 text-xs font-semibold text-foreground hidden md:table-cell w-[18%]">
+                  LTO Registration
+                </th>
+                <th scope="col" class="h-12 px-4 text-xs font-semibold text-foreground hidden md:table-cell w-[15%]">
+                  GSIS Policy
+                </th>
+                <th scope="col" class="h-12 px-4 sm:px-6 text-xs font-semibold text-foreground text-right w-[16%] sm:w-[9%]">
+                  Fuel / Tank
+                </th>
+              </tr>
+            </thead>
+            <tbody id="table-body" class="divide-y divide-border"></tbody>
+          </table>
+        </div>
+
+        <!-- Pagination Footer (25 per page, no page-size dropdown per ui-design.md) -->
+        <div class="p-4 bg-card border-t border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="text-xs text-muted-foreground">
+            Showing <span id="page-start" class="font-bold text-foreground">1</span> to <span id="page-end" class="font-bold text-foreground">25</span> of <span id="total-count" class="font-bold text-foreground">120</span> entries
+          </div>
+          <div class="flex items-center gap-1.5 self-center sm:self-auto">
+            <button id="prev-btn" type="button" onclick="changePage(-1)"
+              class="h-8 px-3 rounded-lg border border-border bg-card text-foreground hover:bg-muted text-xs font-semibold disabled:opacity-40 disabled:cursor-not-allowed shadow-2xs transition-colors cursor-pointer">
+              &lt; Previous
+            </button>
+            <div class="flex items-center gap-1" id="pagination-pages"></div>
+            <button id="next-btn" type="button" onclick="changePage(1)"
+              class="h-8 px-3 rounded-lg border border-border bg-card text-foreground hover:bg-muted text-xs font-semibold disabled:opacity-40 disabled:cursor-not-allowed shadow-2xs transition-colors cursor-pointer">
+              Next &gt;
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =====================================================
+         VIEW B: VEHICLE SCHEDULE CALENDAR (Hours (Day) | Week | Month)
+         ===================================================== -->
+    <div id="section-schedule" class="hidden space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 sm:p-6 rounded-2xl bg-card border border-border shadow-xs">
+        <div>
+          <h2 id="cal-card-title" class="text-xl sm:text-2xl font-bold text-foreground tracking-tight">
+            Daily Vehicle Dispatch Schedule
+          </h2>
+          <p id="cal-card-desc" class="text-xs text-muted-foreground mt-0.5">
+            Track vehicle availability and hourly dispatch bookings for Friday, March 27, 2026.
+          </p>
+        </div>
+
+        <div class="inline-flex items-center rounded-lg border border-border bg-muted/40 p-1 shrink-0 self-start sm:self-auto shadow-2xs">
+          <button type="button" id="mode-btn-hours" onclick="setCalMode('hours')"
+            class="px-3 py-1 rounded-md text-xs font-bold transition-all cursor-pointer bg-primary text-primary-foreground shadow-xs">
+            Hours (Day)
+          </button>
+          <button type="button" id="mode-btn-week" onclick="setCalMode('week')"
+            class="px-3 py-1 rounded-md text-xs font-bold transition-all cursor-pointer text-muted-foreground hover:text-foreground">
+            Week
+          </button>
+          <button type="button" id="mode-btn-month" onclick="setCalMode('month')"
+            class="px-3 py-1 rounded-md text-xs font-bold transition-all cursor-pointer text-muted-foreground hover:text-foreground">
+            Month
+          </button>
+        </div>
+      </div>
+
+      <!-- Toolbar (Search + External Toggle + Status Legend + Date Nav) -->
+      <div class="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-3 flex-1">
+          <div class="relative flex-1 min-w-[210px] max-w-sm">
+            <svg class="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" viewBox="0 0 256 256" fill="currentColor">
+              <path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"></path>
+            </svg>
+            <input type="text" id="sched-search-input" oninput="syncSearch(this.value)"
+              placeholder="Filter plate, vehicle model, office, TT #..."
+              class="h-10 pl-9 pr-3 text-xs sm:text-sm bg-card border border-input rounded-lg w-full focus:outline-none focus:ring-2 focus:ring-primary/30" />
+          </div>
+
+          <label class="inline-flex items-center gap-2 h-10 px-3 rounded-lg border border-border bg-card text-xs font-medium text-foreground cursor-pointer shadow-2xs select-none">
+            <input type="checkbox" id="chk-show-external" onchange="toggleExternalVehicles(this.checked)" class="size-4 accent-primary cursor-pointer rounded" />
+            <span>Show External Borrowed Units</span>
+          </label>
+
+          <!-- Compact Status Legend matching Dispatch -->
+          <div class="hidden xl:flex items-center gap-3 pl-2 text-[11px] font-medium text-muted-foreground">
+            <span class="inline-flex items-center gap-1"><span class="size-2 rounded-full bg-emerald-500"></span> Approved / Dispatched</span>
+            <span class="inline-flex items-center gap-1"><span class="size-2 rounded-full bg-primary"></span> For PGSO Review</span>
+            <span class="inline-flex items-center gap-1"><span class="size-2 rounded-full bg-amber-500"></span> Hold / Waiting GO / TO Due</span>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between sm:justify-end gap-2 shrink-0">
+          <div id="sched-day-nav" class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="jumpToToday()" class="h-9 px-3 text-xs font-semibold rounded-lg border border-border bg-card hover:bg-muted/60 cursor-pointer shadow-2xs">
+              Today
+            </button>
+            <div class="inline-flex items-center rounded-lg border border-border bg-card p-1 shadow-2xs">
+              <button type="button" onclick="shiftDate(-1)" class="h-7 px-2 text-xs font-medium text-muted-foreground hover:text-foreground cursor-pointer rounded hover:bg-muted">Prev</button>
+              <input type="date" id="sched-date-picker" value="2026-03-27" onchange="setSelectedDate(this.value)"
+                class="h-8 px-2 mx-1 rounded border border-border/70 bg-background text-xs font-semibold font-mono text-foreground cursor-pointer focus:outline-none" />
+              <button type="button" onclick="shiftDate(1)" class="h-7 px-2 text-xs font-medium text-muted-foreground hover:text-foreground cursor-pointer rounded hover:bg-muted">Next</button>
+            </div>
+          </div>
+          <span id="sched-count-badge" class="h-9 px-3 rounded-lg border border-border bg-card text-xs font-semibold inline-flex items-center shrink-0">
+            120 vehicles
+          </span>
+        </div>
+      </div>
+
+      <!-- Sub-View 1: Hours (Day) Timeline (06:00 - 20:00 matching Dispatch) -->
+      <div id="cal-view-hours" class="rounded-xl border border-border bg-card shadow-xs overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full min-w-[1120px] border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-border bg-muted/40 text-muted-foreground font-semibold">
+                <th class="py-3 px-4 text-left w-72 font-bold text-foreground">VEHICLE &amp; OFFICE</th>
+                <th class="py-3 px-1 text-center font-mono font-medium border-l border-border/50 text-[11px]">06:00</th>
+                <th class="py-3 px-1 text-center font-mono font-medium border-l border-border/50 text-[11px]">07:00</th>
+                <th class="py-3 px-1 text-center font-mono font-medium border-l border-border/50 text-[11px]">08:00</th>
+                <th class="py-3 px-1 text-center font-mono font-medium border-l border-border/50 text-[11px]">09:00</th>
+                <th class="py-3 px-1 text-center font-mono font-medium border-l border-border/50 text-[11px]">10:00</th>
+                <th class="py-3 px-1 text-center font-mono font-medium border-l border-border/50 text-[11px]">11:00</th>
+                <th class="py-3 px-1 text-center font-mono font-medium border-l border-border/50 text-[11px]">12:00</th>
+                <th class="py-3 px-1 text-center font-mono font-medium border-l border-border/50 text-[11px]">13:00</th>
+                <th class="py-3 px-1 text-center font-mono font-medium border-l border-border/50 text-[11px]">14:00</th>
+                <th class="py-3 px-1 text-center font-mono font-medium border-l border-border/50 text-[11px]">15:00</th>
+                <th class="py-3 px-1 text-center font-mono font-medium border-l border-border/50 text-[11px]">16:00</th>
+                <th class="py-3 px-1 text-center font-mono font-medium border-l border-border/50 text-[11px]">17:00</th>
+                <th class="py-3 px-1 text-center font-mono font-medium border-l border-border/50 text-[11px]">18:00</th>
+                <th class="py-3 px-1 text-center font-mono font-medium border-l border-border/50 text-[11px]">19:00</th>
+                <th class="py-3 px-1 text-center font-mono font-medium border-l border-border/50 text-[11px]">20:00</th>
+              </tr>
+            </thead>
+            <tbody id="sched-hours-tbody" class="divide-y divide-border"></tbody>
+          </table>
+        </div>
+        <div id="sched-hours-pager" class="hidden p-4 bg-card border-t border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="text-xs text-muted-foreground">Showing <span id="sched-hours-range" class="font-bold text-foreground">1–25</span> of <span id="sched-hours-total" class="font-bold text-foreground">120</span> units (active bookings listed first)</div>
+          <div class="flex items-center gap-2">
+            <button type="button" id="sched-hours-prev" onclick="changeSchedPage(-1)" class="h-8 px-3 rounded-lg border border-border bg-card text-foreground hover:bg-muted text-xs font-semibold disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer">&lt; Previous</button>
+            <span id="sched-hours-page-label" class="text-xs font-mono font-semibold text-muted-foreground">Page 1 / 5</span>
+            <button type="button" id="sched-hours-next" onclick="changeSchedPage(1)" class="h-8 px-3 rounded-lg border border-border bg-card text-foreground hover:bg-muted text-xs font-semibold disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer">Next &gt;</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sub-View 2: Week Matrix (7 Days Mon–Sun) -->
+      <div id="cal-view-week" class="hidden rounded-xl border border-border bg-card shadow-xs overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full min-w-[1040px] table-fixed border-collapse text-xs">
+            <thead>
+              <tr id="sched-week-head" class="border-b border-border bg-muted/50 text-muted-foreground font-semibold"></tr>
+            </thead>
+            <tbody id="sched-week-tbody" class="divide-y divide-border"></tbody>
+          </table>
+        </div>
+        <div id="sched-week-pager" class="hidden p-4 bg-card border-t border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="text-xs text-muted-foreground">Showing <span id="sched-week-range" class="font-bold text-foreground">1–25</span> of <span id="sched-week-total" class="font-bold text-foreground">120</span> units (active bookings listed first)</div>
+          <div class="flex items-center gap-2">
+            <button type="button" id="sched-week-prev" onclick="changeSchedPage(-1)" class="h-8 px-3 rounded-lg border border-border bg-card text-foreground hover:bg-muted text-xs font-semibold disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer">&lt; Previous</button>
+            <span id="sched-week-page-label" class="text-xs font-mono font-semibold text-muted-foreground">Page 1 / 5</span>
+            <button type="button" id="sched-week-next" onclick="changeSchedPage(1)" class="h-8 px-3 rounded-lg border border-border bg-card text-foreground hover:bg-muted text-xs font-semibold disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer">Next &gt;</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sub-View 3: Month Calendar (Reused 2.5-pill scrollable + gradient + rubber-band snap) -->
+      <div id="cal-view-month" class="hidden rounded-xl border border-border bg-card shadow-xs overflow-hidden">
+        <div class="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 border-b border-border bg-muted/20">
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="shiftMonth(-1)" class="h-8 px-3 rounded-lg border border-border bg-card hover:bg-muted text-xs font-semibold cursor-pointer">Previous Month</button>
+            <div class="px-3 py-1 bg-card border border-border rounded-lg shadow-2xs">
+              <span id="sched-month-label" class="font-extrabold text-foreground text-sm tracking-tight">March 2026</span>
+            </div>
+            <button type="button" onclick="shiftMonth(1)" class="h-8 px-3 rounded-lg border border-border bg-card hover:bg-muted text-xs font-semibold cursor-pointer">Next Month</button>
+          </div>
+          <button type="button" onclick="jumpToToday(); setCalMode('month');" class="h-8 px-3 text-xs font-semibold text-primary hover:bg-primary/10 rounded-lg cursor-pointer">
+            Jump to Current Month (March 2026)
+          </button>
+        </div>
+
+        <div class="overflow-x-auto">
+          <div class="min-w-[760px]">
+            <div class="grid grid-cols-7 border-b border-border bg-muted/40 text-center font-bold text-xs text-muted-foreground py-3">
+              <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
+            </div>
+            <div id="sched-month-grid" class="grid grid-cols-7 divide-x divide-y divide-border"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- =====================================================
+       ROW ACTION OPTIONS MODAL (Shared DataGrid Standard — View-Only TTP)
+       ===================================================== -->
+  <div id="row-action-modal" onclick="if (event.target === this) closeRowActionModal()" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-card border border-border rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between pb-3 border-b border-border">
+        <div>
+          <h3 id="row-action-title" class="text-base font-bold text-foreground">SJA-1092 — Vehicle Actions</h3>
+          <p id="row-action-subtitle" class="text-xs text-muted-foreground font-mono">Toyota Innova • PGSO Central Pool</p>
+        </div>
+        <button type="button" onclick="closeRowActionModal()" class="size-8 rounded-lg text-muted-foreground hover:text-foreground flex items-center justify-center hover:bg-muted cursor-pointer">✕</button>
+      </div>
+
+      <div class="space-y-2">
+        <button type="button" onclick="openSelectedVehicleProfile()"
+          class="w-full p-3 rounded-xl border border-border hover:border-primary/40 hover:bg-primary/5 flex items-start gap-3 transition-colors text-left cursor-pointer group">
+          <div class="size-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+            <svg class="size-5" viewBox="0 0 256 256" fill="currentColor">
+              <path d="M247.31,124.76c-.35-.79-8.82-19.58-27.65-38.41C194.57,61.26,162.88,48,128,48S61.43,61.26,36.34,86.35C17.51,105.18,9,124,8.69,124.76a8,8,0,0,0,0,6.5c.35.79,8.82,19.57,27.65,38.4C61.43,194.74,93.12,208,128,208s66.57-13.26,91.66-38.35c18.82-18.82,27.3-37.6,27.65-38.4A8,8,0,0,0,247.31,124.76ZM128,192c-30.78,0-57.67-11.19-79.93-33.25A133.47,133.47,0,0,1,25,128,133.33,133.33,0,0,1,48.07,97.25C70.33,75.19,97.22,64,128,64s57.67,11.19,79.93,33.25A133.46,133.46,0,0,1,231.05,128C223.84,141.46,192.43,192,128,192Zm0-112a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Z"></path>
+            </svg>
+          </div>
+          <div>
+            <p class="font-bold text-sm text-foreground group-hover:text-primary transition-colors">View Vehicle Profile &amp; Tank Specs</p>
+            <p class="text-xs text-muted-foreground mt-0.5">Inspect LTO OR, GSIS insurance coverage, odometer, and carryover tank balance.</p>
+          </div>
+        </button>
+
+        <button type="button" onclick="inspectSelectedVehicleSchedule()"
+          class="w-full p-3 rounded-xl border border-border hover:border-blue-500/40 hover:bg-blue-500/5 flex items-start gap-3 transition-colors text-left cursor-pointer group">
+          <div class="size-9 rounded-lg bg-blue-500/10 text-blue-700 flex items-center justify-center shrink-0">
+            <svg class="size-5" viewBox="0 0 256 256" fill="currentColor">
+              <path d="M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM72,48v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80H48V48ZM208,208H48V96H208V208Z"></path>
+            </svg>
+          </div>
+          <div>
+            <p class="font-bold text-sm text-foreground group-hover:text-primary transition-colors">View Vehicle Schedule</p>
+            <p class="text-xs text-muted-foreground mt-0.5">Jump directly to this vehicle's hourly &amp; weekly dispatch timeline.</p>
+          </div>
+        </button>
+
+        <button type="button" onclick="openStatusUpdateModal()"
+          class="w-full p-3 rounded-xl border border-border hover:border-amber-500/40 hover:bg-amber-500/5 flex items-start gap-3 transition-colors text-left cursor-pointer group">
+          <div class="size-9 rounded-lg bg-amber-500/10 text-amber-700 flex items-center justify-center shrink-0">
+            <svg class="size-5" viewBox="0 0 256 256" fill="currentColor">
+              <path d="M226.76,69a8,8,0,0,0-12.84-2.88l-40.3,37.19-17.23-3.7-3.7-17.23,37.19-40.3A8,8,0,0,0,187,29.24,64,64,0,0,0,101.8,118L36.68,183.12a24,24,0,0,0,33.94,33.94L135.75,152A64,64,0,0,0,226.76,69ZM59.31,205.75a8,8,0,0,1-11.31-11.31L112,130.43A64.3,64.3,0,0,0,123.31,141.7ZM164,144a48,48,0,1,1,45-64.75l-33.54,36.34a8,8,0,0,0-2,7l5.66,26.36a8,8,0,0,0,6.15,6.15l26.36,5.66a8,8,0,0,0,7-2l36.34-33.54A48,48,0,0,1,164,144Z"></path>
+            </svg>
+          </div>
+          <div>
+            <p class="font-bold text-sm text-foreground group-hover:text-primary transition-colors">Update Readiness (Standby / Under Repair)</p>
+            <p class="text-xs text-muted-foreground mt-0.5">Place unit on Motorpool repair hold or mark back in Standby readiness.</p>
+          </div>
+        </button>
+
+        <button type="button" onclick="copyVehicleIdentifier()"
+          class="w-full p-3 rounded-xl border border-border hover:bg-muted/40 flex items-start gap-3 transition-colors text-left cursor-pointer group">
+          <div class="size-9 rounded-lg bg-muted text-muted-foreground flex items-center justify-center shrink-0">
+            <svg class="size-5" viewBox="0 0 256 256" fill="currentColor">
+              <path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"></path>
+            </svg>
+          </div>
+          <div>
+            <p class="font-bold text-sm text-foreground group-hover:text-primary transition-colors">Copy Plate &amp; Chassis Serial</p>
+            <p class="text-xs text-muted-foreground mt-0.5">Copy vehicle plate and chassis VIN for Trip Ticket &amp; RIS cross-check.</p>
+          </div>
+        </button>
+      </div>
+
+      <div class="pt-2 flex justify-end">
+        <button type="button" onclick="closeRowActionModal()" class="h-9 px-4 rounded-lg border border-border text-xs font-semibold hover:bg-muted text-foreground cursor-pointer">Dismiss</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================
+       VEHICLE PROFILE INSPECTION MODAL (Exact 07-admin-vehicle-management.html Match)
+       ===================================================== -->
+  <div id="vehicle-details-modal" onclick="if (event.target === this) closeVehicleDetailsModal()" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-card border border-border rounded-2xl max-w-2xl w-full p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between pb-3 border-b border-border">
+        <div class="flex items-center gap-3">
+          <div class="size-11 rounded-xl bg-muted border border-border flex items-center justify-center text-muted-foreground shrink-0 overflow-hidden">
+            <svg class="size-6 text-muted-foreground" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m21 8-2 2-1.5-3.7A2 2 0 0 0 15.646 5H8.4a2 2 0 0 0-1.903 1.257L5 10 3 8"></path>
+              <path d="M7 14h.01"></path><path d="M17 14h.01"></path>
+              <rect width="18" height="8" x="3" y="10" rx="2"></rect>
+              <path d="M5 18v2"></path><path d="M19 18v2"></path>
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 id="det-plate" class="text-lg font-bold text-foreground font-mono">SJA-1092</h2>
+              <span id="det-status-text" class="text-xs font-semibold text-emerald-600">Valid</span>
+            </div>
+            <p id="det-model" class="text-xs text-muted-foreground">Toyota Innova 2.8E • Central Pool</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeVehicleDetailsModal()" class="size-8 rounded-lg text-muted-foreground hover:text-foreground flex items-center justify-center hover:bg-muted cursor-pointer">✕</button>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
+        <div class="p-3 rounded-lg bg-muted/40 border border-border">
+          <p class="text-muted-foreground">Assigned Office</p>
+          <p id="det-office" class="font-bold text-foreground mt-0.5">PGSO Central Pool</p>
+        </div>
+        <div class="p-3 rounded-lg bg-muted/40 border border-border">
+          <p class="text-muted-foreground">Acquisition Type</p>
+          <p id="det-category" class="font-bold text-foreground mt-0.5">PGCN Owned</p>
+        </div>
+        <div class="p-3 rounded-lg bg-muted/40 border border-border">
+          <p class="text-muted-foreground">Current Odometer</p>
+          <p id="det-odometer" class="font-bold text-foreground font-mono mt-0.5">22,450 km</p>
+        </div>
+        <div class="p-3 rounded-lg bg-muted/40 border border-border">
+          <p class="text-muted-foreground">Engine Number</p>
+          <p id="det-engine" class="font-mono text-foreground font-semibold mt-0.5">1GD-FTV-881290</p>
+        </div>
+        <div class="p-3 rounded-lg bg-muted/40 border border-border">
+          <p class="text-muted-foreground">Chassis Number</p>
+          <p id="det-chassis" class="font-mono text-foreground font-semibold mt-0.5">MROFR22G9810921</p>
+        </div>
+        <div class="p-3 rounded-lg bg-muted/40 border border-border">
+          <p class="text-muted-foreground">Carryover Tank Balance</p>
+          <p id="det-fuel" class="font-bold text-emerald-600 font-mono mt-0.5">31.0L</p>
+        </div>
+      </div>
+
+      <div class="space-y-3 pt-2">
+        <h4 class="font-bold text-xs uppercase tracking-wider text-muted-foreground">Registration &amp; Policy Records (Read-Only)</h4>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+          <div class="p-3.5 rounded-xl border border-border bg-card space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-foreground">LTO Official Receipt</span>
+              <span id="det-lto-status" class="text-xs font-bold text-emerald-600">Valid</span>
+            </div>
+            <p class="text-muted-foreground">Receipt OR: <span id="det-lto-or" class="font-mono font-semibold text-foreground">OR-2026-LTO-001092</span></p>
+            <p class="text-muted-foreground">Status / Expiry: <span id="det-lto-date" class="font-semibold text-foreground">Valid (2027-01-15)</span></p>
+          </div>
+          <div class="p-3.5 rounded-xl border border-border bg-card space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-foreground">GSIS Vehicle Insurance</span>
+              <span id="det-gsis-status" class="text-xs font-bold text-emerald-600">Insured</span>
+            </div>
+            <p class="text-muted-foreground">Policy #: <span id="det-gsis-policy" class="font-mono font-semibold text-foreground">GSIS-MV-2026-001092</span></p>
+            <p class="text-muted-foreground">Status / Expiry: <span id="det-gsis-date" class="font-semibold text-foreground">Insured (2027-01-15)</span></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="space-y-3 pt-2">
+        <h4 class="font-bold text-xs uppercase tracking-wider text-muted-foreground">Assigned Bookings (Mar 2026)</h4>
+        <div id="det-bookings-list" class="space-y-2 text-xs"></div>
+      </div>
+
+      <div class="pt-3 border-t border-border flex items-center justify-between gap-2">
+        <span class="text-xs text-muted-foreground">Registration &amp; renewals are managed by IRP.</span>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="closeVehicleDetailsModal()" class="h-9 px-4 rounded-lg border border-border text-xs font-semibold hover:bg-muted text-foreground cursor-pointer">Close</button>
+          <button type="button" id="det-view-sched-btn" onclick="openScheduleFromDetails()" class="h-9 px-4 rounded-lg bg-primary text-primary-foreground text-xs font-bold hover:bg-blue-800 inline-flex items-center gap-2 cursor-pointer">
+            <span>View Vehicle Schedule</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================
+       TRIP TICKET DISPATCH DETAILS MODAL (In-Page Inspection)
+       ===================================================== -->
+  <div id="booking-detail-modal" onclick="if (event.target === this) closeBookingModal()"
+    class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-card border border-border rounded-2xl max-w-md w-full overflow-hidden shadow-xl">
+      <div class="p-5 border-b border-border bg-muted/20 flex items-start justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2 flex-wrap text-xs font-bold text-primary font-mono">
+            <span id="bk-trip-ref">PEO-26-0005</span>
+            <span id="bk-office-badge" class="px-2 py-0.5 rounded bg-blue-50 text-primary border border-blue-200 text-[10px] font-sans">PEO</span>
+            <span id="bk-status-pill" class="px-2 py-0.5 rounded-full border text-[10px] font-sans font-bold">Approved / Dispatched</span>
+          </div>
+          <h3 id="bk-title" class="text-base font-bold text-foreground mt-1">Basud Drainage Inspection</h3>
+          <p id="bk-channel" class="text-xs text-muted-foreground mt-0.5">Digital Approval</p>
+        </div>
+        <button type="button" onclick="closeBookingModal()" class="size-8 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground flex items-center justify-center cursor-pointer shrink-0">✕</button>
+      </div>
+
+      <div class="p-5 space-y-4 text-xs">
+        <div class="p-3 rounded-lg bg-muted/30 border border-border space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-muted-foreground">Schedule Window:</span>
+            <span id="bk-window" class="font-mono font-bold text-foreground">2026-03-27 • 07:00 – 14:00</span>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-muted-foreground">Assigned Vehicle:</span>
+            <span id="bk-vehicle" class="font-bold text-foreground text-right">SAB-3412 • Toyota Hilux 4x4</span>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-muted-foreground">Designated Driver:</span>
+            <span id="bk-driver" class="font-bold text-foreground">Ricardo Morales</span>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-muted-foreground">TO &amp; RIS Ref:</span>
+            <span id="bk-refs" class="font-mono font-semibold text-foreground">TO-2026-0420 • RIS #3202</span>
+          </div>
+        </div>
+
+        <div id="bk-conflict-box" class="hidden p-3 rounded-lg border border-rose-300 bg-rose-50 text-[11px] text-rose-900 font-semibold"></div>
+        <div id="bk-note-box" class="hidden p-3 rounded-lg border border-amber-300 bg-amber-50 text-[11px] text-amber-950 font-medium"></div>
+
+        <div class="flex items-center justify-between gap-2 pt-1">
+          <a id="bk-review-link" href="02-ttp-request-review.html"
+            class="flex-1 h-9 px-3 rounded-lg bg-primary hover:bg-blue-800 text-white text-xs font-bold inline-flex items-center justify-center shadow-xs transition-colors">
+            Open Specific Dispatch Details
+          </a>
+          <a id="bk-dispatch-link" href="05-ttp-dispatch-schedule.html"
+            class="h-9 px-3 rounded-lg border border-border bg-card hover:bg-muted text-foreground text-xs font-semibold inline-flex items-center justify-center transition-colors">
+            Dispatch Calendar
+          </a>
+          <a id="bk-liq-link" href="04-ttp-liquidation-audit.html"
+            class="hidden h-9 px-3 rounded-lg border border-border bg-card hover:bg-muted text-foreground text-xs font-semibold inline-flex items-center justify-center transition-colors">
+            Audit
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================
+       UPDATE VEHICLE READINESS MODAL (TTP: Standby <-> Under Repair)
+       ===================================================== -->
+  <div id="status-update-modal" onclick="if (event.target === this) closeStatusUpdateModal()" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-card border border-border rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between pb-3 border-b border-border">
+        <div>
+          <h3 id="stat-modal-title" class="text-base font-bold text-foreground">Update Vehicle Readiness</h3>
+          <p id="stat-modal-sub" class="text-xs text-muted-foreground font-mono">SJA-1092 • Toyota Innova</p>
+        </div>
+        <button type="button" onclick="closeStatusUpdateModal()" class="size-8 rounded-lg text-muted-foreground hover:text-foreground flex items-center justify-center hover:bg-muted cursor-pointer">✕</button>
+      </div>
+
+      <form id="status-update-form" onsubmit="handleStatusUpdateSubmit(event)" class="space-y-3 text-xs">
+        <div id="stat-hold-notice" class="hidden p-3 rounded-lg border border-rose-300 bg-rose-50 text-rose-800 font-medium"></div>
+        <div id="stat-form-error" class="hidden p-2.5 rounded-lg border border-rose-300 bg-rose-50 text-rose-700 font-semibold"></div>
+        <div>
+          <label for="stat-select" class="font-semibold text-foreground block mb-1">Operational Readiness <span class="text-destructive">*</span></label>
+          <select id="stat-select" class="w-full h-10 px-3 rounded-lg border border-input bg-card text-xs font-semibold">
+            <option value="standby">Standby (Available for Dispatch)</option>
+            <option value="under_repair">Under Repair (Motorpool Hold)</option>
+          </select>
+          <p class="text-[11px] text-muted-foreground mt-1">Permanent retirement (Inactive) is restricted to System Admin; On Trip &amp; Compliance Hold update automatically.</p>
+        </div>
+        <div>
+          <label for="stat-reason" class="font-semibold text-foreground block mb-1">Motorpool / Dispatch Remarks <span class="text-destructive">*</span></label>
+          <textarea id="stat-reason" rows="2" required placeholder="e.g. Tire &amp; brake check at PGSO Motorpool..." class="w-full p-2.5 rounded-lg border border-input bg-card text-xs focus:outline-none focus:ring-2 focus:ring-primary/30"></textarea>
+        </div>
+        <div class="pt-3 border-t border-border flex items-center justify-end gap-2">
+          <button type="button" onclick="closeStatusUpdateModal()" class="h-9 px-4 rounded-lg border border-border text-xs font-semibold hover:bg-muted text-foreground cursor-pointer">Cancel</button>
+          <button type="submit" id="stat-submit-btn" class="h-9 px-4 rounded-lg bg-primary text-primary-foreground text-xs font-bold hover:bg-blue-800 cursor-pointer">Save Readiness</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Banner -->
+  <div id="toast-banner" class="fixed bottom-5 right-5 z-50 hidden bg-slate-900 text-white text-xs font-medium px-4 py-3 rounded-xl shadow-lg border border-slate-700 max-w-sm"></div>
+
+  <script>
+    const HOURS = [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
+
+    const VEHICLES = [
+      // PGSO Central Pool (Own Pool Units)
+      { plate: 'SJA-1092', model: 'Toyota Innova 2.8E (Pool)', isTruck: false, isPool: true, office: 'Provincial General Services Office (PGSO Pool)', officeAbbr: 'PGSO', category: 'pgcn_owned', status: 'standby', lto: 'Valid (2027-01-15)', ltoSub: 'OR: OR-2026-LTO-001092', gsis: 'Insured (2027-01-15)', gsisSub: 'Policy: GSIS-MV-2026-001092', odo: '22,450', fuel: '31.0L', engine: '1GD-FTV-881290', chassis: 'MROFR22G9810921' },
+      { plate: 'SAA-8011', model: 'Toyota Coaster 28-Seater', isTruck: false, isPool: true, office: 'Provincial General Services Office (PGSO Pool)', officeAbbr: 'PGSO', category: 'pgcn_owned', status: 'on_trip', lto: 'Valid (2027-01-20)', ltoSub: 'OR: OR-2026-LTO-008011', gsis: 'Insured (2027-01-20)', gsisSub: 'Policy: GSIS-MV-2026-008011', odo: '71,120', fuel: '48.0L', engine: '1HZ-992011', chassis: 'JTFC801190281' },
+      { plate: 'SKR-8812', model: 'Ford Ranger Rescue 4x4 (Pool)', isTruck: true, isPool: true, office: 'Provincial General Services Office (PGSO Pool)', officeAbbr: 'PGSO', category: 'pgcn_owned', status: 'on_trip', lto: 'Valid (2026-12-18)', ltoSub: 'OR: OR-2025-LTO-008812', gsis: 'Insured (2026-12-18)', gsisSub: 'Policy: GSIS-MV-2025-008812', odo: '19,840', fuel: '38.5L', engine: 'P4AT-88120', chassis: 'MNB881290123' },
+      { plate: 'SLA-4209', model: 'Isuzu D-Max Utility (Pool)', isTruck: true, isPool: true, office: 'Provincial General Services Office (PGSO Pool)', officeAbbr: 'PGSO', category: 'pgcn_owned', status: 'standby', lto: 'Valid (2026-10-30)', ltoSub: 'OR: OR-2025-LTO-004209', gsis: 'Insured (2026-10-30)', gsisSub: 'Policy: GSIS-MV-2025-004209', odo: '34,900', fuel: '22.0L', engine: '4JJ1-42091', chassis: 'MPATFS420911' },
+      { plate: 'SAA-9102', model: 'Toyota Innova 2.8 (Pool Reserve)', isTruck: false, isPool: true, office: 'Provincial General Services Office (PGSO Pool)', officeAbbr: 'PGSO', category: 'pgcn_owned', status: 'under_repair', lto: 'Valid (2026-08-20)', ltoSub: 'OR: OR-2025-LTO-009102', gsis: 'Claim in Progress', gsisSub: 'Policy: GSIS-CLAIM-2026-01', odo: '49,800', fuel: '35.0L', engine: '2GD-FTV-661209', chassis: 'MROFR22G9819102' },
+      { plate: 'SAA-2018', model: 'Nissan Urvan Cargo (Pool)', isTruck: false, isPool: true, office: 'Provincial General Services Office (PGSO Pool)', officeAbbr: 'PGSO', category: 'pgcn_owned', status: 'standby', lto: 'Valid (2027-09-05)', ltoSub: 'OR: OR-2026-LTO-002018', gsis: 'Insured (2027-09-05)', gsisSub: 'Policy: GSIS-MV-2026-002018', odo: '66,400', fuel: '58.0L', engine: 'YD25-882018', chassis: 'JN1CP882018' },
+
+      // Other Capitol Office Assigned Units (matching TTP Queue / Dispatch / Liquidation scenarios)
+      { plate: 'SAB-3412', model: 'Toyota Hilux 4x4 Pick-up', isTruck: true, isPool: false, office: 'Provincial Engineering Office (PEO)', officeAbbr: 'PEO', category: 'pgcn_owned', status: 'on_trip', lto: 'Valid (2027-04-12)', ltoSub: 'OR: OR-2026-LTO-003412', gsis: 'Insured (2027-04-12)', gsisSub: 'Policy: GSIS-MV-2026-003412', odo: '48,210', fuel: '14.5L', engine: '2GD-FTV-34120', chassis: 'MROFR22G983412' },
+      { plate: 'SJA-4410', model: 'Ford Ranger 4x4', isTruck: true, isPool: false, office: 'Provincial Engineering Office (PEO)', officeAbbr: 'PEO', category: 'pgcn_owned', status: 'standby', lto: 'Valid (2027-05-08)', ltoSub: 'OR: OR-2026-LTO-004410', gsis: 'Insured (2027-05-08)', gsisSub: 'Policy: GSIS-MV-2026-004410', odo: '64,304', fuel: '13.5L', engine: 'P4AT-44109', chassis: 'MNB441099123' },
+      { plate: 'SJN-636', model: 'Mitsubishi L300 Exceed', isTruck: false, isPool: false, office: 'Provincial Health Office (PHO)', officeAbbr: 'PHO', category: 'pgcn_owned', status: 'on_trip', lto: 'Valid (2026-11-28)', ltoSub: 'OR: OR-2025-LTO-000636', gsis: 'Insured (2026-11-28)', gsisSub: 'Policy: GSIS-MV-2025-000636', odo: '64,190', fuel: '16.0L', engine: '4D56-63601', chassis: 'PABLS6360012' },
+      { plate: 'SKB-2104', model: 'Toyota Innova 2.8E', isTruck: false, isPool: false, office: 'Provincial Assessor’s Office (PAssO)', officeAbbr: 'PASSO', category: 'pgcn_owned', status: 'on_trip', lto: 'Valid (2026-12-10)', ltoSub: 'OR: OR-2025-LTO-002104', gsis: 'Insured (2026-12-10)', gsisSub: 'Policy: GSIS-MV-2025-002104', odo: '27,676', fuel: '19.8L', engine: '2GD-FTV-21040', chassis: 'MROFR2104009' },
+      { plate: 'SGZ-401', model: 'Isuzu D-Max Dropside', isTruck: true, isPool: false, office: 'Office of the Provincial Agriculturist (OPAg)', officeAbbr: 'OPAg', category: 'pgcn_owned', status: 'standby', lto: 'Valid (2027-02-14)', ltoSub: 'OR: OR-2026-LTO-000401', gsis: 'Insured (2027-02-14)', gsisSub: 'Policy: GSIS-MV-2026-000401', odo: '39,050', fuel: '21.5L', engine: '4JJ1-40120', chassis: 'MPATFS401991' },
+      { plate: 'SGZ-402', model: 'Toyota Hilux Utility', isTruck: true, isPool: false, office: 'Office of the Provincial Agriculturist (OPAg)', officeAbbr: 'OPAg', category: 'pgcn_owned', status: 'standby', lto: 'Valid (2027-03-02)', ltoSub: 'OR: OR-2026-LTO-000402', gsis: 'Insured (2027-03-02)', gsisSub: 'Policy: GSIS-MV-2026-000402', odo: '41,200', fuel: '24.0L', engine: '2GD-40201', chassis: 'MROFR402991' },
+      { plate: 'SEB-7712', model: 'Mitsubishi L300 FB Exceed', isTruck: false, isPool: false, office: 'Provincial Veterinary Office (ProVet)', officeAbbr: 'ProVet', category: 'pgcn_owned', status: 'standby', lto: 'Valid (2027-02-28)', ltoSub: 'OR: OR-2026-LTO-007712', gsis: 'Insured (2027-02-28)', gsisSub: 'Policy: GSIS-MV-2026-007712', odo: '31,200', fuel: '30.0L', engine: '4N14-T-881920', chassis: 'PABLS40019283719' },
+      { plate: 'SAA-1021', model: 'Nissan Navara EL 4x4', isTruck: true, isPool: false, office: 'Provincial Disaster Risk Reduction (PDRRMO)', officeAbbr: 'PDRRMO', category: 'pgcn_owned', status: 'standby', lto: 'Exp: Nov 2 (14d)', ltoSub: 'OR: OR-2025-LTO-001021', gsis: 'Exp: Nov 2 (14d)', gsisSub: 'Policy: GSIS-MV-2025-001021', odo: '38,200', fuel: '50.0L', engine: 'YD25-DDTi-99120', chassis: 'JN1CPND40009182' },
+      { plate: 'SFN-2019', model: 'Nissan Navara 4x4', isTruck: true, isPool: false, office: 'Provincial Engineering Office (PEO)', officeAbbr: 'PEO', category: 'pgcn_owned', status: 'compliance_hold', lto: 'Expired (Mar 15)', ltoSub: 'OR: OR-2025-LTO-002019', gsis: 'Insured (2027-01-10)', gsisSub: 'Policy: GSIS-MV-2026-002019', odo: '74,500', fuel: '45.0L', engine: 'YD25-881204', chassis: 'JN1CPND40002019' },
+      { plate: 'DON-0101', model: 'Toyota Hilux Rescue', isTruck: true, isPool: false, office: 'Provincial Disaster Risk Reduction (PDRRMO)', officeAbbr: 'PDRRMO', category: 'donated', status: 'standby', lto: 'Perpetual Deed', ltoSub: 'Exempt LTO', gsis: 'Perpetual / Donated', gsisSub: 'GSIS-DON-0012', odo: '29,400', fuel: '58.0L', engine: '2KD-881920', chassis: 'MROFR22G98DON01' }
+    ];
+
+    for (let i = 17; i <= 120; i++) {
+      const isTruck = i % 3 === 0;
+      const officeList = [
+        { name: 'Provincial Veterinary Office (ProVet)', abbr: 'ProVet' },
+        { name: 'Provincial Engineering Office (PEO)', abbr: 'PEO' },
+        { name: 'Provincial Health Office (PHO)', abbr: 'PHO' },
+        { name: "Provincial Governor's Office (PGO)", abbr: 'PGO' },
+        { name: 'Office of the Provincial Agriculturist (OPAg)', abbr: 'OPAg' },
+        { name: 'Provincial Disaster Risk Reduction (PDRRMO)', abbr: 'PDRRMO' },
+        { name: 'Provincial Planning & Dev. Office (PPDO)', abbr: 'PPDO' },
+        { name: 'Provincial Social Welfare Office (PSWDO)', abbr: 'PSWDO' },
+        { name: "Provincial Assessor's Office (PAssO)", abbr: 'PASSO' },
+        { name: 'Provincial Treasury Office (PTO)', abbr: 'PTO' }
+      ];
+      const off = officeList[i % officeList.length];
+      const modelNames = isTruck ? ['Hino 300 Series Heavy Dump', 'Isuzu D-Max LS-A 4x4', 'Toyota Hilux Single Cab'] : ['Mitsubishi L300 FB Exceed', 'Toyota HiAce Commuter', 'Toyota Fortuner 2.8'];
+      const cat = i % 15 === 0 ? 'donated' : (i % 20 === 0 ? 'leased' : 'pgcn_owned');
+      const isExpired = i % 23 === 0;
+      const isExpiring = !isExpired && i % 19 === 0;
+      const st = i % 45 === 0 ? 'inactive' : (i % 14 === 0 ? 'under_repair' : (isExpired ? 'compliance_hold' : 'standby'));
+      VEHICLES.push({
+        plate: `SAA-${2000 + i}`,
+        model: modelNames[i % modelNames.length],
+        isTruck,
+        isPool: false,
+        office: off.name,
+        officeAbbr: off.abbr,
+        category: cat,
+        status: st,
+        lto: cat === 'donated' ? 'Perpetual Deed' : (isExpired ? 'Expired (Aug 15)' : (isExpiring ? 'Exp: Nov 18 (21d)' : 'Valid (2027-05-18)')),
+        ltoSub: cat === 'donated' ? 'Exempt LTO' : `OR: OR-2026-LTO-00${2000 + i}`,
+        gsis: cat === 'donated' ? 'Perpetual / Donated' : (isExpired ? 'Expired (Aug 15)' : (isExpiring ? 'Exp: Nov 18 (21d)' : 'Insured (2027-05-18)')),
+        gsisSub: `Policy: GSIS-MV-2026-00${2000 + i}`,
+        odo: `${20000 + (i * 450)}`,
+        fuel: '42.0L',
+        engine: `4N14-T-${882000 + i}`,
+        chassis: `PABLS400192${882000 + i}`
+      });
+    }
+
+    const EXTERNAL_VEHICLE = {
+      plate: 'DPWH-H1-442', model: 'External Borrowed Utility', isTruck: true, isPool: false, isExternal: true,
+      office: 'DPWH Camarines Norte (Borrowed by PTO)', officeAbbr: 'PTO • Ext', category: 'leased',
+      status: 'on_trip', lto: 'IRP Pending Check', ltoSub: 'OR: EXT-DPWH-442', gsis: 'Agency Covered', gsisSub: 'Policy: EXT-AGENCY-442',
+      odo: '51,320', fuel: '34.0L', engine: 'EXT-4JJ1-442', chassis: 'EXT-DPWH-H1-442'
+    };
+
+    const VEHICLE_BOOKINGS = [
+      { plate: 'SJA-4410', date: '2026-03-22', endDate: '2026-03-23', startHour: 7, endHour: 17, tt: 'PEO-26-0004', office: 'PEO', dest: 'NEDA Region V, Legazpi City', driverName: 'R. Morales', toRef: 'TO-2026-0365', risRef: 'RIS #3197', statusLabel: 'For Liq. Audit', channel: 'Digital Approval', reviewKey: 'liquidation-peo', liqKey: 'liquidation-peo', color: 'green', note: 'Multi-day trip (Mar 22–23); post-trip liquidation submitted.' },
+      { plate: 'SJA-1092', date: '2026-03-22', startHour: 8, endHour: 16, tt: 'PPDO-26-0005', office: 'PPDO', dest: 'Basud Landslide Assessment', driverName: 'D. Navarro (Pool)', toRef: 'FOLLOW-UP TO DUE', risRef: 'RIS #3202', statusLabel: 'Pending Follow-Up TO', channel: 'Counter Walk-In (Sunday)', reviewKey: 'backdated-ppdo', liqKey: 'urgent-weekend-lock', color: 'amber', note: 'Sunday emergency release; close-out locked until signed Follow-Up TO arrives.' },
+      { plate: 'SAA-8011', date: '2026-03-26', startHour: 6, endHour: 18, tt: 'CIV-26-0007', office: 'PGSO', dest: 'Naga City Medical Outreach', driverName: 'Jerome Salazar', toRef: 'GO-MEMO-2026-091', risRef: 'RIS #3200', statusLabel: 'Approved / In Transit', channel: 'Walk-In • Civilian Lending', reviewKey: 'walkin-civ', color: 'green', note: 'Walk-In Civilian Lending with verified Governor endorsement.' },
+      { plate: 'SKB-2104', date: '2026-03-26', startHour: 8, endHour: 16, tt: 'PSWDO-26-0014', office: 'PSWDO', dest: 'Vinzons DSWD (Borrowed PAssO)', driverName: 'L. Mendoza', toRef: 'TO-2026-0412', risRef: 'RIS #3199', statusLabel: 'Approved / Scheduled', channel: 'Paper • Borrowed Capitol', reviewKey: 'capitol-borrowed', color: 'green', note: 'Borrowed from PAssO with signed Office Head consent memo.' },
+      { plate: 'SKR-8812', date: '2026-03-27', startHour: 6, endHour: 17, tt: 'MDRRMO-26-0031', office: 'MDRRMO', dest: 'Labo Flood Evacuation Center', driverName: 'E. Ramos (Pool)', toRef: 'FOLLOW-UP TO DUE', risRef: 'RIS #3201', statusLabel: 'In Transit • Follow-Up TO Due', channel: 'Counter Walk-In • Emergency', reviewKey: 'urgent-docs', color: 'amber', note: 'Urgent emergency release; follow-up signed TO due next working day.' },
+      { plate: 'SAB-3412', date: '2026-03-27', startHour: 7, endHour: 14, tt: 'PEO-26-0005', office: 'PEO', dest: 'Basud Drainage Inspection', driverName: 'Ricardo Morales', toRef: 'TO-2026-0420', risRef: 'RIS #3202', statusLabel: 'Approved / Dispatched', channel: 'Digital Approval', reviewKey: 'convoy', unitIdx: 0, color: 'green', note: 'Field engineering inspection dispatched cleanly.' },
+      { plate: 'SJN-636', date: '2026-03-27', startHour: 8, endHour: 16, tt: 'PHO-26-0020', office: 'PHO', dest: 'Paracale Hospital Supply Run', driverName: 'Nelson V. Valencia', toRef: 'TO-2026-0421', risRef: 'RIS #3203', statusLabel: 'Approved / Dispatched', channel: 'Paper Approval', reviewKey: 'liquidation-pho', liqKey: 'liquidation-pho', color: 'green', note: 'Medical supply delivery across Paracale RHU.' },
+      { plate: 'SKB-2104', date: '2026-03-27', startHour: 9, endHour: 17, tt: 'PAssO-26-0006', office: 'PASSO', dest: 'Jose Panganiban Assessment', driverName: 'Rolando V. Villanueva', toRef: 'TO-2026-0423', risRef: 'RIS #3204', statusLabel: 'Approved / Scheduled', channel: 'Walk-In Counter', reviewKey: 'capitol-borrowed', liqKey: 'no-fuel-passo', color: 'blue', note: 'Approved counter release scheduled for municipal assessor visit.' },
+      { plate: 'SAA-8011', date: '2026-03-27', startHour: 13, endHour: 18, tt: 'PSWDO-26-0015', office: 'PSWDO', dest: 'Vinzons Relief Aid', driverName: 'Jerome Salazar (Pool)', toRef: 'TO-2026-0424', risRef: 'RIS #3205', statusLabel: 'Approved / Scheduled', channel: 'Digital • PGSO Pool', reviewKey: 'walkin-civ', color: 'blue', note: 'PGSO Pool Coaster scheduled for afternoon relief deployment.' },
+      { plate: 'DPWH-H1-442', date: '2026-03-27', startHour: 8, endHour: 15, tt: 'PTO-26-0008', office: 'PTO', dest: 'Legazpi Treasury (External)', driverName: 'Lending Agency Driver (DPWH)', toRef: 'TO-2026-0419', risRef: 'Pending IRP', statusLabel: 'Pending IRP Verification', channel: 'Digital • Borrowed External', reviewKey: 'external-irp', color: 'amber', isExternal: true, note: 'External borrowed unit awaiting PGSO IRP OR/CR verification.' },
+      { plate: 'SAB-3412', date: '2026-03-28', startHour: 7, endHour: 17, tt: 'PEO-26-0001', office: 'PEO', dest: 'Labo Sites (Convoy 1/2)', driverName: 'Ricardo Morales', toRef: 'TO-2026-0418', risRef: 'Pending RIS', statusLabel: 'For PGSO Review', channel: 'Paper Approval • Convoy', reviewKey: 'convoy', unitIdx: 0, color: 'blue', note: 'Convoy lead unit 1 of 2.' },
+      { plate: 'SJA-1092', date: '2026-03-28', startHour: 7, endHour: 17, tt: 'PEO-26-0002', office: 'PEO', dest: 'Labo Sites (Convoy 2/2)', driverName: 'D. Navarro (Pool)', toRef: 'TO-2026-0418', risRef: 'Pending RIS', statusLabel: 'For PGSO Review', channel: 'Paper Approval • Convoy', reviewKey: 'convoy', unitIdx: 1, color: 'blue', note: 'Convoy unit 2 of 2 using PGSO Central Pool Innova.' },
+      { plate: 'SLA-4209', date: '2026-03-29', startHour: 7, endHour: 16, tt: 'PHO-26-0019', office: 'PHO', dest: 'Sta. Elena RHU (Waiting GO)', driverName: 'M. Alano', toRef: 'TO-2026-0422', risRef: 'Waiting GO', statusLabel: 'Early Visibility • Waiting GO', channel: 'Digital • Early Preview', reviewKey: 'waiting-go', color: 'amber', note: 'Early visibility after Office Head sign-off; awaiting Governor / PA signature.' },
+      { plate: 'SGZ-401', date: '2026-03-30', startHour: 6, endHour: 18, tt: 'PAgO-26-0011-A', office: 'OPAg', dest: 'Paracale Seed Monitoring', driverName: 'PGSO Pool Driver #1', toRef: 'TO-2026-0425', risRef: 'Pending RIS', statusLabel: 'For PGSO Driver Assignment', channel: 'Paper • Drivers Only', reviewKey: 'drivers-only', unitIdx: 0, color: 'blue', note: 'Multi-unit PAgO/OPAg dispatch unit 1.' },
+      { plate: 'SGZ-402', date: '2026-03-30', startHour: 6, endHour: 18, tt: 'PAgO-26-0011-B', office: 'OPAg', dest: 'Jose Panganiban Monitoring', driverName: 'PGSO Pool Driver #2', toRef: 'TO-2026-0425', risRef: 'Pending RIS', statusLabel: 'For PGSO Driver Assignment', channel: 'Paper • Drivers Only', reviewKey: 'drivers-only', unitIdx: 1, color: 'blue', note: 'Multi-unit PAgO/OPAg dispatch unit 2.' }
+    ];
+
+    let mainTab = 'directory';
+    let fleetScope = 'all';
+    let specificOffice = 'all';
+    let searchQuery = '';
+    let currentPage = 1;
+    let schedPage = 1;
+    const pageSize = 25;
+    let sortKey = '';
+    let sortAsc = true;
+    let selectedVehicle = null;
+    let calMode = 'hours';
+    let selectedDate = '2026-03-27';
+    let showExternal = false;
+
+    const CAR_SVG = `<svg class="size-5 text-muted-foreground" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 8-2 2-1.5-3.7A2 2 0 0 0 15.646 5H8.4a2 2 0 0 0-1.903 1.257L5 10 3 8"></path><path d="M7 14h.01"></path><path d="M17 14h.01"></path><rect width="18" height="8" x="3" y="10" rx="2"></rect><path d="M5 18v2"></path><path d="M19 18v2"></path></svg>`;
+    const TRUCK_SVG = `<svg class="size-5 text-muted-foreground" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"></path><path d="M15 18H9"></path><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"></path><circle cx="17" cy="18" r="2"></circle><circle cx="7" cy="18" r="2"></circle></svg>`;
+
+    function toggleMobileNav(open) {
+      const el = document.getElementById('mobile-nav-drawer');
+      if (el) el.classList.toggle('hidden', !open);
+    }
+
+    function updateKpis() {
+      const poolCount = VEHICLES.filter((v) => v.isPool).length;
+      const otherCount = VEHICLES.length - poolCount;
+      const blockedCount = VEHICLES.filter((v) => v.status === 'compliance_hold' || v.status === 'under_repair' || v.status === 'inactive').length;
+      document.getElementById('kpi-total-fleet').textContent = String(VEHICLES.length);
+      document.getElementById('kpi-pool-count').textContent = String(poolCount);
+      document.getElementById('kpi-other-count').textContent = String(otherCount);
+      document.getElementById('kpi-blocked-count').textContent = String(blockedCount);
+    }
+
+    function syncSearch(val) {
+      searchQuery = (val || '').trim().toLowerCase();
+      ['global-search', 'search-input', 'sched-search-input'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el && el.value !== val) el.value = val;
+      });
+      currentPage = 1;
+      schedPage = 1;
+      renderActiveTab();
+    }
+
+    function setMainTab(tab) {
+      mainTab = tab;
+      document.getElementById('section-directory').classList.toggle('hidden', tab !== 'directory');
+      document.getElementById('section-schedule').classList.toggle('hidden', tab !== 'schedule');
+      const dirBtn = document.getElementById('tab-btn-directory');
+      const schBtn = document.getElementById('tab-btn-schedule');
+      dirBtn.className = tab === 'directory'
+        ? 'px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-2 bg-primary text-white shadow-xs'
+        : 'px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-2 text-muted-foreground hover:text-foreground';
+      const dirSvg = dirBtn.querySelector('svg');
+      if (dirSvg) dirSvg.setAttribute('class', tab === 'directory' ? 'size-4 text-white' : 'size-4 text-muted-foreground');
+      const dirBadge = document.getElementById('tab-count-dir');
+      if (dirBadge) dirBadge.className = tab === 'directory'
+        ? 'text-[10px] font-mono py-0.5 px-2 rounded-full bg-white/20 text-white font-bold'
+        : 'text-[10px] font-mono py-0.5 px-2 rounded-full bg-muted text-muted-foreground font-bold';
+      schBtn.className = tab === 'schedule'
+        ? 'px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-2 bg-primary text-white shadow-xs'
+        : 'px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-2 text-muted-foreground hover:text-foreground';
+      const schSvg = schBtn.querySelector('svg');
+      if (schSvg) schSvg.setAttribute('class', tab === 'schedule' ? 'size-4 text-white' : 'size-4 text-muted-foreground');
+      renderActiveTab();
+    }
+
+    function setFleetScope(scope) {
+      fleetScope = scope;
+      ['all', 'pgso', 'other'].forEach((s) => {
+        const btn = document.getElementById('scope-btn-' + s);
+        if (!btn) return;
+        btn.className = s === scope
+          ? 'px-3 py-1.5 rounded-lg transition-all cursor-pointer bg-primary text-white font-bold'
+          : 'px-3 py-1.5 rounded-lg transition-all cursor-pointer text-muted-foreground hover:text-foreground';
+      });
+      document.getElementById('office-subfilter').classList.toggle('hidden', scope !== 'other');
+      if (scope !== 'other') {
+        specificOffice = 'all';
+        document.getElementById('office-subfilter').value = 'all';
+      }
+      currentPage = 1;
+      schedPage = 1;
+      renderActiveTab();
+    }
+
+    function setSpecificOffice(val) {
+      specificOffice = val;
+      currentPage = 1;
+      schedPage = 1;
+      renderActiveTab();
+    }
+
+    function scopeMatchVehicle(v) {
+      if (fleetScope === 'pgso') return Boolean(v.isPool);
+      if (fleetScope === 'other') {
+        if (v.isPool) return false;
+        if (specificOffice !== 'all') {
+          const abbr = String(v.officeAbbr || '').toLowerCase();
+          const target = specificOffice.toLowerCase();
+          if (abbr !== target && !abbr.startsWith(target + ' ')) return false;
+        }
+      }
+      return true;
+    }
+
+    function getFilteredDirectoryVehicles() {
+      const cat = document.getElementById('category-filter')?.value || 'all';
+      const st = document.getElementById('status-filter')?.value || 'all';
+      const poolList = showExternal ? [...VEHICLES, EXTERNAL_VEHICLE] : VEHICLES;
+      let list = poolList.filter((v) => {
+        if (!scopeMatchVehicle(v)) return false;
+        if (cat !== 'all' && v.category !== cat) return false;
+        if (st !== 'all' && v.status !== st) return false;
+        if (searchQuery) {
+          const hay = `${v.plate} ${v.model} ${v.office} ${v.officeAbbr} ${v.engine}`.toLowerCase();
+          if (!hay.includes(searchQuery)) return false;
+        }
+        return true;
+      });
+      if (sortKey) {
+        list = [...list].sort((a, b) => {
+          const va = String(a[sortKey === 'office' ? 'officeAbbr' : sortKey] || '');
+          const vb = String(b[sortKey === 'office' ? 'officeAbbr' : sortKey] || '');
+          return sortAsc ? va.localeCompare(vb) : vb.localeCompare(va);
+        });
+      }
+      return list;
+    }
+
+    function sortTable(key) {
+      if (sortKey === key) sortAsc = !sortAsc;
+      else { sortKey = key; sortAsc = true; }
+      renderDirectoryTable();
+    }
+
+    function applyDirectoryFilters() {
+      currentPage = 1;
+      renderDirectoryTable();
+    }
+
+    function resetDirectoryFilters() {
+      document.getElementById('category-filter').value = 'all';
+      document.getElementById('status-filter').value = 'all';
+      document.getElementById('office-subfilter').value = 'all';
+      specificOffice = 'all';
+      fleetScope = 'all';
+      ['all', 'pgso', 'other'].forEach((s) => {
+        const btn = document.getElementById('scope-btn-' + s);
+        if (btn) btn.className = s === 'all' ? 'px-3 py-1.5 rounded-lg transition-all cursor-pointer bg-primary text-white font-bold' : 'px-3 py-1.5 rounded-lg transition-all cursor-pointer text-muted-foreground hover:text-foreground';
+      });
+      document.getElementById('office-subfilter').classList.add('hidden');
+      syncSearch('');
+    }
+
+    function statusDotHtml(status) {
+      if (status === 'standby') return '<span class="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-600"><span class="size-1.5 rounded-full bg-emerald-500"></span>Standby</span>';
+      if (status === 'on_trip') return '<span class="inline-flex items-center gap-1.5 text-xs font-semibold text-primary"><span class="size-1.5 rounded-full bg-primary"></span>On Trip</span>';
+      if (status === 'under_repair') return '<span class="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-600"><span class="size-1.5 rounded-full bg-amber-500"></span>Under Repair</span>';
+      if (status === 'compliance_hold') return '<span class="inline-flex items-center gap-1.5 text-xs font-semibold text-rose-600"><span class="size-1.5 rounded-full bg-rose-500"></span>Compliance Hold</span>';
+      return '<span class="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground"><span class="size-1.5 rounded-full bg-muted-foreground"></span>Inactive</span>';
+    }
+
+    function renderDirectoryTable() {
+      const filtered = getFilteredDirectoryVehicles();
+      document.getElementById('tab-count-dir').textContent = String(filtered.length);
+
+      const startIndex = (currentPage - 1) * pageSize;
+      const endIndex = Math.min(startIndex + pageSize, filtered.length);
+      const pageRows = filtered.slice(startIndex, endIndex);
+
+      document.getElementById('page-start').textContent = filtered.length === 0 ? '0' : String(startIndex + 1);
+      document.getElementById('page-end').textContent = String(endIndex);
+      document.getElementById('total-count').textContent = String(filtered.length);
+      document.getElementById('prev-btn').disabled = currentPage === 1;
+      document.getElementById('next-btn').disabled = endIndex >= filtered.length;
+
+      const totalPages = Math.ceil(filtered.length / pageSize) || 1;
+      const pagesEl = document.getElementById('pagination-pages');
+      pagesEl.innerHTML = '';
+      for (let p = 1; p <= totalPages; p++) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = String(p);
+        btn.className = p === currentPage
+          ? 'size-8 rounded-lg bg-primary text-primary-foreground text-xs font-bold shadow-2xs cursor-pointer'
+          : 'size-8 rounded-lg border border-border bg-card hover:bg-muted text-xs font-semibold text-foreground cursor-pointer';
+        btn.onclick = () => { currentPage = p; renderDirectoryTable(); };
+        pagesEl.appendChild(btn);
+      }
+
+      const tbody = document.getElementById('table-body');
+      if (!pageRows.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-12 text-center text-xs text-muted-foreground">No vehicles match the selected office scope or filters.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = pageRows.map((v) => {
+        const ltoCls = v.lto.includes('Expired') ? 'text-rose-600 font-bold' : (v.lto.includes('Exp') ? 'text-amber-600 font-bold' : 'text-foreground font-semibold');
+        const gsisCls = v.gsis.includes('Expired') ? 'text-rose-600 font-bold' : (v.gsis.includes('Exp') ? 'text-amber-600 font-bold' : 'text-foreground font-semibold');
+        return `
+          <tr tabindex="0" onclick="openRowActionModal('${v.plate}')" onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openRowActionModal('${v.plate}'); }" class="hover:bg-muted/30 transition-colors cursor-pointer group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
+            <td class="py-4 px-4 sm:px-6 align-middle">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="size-10 rounded-lg bg-muted border border-border flex items-center justify-center shrink-0 text-muted-foreground overflow-hidden">
+                  ${v.isTruck ? TRUCK_SVG : CAR_SVG}
+                </div>
+                <div class="min-w-0">
+                  <button type="button" onclick="event.stopPropagation(); openVehicleDetailsDirect('${v.plate}')" title="Open vehicle details for ${v.plate}"
+                    class="font-bold text-xs sm:text-sm text-primary hover:underline font-mono truncate block text-left cursor-pointer">${v.plate}</button>
+                  <p class="font-medium text-xs text-muted-foreground truncate">${v.model}</p>
+                </div>
+              </div>
+            </td>
+            <td class="py-4 px-4 align-middle">
+              <p class="font-bold text-xs text-foreground truncate" title="${v.office}">${v.officeAbbr}</p>
+              <p class="text-[11px] text-muted-foreground mt-0.5">${v.isPool ? 'PGSO Central Pool' : (v.category === 'donated' ? 'Donated' : 'Office Assigned')}</p>
+            </td>
+            <td class="py-4 px-4 align-middle">${statusDotHtml(v.status)}</td>
+            <td class="py-4 px-4 hidden md:table-cell align-middle">
+              <p class="text-xs ${ltoCls}">${v.lto}</p>
+              <p class="text-[11px] text-muted-foreground font-mono truncate">${v.ltoSub}</p>
+            </td>
+            <td class="py-4 px-4 hidden md:table-cell align-middle">
+              <p class="text-xs ${gsisCls}">${v.gsis}</p>
+              <p class="text-[11px] text-muted-foreground font-mono truncate">${v.gsisSub}</p>
+            </td>
+            <td class="py-4 px-4 sm:px-6 text-right align-middle">
+              <p class="text-xs font-mono font-bold text-emerald-700">${v.fuel}</p>
+              <p class="text-[11px] text-muted-foreground mt-0.5">Carryover Tank</p>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function changePage(dir) {
+      const total = Math.ceil(getFilteredDirectoryVehicles().length / pageSize) || 1;
+      const next = currentPage + dir;
+      if (next >= 1 && next <= total) {
+        currentPage = next;
+        renderDirectoryTable();
+      }
+    }
+
+    function findVehicleByPlate(plate) {
+      if (plate === EXTERNAL_VEHICLE.plate) return EXTERNAL_VEHICLE;
+      return VEHICLES.find((item) => item.plate === plate);
+    }
+
+    function openVehicleDetailsDirect(plate) {
+      const v = findVehicleByPlate(plate);
+      if (!v) return;
+      selectedVehicle = v;
+      openSelectedVehicleProfile();
+    }
+
+    function openRowActionModal(plate) {
+      const v = findVehicleByPlate(plate);
+      if (!v) return;
+      selectedVehicle = v;
+      document.getElementById('row-action-title').textContent = `${v.plate} — Fleet Vehicle Options`;
+      document.getElementById('row-action-subtitle').textContent = `${v.model} • ${v.officeAbbr} • Tank: ${v.fuel}`;
+      document.getElementById('row-action-modal').classList.remove('hidden');
+    }
+
+    function closeRowActionModal() {
+      document.getElementById('row-action-modal').classList.add('hidden');
+    }
+
+    function openSelectedVehicleProfile() {
+      if (!selectedVehicle) return;
+      const v = selectedVehicle;
+      closeRowActionModal();
+      document.getElementById('det-plate').textContent = v.plate;
+      document.getElementById('det-status-text').innerHTML = statusDotHtml(v.status);
+      document.getElementById('det-model').textContent = v.model;
+      document.getElementById('det-office').textContent = v.office;
+      document.getElementById('det-category').textContent = v.isExternal ? 'External Borrowed Unit' : (v.category === 'donated' ? 'Donated (One-Time)' : (v.category === 'leased' ? 'Leased' : 'PGCN Owned'));
+      document.getElementById('det-odometer').textContent = `${v.odo} km`;
+      document.getElementById('det-engine').textContent = v.engine;
+      document.getElementById('det-chassis').textContent = v.chassis;
+      document.getElementById('det-fuel').textContent = v.fuel;
+      document.getElementById('det-lto-status').textContent = v.lto.includes('Expired') ? 'Expired' : (v.lto.includes('Pending') ? 'Pending Check' : 'Valid');
+      document.getElementById('det-lto-status').className = v.lto.includes('Expired') ? 'text-xs font-bold text-rose-600' : (v.lto.includes('Pending') ? 'text-xs font-bold text-amber-600' : 'text-xs font-bold text-emerald-600');
+      document.getElementById('det-lto-or').textContent = v.ltoSub.replace('OR: ', '');
+      document.getElementById('det-lto-date').textContent = v.lto;
+      document.getElementById('det-gsis-status').textContent = v.gsis.includes('Expired') ? 'Expired' : 'Insured';
+      document.getElementById('det-gsis-status').className = v.gsis.includes('Expired') ? 'text-xs font-bold text-rose-600' : 'text-xs font-bold text-emerald-600';
+      document.getElementById('det-gsis-policy').textContent = v.gsisSub.replace('Policy: ', '');
+      document.getElementById('det-gsis-date').textContent = v.gsis;
+
+      const vBookings = VEHICLE_BOOKINGS.filter((b) => b.plate === v.plate);
+      const listEl = document.getElementById('det-bookings-list');
+      listEl.innerHTML = vBookings.length
+        ? vBookings.map((b) => `
+            <button type="button" onclick="closeVehicleDetailsModal(); openBookingModal('${b.tt}')"
+              class="w-full p-2 rounded-lg border border-border bg-muted/20 hover:bg-muted/50 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer">
+              <div class="min-w-0">
+                <p class="font-mono font-bold text-primary">${b.tt} • ${b.date}${b.endDate ? ` – ${b.endDate}` : ''}</p>
+                <p class="text-muted-foreground truncate">${b.dest}</p>
+              </div>
+              <span class="px-2 py-0.5 rounded-full border text-[10px] font-bold shrink-0 ${barCls(b.color)}">${b.statusLabel}</span>
+            </button>
+          `).join('')
+        : '<p class="text-xs text-muted-foreground italic p-3 rounded-lg border border-border bg-muted/20">No scheduled March 2026 dispatches recorded for this vehicle.</p>';
+
+      document.getElementById('vehicle-details-modal').classList.remove('hidden');
+    }
+
+    function closeVehicleDetailsModal() {
+      document.getElementById('vehicle-details-modal').classList.add('hidden');
+    }
+
+    function openScheduleFromDetails() {
+      if (!selectedVehicle) return;
+      const plate = selectedVehicle.plate;
+      closeVehicleDetailsModal();
+      setFleetScope('all');
+      if (selectedVehicle.isExternal && !showExternal) {
+        showExternal = true;
+        const chk = document.getElementById('chk-show-external');
+        if (chk) chk.checked = true;
+      }
+      setMainTab('schedule');
+      syncSearch(plate);
+    }
+
+    function inspectSelectedVehicleSchedule() {
+      if (!selectedVehicle) return;
+      const plate = selectedVehicle.plate;
+      closeRowActionModal();
+      setFleetScope('all');
+      if (selectedVehicle.isExternal && !showExternal) {
+        showExternal = true;
+        const chk = document.getElementById('chk-show-external');
+        if (chk) chk.checked = true;
+      }
+      setMainTab('schedule');
+      syncSearch(plate);
+    }
+
+    function openStatusUpdateModal() {
+      if (!selectedVehicle) return;
+      const v = selectedVehicle;
+      closeRowActionModal();
+      document.getElementById('stat-modal-title').textContent = `${v.plate} — Update Vehicle Readiness`;
+      document.getElementById('stat-modal-sub').textContent = `${v.model} • ${v.officeAbbr}`;
+      document.getElementById('stat-form-error').classList.add('hidden');
+      const holdNotice = document.getElementById('stat-hold-notice');
+      const sel = document.getElementById('stat-select');
+      const submitBtn = document.getElementById('stat-submit-btn');
+      const isDocExpired = v.lto.includes('Expired') || v.gsis.includes('Expired');
+      const isInactive = v.status === 'inactive';
+      if (isDocExpired) {
+        holdNotice.textContent = 'Compliance Hold Active: LTO OR or GSIS Policy is expired. This unit cannot be moved to Standby until IRP records renewal.';
+        holdNotice.classList.remove('hidden');
+        sel.disabled = true;
+        if (submitBtn) submitBtn.disabled = true;
+      } else if (isInactive) {
+        holdNotice.textContent = 'Decommissioned Unit: Inactive status is controlled by System Admin only.';
+        holdNotice.classList.remove('hidden');
+        sel.disabled = true;
+        if (submitBtn) submitBtn.disabled = true;
+      } else {
+        holdNotice.classList.add('hidden');
+        sel.disabled = false;
+        if (submitBtn) submitBtn.disabled = false;
+        sel.value = v.status === 'under_repair' ? 'under_repair' : 'standby';
+      }
+      document.getElementById('stat-reason').value = v.statusNote || '';
+      document.getElementById('status-update-modal').classList.remove('hidden');
+    }
+
+    function closeStatusUpdateModal() {
+      document.getElementById('status-update-modal').classList.add('hidden');
+    }
+
+    function handleStatusUpdateSubmit(e) {
+      e.preventDefault();
+      if (!selectedVehicle) return;
+      const isDocExpired = selectedVehicle.lto.includes('Expired') || selectedVehicle.gsis.includes('Expired');
+      const errBox = document.getElementById('stat-form-error');
+      if (isDocExpired || selectedVehicle.status === 'inactive') {
+        errBox.textContent = 'This unit is locked by Compliance Hold or Inactive retirement.';
+        errBox.classList.remove('hidden');
+        return;
+      }
+      const nextStatus = document.getElementById('stat-select').value;
+      const reason = (document.getElementById('stat-reason').value || '').trim();
+      if (!reason) {
+        errBox.textContent = 'Please enter motorpool/dispatch remarks for this change.';
+        errBox.classList.remove('hidden');
+        return;
+      }
+      selectedVehicle.status = nextStatus;
+      selectedVehicle.statusNote = reason;
+      closeStatusUpdateModal();
+      updateKpis();
+      renderActiveTab();
+      showToast(`Updated ${selectedVehicle.plate} readiness to ${nextStatus === 'under_repair' ? 'Under Repair' : 'Standby'} (Audit logged).`);
+    }
+
+    function copyVehicleIdentifier() {
+      if (!selectedVehicle) return;
+      const txt = `${selectedVehicle.plate} (${selectedVehicle.model}) • Chassis: ${selectedVehicle.chassis}`;
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).catch(() => {});
+      closeRowActionModal();
+      showToast(`Copied ${selectedVehicle.plate} identifier.`);
+    }
+
+    // =====================================================
+    // TRIP TICKET BOOKING QUICK-VIEW MODAL & OVERLAP CHECK
+    // =====================================================
+    function findBookingConflicts(b) {
+      return VEHICLE_BOOKINGS.filter((other) => {
+        if (other.tt === b.tt || other.plate !== b.plate) return false;
+        const sharesDay = bookingCovers(other, b.date) || (b.endDate && bookingCovers(other, b.endDate));
+        if (!sharesDay) return false;
+        return Math.max(b.startHour, other.startHour) < Math.min(b.endHour, other.endHour);
+      });
+    }
+
+    function openBookingModal(tt) {
+      const b = VEHICLE_BOOKINGS.find((item) => item.tt === tt);
+      if (!b) return;
+      const v = findVehicleByPlate(b.plate);
+      const conflicts = findBookingConflicts(b);
+      document.getElementById('bk-trip-ref').textContent = b.tt;
+      document.getElementById('bk-office-badge').textContent = b.office || (v ? v.officeAbbr : 'PGSO');
+      const pill = document.getElementById('bk-status-pill');
+      pill.textContent = b.statusLabel || 'Scheduled';
+      pill.className = `px-2 py-0.5 rounded-full border text-[10px] font-sans font-bold ${barCls(b.color)}`;
+      document.getElementById('bk-title').textContent = b.dest;
+      document.getElementById('bk-channel').textContent = b.channel || 'PGSO Dispatch Record';
+      document.getElementById('bk-window').textContent = `${b.endDate ? `${b.date} – ${b.endDate}` : b.date} • ${String(b.startHour).padStart(2, '0')}:00 – ${String(b.endHour).padStart(2, '0')}:00`;
+      document.getElementById('bk-vehicle').textContent = `${b.plate}${v ? ` • ${v.model}` : ''}`;
+      document.getElementById('bk-driver').textContent = b.driverName || 'Assigned Driver';
+      document.getElementById('bk-refs').textContent = `${b.toRef || 'TO Pending'} • ${b.risRef || 'RIS Pending'}`;
+
+      const conflictBox = document.getElementById('bk-conflict-box');
+      if (conflicts.length) {
+        conflictBox.textContent = `Schedule Overlap Warning: ${b.plate} overlaps with ${conflicts.map((c) => c.tt).join(', ')} on this time window.`;
+        conflictBox.classList.remove('hidden');
+      } else {
+        conflictBox.classList.add('hidden');
+      }
+
+      const noteBox = document.getElementById('bk-note-box');
+      if (b.note) {
+        noteBox.textContent = b.note;
+        noteBox.classList.remove('hidden');
+      } else {
+        noteBox.classList.add('hidden');
+      }
+
+      const unitParam = typeof b.unitIdx === 'number' ? `&unit=${b.unitIdx}` : '';
+      document.getElementById('bk-review-link').href = `02-ttp-request-review.html${b.reviewKey ? `?case=${encodeURIComponent(b.reviewKey)}${unitParam}` : ''}`;
+      document.getElementById('bk-dispatch-link').href = `05-ttp-dispatch-schedule.html?date=${encodeURIComponent(b.date)}&search=${encodeURIComponent(b.tt.replace(/-[AB]$/, ''))}`;
+      const liqEl = document.getElementById('bk-liq-link');
+      if (liqEl) {
+        liqEl.classList.toggle('hidden', !b.liqKey);
+        if (b.liqKey) liqEl.href = `04-ttp-liquidation-audit.html?case=${encodeURIComponent(b.liqKey)}`;
+      }
+      document.getElementById('booking-detail-modal').classList.remove('hidden');
+    }
+
+    function closeBookingModal() {
+      document.getElementById('booking-detail-modal').classList.add('hidden');
+    }
+
+    // =====================================================
+    // VEHICLE SCHEDULE ENGINE (Shared Hours / Week / Month)
+    // =====================================================
+    function setCalMode(mode) {
+      calMode = mode;
+      schedPage = 1;
+      ['hours', 'week', 'month'].forEach((m) => {
+        const btn = document.getElementById('mode-btn-' + m);
+        const view = document.getElementById('cal-view-' + m);
+        if (btn) {
+          btn.className = m === mode
+            ? 'px-3 py-1 rounded-md text-xs font-bold transition-all cursor-pointer bg-primary text-primary-foreground shadow-xs'
+            : 'px-3 py-1 rounded-md text-xs font-bold transition-all cursor-pointer text-muted-foreground hover:text-foreground';
+        }
+        if (view) view.classList.toggle('hidden', m !== mode);
+      });
+      document.getElementById('sched-day-nav').classList.toggle('hidden', mode === 'month');
+      renderVehicleSchedule();
+    }
+
+    function toggleExternalVehicles(checked) {
+      showExternal = checked;
+      schedPage = 1;
+      currentPage = 1;
+      renderActiveTab();
+    }
+
+    function setSelectedDate(iso) {
+      if (!iso) return;
+      selectedDate = iso;
+      schedPage = 1;
+      const p = document.getElementById('sched-date-picker');
+      if (p && p.value !== iso) p.value = iso;
+      renderVehicleSchedule();
+    }
+
+    function jumpToToday() { setSelectedDate('2026-03-27'); }
+    function shiftDate(step) {
+      const dt = new Date(selectedDate + 'T12:00:00');
+      dt.setDate(dt.getDate() + (calMode === 'week' ? step * 7 : step));
+      setSelectedDate(dt.toISOString().slice(0, 10));
+    }
+    function shiftMonth(step) {
+      const [yy, mm] = selectedDate.split('-').map(Number);
+      const dt = new Date(yy, mm - 1 + step, 1, 12, 0, 0);
+      setSelectedDate(dt.toISOString().slice(0, 10));
+    }
+
+    function bookingCovers(b, iso) { return iso >= b.date && iso <= (b.endDate || b.date); }
+    function barCls(color) {
+      if (color === 'green') return 'bg-emerald-500/15 border-emerald-500/40 text-emerald-800 hover:bg-emerald-500/25';
+      if (color === 'amber') return 'bg-amber-500/15 border-amber-500/40 text-amber-900 hover:bg-amber-500/25';
+      return 'bg-blue-500/15 border-blue-500/40 text-blue-800 hover:bg-blue-500/25';
+    }
+
+    function changeSchedPage(dir) {
+      const total = Math.ceil(getScheduleVehicles().length / pageSize) || 1;
+      const next = schedPage + dir;
+      if (next >= 1 && next <= total) {
+        schedPage = next;
+        renderVehicleSchedule();
+      }
+    }
+
+    function getScheduleVehicles() {
+      const base = VEHICLES.filter(scopeMatchVehicle);
+      if (showExternal && fleetScope !== 'pgso' && scopeMatchVehicle(EXTERNAL_VEHICLE)) {
+        base.push(EXTERNAL_VEHICLE);
+      }
+      const filtered = !searchQuery ? base : base.filter((v) => {
+        const bText = VEHICLE_BOOKINGS.filter((b) => b.plate === v.plate).map((b) => `${b.tt} ${b.dest} ${b.office || ''}`).join(' ');
+        return `${v.plate} ${v.model} ${v.office} ${v.officeAbbr} ${bText}`.toLowerCase().includes(searchQuery);
+      });
+      // Prioritize vehicles booked on the active date, then any booked vehicles, then PGSO Pool
+      return [...filtered].sort((a, b) => {
+        const aToday = VEHICLE_BOOKINGS.some((bk) => bk.plate === a.plate && bookingCovers(bk, selectedDate)) ? 1 : 0;
+        const bToday = VEHICLE_BOOKINGS.some((bk) => bk.plate === b.plate && bookingCovers(bk, selectedDate)) ? 1 : 0;
+        if (aToday !== bToday) return bToday - aToday;
+        const aAny = VEHICLE_BOOKINGS.some((bk) => bk.plate === a.plate) ? 1 : 0;
+        const bAny = VEHICLE_BOOKINGS.some((bk) => bk.plate === b.plate) ? 1 : 0;
+        if (aAny !== bAny) return bAny - aAny;
+        return Number(Boolean(b.isPool)) - Number(Boolean(a.isPool));
+      });
+    }
+
+    function updateSchedPager(prefix, totalCount, pageRowsStart, pageRowsEnd) {
+      const pager = document.getElementById(`sched-${prefix}-pager`);
+      if (!pager) return;
+      if (totalCount <= pageSize) {
+        pager.classList.add('hidden');
+        return;
+      }
+      pager.classList.remove('hidden');
+      const totalPages = Math.ceil(totalCount / pageSize) || 1;
+      document.getElementById(`sched-${prefix}-range`).textContent = `${pageRowsStart + 1}–${pageRowsEnd}`;
+      document.getElementById(`sched-${prefix}-total`).textContent = String(totalCount);
+      document.getElementById(`sched-${prefix}-page-label`).textContent = `Page ${schedPage} / ${totalPages}`;
+      document.getElementById(`sched-${prefix}-prev`).disabled = schedPage <= 1;
+      document.getElementById(`sched-${prefix}-next`).disabled = schedPage >= totalPages;
+    }
+
+    function renderVehicleSchedule() {
+      const dt = new Date(selectedDate + 'T12:00:00');
+      const fullStr = dt.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+      const monthStr = dt.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+      document.getElementById('cal-card-title').textContent = calMode === 'hours' ? 'Daily Vehicle Dispatch Schedule' : (calMode === 'week' ? 'Weekly Vehicle Availability Matrix' : `Monthly Vehicle Schedule (${monthStr})`);
+      document.getElementById('cal-card-desc').textContent = calMode === 'hours' ? `Vehicle bookings & readiness for ${fullStr} (06:00 AM – 08:00 PM).` : 'Inspect booked vs. available Capitol vehicles across dates.';
+
+      const vehs = getScheduleVehicles();
+      document.getElementById('sched-count-badge').textContent = `${vehs.length} ${vehs.length === 1 ? 'vehicle' : 'vehicles'}`;
+
+      const startIdx = (schedPage - 1) * pageSize;
+      const endIdx = Math.min(startIdx + pageSize, vehs.length);
+      const pageVehs = vehs.slice(startIdx, endIdx);
+      const hoursSpan = HOURS.length;
+
+      // Hours View
+      const hoursBody = document.getElementById('sched-hours-tbody');
+      if (!pageVehs.length) {
+        hoursBody.innerHTML = `<tr><td colspan="${hoursSpan + 1}" class="py-12 text-center text-xs text-muted-foreground">No matching vehicles in current scope.</td></tr>`;
+      } else {
+        hoursBody.innerHTML = pageVehs.map((v) => {
+          const bookings = VEHICLE_BOOKINGS.filter((b) => b.plate === v.plate && bookingCovers(b, selectedDate));
+          const isGrounded = v.status === 'compliance_hold' || v.status === 'under_repair' || v.status === 'inactive';
+          let barHtml = '';
+          if (isGrounded) {
+            barHtml = `<div class="absolute inset-x-2 top-2 bottom-2 z-10 rounded-lg border border-rose-300 bg-rose-50 text-rose-700 flex items-center justify-center px-3 text-xs font-semibold">${v.status === 'compliance_hold' ? 'Compliance Hold (Expired LTO/GSIS)' : (v.status === 'inactive' ? 'Inactive / Decommissioned' : 'Under Repair / Motorpool Maintenance')}</div>`;
+          } else if (bookings.length) {
+            barHtml = bookings.map((b) => {
+              const hasConflict = findBookingConflicts(b).length > 0;
+              const leftPct = (Math.max(0, b.startHour - 6) / hoursSpan) * 100;
+              const widthPct = (Math.max(1, Math.min(hoursSpan, b.endHour - b.startHour)) / hoursSpan) * 100;
+              const cls = hasConflict ? 'bg-rose-500/20 border-rose-500 text-rose-900 hover:bg-rose-500/30' : barCls(b.color);
+              return `<button type="button" onclick="openBookingModal('${b.tt}')" style="left:${leftPct}%;width:${widthPct}%" class="absolute top-2 bottom-2 z-10 rounded-lg border px-2 flex items-center justify-center font-semibold text-[11px] truncate cursor-pointer ${cls}" title="${b.tt} • ${b.dest}">${hasConflict ? '⚠ ' : ''}${b.tt} • ${b.dest}</button>`;
+            }).join('');
+          } else {
+            barHtml = `<div class="absolute inset-0 flex items-center justify-center pointer-events-none"><span class="text-[11px] text-muted-foreground/60 italic">Available / Unbooked</span></div>`;
+          }
+
+          return `
+            <tr class="hover:bg-muted/10">
+              <td class="py-3 px-4 align-middle">
+                <button type="button" onclick="openRowActionModal('${v.plate}')" class="flex items-center gap-3 min-w-0 text-left cursor-pointer group w-full">
+                  <div class="h-9 min-w-[3.75rem] px-2 rounded-xl bg-primary/10 text-primary border border-primary/20 flex items-center justify-center font-bold text-[11px] whitespace-nowrap shrink-0">${v.officeAbbr}</div>
+                  <div class="min-w-0">
+                    <p class="font-bold font-mono text-foreground group-hover:text-primary text-xs sm:text-sm truncate">${v.plate}</p>
+                    <p class="text-[11px] text-muted-foreground truncate">${v.model}</p>
+                  </div>
+                </button>
+              </td>
+              <td colspan="${hoursSpan}" class="p-0 relative border-l border-border/50 h-14">
+                <div class="absolute inset-0 grid grid-cols-[repeat(15,minmax(0,1fr))] pointer-events-none">${HOURS.map((_, i) => `<div class="h-full ${i > 0 ? 'border-l border-border/40' : ''}"></div>`).join('')}</div>
+                ${barHtml}
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+      updateSchedPager('hours', vehs.length, startIdx, endIdx);
+
+      // Week View (7 days Mon–Sun)
+      const day = dt.getDay();
+      const mon = new Date(dt);
+      mon.setDate(dt.getDate() + (day === 0 ? -6 : 1 - day));
+      const weekDays = Array.from({ length: 7 }, (_, i) => {
+        const d = new Date(mon);
+        d.setDate(mon.getDate() + i);
+        return { iso: d.toISOString().slice(0, 10), label: `${d.toLocaleDateString('en-US', { weekday: 'short' }).toUpperCase()} (${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })})` };
+      });
+      document.getElementById('sched-week-head').innerHTML = `<th class="sticky left-0 z-20 bg-muted/95 py-3 px-4 text-left font-bold text-foreground border-r border-border w-[22%] min-w-[200px]">VEHICLE &amp; OFFICE</th>` + weekDays.map((d) => `<th class="py-3 px-2 text-center border-l border-border/50 font-bold text-[11px] ${d.iso === selectedDate ? 'text-primary bg-primary/5' : ''}">${d.label}</th>`).join('');
+      const weekBody = document.getElementById('sched-week-tbody');
+      if (!pageVehs.length) {
+        weekBody.innerHTML = `<tr><td colspan="8" class="py-12 text-center text-xs text-muted-foreground">No matching vehicles in current scope.</td></tr>`;
+      } else {
+        weekBody.innerHTML = pageVehs.map((v) => {
+          const isGrounded = v.status === 'compliance_hold' || v.status === 'under_repair' || v.status === 'inactive';
+          return `
+            <tr class="hover:bg-muted/10">
+              <td class="sticky left-0 z-10 bg-card py-3 px-4 border-r border-border">
+                <button type="button" onclick="openRowActionModal('${v.plate}')" class="text-left cursor-pointer group w-full min-w-0 block">
+                  <p class="font-bold font-mono text-foreground group-hover:text-primary truncate">${v.plate}</p>
+                  <p class="text-[10px] text-muted-foreground truncate">${v.officeAbbr} • ${v.model}</p>
+                </button>
+              </td>
+              ${weekDays.map((d) => {
+                if (isGrounded) {
+                  return `<td class="p-2 border-l border-border/50 align-middle"><span class="block text-center py-1 px-2 rounded border border-rose-200 bg-rose-50 text-[10px] font-semibold text-rose-700">${v.status === 'compliance_hold' ? 'Compliance Hold' : (v.status === 'inactive' ? 'Inactive' : 'Under Repair')}</span></td>`;
+                }
+                const dayList = VEHICLE_BOOKINGS.filter((item) => item.plate === v.plate && bookingCovers(item, d.iso));
+                if (!dayList.length) return `<td class="p-2 border-l border-border/50"></td>`;
+                return `<td class="p-2 border-l border-border/50 space-y-1 align-top">${dayList.map((b) => `<button type="button" onclick="openBookingModal('${b.tt}')" class="block w-full text-left p-2 rounded-lg border text-[10px] font-semibold cursor-pointer ${barCls(b.color)}"><span class="font-mono font-bold block truncate">${b.tt}</span><span class="block truncate opacity-90">${b.dest}</span></button>`).join('')}</td>`;
+              }).join('')}
+            </tr>
+          `;
+        }).join('');
+      }
+      updateSchedPager('week', vehs.length, startIdx, endIdx);
+
+      // Month View (Shared 2.5-pill viewport + edge fade + rubber-band wheel snap across ALL vehicles in scope)
+      const y = dt.getFullYear(), m = dt.getMonth();
+      document.getElementById('sched-month-label').textContent = monthStr;
+      const totalDays = new Date(y, m + 1, 0).getDate();
+      const firstWd = new Date(y, m, 1).getDay();
+      const platesInScope = new Set(vehs.map((v) => v.plate));
+      const cells = [];
+      for (let i = 0; i < firstWd; i++) cells.push(`<div class="h-[132px] p-2 bg-muted/15 opacity-40"></div>`);
+      for (let d = 1; d <= totalDays; d++) {
+        const iso = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const dayBookings = VEHICLE_BOOKINGS.filter((b) => platesInScope.has(b.plate) && bookingCovers(b, iso));
+        const hasOverflow = dayBookings.length > 2;
+        cells.push(`
+          <div onclick="setSelectedDate('${iso}'); setCalMode('hours');"
+            class="h-[132px] p-2 flex flex-col text-left transition-colors cursor-pointer bg-card hover:bg-slate-50/70 ${iso === selectedDate ? 'ring-2 ring-primary ring-inset' : ''}">
+            <div class="flex items-center justify-between w-full shrink-0">
+              <span class="text-xs font-bold font-mono ${iso === '2026-03-27' || iso === selectedDate ? 'text-primary font-extrabold' : 'text-foreground'}">${d}${iso === '2026-03-27' ? ' <span class="text-[10px] font-sans">(Today)</span>' : ''}</span>
+              ${hasOverflow ? `<span class="text-[10px] font-mono font-bold px-2 rounded bg-blue-50 text-primary border border-blue-200">${dayBookings.length}</span>` : ''}
+            </div>
+            ${dayBookings.length ? `
+              <div class="relative mt-2 h-[68px] overflow-hidden w-full" data-day-viewport>
+                <div class="h-full overflow-y-auto no-scrollbar pr-1" data-month-scroll>
+                  <div class="space-y-1 will-change-transform" data-spring-inner>
+                    ${dayBookings.map((b) => `<button type="button" onclick="event.stopPropagation(); openBookingModal('${b.tt}')" class="w-full h-6 px-2 rounded-md border text-left font-mono font-bold text-[10px] flex items-center truncate cursor-pointer ${barCls(b.color)}" title="${b.plate} • ${b.tt} — ${b.dest}"><span class="truncate">${b.plate} • ${b.tt}</span></button>`).join('')}
+                  </div>
+                </div>
+                <div data-fade-top class="pointer-events-none absolute inset-x-0 top-0 h-3 bg-gradient-to-b from-card via-card/55 to-transparent opacity-0 transition-opacity duration-150"></div>
+                <div data-fade-bottom class="pointer-events-none absolute inset-x-0 bottom-0 h-4 bg-gradient-to-t from-card via-card/55 to-transparent ${hasOverflow ? 'opacity-100' : 'opacity-0'} transition-opacity duration-150"></div>
+              </div>
+            ` : ''}
+          </div>
+        `);
+      }
+      const trailing = (7 - ((firstWd + totalDays) % 7)) % 7;
+      for (let i = 0; i < trailing; i++) cells.push(`<div class="h-[132px] p-2 bg-muted/15 opacity-40"></div>`);
+      const mGrid = document.getElementById('sched-month-grid');
+      mGrid.innerHTML = cells.join('');
+      attachMonthDayScrollPhysics(mGrid);
+    }
+
+    function attachMonthDayScrollPhysics(grid) {
+      grid.querySelectorAll('[data-day-viewport]').forEach((vp) => {
+        const scroller = vp.querySelector('[data-month-scroll]');
+        const inner = vp.querySelector('[data-spring-inner]');
+        const fTop = vp.querySelector('[data-fade-top]');
+        const fBot = vp.querySelector('[data-fade-bottom]');
+        if (!scroller || !inner) return;
+        let bounceY = 0, snapTimer = null;
+        const updateFades = () => {
+          const max = Math.max(0, scroller.scrollHeight - scroller.clientHeight);
+          if (fTop) fTop.style.opacity = max > 1 && scroller.scrollTop > 3 ? '1' : '0';
+          if (fBot) fBot.style.opacity = max > 1 && scroller.scrollTop < max - 3 ? '1' : '0';
+        };
+        scroller.addEventListener('scroll', updateFades, { passive: true });
+        updateFades();
+        vp.addEventListener('wheel', (e) => {
+          if (Math.abs(e.deltaY) < 0.5) return;
+          const max = Math.max(0, scroller.scrollHeight - scroller.clientHeight);
+          if (max > 1 && ((e.deltaY > 0 && scroller.scrollTop < max - 1) || (e.deltaY < 0 && scroller.scrollTop > 0))) {
+            e.preventDefault();
+            scroller.scrollTop += e.deltaY * 0.65;
+            updateFades();
+            return;
+          }
+          e.preventDefault();
+          const imp = Math.max(-6, Math.min(6, -e.deltaY * 0.14));
+          bounceY = Math.max(-11, Math.min(11, bounceY * 0.72 + imp));
+          inner.style.transition = 'none';
+          inner.style.transform = `translateY(${bounceY.toFixed(1)}px)`;
+          if (snapTimer) clearTimeout(snapTimer);
+          snapTimer = setTimeout(() => {
+            bounceY = 0;
+            inner.style.transition = 'transform 280ms cubic-bezier(0.22, 1, 0.36, 1)';
+            inner.style.transform = 'translateY(0px)';
+          }, 110);
+        }, { passive: false });
+      });
+    }
+
+    function renderActiveTab() {
+      if (mainTab === 'directory') renderDirectoryTable();
+      else renderVehicleSchedule();
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast-banner');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 3500);
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeRowActionModal();
+        closeVehicleDetailsModal();
+        closeStatusUpdateModal();
+        closeBookingModal();
+        toggleMobileNav(false);
+      }
+    });
+
+    updateKpis();
+    (function initFromQuery() {
+      const q = new URLSearchParams(window.location.search);
+      if (q.get('ext') === '1') {
+        showExternal = true;
+        const chk = document.getElementById('chk-show-external');
+        if (chk) chk.checked = true;
+      }
+      const qTab = q.get('tab');
+      if (qTab === 'schedule' || qTab === 'directory') mainTab = qTab;
+      const qSearch = q.get('search');
+      if (qSearch) {
+        searchQuery = qSearch.trim().toLowerCase();
+        ['global-search', 'search-input', 'sched-search-input'].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) el.value = qSearch;
+        });
+      }
+      setMainTab(mainTab);
+    })();
+  </script>
+</body>
+
+</html>

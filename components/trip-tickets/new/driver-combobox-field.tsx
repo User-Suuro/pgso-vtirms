@@ -27,6 +27,7 @@ interface DriverComboboxFieldProps {
   drivers: AvailableDriverOption[];
   value?: number;
   onChange: (driverId: number, driver: AvailableDriverOption) => void;
+  onClear?: () => void;
   disabled?: boolean;
   placeholder?: string;
   error?: boolean;
@@ -40,6 +41,7 @@ export function DriverComboboxField({
   drivers = [],
   value,
   onChange,
+  onClear,
   disabled = false,
   placeholder = "Search available on-duty driver...",
   error = false,
@@ -136,43 +138,62 @@ export function DriverComboboxField({
 
       <div ref={containerRef} className="relative w-full">
         {/* Trigger Button */}
-        <button
-          type="button"
-          disabled={disabled}
-          onClick={() => !disabled && setIsOpen(!isOpen)}
-          className={cn(
-            "w-full h-9 px-3 rounded-md border text-left text-xs flex items-center justify-between gap-2 shadow-2xs transition-colors cursor-pointer bg-background",
-            isOpen ? "ring-1 ring-ring border-primary" : "border-input hover:bg-muted/30",
-            error && "border-destructive ring-destructive",
-            disabled && "opacity-50 cursor-not-allowed"
-          )}
-          aria-haspopup="listbox"
-          aria-expanded={isOpen}
-        >
-          <div className="flex items-center gap-2 truncate">
-            <User className="size-4 text-primary shrink-0" />
-            {selectedDriver ? (
-              <div className="flex items-center gap-2 truncate">
-                <span className="font-semibold text-foreground truncate">
-                  {selectedDriver.fullName}
-                </span>
-                <span className="font-mono text-[11px] text-muted-foreground shrink-0">
-                  ({selectedDriver.employeeId})
-                </span>
-                <Badge
-                  variant="outline"
-                  className="text-[10px] px-1.5 py-0 border-emerald-500/30 text-emerald-600 bg-emerald-500/10 shrink-0 font-medium"
-                >
-                  Available
-                </Badge>
-              </div>
-            ) : (
-              <span className="text-muted-foreground truncate">{placeholder}</span>
+        <div className="relative flex items-center">
+          <button
+            type="button"
+            disabled={disabled}
+            onClick={() => !disabled && setIsOpen(!isOpen)}
+            className={cn(
+              "w-full h-9 pl-3 rounded-md border text-left text-xs flex items-center justify-between gap-2 shadow-2xs transition-colors cursor-pointer bg-background",
+              onClear && selectedDriver && !disabled ? "pr-14" : "pr-3",
+              isOpen ? "ring-1 ring-ring border-primary" : "border-input hover:bg-muted/30",
+              error && "border-destructive ring-destructive",
+              disabled && "opacity-50 cursor-not-allowed"
             )}
-          </div>
+            aria-haspopup="listbox"
+            aria-expanded={isOpen}
+          >
+            <div className="flex items-center gap-2 truncate">
+              <User className="size-4 text-primary shrink-0" />
+              {selectedDriver ? (
+                <div className="flex items-center gap-2 truncate">
+                  <span className="font-semibold text-foreground truncate">
+                    {selectedDriver.fullName}
+                  </span>
+                  <span className="font-mono text-[11px] text-muted-foreground shrink-0">
+                    ({selectedDriver.employeeId})
+                  </span>
+                  <Badge
+                    variant="outline"
+                    className="text-[10px] px-1.5 py-0 border-emerald-500/30 text-emerald-600 bg-emerald-500/10 shrink-0 font-medium"
+                  >
+                    Available
+                  </Badge>
+                </div>
+              ) : (
+                <span className="text-muted-foreground truncate">{placeholder}</span>
+              )}
+            </div>
 
-          <CaretUpDown className="size-3.5 text-muted-foreground shrink-0" />
-        </button>
+            <CaretUpDown className="size-3.5 text-muted-foreground shrink-0" />
+          </button>
+
+          {onClear && selectedDriver && !disabled && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onClear();
+                setSearchQuery("");
+              }}
+              aria-label="Clear selected driver"
+              title="Clear driver selection"
+              className="absolute right-8 top-1/2 -translate-y-1/2 size-5 rounded flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors cursor-pointer"
+            >
+              <X className="size-3.5" />
+            </button>
+          )}
+        </div>
 
         {/* Dropdown Popover */}
         {isOpen && (

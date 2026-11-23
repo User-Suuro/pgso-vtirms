@@ -108,12 +108,14 @@ export function InsuranceDashboardView({
         value: String(totalUnits),
         description: "Registered provincial units",
         icon: Car,
+        hasIconBox: true,
       },
       {
         label: "Valid & Insured",
         value: String(validRegCount),
         description: "Cleared for official travel orders",
         icon: ShieldCheck,
+        hasIconBox: true,
       },
       {
         label: "Renewal Due (30–60d)",
@@ -124,6 +126,7 @@ export function InsuranceDashboardView({
             : "No upcoming renewals due",
         icon: Clock,
         isAlert: expiringRegCount > 0,
+        hasIconBox: true,
       },
       {
         label: "Expired & Grounded",
@@ -134,6 +137,7 @@ export function InsuranceDashboardView({
             : "All fleet units compliant",
         icon: WarningOctagon,
         isAlert: expiredRegCount > 0,
+        hasIconBox: true,
       },
     ],
     [totalUnits, validRegCount, expiringRegCount, expiredRegCount]
@@ -148,6 +152,34 @@ export function InsuranceDashboardView({
     startRouteProgress();
     router.push(`/vehicles/${encodeURIComponent(vehicle.chassisNo)}`);
   };
+
+  const { currentMonthName, currentEndingDigit, nextMonthName, nextEndingDigit } = useMemo(() => {
+    const now = new Date();
+    const curMonthIdx = now.getMonth(); // 0-11
+    const nxtMonthIdx = (curMonthIdx + 1) % 12;
+    const monthNames = [
+      "January",
+      "February",
+      "March",
+      "April",
+      "May",
+      "June",
+      "July",
+      "August",
+      "September",
+      "October",
+      "November",
+      "December",
+    ];
+    // LTO plate ending digits: Jan=1..Sep=9, Oct=0, Nov=1 (special/extension), Dec=2
+    const toDigit = (mIdx: number) => String((mIdx + 1) % 10);
+    return {
+      currentMonthName: monthNames[curMonthIdx],
+      currentEndingDigit: toDigit(curMonthIdx),
+      nextMonthName: monthNames[nxtMonthIdx],
+      nextEndingDigit: toDigit(nxtMonthIdx),
+    };
+  }, []);
 
   return (
     <div className="space-y-6">
@@ -169,10 +201,10 @@ export function InsuranceDashboardView({
       {/* 4. Secondary Grid: LTO Monthly Schedule + GSIS Insurance Breakdown */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
         <LtoMonthlyScheduleCard
-          currentMonthName="March"
-          currentEndingDigit="3"
-          nextMonthName="April"
-          nextEndingDigit="4"
+          currentMonthName={currentMonthName}
+          currentEndingDigit={currentEndingDigit}
+          nextMonthName={nextMonthName}
+          nextEndingDigit={nextEndingDigit}
         />
         <GsisQuickOverviewCard
           activeCount={activeInsuranceCount}

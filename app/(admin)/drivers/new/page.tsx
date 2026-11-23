@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { getSession } from "@/lib/auth";
 import { checkDatabaseConnection } from "@/lib/db-health";
 import { getOfficesAction } from "@/actions/office.actions";
+import { getDriversAction } from "@/actions/driver.actions";
 import { CreateDriverForm } from "@/components/admin/drivers/new/create-driver-form";
 
 export const metadata: Metadata = {
@@ -30,16 +31,21 @@ export default async function NewDriverPage() {
     redirect("/unauthorized");
   }
 
-  const offices = await getOfficesAction();
+  const [offices, drivers] = await Promise.all([
+    getOfficesAction(),
+    getDriversAction(),
+  ]);
 
   const officeOptions = offices.map((o) => ({
     id: o.id,
     officeName: o.officeName,
+    shortCode: o.shortCode,
+    logoUrl: o.logoUrl,
   }));
 
   return (
     <main className="p-4 sm:p-6 lg:p-8">
-      <CreateDriverForm offices={officeOptions} />
+      <CreateDriverForm offices={officeOptions} existingDriversCount={drivers.length} />
     </main>
   );
 }

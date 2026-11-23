@@ -21,6 +21,13 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CaretLeft, CaretRight, MagnifyingGlass, X, ArrowsDownUp, ArrowUp, ArrowDown, Tray, Sliders } from "@phosphor-icons/react/dist/ssr";
 import { useStoredPageSize } from "@/lib/user-preferences";
@@ -31,7 +38,8 @@ export interface DataGridColumn<TData> {
   accessorKey?: keyof TData;
   sortValue?: (item: TData) => unknown;
   sortFn?: (a: TData, b: TData, direction: "asc" | "desc") => number;
-  cell?: (item: TData, index: number) => React.ReactNode;
+  cell?: (item: TData, index: number, visibleRows?: TData[]) => React.ReactNode;
+  cellOverflowVisible?: boolean;
   className?: string;
   headerClassName?: string;
   align?: "left" | "center" | "right";
@@ -56,6 +64,7 @@ export interface DataGridProps<TData> {
   searchPlaceholder?: string;
   pageSize?: number;
   pageSizeOptions?: number[];
+  showPageSizeSelector?: boolean;
   emptyMessage?: string;
   emptySubMessage?: string;
   toolbarActions?: React.ReactNode;
@@ -91,47 +100,14 @@ function getRowKeyFallback<T>(item: T, index: number): React.Key {
   return index;
 }
 
-function getItemDisplayLabel(item: unknown): string {
-  if (!item || typeof item !== "object") return "Current Item";
-  const rec = item as Record<string, unknown>;
-
-  if (rec.incidentNumber && rec.plateNo) {
-    return `${rec.incidentNumber} — ${rec.plateNo}${rec.vehicleName ? ` (${rec.vehicleName})` : ""}`;
-  }
-  if (rec.plateNo) {
-    return `${rec.plateNo}${rec.brand || rec.model ? ` — ${rec.brand || ""} ${rec.model || ""}`.trim() : ""}`;
-  }
-  if (rec.tripTicketNumber) {
-    return `Trip Ticket #${rec.tripTicketNumber}`;
-  }
-  if (rec.fullName) {
-    return `${rec.fullName}${rec.employeeId ? ` (${rec.employeeId})` : ""}`;
-  }
-  if (rec.officeName) {
-    return `${rec.officeName}${rec.shortCode ? ` (${rec.shortCode})` : ""}`;
-  }
-  if (rec.action && rec.id) {
-    return `${rec.action} (ID: ${rec.id})`;
-  }
-  if (rec.name) {
-    return String(rec.name);
-  }
-  if (rec.title) {
-    return String(rec.title);
-  }
-  if (rec.id) {
-    return `Item #${rec.id}`;
-  }
-  return "Selected Record";
-}
-
 export function DataGrid<TData>({
   data,
   columns,
   searchKey,
   searchPlaceholder = "Search records...",
-  pageSize = 10,
+  pageSize = 25,
   pageSizeOptions,
+  showPageSizeSelector = false,
   emptyMessage = "No records found",
   emptySubMessage = "Try adjusting your search query or add a new entry.",
   toolbarActions,
@@ -313,7 +289,7 @@ export function DataGrid<TData>({
           } ${toolbarClassName || ""}`}
         >
           {searchKey ? (
-            <div className="relative flex-1 max-w-sm">
+            <div className="relative flex-1 max-w-lg sm:max-w-xl">
               <MagnifyingGlass className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
               <Input
                 type="text"
@@ -323,7 +299,7 @@ export function DataGrid<TData>({
                   setCurrentPage(1);
                 }}
                 placeholder={searchPlaceholder}
-                className="h-9 sm:h-10 pl-9 pr-8 text-xs sm:text-sm bg-card border-input rounded-lg focus-visible:ring-primary/30"
+                className="h-9 pl-9 pr-8 text-xs md:text-xs bg-card border-input rounded-lg focus-visible:ring-primary/30"
               />
               {searchQuery && (
                 <button
@@ -377,7 +353,7 @@ export function DataGrid<TData>({
                     <TableHead
                       key={col.id}
                       className={cn(
-                        "h-11 px-4 text-xs font-bold text-foreground select-none truncate",
+                        "h-12 px-4 sm:px-5 text-xs font-semibold text-foreground select-none truncate",
                         alignClass,
                         col.className,
                         col.headerClassName
@@ -550,14 +526,17 @@ export function DataGrid<TData>({
                           return (
                             <TableCell
                               key={col.id}
-                              className={`px-4 py-3.5 sm:py-4 text-xs sm:text-sm text-foreground align-middle ${alignClass} ${
-                                col.className || ""
-                              }`}
+                              className={`px-4 sm:px-5 py-4 text-xs text-foreground align-middle ${
+                                col.cellOverflowVisible
+                                  ? "relative overflow-visible"
+                                  : "overflow-hidden"
+                              } ${alignClass} ${col.className || ""}`}
                             >
                               {col.cell
                                 ? col.cell(
                                     row,
-                                    (safeCurrentPage - 1) * currentPageSize + rowIndex
+                                    (safeCurrentPage - 1) * currentPageSize + rowIndex,
+                                    paginatedData
                                   )
                                 : col.accessorKey
                                 ? String(row[col.accessorKey] ?? "—")
@@ -595,22 +574,26 @@ export function DataGrid<TData>({
                 <span className="font-bold text-foreground">{totalItems}</span> entries
               </div>
 
-              {effectivePageSizeOptions && effectivePageSizeOptions.length > 0 && (
+              {showPageSizeSelector && effectivePageSizeOptions && effectivePageSizeOptions.length > 0 && (
                 <div className="hidden sm:flex items-center gap-1.5 ml-2 pl-3 border-l border-border">
                   <span>Show</span>
-                  <select
-                    value={currentPageSize}
-                    onChange={(e) => {
-                      handlePageSizeChange(Number(e.target.value));
+                  <Select
+                    value={String(currentPageSize)}
+                    onValueChange={(val) => {
+                      if (val !== null) handlePageSizeChange(Number(val));
                     }}
-                    className="h-7 px-2 text-xs bg-muted/60 border border-border rounded cursor-pointer font-medium text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
                   >
-                    {effectivePageSizeOptions.map((opt) => (
-                      <option key={opt} value={opt}>
-                        {opt}
-                      </option>
-                    ))}
-                  </select>
+                    <SelectTrigger size="sm" className="h-7 w-16 px-2 text-xs">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {effectivePageSizeOptions.map((opt) => (
+                        <SelectItem key={opt} value={String(opt)} className="text-xs">
+                          {opt}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                   <span>per page</span>
                 </div>
               )}
@@ -662,18 +645,18 @@ export function DataGrid<TData>({
           }}
         >
           <DialogContent className="w-full sm:max-w-md p-0 overflow-hidden border border-border shadow-xl flex flex-col gap-0 max-h-[85vh]">
-            <DialogHeader className="p-5 pr-14 pb-4 border-b border-border bg-muted/20 w-full min-w-0 shrink-0">
+            <DialogHeader className="p-4 sm:p-5 pr-14 border-b border-border bg-muted/15 w-full min-w-0 shrink-0">
               <div className="flex items-center gap-3 w-full min-w-0">
-                <div className="size-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center border border-primary/20 shrink-0">
+                <div className="size-9 rounded-lg bg-muted text-muted-foreground flex items-center justify-center border border-border shrink-0">
                   <Sliders className="size-4" />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <DialogTitle className="text-base font-bold text-foreground truncate">
+                  <DialogTitle className="text-sm font-semibold text-foreground break-words">
                     {typeof rowActionTitle === "function"
                       ? rowActionTitle(actionModalItem)
                       : rowActionTitle || "Available Actions"}
                   </DialogTitle>
-                  <DialogDescription className="text-xs text-muted-foreground mt-0.5 truncate">
+                  <DialogDescription className="text-xs text-muted-foreground mt-0.5 leading-relaxed break-words">
                     {typeof rowActionSubtitle === "function"
                       ? rowActionSubtitle(actionModalItem)
                       : rowActionSubtitle || "Select an action option to proceed with this record."}
@@ -682,29 +665,11 @@ export function DataGrid<TData>({
               </div>
             </DialogHeader>
 
-            {/* Selected Item Indicator Banner */}
-            <div className="px-4 py-3 border-b border-border bg-muted/20 shrink-0">
-              {renderActionItemSummary ? (
-                renderActionItemSummary(actionModalItem)
-              ) : (
-                <div className="p-2.5 rounded-lg border border-primary/20 bg-primary/5 flex items-center justify-between gap-3 text-xs">
-                  <div className="min-w-0 flex-1">
-                    <span className="text-[10px] uppercase font-bold tracking-wider text-muted-foreground block mb-0.5">
-                      Selected Record
-                    </span>
-                    <p className="font-semibold text-foreground truncate">
-                      {getItemDisplayLabel(actionModalItem)}
-                    </p>
-                  </div>
-                  <Badge
-                    variant="outline"
-                    className="text-[10px] shrink-0 font-medium py-0.5 px-2 bg-background border-primary/30 text-primary"
-                  >
-                    Active Selection
-                  </Badge>
-                </div>
-              )}
-            </div>
+            {renderActionItemSummary && (
+              <div className="px-4 py-3 border-b border-border bg-muted/20 shrink-0">
+                {renderActionItemSummary(actionModalItem)}
+              </div>
+            )}
 
             <div className="p-4 space-y-2 overflow-y-auto flex-1 min-w-0">
               {computedActions.length === 0 ? (
@@ -712,7 +677,10 @@ export function DataGrid<TData>({
                   No actions available for this item.
                 </p>
               ) : (
-                computedActions.map((action) => {
+                [
+                  ...computedActions.filter((a) => a.variant !== "destructive"),
+                  ...computedActions.filter((a) => a.variant === "destructive"),
+                ].map((action) => {
                   const Icon = action.icon;
                   const isDestructive = action.variant === "destructive";
                   const isDisabled = action.disabled?.(actionModalItem);

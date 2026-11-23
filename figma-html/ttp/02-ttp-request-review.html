@@ -1,0 +1,2215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PGSO Request Review &amp; Verification — PGSO-VTIRMS</title>
+
+  <!-- Fonts & Tailwind CSS CDN -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'ui-sans-serif', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
+          },
+          colors: {
+            border: '#e2e8f0',
+            input: '#e2e8f0',
+            ring: '#1b3fa1',
+            background: '#f8fafc',
+            foreground: '#0f172a',
+            primary: {
+              DEFAULT: '#1b3fa1',
+              foreground: '#ffffff',
+            },
+            secondary: {
+              DEFAULT: '#f1f5f9',
+              foreground: '#0f172a',
+            },
+            destructive: {
+              DEFAULT: '#ef4444',
+              foreground: '#ffffff',
+            },
+            muted: {
+              DEFAULT: '#f1f5f9',
+              foreground: '#64748b',
+            },
+            accent: {
+              DEFAULT: '#f1f5f9',
+              foreground: '#0f172a',
+            },
+            card: {
+              DEFAULT: '#ffffff',
+              foreground: '#0f172a',
+            },
+          },
+          boxShadow: {
+            '2xs': '0 1px 2px 0 rgb(0 0 0 / 0.03)',
+            xs: '0 1px 3px 0 rgb(0 0 0 / 0.05)',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-background text-foreground min-h-screen flex flex-col font-sans antialiased selection:bg-blue-100 selection:text-primary">
+
+  <!-- =====================================================
+       TOP APP HEADER (Provincial System Bar - Matches Admin/IRP/RO/TTP)
+       ===================================================== -->
+  <header class="h-14 bg-primary text-primary-foreground px-4 sm:px-6 flex items-center justify-between gap-2 shadow-xs shrink-0">
+    <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+      <div class="size-8 rounded-full bg-white flex items-center justify-center p-1 shadow-xs shrink-0 overflow-hidden">
+        <img src="../../public/logo.svg" alt="PGSO Provincial Seal" class="size-full object-contain" onerror="this.onerror=null; this.src='/logo.svg';" />
+      </div>
+      <span class="font-bold text-xs sm:text-base tracking-wider text-primary-foreground">
+        PGSO-VTIRMS
+      </span>
+    </div>
+
+    <div class="flex-1 max-w-xs sm:max-w-xl mx-2 sm:mx-4 md:mx-8">
+      <div class="relative flex items-center">
+        <svg class="absolute left-3.5 size-4 text-muted-foreground pointer-events-none z-10" viewBox="0 0 256 256" fill="currentColor">
+          <path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"></path>
+        </svg>
+        <input
+          type="search"
+          placeholder="Search tickets, RIS #, vehicles, drivers..."
+          class="h-10 pl-10 pr-4 rounded-full bg-card text-foreground placeholder:text-muted-foreground text-xs sm:text-sm border-transparent focus:outline-none focus:ring-2 focus:ring-primary/40 shadow-xs w-full"
+        />
+      </div>
+    </div>
+
+    <div class="flex items-center gap-1.5 sm:gap-3 shrink-0">
+      <button
+        type="button"
+        aria-label="Notifications"
+        class="relative size-10 flex items-center justify-center text-primary-foreground/90 hover:text-primary-foreground transition-all duration-150 ease-out cursor-pointer shrink-0 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-foreground rounded-lg"
+      >
+        <svg class="size-5" viewBox="0 0 256 256" fill="currentColor">
+          <path d="M221.8,175.94C216.25,166.38,208,139.33,208,104a80,80,0,1,0-160,0c0,35.34-8.26,62.38-13.81,71.94A16,16,0,0,0,48,200H88.81a40,40,0,0,0,78.38,0H208a16,16,0,0,0,13.8-24.06ZM128,216a24,24,0,0,1-22.62-16h45.24A24,24,0,0,1,128,216ZM48,184c7.7-13.24,16-43.92,16-80a64,64,0,1,1,128,0c0,36.05,8.28,66.73,16,80Z"></path>
+        </svg>
+        <span class="absolute top-2.5 right-2.5 size-2 rounded-full bg-amber-400 ring-2 ring-primary"></span>
+      </button>
+
+      <div class="flex items-center gap-2.5 pl-2.5 border-l border-primary-foreground/20">
+        <div class="size-8 rounded-full bg-primary-foreground text-primary font-bold text-xs flex items-center justify-center shadow-xs">
+          MV
+        </div>
+        <div class="text-left hidden sm:block">
+          <p class="text-xs font-bold text-primary-foreground leading-tight">Marco Villanueva</p>
+          <p class="text-xs text-primary-foreground/80 leading-tight mt-0.5">PGSO • Trip Ticket Officer</p>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        aria-label="Sign out"
+        title="Sign out"
+        class="relative size-10 flex items-center justify-center text-primary-foreground/80 hover:text-primary-foreground hover:bg-primary-foreground/10 transition-all duration-150 ease-out cursor-pointer shrink-0 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-foreground rounded-lg"
+      >
+        <svg class="size-4" viewBox="0 0 256 256" fill="currentColor">
+          <path d="M112,216a8,8,0,0,1-8,8H48a16,16,0,0,1-16-16V48A16,16,0,0,1,48,32h56a8,8,0,0,1,0,16H48V208h56A8,8,0,0,1,112,216Zm109.66-93.66-40-40a8,8,0,0,0-11.32,11.32L196.69,120H104a8,8,0,0,0,0,16h92.69l-26.35,26.34a8,8,0,0,0,11.32,11.32l40-40A8,8,0,0,0,221.66,122.34Z"></path>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- =====================================================
+       MODULE NAVIGATION (PGSO TTP)
+       ===================================================== -->
+  <nav class="hidden md:flex bg-card border-b border-border px-6 items-center gap-8 text-sm font-semibold overflow-x-auto shadow-2xs shrink-0" aria-label="Trip Ticket Officer Module Navigation">
+    <a href="00-ttp-dashboard.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground">
+      <span>Dashboard</span>
+    </a>
+    <a href="01-ttp-requests-queue.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-primary font-bold">
+      <span>Trip Tickets</span>
+      <span class="absolute bottom-0 left-0 right-0 h-0.5 bg-primary" aria-hidden="true"></span>
+    </a>
+    <a href="05-ttp-dispatch-schedule.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground">
+      <span>Dispatch</span>
+    </a>
+    <a href="07-ttp-fleet-vehicles.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground">
+      <span>Fleet Vehicles</span>
+    </a>
+    <a href="08-ttp-driver-management.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground">
+      <span>Driver Management</span>
+    </a>
+  </nav>
+
+  <!-- =====================================================
+       MAIN CONTENT: RO-CONSISTENT SPLIT WORKSPACE
+       LEFT 8 COLS: 4-CIRCLE WORKFLOW STEPPER + SCROLLABLE RO DETAILS
+       RIGHT 4 COLS: STICKY VERIFICATION CHECKLIST + AUDIT TIMELINE
+       ===================================================== -->
+  <main class="flex-1 px-4 sm:px-6 lg:px-8 pt-6 pb-12 w-full space-y-5">
+
+    <!-- Breadcrumb Navigation -->
+    <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-xs sm:text-sm">
+      <a href="01-ttp-requests-queue.html" class="font-bold text-primary hover:underline transition-colors">Trip Tickets Queue</a>
+      <svg class="size-4 text-muted-foreground shrink-0" viewBox="0 0 256 256" fill="currentColor"><path d="M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z"></path></svg>
+      <span class="font-bold text-foreground truncate">Request Review</span>
+    </nav>
+
+    <!-- 1. Top Navigation & Status Bar -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <a
+        href="01-ttp-requests-queue.html"
+        class="inline-flex items-center gap-2 h-9 px-3.5 rounded-lg border border-border bg-card text-xs font-semibold text-foreground hover:bg-muted transition-colors shadow-2xs cursor-pointer group w-fit"
+      >
+        <svg class="size-3.5 text-muted-foreground group-hover:text-foreground group-hover:-translate-x-0.5 transition-transform shrink-0" viewBox="0 0 256 256" fill="currentColor">
+          <path d="M165.66,202.34a8,8,0,0,1-11.32,11.32l-80-80a8,8,0,0,1,0-11.32l80-80a8,8,0,0,1,11.32,11.32L91.31,128Z"></path>
+        </svg>
+        <span>Back to Trip Tickets Queue</span>
+      </a>
+
+      <div class="flex items-center gap-3 flex-wrap">
+        <span class="inline-flex items-center gap-2 px-3 py-1 rounded-lg text-xs font-medium bg-card border border-border text-muted-foreground">
+          <span>Next PGSO RIS Sequence:</span>
+          <strong id="next-ris-badge" class="font-mono text-foreground font-bold">#3203</strong>
+        </span>
+        <span id="top-status-pill" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-300">
+          <span id="top-status-dot" class="size-2 rounded-full bg-amber-500 animate-pulse"></span>
+          <span id="top-status-text">Ready for PGSO Verification</span>
+        </span>
+      </div>
+    </div>
+
+    <!-- 2. Request Title Header -->
+    <div class="pb-1">
+      <div class="flex items-center gap-2 flex-wrap">
+        <h1 id="page-title" class="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
+          Convoy Request Review: <span class="font-mono text-primary">PEO-26-0001 &amp; 0002</span>
+        </h1>
+        <span id="page-channel-badge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-primary border border-blue-200">
+          Mixed Convoy (2 Units)
+        </span>
+      </div>
+      <p id="page-subtitle" class="text-xs sm:text-sm text-muted-foreground mt-1">
+        Provincial Engineering Office • Daet Capitol ↔ Labo Project Sites (Fundado) • Travel Date: Mar 28, 2026
+      </p>
+    </div>
+
+    <!-- 3. TWO-COLUMN WORKSPACE (Left 8: Steps + Scrollable Details | Right 4: Sticky Checklist + Activity Log) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- =====================================================
+           LEFT 8 COLUMNS: 4-CIRCLE WORKFLOW STEPPER + SCROLLABLE RO DETAILS
+           ===================================================== -->
+      <div class="lg:col-span-8 space-y-5">
+
+        <!-- A. 4-Circle Progress Stepper (Same visual style as RO 02-ro-new-request.html — shows document stage, no tab switching) -->
+        <section class="rounded-xl border border-border bg-card p-4 sm:p-6 shadow-2xs">
+          <div id="workflow-stepper" class="relative grid grid-cols-4 gap-2 max-w-4xl mx-auto">
+            <!-- Populated dynamically by JS to show exact stage of Paper/Digital/Urgent/Liquidation -->
+          </div>
+        </section>
+
+        <!-- B. All RO Request Details Stacked Below (Scrolls alongside sticky right panel — no tab switching) -->
+        <div class="space-y-5">
+
+          <!-- Contextual Gate / Notice Banner -->
+          <div id="gate-banner" class="hidden p-4 rounded-xl border border-amber-500/20 bg-amber-500/10 text-amber-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex items-start gap-3">
+              <svg class="size-5 text-amber-600 shrink-0 mt-0.5" viewBox="0 0 256 256" fill="currentColor">
+                <path d="M236.8,188.09,149.35,36.22h0a24.76,24.76,0,0,0-42.7,0L19.2,188.09a23.51,23.51,0,0,0,0,23.72A24.35,24.35,0,0,0,40.55,224h174.9a24.35,24.35,0,0,0,21.33-12.19A23.51,23.51,0,0,0,236.8,188.09ZM120,104a8,8,0,0,1,16,0v40a8,8,0,0,1-16,0Zm8,88a12,12,0,1,1,12-12A12,12,0,0,1,128,192Z"></path>
+              </svg>
+              <div>
+                <h3 id="gate-banner-title" class="text-xs font-bold text-amber-900">Notice</h3>
+                <p id="gate-banner-text" class="text-xs text-amber-800 mt-0.5 leading-relaxed"></p>
+              </div>
+            </div>
+            <div id="gate-banner-action" class="shrink-0"></div>
+          </div>
+
+          <!-- Grouped Convoy / Multi-Unit Switcher (Only shown when TO has 2+ vehicles) -->
+          <section id="convoy-unit-bar" class="hidden rounded-xl border border-blue-200 bg-blue-50/40 p-4 space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-primary text-white">Convoy Units</span>
+                <p class="text-xs font-semibold text-foreground" id="convoy-bar-summary">2 vehicles linked — verify &amp; issue separate RIS # per unit.</p>
+              </div>
+              <span id="convoy-progress-text" class="text-xs font-mono font-semibold text-primary">0 of 2 RIS Issued</span>
+            </div>
+            <div id="convoy-unit-tabs" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <!-- Populated by JS -->
+            </div>
+          </section>
+
+          <!-- SECTION 1: TRAVEL ORDER DETAILS (Matches RO Step 1 Card, Read-Only) -->
+          <section class="rounded-xl border border-border bg-card shadow-2xs overflow-hidden">
+            <div class="px-4 sm:px-6 pt-8 pb-5 border-b border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <div class="size-10 rounded-lg bg-blue-50 border border-blue-100 flex items-center justify-center text-primary shrink-0 font-bold text-xs">
+                  TO
+                </div>
+                <div>
+                  <h2 class="text-base sm:text-lg font-bold text-foreground">1. Travel Order (TO) Details</h2>
+                  <p class="text-xs text-muted-foreground mt-0.5">Encoded by Requesting Office (Read-only for PGSO verification)</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onclick="openScanModal()"
+                class="h-9 px-3.5 rounded-lg border border-border bg-card hover:bg-muted text-xs font-semibold text-foreground inline-flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs shrink-0"
+              >
+                <svg class="size-4 text-muted-foreground" viewBox="0 0 256 256" fill="currentColor">
+                  <path d="M247.31,124.76c-.35-.79-8.82-19.58-27.65-38.41C194.57,61.26,162.88,48,128,48S61.43,61.26,36.34,86.35C17.51,105.18,9,124,8.69,124.76a8,8,0,0,0,0,6.5c.35.79,8.82,19.57,27.65,38.4C61.43,194.74,93.12,208,128,208s66.57-13.26,91.66-38.35c18.82-18.83,27.3-37.61,27.65-38.4A8,8,0,0,0,247.31,124.76ZM128,192c-30.78,0-57.67-11.19-79.93-33.25A133.47,133.47,0,0,1,25,128,133.33,133.33,0,0,1,48.07,97.25C70.33,75.19,97.22,64,128,64s57.67,11.19,79.93,33.25A133.47,133.47,0,0,1,231,128,133.33,133.33,0,0,1,207.93,158.75C185.67,180.81,158.78,192,128,192Zm0-112a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Z"></path>
+                </svg>
+                <span>View Uploaded Scans</span>
+              </button>
+            </div>
+
+            <div class="px-4 sm:px-6 pt-6 pb-6 space-y-5">
+              <dl class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                <div>
+                  <dt class="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Travel Order No.</dt>
+                  <dd id="to-ref" class="mt-1 text-sm font-bold font-mono text-foreground">TO-2026-0418</dd>
+                  <dd id="to-office" class="mt-0.5 text-xs text-muted-foreground">PEO</dd>
+                </div>
+                <div>
+                  <dt class="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Authorized Travel Dates</dt>
+                  <dd id="to-dates" class="mt-1 text-sm font-semibold text-foreground">Mar 28, 2026</dd>
+                  <dd id="to-time" class="mt-0.5 text-xs text-muted-foreground">07:30 AM – 05:00 PM</dd>
+                </div>
+                <div>
+                  <dt class="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Destination</dt>
+                  <dd id="to-dest" class="mt-1 text-sm font-semibold text-foreground">Labo Project Sites</dd>
+                  <dd id="to-purpose" class="mt-0.5 text-xs text-muted-foreground">Road &amp; Bridge Inspection</dd>
+                </div>
+                <div>
+                  <dt class="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Official Manifest</dt>
+                  <dd id="to-manifest" class="mt-1 text-sm font-semibold text-foreground">Engr. Ana Santos + 10 Staff</dd>
+                  <dd id="to-manifest-sub" class="mt-0.5 text-xs text-muted-foreground">Total 2 units</dd>
+                </div>
+              </dl>
+            </div>
+          </section>
+
+          <!-- SECTION 2: DRIVER'S TRIP TICKET (TT) & ASSET ASSIGNMENT (Matches RO Step 2 Card) -->
+          <section class="rounded-xl border border-border bg-card shadow-2xs overflow-hidden">
+            <div class="px-4 sm:px-6 pt-8 pb-5 border-b border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <div class="size-10 rounded-lg bg-primary text-white font-bold text-xs flex items-center justify-center shrink-0">
+                  TT
+                </div>
+                <div>
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <h2 id="tt-card-number" class="text-base sm:text-lg font-bold font-mono text-foreground">PEO-26-0001</h2>
+                    <span id="tt-mode-badge" class="px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">Paper Approval</span>
+                    <span id="tt-unit-badge" class="px-2 py-0.5 rounded text-[10px] font-semibold bg-blue-50 text-primary border border-blue-200">Convoy 1/2</span>
+                  </div>
+                  <p class="text-xs text-muted-foreground mt-0.5">2. Trip Ticket — Vehicle, Driver &amp; Passenger Details</p>
+                </div>
+              </div>
+              <div id="vehicle-compliance-status" class="text-xs font-medium text-emerald-600 shrink-0">
+                Valid • LTO &amp; GSIS Active
+              </div>
+            </div>
+
+            <div class="px-4 sm:px-6 pt-6 pb-6 space-y-5">
+              <!-- Vehicle Card Strip (Outline Grey Car per ui-design.md) -->
+              <div class="p-4 rounded-xl bg-muted/40 border border-border space-y-4">
+                <div class="flex items-center gap-3">
+                  <div class="size-10 rounded-lg bg-muted border border-border flex items-center justify-center shrink-0 text-muted-foreground overflow-hidden">
+                    <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/>
+                      <circle cx="7" cy="17" r="2"/>
+                      <path d="M9 17h6"/>
+                      <circle cx="17" cy="17" r="2"/>
+                    </svg>
+                  </div>
+                  <div>
+                    <span id="sourcing-label" class="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground block">RO Own Vehicle</span>
+                    <strong id="vehicle-display" class="text-sm font-bold text-foreground">SAB-3412 — Toyota Hilux 4x4</strong>
+                  </div>
+                </div>
+
+                <!-- Editable ONLY when PGSO Pool is requested AND executive/gate is ready (Disabled/Hidden in Row 3 Early Preview!) -->
+                <div id="pool-assignment-panel" class="hidden pt-4 border-t border-border space-y-4">
+                  <div id="pool-vehicle-field" class="hidden relative" data-review-combo="vehicle">
+                    <label class="block text-xs font-bold text-foreground mb-1.5">
+                      Assign PGSO Pool Vehicle <span class="text-destructive">*</span>
+                    </label>
+                    <input type="hidden" id="select-pool-vehicle" value="" />
+                    <button type="button" onclick="toggleReviewCombo('vehicle')" class="w-full h-10 pl-3 pr-3 rounded-lg border border-input bg-card text-xs font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40 cursor-pointer flex items-center justify-between gap-2 text-left">
+                      <span id="combo-label-vehicle" class="truncate text-muted-foreground">— Search &amp; select available PGSO Central Pool unit —</span>
+                      <svg class="size-4 text-muted-foreground shrink-0" viewBox="0 0 256 256" fill="currentColor"><path d="M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z"></path></svg>
+                    </button>
+                    <div id="combo-menu-vehicle" class="hidden absolute z-30 left-0 right-0 mt-1 rounded-xl border border-border bg-card shadow-xl p-2 space-y-2">
+                      <div class="relative">
+                        <svg class="size-3.5 text-muted-foreground absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 256 256" fill="currentColor"><path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"></path></svg>
+                        <input type="text" id="combo-search-vehicle" oninput="renderReviewComboOptions('vehicle', this.value)" placeholder="Search plate, model, or capacity (e.g. Coaster, L300, SAA)..." class="h-9 pl-8 pr-3 rounded-lg border border-input bg-muted/30 text-xs w-full focus:outline-none focus:ring-2 focus:ring-primary/40" />
+                      </div>
+                      <div id="combo-options-vehicle" class="max-h-48 overflow-y-auto space-y-1"></div>
+                    </div>
+                  </div>
+
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div id="pool-driver-field" class="hidden relative" data-review-combo="driver">
+                      <label class="block text-xs font-bold text-foreground mb-1.5">
+                        Assign Primary PGSO Driver <span class="text-destructive">*</span>
+                      </label>
+                      <input type="hidden" id="select-pool-driver" value="" />
+                      <button type="button" onclick="toggleReviewCombo('driver')" class="w-full h-10 pl-3 pr-3 rounded-lg border border-input bg-card text-xs font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40 cursor-pointer flex items-center justify-between gap-2 text-left">
+                        <span id="combo-label-driver" class="truncate text-muted-foreground">— Search available Pool driver —</span>
+                        <svg class="size-4 text-muted-foreground shrink-0" viewBox="0 0 256 256" fill="currentColor"><path d="M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z"></path></svg>
+                      </button>
+                      <div id="combo-menu-driver" class="hidden absolute z-30 left-0 right-0 mt-1 rounded-xl border border-border bg-card shadow-xl p-2 space-y-2">
+                        <div class="relative">
+                          <svg class="size-3.5 text-muted-foreground absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 256 256" fill="currentColor"><path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"></path></svg>
+                          <input type="text" id="combo-search-driver" oninput="renderReviewComboOptions('driver', this.value)" placeholder="Search driver name..." class="h-9 pl-8 pr-3 rounded-lg border border-input bg-muted/30 text-xs w-full focus:outline-none focus:ring-2 focus:ring-primary/40" />
+                        </div>
+                        <div id="combo-options-driver" class="max-h-48 overflow-y-auto space-y-1"></div>
+                      </div>
+                    </div>
+
+                    <div id="pool-relief-field" class="hidden relative" data-review-combo="relief">
+                      <label class="block text-xs font-bold text-foreground mb-1.5">
+                        PGSO Decision: Add Relief / Co-Driver?
+                      </label>
+                      <input type="hidden" id="select-relief-driver" value="" />
+                      <button type="button" onclick="toggleReviewCombo('relief')" class="w-full h-10 pl-3 pr-3 rounded-lg border border-input bg-card text-xs font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40 cursor-pointer flex items-center justify-between gap-2 text-left">
+                        <span id="combo-label-relief" class="truncate text-foreground">1 Driver Only (Sufficient)</span>
+                        <svg class="size-4 text-muted-foreground shrink-0" viewBox="0 0 256 256" fill="currentColor"><path d="M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z"></path></svg>
+                      </button>
+                      <div id="combo-menu-relief" class="hidden absolute z-30 left-0 right-0 mt-1 rounded-xl border border-border bg-card shadow-xl p-2 space-y-2">
+                        <div class="relative">
+                          <svg class="size-3.5 text-muted-foreground absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 256 256" fill="currentColor"><path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"></path></svg>
+                          <input type="text" id="combo-search-relief" oninput="renderReviewComboOptions('relief', this.value)" placeholder="Search relief driver..." class="h-9 pl-8 pr-3 rounded-lg border border-input bg-muted/30 text-xs w-full focus:outline-none focus:ring-2 focus:ring-primary/40" />
+                        </div>
+                        <div id="combo-options-relief" class="max-h-48 overflow-y-auto space-y-1"></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <dl class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                <div>
+                  <dt class="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Assigned Driver</dt>
+                  <dd id="driver-display" class="mt-1 text-sm font-semibold text-foreground">Ricardo Morales</dd>
+                  <dd id="driver-sub" class="mt-0.5 text-xs text-muted-foreground">RO Assigned Chauffeur • LTO License Active</dd>
+                </div>
+                <div>
+                  <dt class="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Authorized Passengers</dt>
+                  <dd id="passengers-display" class="mt-1 text-sm font-semibold text-foreground">Engr. Ana Santos + 3 Survey Staff</dd>
+                  <dd class="mt-0.5 text-xs text-muted-foreground">Driver &amp; passengers sign physically on TT pickup</dd>
+                </div>
+              </dl>
+            </div>
+          </section>
+
+          <!-- SECTION 3: FUEL REQUISITION (RIS) & PGSO SEQUENTIAL NUMBERING (Matches RO Step 3 Card) -->
+          <section class="rounded-xl border border-border bg-card shadow-2xs overflow-hidden">
+            <div class="px-4 sm:px-6 pt-8 pb-5 border-b border-border flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <div class="size-10 rounded-lg bg-amber-600 text-white font-bold text-xs flex items-center justify-center shrink-0">
+                  RIS
+                </div>
+                <div>
+                  <h2 class="text-base sm:text-lg font-bold text-foreground">3. Fuel Requisition (RIS) &amp; Numbering</h2>
+                  <p class="text-xs text-muted-foreground mt-0.5">Sequential RIS # is generated exclusively by PGSO (never encoded by RO)</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="px-4 sm:px-6 pt-6 pb-6 space-y-5">
+              <div id="ris-number-box" class="p-4 rounded-xl border border-dashed border-amber-300 bg-amber-50/50 space-y-1.5">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-[11px] font-bold uppercase tracking-wider text-amber-800" id="ris-box-label">Pending PGSO Sequential RIS #</span>
+                  <span id="ris-status-badge" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-800">Unnumbered</span>
+                </div>
+                <div id="ris-number-value" class="text-lg font-bold font-mono text-foreground">
+                  Next in Queue: #3203
+                </div>
+                <p id="ris-box-help" class="text-xs text-muted-foreground">
+                  Complete the Verification Checklist on the right to unlock RIS generation.
+                </p>
+              </div>
+
+              <dl class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                <div>
+                  <dt class="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Fuel Type &amp; Qty</dt>
+                  <dd id="fuel-qty-display" class="mt-1 text-sm font-bold font-mono text-foreground">40.0 Liters</dd>
+                  <dd id="fuel-grade-display" class="text-xs text-muted-foreground">Automotive Diesel</dd>
+                </div>
+                <div>
+                  <dt class="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Charged To</dt>
+                  <dd id="fuel-charge-display" class="mt-1 text-sm font-bold text-foreground">PEO Budget</dd>
+                  <dd id="fuel-cost-display" class="text-xs font-mono text-muted-foreground">Est. ₱2,740.00</dd>
+                </div>
+                <div>
+                  <dt class="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Requested By</dt>
+                  <dd id="ris-req-sign" class="mt-1 text-xs font-semibold text-foreground">Engr. Ana Santos</dd>
+                  <dd class="text-[11px] text-muted-foreground">RO Head</dd>
+                </div>
+                <div>
+                  <dt class="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Approved By</dt>
+                  <dd id="ris-app-sign" class="mt-1 text-xs font-semibold text-foreground">Don Eduardo Padilla</dd>
+                  <dd id="ris-app-role" class="text-[11px] text-muted-foreground">Provincial Administrator</dd>
+                </div>
+              </dl>
+            </div>
+          </section>
+
+        </div>
+      </div>
+
+      <!-- =====================================================
+           RIGHT 4 COLUMNS (STICKY RAIL): AUTO CHECKLIST + ACTIONS + REQUEST ACTIVITY TIMELINE
+           ===================================================== -->
+      <aside class="lg:col-span-4 lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto lg:pr-1 space-y-5">
+
+        <!-- STICKY CARD 1: PGSO VERIFICATION CHECKLIST (Auto-Generated per Request Type & Channel) -->
+        <section class="rounded-xl border border-border bg-card shadow-xs overflow-hidden">
+          <div class="px-5 pt-6 pb-4 border-b border-border flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm sm:text-base font-bold text-foreground">PGSO Verification Checklist</h2>
+              <p id="checklist-subtitle" class="text-[11px] text-muted-foreground mt-0.5">Auto-built from request type &amp; approval channel</p>
+            </div>
+            <span id="checklist-progress-pill" class="px-2 py-0.5 rounded-full text-[11px] font-mono font-bold bg-amber-50 text-amber-800 border border-amber-300 shrink-0">
+              0/0
+            </span>
+          </div>
+
+          <div class="p-5 space-y-4">
+            <div id="pgso-checklist" class="space-y-2.5 text-xs">
+              <!-- Auto-checked & Manual PGSO signature/compliance checkboxes rendered here -->
+            </div>
+
+            <!-- Action Buttons at bottom of Sticky Checklist Card -->
+            <div class="pt-4 border-t border-border space-y-2.5">
+              <button
+                type="button"
+                id="btn-primary-approve"
+                onclick="issueSequentialRis()"
+                class="w-full h-10 px-4 rounded-lg bg-primary hover:bg-blue-800 text-white font-semibold text-xs inline-flex items-center justify-center gap-2 transition-colors shadow-xs cursor-pointer"
+              >
+                <svg class="size-4 shrink-0" viewBox="0 0 256 256" fill="currentColor">
+                  <path d="M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z"></path>
+                </svg>
+                <span id="btn-primary-label">Generate RIS #3203 &amp; Approve Unit</span>
+              </button>
+
+              <p id="btn-primary-hint" class="text-[11px] text-center text-muted-foreground hidden">
+                Check all required items above before generating RIS #.
+              </p>
+
+              <div id="secondary-actions-row" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  id="btn-return-ro"
+                  onclick="openReturnModal()"
+                  class="w-full h-9 px-3 rounded-lg border border-amber-300 bg-amber-50/70 hover:bg-amber-100 text-amber-900 text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                >
+                  <svg class="size-4 text-amber-600 shrink-0" viewBox="0 0 256 256" fill="currentColor">
+                    <path d="M224,128a96,96,0,0,1-94.71,96H128A95.38,95.38,0,0,1,62.1,197.8a8,8,0,0,1,11-11.63A80,80,0,1,0,71.43,71.39a3.07,3.07,0,0,1-.26.25L44.59,96H72a8,8,0,0,1,0,16H24a8,8,0,0,1-8-8V56a8,8,0,0,1,16,0V85.8L60.25,60A96,96,0,0,1,224,128Z"></path>
+                  </svg>
+                  <span>Return to RO</span>
+                </button>
+
+                <button
+                  type="button"
+                  id="btn-reject-request"
+                  onclick="openRejectModal()"
+                  class="w-full h-9 px-3 rounded-lg border border-rose-300 bg-rose-50/70 hover:bg-rose-100 text-rose-800 text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                >
+                  <svg class="size-4 text-rose-600 shrink-0" viewBox="0 0 256 256" fill="currentColor">
+                    <path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm37.66-133.66a8,8,0,0,1,0,11.32L139.31,128l26.35,26.34a8,8,0,0,1-11.32,11.32L128,139.31l-26.34,26.35a8,8,0,0,1-11.32-11.32L116.69,128,90.34,101.66a8,8,0,0,1,11.32-11.32L128,116.69l26.34-26.35A8,8,0,0,1,165.66,82.34Z"></path>
+                  </svg>
+                  <span>Reject Request</span>
+                </button>
+              </div>
+              <p id="secondary-actions-note" class="text-[11px] text-center text-muted-foreground hidden">
+                Pre-dispatch Return and Reject actions are locked once RIS is issued or closed.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <!-- STICKY CARD 2 (BELOW CHECKLIST): REQUEST ACTIVITY TIMELINE -->
+        <section class="rounded-xl border border-border bg-card p-5 shadow-2xs space-y-4">
+          <div class="flex items-center justify-between pb-3 border-b border-border">
+            <h3 class="text-sm font-bold text-foreground">Request Activity Timeline</h3>
+            <span class="text-[11px] font-mono text-muted-foreground" id="audit-tt-label">PEO-26-0001</span>
+          </div>
+          <div id="audit-timeline" class="space-y-3.5 text-xs max-h-64 overflow-y-auto pr-1">
+            <!-- Populated by JS -->
+          </div>
+        </section>
+
+      </aside>
+
+    </div>
+
+  </main>
+
+  <!-- =====================================================
+       RETURN WITH DEFICIENCY MODAL
+       ===================================================== -->
+  <div id="modal-return" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-card border border-border rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-start justify-between pb-3 border-b border-border">
+        <div>
+          <h3 class="text-base font-bold text-foreground">Return Request to Requesting Office</h3>
+          <p class="text-xs text-muted-foreground mt-0.5">PGSO does not alter RO fields directly. Specify what the RO must fix.</p>
+        </div>
+        <button type="button" onclick="closeReturnModal()" class="size-8 rounded-lg hover:bg-muted text-muted-foreground flex items-center justify-center cursor-pointer">
+          <svg class="size-4" viewBox="0 0 256 256" fill="currentColor"><path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"></path></svg>
+        </button>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label for="return-reason-select" class="block text-xs font-bold text-foreground mb-1.5">
+            Deficiency Category <span class="text-destructive">*</span>
+          </label>
+          <div class="relative">
+            <select id="return-reason-select" class="appearance-none w-full h-10 pl-3 pr-9 rounded-lg border border-input bg-card text-xs font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40 cursor-pointer">
+              <option value="Missing Governor / Provincial Administrator signature">Missing Governor / Provincial Administrator signature</option>
+              <option value="Missing Office Head signature / endorsement">Missing Office Head signature / endorsement</option>
+              <option value="Paper details do not match system entry">Paper details do not match system entry</option>
+              <option value="Unreadable or missing Travel Order / Borrowed Memo scan">Unreadable or missing Travel Order / Borrowed Memo scan</option>
+              <option value="Missing Travel Order after urgent / weekend dispatch">Missing Travel Order after urgent / weekend dispatch</option>
+              <option value="PGSO Pool Vehicle / Driver Unavailable on Date">PGSO Pool Vehicle / Driver Unavailable on Date (reschedule or switch vehicle)</option>
+              <option value="Expired LTO Registration or GSIS Insurance">Expired LTO Registration or GSIS Insurance (replace vehicle)</option>
+              <option value="Failed PGSO IRP Check (External OR/CR or License)">Failed PGSO IRP Check (External OR/CR or License)</option>
+            </select>
+            <svg class="size-4 text-muted-foreground pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" viewBox="0 0 256 256" fill="currentColor"><path d="M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z"></path></svg>
+          </div>
+        </div>
+
+        <div>
+          <label for="return-remarks" class="block text-xs font-bold text-foreground mb-1.5">
+            Remarks / Specific Instructions for RO <span class="text-destructive">*</span>
+          </label>
+          <textarea id="return-remarks" rows="3" placeholder="e.g., Please collect Provincial Administrator wet-ink signature on RIS Approved By before returning." class="w-full p-3 rounded-lg border border-input bg-card text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"></textarea>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-end gap-2 pt-2 border-t border-border">
+        <button type="button" onclick="closeReturnModal()" class="h-9 px-4 rounded-lg border border-border bg-card hover:bg-muted text-xs font-semibold cursor-pointer">Cancel</button>
+        <button type="button" onclick="confirmReturn()" class="h-9 px-4 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold cursor-pointer">Confirm Return to RO</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================
+       REJECT REQUEST MODAL (PERMANENT DISAPPROVAL)
+       ===================================================== -->
+  <div id="modal-reject" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-card border border-border rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-start justify-between pb-3 border-b border-border">
+        <div>
+          <h3 class="text-base font-bold text-rose-700">Reject Request Permanently</h3>
+          <p class="text-xs text-muted-foreground mt-0.5" id="reject-modal-sub">Disapprove request without issuing an RIS number.</p>
+        </div>
+        <button type="button" onclick="closeRejectModal()" class="size-8 rounded-lg hover:bg-muted text-muted-foreground flex items-center justify-center cursor-pointer">
+          <svg class="size-4" viewBox="0 0 256 256" fill="currentColor"><path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"></path></svg>
+        </button>
+      </div>
+
+      <div id="reject-context-note" class="p-3 rounded-lg bg-rose-50/70 border border-rose-200 text-[11px] text-rose-900 leading-relaxed">
+        <!-- Dynamically populated by openRejectModal() -->
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label for="reject-reason-select" class="block text-xs font-bold text-foreground mb-1.5">
+            Rejection Reason <span class="text-destructive">*</span>
+          </label>
+          <div class="relative">
+            <select id="reject-reason-select" class="appearance-none w-full h-10 pl-3 pr-9 rounded-lg border border-input bg-card text-xs font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-rose-500/40 cursor-pointer">
+              <option value="No PGSO Pool Vehicle / Driver Available on Requested Date">No PGSO Pool Vehicle / Driver Available on Requested Date</option>
+              <option value="Civilian / Public Lending Disapproved">Civilian / Public Lending Disapproved</option>
+              <option value="Expired LTO Registration / Uninsured Vehicle">Expired LTO Registration / Uninsured Vehicle</option>
+              <option value="Failed PGSO IRP Check (Invalid External OR/CR or License)">Failed PGSO IRP Check (Invalid External OR/CR or License)</option>
+              <option value="Non-Compliant / Unauthorized Trip Purpose">Non-Compliant / Unauthorized Trip Purpose</option>
+            </select>
+            <svg class="size-4 text-muted-foreground pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" viewBox="0 0 256 256" fill="currentColor"><path d="M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z"></path></svg>
+          </div>
+        </div>
+
+        <div>
+          <label for="reject-remarks" class="block text-xs font-bold text-foreground mb-1.5">
+            Official Rejection Remarks <span class="text-destructive">*</span>
+          </label>
+          <textarea id="reject-remarks" rows="3" placeholder="e.g., All PGSO Coaster/Van units are committed on Mar 28, 2026; lending request cannot be accommodated." class="w-full p-3 rounded-lg border border-input bg-card text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-rose-500/40"></textarea>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-end gap-2 pt-2 border-t border-border">
+        <button type="button" onclick="closeRejectModal()" class="h-9 px-4 rounded-lg border border-border bg-card hover:bg-muted text-xs font-semibold cursor-pointer">Cancel</button>
+        <button type="button" onclick="confirmReject()" class="h-9 px-4 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold cursor-pointer">Confirm Reject Request</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================
+       DOCUMENT SCAN PREVIEW MODAL
+       ===================================================== -->
+  <div id="modal-scan" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-card border border-border rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-start justify-between pb-3 border-b border-border">
+        <div>
+          <h3 class="text-base font-bold text-foreground">Uploaded Supporting Documents</h3>
+          <p class="text-xs text-muted-foreground mt-0.5" id="scan-modal-sub">TO-2026-0418 • Signed Travel Order &amp; Attachments</p>
+        </div>
+        <button type="button" onclick="closeScanModal()" class="size-8 rounded-lg hover:bg-muted text-muted-foreground flex items-center justify-center cursor-pointer">
+          <svg class="size-4" viewBox="0 0 256 256" fill="currentColor"><path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"></path></svg>
+        </button>
+      </div>
+      <div id="scan-doc-list" class="space-y-3 text-xs">
+        <!-- Populated by JS -->
+      </div>
+      <div class="flex justify-end pt-2 border-t border-border">
+        <button type="button" onclick="closeScanModal()" class="h-9 px-4 rounded-lg bg-primary text-white text-xs font-semibold cursor-pointer">Close Preview</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Banner -->
+  <div id="toast-banner" class="fixed bottom-5 right-5 z-50 hidden bg-slate-900 text-white text-xs font-medium px-4 py-3 rounded-xl shadow-lg border border-slate-700 max-w-sm"></div>
+
+  <script>
+    let nextRisCounter = 3203;
+    let currentScenarioKey = 'convoy';
+    let currentUnitIndex = 0;
+
+    // Checklist item schema:
+    // { label: string, sub?: string, mode: 'auto' | 'manual' | 'locked' | 'pool-vehicle' | 'pool-driver', checked: boolean }
+    const scenarios = {
+      'convoy': {
+        title: 'Convoy Request Review: <span class="font-mono text-primary">PEO-26-0001 &amp; 0002</span>',
+        badge: 'Mixed Convoy (2 Units)',
+        subtitle: 'Provincial Engineering Office • Daet Capitol ↔ Labo Project Sites (Fundado) • Travel Date: Mar 28, 2026',
+        statusText: 'Ready for PGSO Verification',
+        statusTone: 'amber',
+        stepStage: 3,
+        stepLabels: ['Submitted / TO Attached', 'Head & GO/PA Signed', 'PGSO Verify & RIS #', 'Ready / Dispatched'],
+        gate: null,
+        to: {
+          ref: 'TO-2026-0418',
+          office: 'Provincial Engineering Office (PEO)',
+          dates: 'Mar 28, 2026 (1 Day)',
+          time: '07:30 AM – 05:00 PM',
+          dest: 'Labo Project Sites (Brgy. Fundado)',
+          purpose: 'Road & Bridge Inspection',
+          manifest: 'Engr. Ana Santos + 10 Staff',
+          manifestSub: '2 vehicles grouped under 1 Travel Order',
+          docs: [
+            { name: 'Signed_Travel_Order_TO-2026-0418.pdf', note: 'Approved by Provincial Administrator Don Eduardo Padilla' },
+            { name: 'Physical_Paper_TT_RIS_PEO-26-0001_Scan.jpg', note: 'Counter hardcopy for Unit 1/2 — check wet-ink signatures' }
+          ]
+        },
+        units: [
+          {
+            tt: 'PEO-26-0001',
+            unitBadge: 'Convoy 1/2',
+            channel: 'Paper Approval',
+            sourcingLabel: 'RO Own Vehicle',
+            vehicle: 'SAB-3412 — Toyota Hilux 4x4 (PEO)',
+            compliance: 'Valid • Capitol LTO & GSIS Active',
+            complianceTone: 'emerald',
+            canEditPool: false,
+            needsPoolVehicle: false,
+            needsPoolDriver: false,
+            driver: 'Ricardo Morales',
+            driverSub: 'RO Assigned Chauffeur • LTO License Active',
+            passengers: 'Engr. Ana Santos + 3 Survey Staff',
+            fuelQty: '40.0 Liters',
+            fuelGrade: 'Automotive Diesel',
+            chargeTo: 'PEO Budget',
+            cost: 'Est. ₱2,740.00',
+            reqSign: 'Engr. Ana Santos (Paper Ink)',
+            appSign: 'Don Eduardo Padilla (Paper Ink)',
+            appRole: 'Provincial Administrator',
+            risIssued: null,
+            checklist: [
+              { label: 'Capitol Fleet LTO & GSIS Valid', sub: 'SAB-3412 checked automatically', mode: 'auto', checked: true },
+              { label: 'Verify TO-2026-0418 wet-ink sign & dates', sub: 'Physical Travel Order matches Mar 28 span', mode: 'manual', checked: false },
+              { label: 'Verify Trip Ticket wet-ink signature', sub: 'PEO Head Engr. Ana Santos signed TT hardcopy', mode: 'manual', checked: false },
+              { label: 'Verify RIS wet-ink signatures (Head & Prov. Admin)', sub: 'Check Requested By + Approved By before stamping RIS #', mode: 'manual', checked: false }
+            ]
+          },
+          {
+            tt: 'PEO-26-0002',
+            unitBadge: 'Convoy 2/2',
+            channel: 'Digital Approval',
+            sourcingLabel: 'PGSO Central Pool (Both Vehicle & Driver)',
+            vehicle: 'Awaiting PGSO Pool Assignment',
+            compliance: 'Valid • Capitol Pool Ready',
+            complianceTone: 'amber',
+            canEditPool: true,
+            needsPoolVehicle: true,
+            needsPoolDriver: true,
+            assignedVehicle: '',
+            assignedDriver: '',
+            reliefDriver: '',
+            driver: 'To be assigned by PGSO Motorpool',
+            driverSub: 'PGSO assigns Primary Driver (+ Relief Driver if needed)',
+            passengers: 'Inspection & Survey Crew (8 Pax)',
+            fuelQty: '45.0 Liters',
+            fuelGrade: 'Automotive Diesel',
+            chargeTo: 'PGSO Central Pool',
+            cost: 'Est. ₱3,082.50',
+            reqSign: 'Engr. Ana Santos (Digital Stamp)',
+            appSign: 'Don Eduardo Padilla (Digital Stamp)',
+            appRole: 'Provincial Administrator',
+            risIssued: null,
+            checklist: [
+              { label: 'RO Head Digital Stamp Recorded', sub: 'Engr. Ana Santos signed on Mar 25, 04:15 PM', mode: 'auto', checked: true },
+              { label: 'Governor / Prov. Admin Digital Stamp Recorded', sub: 'Don Eduardo Padilla signed on Mar 26, 09:40 AM', mode: 'auto', checked: true },
+              { label: 'Assign PGSO Pool Vehicle', sub: 'Select an available Pool unit in Section 2', mode: 'pool-vehicle', checked: false },
+              { label: 'Assign PGSO Pool Driver(s)', sub: 'Select primary driver (plus relief if needed)', mode: 'pool-driver', checked: false }
+            ]
+          }
+        ],
+        audit: [
+          { tag: 'GO', title: 'Executive Approval Completed', desc: 'Mar 26, 09:40 AM • Don Eduardo Padilla signed Unit 2 digitally; TO-2026-0418 attached.' },
+          { tag: 'RO', title: 'Mixed Convoy Submitted by PEO', desc: 'Mar 25, 04:15 PM • Engr. Ana Santos submitted Unit 1 (Paper) and Unit 2 (Digital Pool).' }
+        ]
+      },
+
+      'drivers-only': {
+        title: 'Multi-Unit Pool Driver Request: <span class="font-mono text-primary">PAgO-26-0011</span>',
+        badge: 'Driver / Drivers Only (2 Office Units)',
+        subtitle: 'Provincial Agriculture Office • Daet ↔ Paracale & Jose Panganiban • Travel Date: Mar 30, 2026',
+        statusText: 'PGSO Assigns Driver(s) + RIS',
+        statusTone: 'amber',
+        stepStage: 3,
+        stepLabels: ['Submitted / TO Attached', 'Head & GO/PA Signed', 'PGSO Verify & RIS #', 'Ready / Dispatched'],
+        gate: null,
+        to: {
+          ref: 'TO-2026-0425',
+          office: 'Provincial Agriculture Office (PAgO)',
+          dates: 'Mar 30, 2026 (1 Day)',
+          time: '06:30 AM – 06:00 PM',
+          dest: 'Paracale & Jose Panganiban',
+          purpose: 'Rice Seed Distribution Monitoring',
+          manifest: '8 PAgO Field Technicians (2 Office Vehicles)',
+          manifestSub: 'RO provides 2 vehicles; PGSO decides & assigns Pool Driver(s)',
+          docs: [
+            { name: 'TO-2026-0425_PAgO_Seed_Distribution.pdf', note: 'Signed by Governor Joseph Ascutia' },
+            { name: 'Paper_TT_RIS_PAgO-26-0011_Hardcopy.jpg', note: '2 Units under 1 Paper Batch — check ink signatures' }
+          ]
+        },
+        units: [
+          {
+            tt: 'PAgO-26-0011-A',
+            unitBadge: 'Unit 1/2',
+            channel: 'Paper Approval',
+            sourcingLabel: 'Driver / Drivers Only (RO Vehicle)',
+            vehicle: 'SGZ-401 — Isuzu D-Max Dropside (PAgO Own)',
+            compliance: 'Valid • Capitol LTO & GSIS Active',
+            complianceTone: 'emerald',
+            canEditPool: true,
+            needsPoolVehicle: false,
+            needsPoolDriver: true,
+            assignedDriver: '',
+            reliefDriver: '',
+            driver: 'PGSO decides Primary (+ Relief if needed)',
+            driverSub: 'RO checked Driver / Drivers Only — PGSO assigns manpower',
+            passengers: '4 Field Technicians + Seedling Cargo',
+            fuelQty: '25.0 Liters',
+            fuelGrade: 'Automotive Diesel',
+            chargeTo: 'PAgO Budget',
+            cost: 'Est. ₱1,712.50',
+            reqSign: 'Engr. Maria Lim (Paper Ink)',
+            appSign: 'Hon. Joseph Ascutia (Paper Ink)',
+            appRole: 'Provincial Governor',
+            risIssued: null,
+            checklist: [
+              { label: 'Capitol Fleet LTO & GSIS Valid', sub: 'SGZ-401 checked automatically', mode: 'auto', checked: true },
+              { label: 'Verify TO, TT & RIS wet-ink signatures', sub: 'PAgO Head + Governor signed hardcopies', mode: 'manual', checked: false },
+              { label: 'Assign PGSO Pool Driver(s) for Unit 1', sub: 'Choose primary driver (add relief driver if needed)', mode: 'pool-driver', checked: false }
+            ]
+          },
+          {
+            tt: 'PAgO-26-0011-B',
+            unitBadge: 'Unit 2/2',
+            channel: 'Paper Approval',
+            sourcingLabel: 'Driver / Drivers Only (RO Vehicle)',
+            vehicle: 'SGZ-402 — Toyota Hilux Utility (PAgO Own)',
+            compliance: 'Valid • Capitol LTO & GSIS Active',
+            complianceTone: 'emerald',
+            canEditPool: true,
+            needsPoolVehicle: false,
+            needsPoolDriver: true,
+            assignedDriver: '',
+            reliefDriver: '',
+            driver: 'PGSO decides Primary (+ Relief if needed)',
+            driverSub: 'Unit 2 receives its own Trip Ticket & RIS #',
+            passengers: '4 Field Technicians',
+            fuelQty: '25.0 Liters',
+            fuelGrade: 'Automotive Diesel',
+            chargeTo: 'PAgO Budget',
+            cost: 'Est. ₱1,712.50',
+            reqSign: 'Engr. Maria Lim (Paper Ink)',
+            appSign: 'Hon. Joseph Ascutia (Paper Ink)',
+            appRole: 'Provincial Governor',
+            risIssued: null,
+            checklist: [
+              { label: 'Capitol Fleet LTO & GSIS Valid', sub: 'SGZ-402 checked automatically', mode: 'auto', checked: true },
+              { label: 'Verify TO, TT & RIS wet-ink signatures', sub: 'PAgO Head + Governor signed hardcopies', mode: 'manual', checked: false },
+              { label: 'Assign PGSO Pool Driver(s) for Unit 2', sub: 'Must not conflict with Unit 1 driver', mode: 'pool-driver', checked: false }
+            ]
+          }
+        ],
+        audit: [
+          { tag: 'RO', title: 'Paper Batch Received at PGSO Counter', desc: 'Mar 27, 08:20 AM • PAgO liaison presented signed physical papers for 2 vehicles requesting Pool Driver(s).' }
+        ]
+      },
+
+      'waiting-go': {
+        title: 'Early Preview (Read-Only): <span class="font-mono text-primary">PHO-26-0019</span>',
+        badge: 'Digital • Waiting GO / Prov. Admin',
+        subtitle: 'Provincial Health Office • Daet ↔ Sta. Elena Rural Health Unit • Travel Date: Mar 29, 2026',
+        statusText: 'Waiting GO / PA Sign-Off (View-Only)',
+        statusTone: 'blue',
+        stepStage: 2,
+        stepLabels: ['Submitted / TO Attached', 'Awaiting GO / PA Sign', 'PGSO Verify & RIS #', 'Ready / Dispatched'],
+        gate: {
+          tone: 'amber',
+          title: 'Early Preview Only — Not Editable Until Governor / Prov. Admin Signs',
+          text: 'PGSO can view upcoming requests right after Office Head approval for awareness, but assignment and RIS numbering stay locked and read-only until Governor or Provincial Administrator signs.',
+          locked: true
+        },
+        to: {
+          ref: 'TO-2026-0422',
+          office: 'Provincial Health Office (PHO)',
+          dates: 'Mar 29, 2026 (1 Day)',
+          time: '07:00 AM – 04:30 PM',
+          dest: 'Sta. Elena Rural Health Unit',
+          purpose: 'Vaccine Cold-Chain Delivery',
+          manifest: 'Dr. Elena Cruz + 3 Medical Staff',
+          manifestSub: 'Single vehicle request • Digital mode',
+          docs: [
+            { name: 'TO-2026-0422_Vaccine_Cold_Chain.pdf', note: 'Attached by PHO • Endorsed by Office Head' }
+          ]
+        },
+        units: [
+          {
+            tt: 'PHO-26-0019',
+            unitBadge: 'Early Preview',
+            channel: 'Digital Approval',
+            sourcingLabel: 'PGSO Central Pool (Vehicle Only — RO Driver)',
+            vehicle: 'Pending Governor / PA Sign — PGSO assigns vehicle once approved',
+            compliance: 'Locked (Waiting Executive Signature)',
+            complianceTone: 'amber',
+            canEditPool: false,
+            needsPoolVehicle: false,
+            needsPoolDriver: false,
+            driver: 'E. Bautista (PHO Staff Driver)',
+            driverSub: 'RO provides own driver • Licensed Active',
+            passengers: 'Dr. Elena Cruz + 3 Medical Cold-Chain Staff',
+            fuelQty: '30.0 Liters',
+            fuelGrade: 'Automotive Diesel',
+            chargeTo: 'PHO Budget',
+            cost: 'Est. ₱2,055.00',
+            reqSign: 'Dr. Elena Cruz (Digital Stamp)',
+            appSign: 'Pending Executive Sign-Off',
+            appRole: 'Governor / Prov. Admin',
+            risIssued: null,
+            checklist: [
+              { label: 'RO Head Digital Stamp Recorded', sub: 'Dr. Elena Cruz signed Mar 27, 09:05 AM', mode: 'auto', checked: true },
+              { label: 'Governor / Prov. Admin Digital Approval', sub: 'Waiting in GO / PA inbox — editing & RIS locked', mode: 'locked', checked: false }
+            ]
+          }
+        ],
+        audit: [
+          { tag: 'HD', title: 'PHO Office Head Approved (Early Preview Open)', desc: 'Mar 27, 09:05 AM • Routed to Governor / Prov. Admin; visible read-only to PGSO.' }
+        ]
+      },
+
+      'external-irp': {
+        title: 'External Borrowed Verification: <span class="font-mono text-primary">PTO-26-0008</span>',
+        badge: 'External Vehicle + Driver (IRP Gate)',
+        subtitle: 'Provincial Treasurer’s Office • Daet ↔ Naga City COA Regional Office • Travel Date: Mar 31, 2026',
+        statusText: 'Waiting PGSO IRP Clearance',
+        statusTone: 'amber',
+        stepStage: 2,
+        stepLabels: ['Submitted / TO Attached', 'IRP Check Pending', 'PGSO Verify & RIS #', 'Ready / Dispatched'],
+        gate: {
+          tone: 'amber',
+          title: 'PGSO IRP Verification Required Before RIS Issuance',
+          text: 'Because this trip uses an external borrowed vehicle (DPWH Strada) and external driver (D. Cruz), PGSO IRP must verify the OR/CR, insurance, and license first.',
+          locked: true,
+          showSimulateIrp: true
+        },
+        to: {
+          ref: 'TO-2026-0429',
+          office: 'Provincial Treasurer’s Office (PTO)',
+          dates: 'Mar 31, 2026 (1 Day)',
+          time: '06:00 AM – 06:00 PM',
+          dest: 'Naga City COA Regional Office',
+          purpose: 'Quarterly Remittance Audit Filing',
+          manifest: 'Treas. R. Navarro + 2 Examiners',
+          manifestSub: 'External Vehicle Borrowed via Inter-Agency Memo',
+          docs: [
+            { name: 'DPWH_Borrowed_Vehicle_Consent_ORCR.pdf', note: 'Queued for PGSO IRP check (OR/CR & Insurance)' },
+            { name: 'External_Driver_License_D_Cruz.jpg', note: 'Queued for PGSO IRP check (Restriction & Expiry)' },
+            { name: 'TO-2026-0429_COA_Regional_Filing.pdf', note: 'Approved by Governor • Validated' }
+          ]
+        },
+        units: [
+          {
+            tt: 'PTO-26-0008',
+            unitBadge: 'Single Unit',
+            channel: 'Digital Approval',
+            sourcingLabel: 'Borrowed External (DPWH Vehicle & External Driver)',
+            vehicle: 'SJA-9920 — DPWH Mitsubishi Strada Pick-up',
+            compliance: 'Pending IRP Check (OR/CR & License)',
+            complianceTone: 'amber',
+            canEditPool: false,
+            needsPoolVehicle: false,
+            needsPoolDriver: false,
+            driver: 'D. Cruz (DPWH External Driver)',
+            driverSub: 'External License verification queued in PGSO IRP',
+            passengers: 'Treas. R. Navarro + 2 PTO Examiners',
+            fuelQty: '35.0 Liters',
+            fuelGrade: 'Automotive Diesel',
+            chargeTo: 'PTO Budget',
+            cost: 'Est. ₱2,397.50',
+            reqSign: 'Treas. Ramon Navarro (Digital Stamp)',
+            appSign: 'Hon. Joseph Ascutia (Digital Stamp)',
+            appRole: 'Provincial Governor',
+            risIssued: null,
+            checklist: [
+              { label: 'RO Head Digital Stamp Recorded', sub: 'Treas. Ramon Navarro signed Mar 27, 10:15 AM', mode: 'auto', checked: true },
+              { label: 'Governor Digital Stamp Recorded', sub: 'Hon. Joseph Ascutia signed Mar 27, 11:02 AM', mode: 'auto', checked: true },
+              { label: 'PGSO IRP Clearance (External OR/CR & License)', sub: 'Blocked until IRP marks valid', mode: 'locked', checked: false }
+            ]
+          }
+        ],
+        audit: [
+          { tag: 'IRP', title: 'External Asset Flagged to PGSO IRP', desc: 'Mar 27, 11:03 AM • Automatic routing to IRP for OR/CR & External Driver License check.' },
+          { tag: 'GO', title: 'Governor Digitally Approved Request', desc: 'Mar 27, 11:02 AM • Hon. Joseph Ascutia approved regional trip.' }
+        ]
+      },
+
+      'urgent-docs': {
+        title: 'Urgent Walk-In Dispatch: <span class="font-mono text-primary">MDRRMO-26-0031</span>',
+        badge: 'Urgent / Emergency Walk-In',
+        subtitle: 'MDRRMO • Daet ↔ Mercedes Fish Port Flash Flood • Dispatched: Mar 27, 2026 (05:45 AM)',
+        statusText: 'Pending Follow-Up TO',
+        statusTone: 'rose',
+        stepStage: 4,
+        stepLabels: ['Urgent Counter Log', 'RIS #3201 Dispatched', 'Follow-Up TO Due', 'Close & Archive'],
+        gate: {
+          tone: 'amber',
+          title: 'Urgent Walk-In Dispatch — Signed Follow-Up Travel Order Due Next Working Day',
+          text: 'PGSO toggled Emergency Walk-In and skipped the Travel Order at dispatch so rescue crews could leave immediately with RIS #3201. Liquidation close-out stays locked until the signed Travel Order (submitted after dispatch) is verified.',
+          locked: false,
+          actionType: 'verify-urgent'
+        },
+        to: {
+          ref: 'FOLLOW-UP TO DUE',
+          office: 'MDRRMO (Disaster Response)',
+          dates: 'Mar 27, 2026 (Emergency Dispatch)',
+          time: '05:45 AM Departed Immediately',
+          dest: 'Mercedes Fish Port Flash Flood',
+          purpose: 'Immediate Rescue & Relief Dispatch',
+          manifest: 'MDRRMO Quick Response Team (5 Pax)',
+          manifestSub: 'PGSO Emergency Walk-In Toggle Used (TO Skipped at Counter)',
+          docs: [
+            { name: 'Emergency_Dispatch_Counter_Log_#3201.pdf', note: 'Issued RIS #3201 on the spot • Awaiting signed TO upload' }
+          ]
+        },
+        units: [
+          {
+            tt: 'MDRRMO-26-0031',
+            unitBadge: 'Urgent',
+            channel: 'Walk-In Counter',
+            sourcingLabel: 'RO Rescue Fleet (Own Vehicle)',
+            vehicle: 'SKR-8812 — Rescue 4x4 (MDRRMO)',
+            compliance: 'Valid • Capitol LTO & GSIS Active',
+            complianceTone: 'emerald',
+            canEditPool: false,
+            needsPoolVehicle: false,
+            needsPoolDriver: false,
+            driver: 'R. Balon',
+            driverSub: 'MDRRMO Rescue Chauffeur • Active',
+            passengers: 'MDRRMO Quick Response Team (5 Pax)',
+            fuelQty: '60.0 Liters',
+            fuelGrade: 'Automotive Diesel',
+            chargeTo: 'MDRRMO Budget',
+            cost: 'Est. ₱4,110.00',
+            reqSign: 'MDRRMO Duty Officer',
+            appSign: 'Follow-Up Signed TO Due',
+            appRole: 'Submitted After Dispatch',
+            risIssued: '#3201',
+            checklist: [
+              { label: 'Capitol Fleet LTO & GSIS Valid', sub: 'SKR-8812 auto-verified', mode: 'auto', checked: true },
+              { label: 'Emergency Dispatch & RIS #3201 Logged', sub: 'PGSO officer logged reason at counter dispatch', mode: 'auto', checked: true },
+              { label: 'Signed Follow-Up Travel Order Received', sub: 'Use banner button when RO brings/uploads signed TO', mode: 'locked', checked: false }
+            ]
+          }
+        ],
+        audit: [
+          { tag: 'RIS', title: 'Urgent RIS #3201 Issued On-The-Spot', desc: 'Mar 27, 05:45 AM • PGSO toggled Emergency Walk-In (Skip TO first) for rescue dispatch.' }
+        ]
+      },
+
+      'backdated-ppdo': {
+        title: 'Weekend Backdated Dispatch: <span class="font-mono text-primary">PPDO-26-0005</span>',
+        badge: 'Backdated • Weekend Emergency',
+        subtitle: 'PPDO • Daet ↔ Basud Landslide Site • Sunday Trip: Mar 22, 2026 (Logged Mon Mar 23)',
+        statusText: 'Pending Follow-Up TO',
+        statusTone: 'amber',
+        stepStage: 4,
+        stepLabels: ['Sun Messenger Dispatch', 'Mon RIS #3202 Logged', 'Follow-Up TO Due', 'Close & Archive'],
+        gate: {
+          tone: 'amber',
+          title: 'Weekend Emergency Audit Tag — Signed Travel Order Follow-Up Required',
+          text: 'Dispatched Sunday via Messenger coordination while office was closed, then logged Monday with RIS #3202. Audit-tagged; close-out stays locked until signed Travel Order is verified.',
+          locked: false,
+          actionType: 'verify-urgent'
+        },
+        to: {
+          ref: 'FOLLOW-UP TO DUE',
+          office: 'Provincial Planning & Dev. Office (PPDO)',
+          dates: 'Mar 22, 2026 (Sunday Dispatch)',
+          time: '08:15 AM – 03:40 PM (Logged Mon)',
+          dest: 'Basud Landslide Assessment Site',
+          purpose: 'Emergency Geohazard Damage Assessment',
+          manifest: 'PPDO Rapid Assessment Team (4 Pax)',
+          manifestSub: 'Weekend Messenger Dispatch logged Monday morning',
+          docs: [
+            { name: 'Monday_Counter_Log_PPDO-26-0005.pdf', note: 'Backdated weekend dispatch record • Awaiting signed TO' }
+          ]
+        },
+        units: [
+          {
+            tt: 'PPDO-26-0005',
+            unitBadge: 'Backdated',
+            channel: 'Walk-In Counter',
+            sourcingLabel: 'PGSO Central Pool',
+            vehicle: 'SJA-1092 — PGSO Toyota Innova',
+            compliance: 'Valid • Capitol LTO & GSIS Active',
+            complianceTone: 'emerald',
+            canEditPool: false,
+            needsPoolVehicle: false,
+            needsPoolDriver: false,
+            driver: 'D. Navarro',
+            driverSub: 'PGSO Pool Chauffeur • Logged actual Sun times',
+            passengers: 'PPDO Rapid Assessment Team (4 Pax)',
+            fuelQty: '25.0 Liters',
+            fuelGrade: 'Automotive Diesel',
+            chargeTo: 'PPDO Budget',
+            cost: 'Est. ₱1,712.50',
+            reqSign: 'PPDO Duty Coordinator',
+            appSign: 'Follow-Up Signed TO Due',
+            appRole: 'Weekend Audit Tag',
+            risIssued: '#3202',
+            checklist: [
+              { label: 'Capitol Fleet LTO & GSIS Valid', sub: 'SJA-1092 auto-verified', mode: 'auto', checked: true },
+              { label: 'Sunday Dispatch & RIS #3202 Recorded', sub: 'Logged Monday morning with Audit Tag', mode: 'auto', checked: true },
+              { label: 'Signed Follow-Up Travel Order Received', sub: 'Required before closing ticket', mode: 'locked', checked: false }
+            ]
+          }
+        ],
+        audit: [
+          { tag: 'LOG', title: 'Monday Backdated Entry Logged (RIS #3202)', desc: 'Mar 23, 08:35 AM • Weekend emergency trip recorded; awaiting signed TO.' }
+        ]
+      },
+
+      'walkin-civ': {
+        title: 'Walk-In Civilian Lending: <span class="font-mono text-primary">CIV-26-0007</span>',
+        badge: 'Walk-In • Civilian Lending',
+        subtitle: 'Brgy. Camambugan (Public Lending) • Daet ↔ Naga Medical Mission • Travel Date: Mar 26, 2026',
+        statusText: 'Approved / In Transit',
+        statusTone: 'emerald',
+        stepStage: 4,
+        stepLabels: ['GO Endorsement', 'Pool & Driver Assigned', 'RIS #3200 Issued', 'In Transit'],
+        gate: null,
+        to: {
+          ref: 'GO-MEMO-2026-091',
+          office: 'Brgy. Camambugan (via Governor’s Office)',
+          dates: 'Mar 26, 2026 (1 Day)',
+          time: '06:00 AM – 07:00 PM',
+          dest: 'Naga City Medical Outreach Site',
+          purpose: 'Barangay Senior Citizens Medical Mission',
+          manifest: '24 Barangay Residents & Volunteers',
+          manifestSub: 'Encoded by PGSO Counter Staff (Walk-In)',
+          docs: [
+            { name: 'GO_Endorsement_Memo_Camambugan.pdf', note: 'Approved Governor’s Office endorsement for civilian lending' }
+          ]
+        },
+        units: [
+          {
+            tt: 'CIV-26-0007',
+            unitBadge: 'Walk-In',
+            channel: 'Walk-In Counter',
+            sourcingLabel: 'PGSO Central Pool (Civilian Lending)',
+            vehicle: 'SAA-8011 — Toyota Coaster 28-Seater (Pool)',
+            compliance: 'Valid • Capitol LTO & GSIS Active',
+            complianceTone: 'emerald',
+            canEditPool: false,
+            needsPoolVehicle: false,
+            needsPoolDriver: false,
+            driver: 'Jerome Salazar',
+            driverSub: 'PGSO Pool Chauffeur • Signed pickup TT & RIS',
+            passengers: 'Brgy. Camambugan Medical Mission Group (24 Pax)',
+            fuelQty: '55.0 Liters',
+            fuelGrade: 'Automotive Diesel',
+            chargeTo: 'PGSO Central Pool',
+            cost: 'Est. ₱3,767.50',
+            reqSign: 'GO Endorsement (Walk-In)',
+            appSign: 'Hon. Joseph Ascutia',
+            appRole: 'Provincial Governor',
+            risIssued: '#3200',
+            checklist: [
+              { label: 'GO Endorsement Memo Verified', sub: 'GO-MEMO-2026-091 verified at PGSO counter', mode: 'auto', checked: true },
+              { label: 'Pool Coaster & Driver Assigned', sub: 'SAA-8011 + Jerome Salazar dispatched', mode: 'auto', checked: true },
+              { label: 'Sequential RIS #3200 Issued', sub: 'Driver signed pickup TT & RIS', mode: 'auto', checked: true }
+            ]
+          }
+        ],
+        audit: [
+          { tag: 'RIS', title: 'RIS #3200 Issued & Driver Signed Pickup', desc: 'Mar 26, 05:50 AM • Jerome Salazar signed printed TT & RIS at depot.' }
+        ]
+      },
+
+      'capitol-borrowed': {
+        title: 'Capitol Borrowed Vehicle: <span class="font-mono text-primary">PSWDO-26-0014</span>',
+        badge: 'Capitol Inter-Office Borrowed',
+        subtitle: 'PSWDO borrowing PAssO Innova • Daet ↔ Vinzons DSWD Social Center • Travel Date: Mar 26, 2026',
+        statusText: 'Approved / Scheduled',
+        statusTone: 'emerald',
+        stepStage: 4,
+        stepLabels: ['TO & Consent Attached', 'Paper Ink Verified', 'RIS #3199 Issued', 'Ready for Dispatch'],
+        gate: null,
+        to: {
+          ref: 'TO-2026-0412',
+          office: 'Provincial Social Welfare & Dev. Office (PSWDO)',
+          dates: 'Mar 26, 2026 (1 Day)',
+          time: '08:00 AM – 04:00 PM',
+          dest: 'Vinzons DSWD Social Center',
+          purpose: 'Senior Citizen Aid Verification',
+          manifest: 'PSWDO Social Workers (5 Pax)',
+          manifestSub: 'Inter-office Capitol fleet sharing (PSWDO using PAssO unit)',
+          docs: [
+            { name: 'Lending_Head_Memo_PAssO_to_PSWDO.pdf', note: 'Signed consent from Lending Office Head (PAssO)' },
+            { name: 'Signed_Paper_TT_RIS_PSWDO-26-0014.pdf', note: 'Verified at counter • RIS #3199 stamped' }
+          ]
+        },
+        units: [
+          {
+            tt: 'PSWDO-26-0014',
+            unitBadge: 'Capitol Borrowed',
+            channel: 'Paper Approval',
+            sourcingLabel: 'Borrowed Capitol (PAssO Fleet)',
+            vehicle: 'SKB-2104 — Toyota Innova (PAssO)',
+            compliance: 'Valid • Capitol LTO & GSIS Auto-Verified',
+            complianceTone: 'emerald',
+            canEditPool: false,
+            needsPoolVehicle: false,
+            needsPoolDriver: false,
+            driver: 'L. Mendoza',
+            driverSub: 'Capitol Staff Chauffeur • License Active',
+            passengers: 'PSWDO Social Workers (5 Pax)',
+            fuelQty: '20.0 Liters',
+            fuelGrade: 'Automotive Diesel',
+            chargeTo: 'PSWDO Budget',
+            cost: 'Est. ₱1,370.00',
+            reqSign: 'PSWDO Head (Paper Ink)',
+            appSign: 'Don Eduardo Padilla (Paper Ink)',
+            appRole: 'Provincial Administrator',
+            risIssued: '#3199',
+            checklist: [
+              { label: 'Capitol Fleet LTO & GSIS Valid', sub: 'SKB-2104 auto-verified (no IRP gate)', mode: 'auto', checked: true },
+              { label: 'Lending Head Memo & Ink Signs Verified', sub: 'Verified by Marco Villanueva on Mar 25', mode: 'auto', checked: true },
+              { label: 'Sequential RIS #3199 Stamped', sub: 'Paper RIS stamped & ready for dispatch', mode: 'auto', checked: true }
+            ]
+          }
+        ],
+        audit: [
+          { tag: 'RIS', title: 'RIS #3199 Stamped & Cleared for Dispatch', desc: 'Mar 25, 02:10 PM • Marco Villanueva verified ink signs + PAssO memo and stamped #3199.' }
+        ]
+      },
+
+      'liquidation-peo': {
+        title: 'Post-Trip Liquidation Audit: <span class="font-mono text-primary">PEO-26-0004</span>',
+        badge: 'Digital • For Liquidation Audit',
+        subtitle: 'Provincial Engineering Office • Daet ↔ NEDA Region V, Legazpi City • Travel Date: Mar 24, 2026',
+        statusText: 'For Liquidation Audit',
+        statusTone: 'blue',
+        stepStage: 3,
+        stepLabels: ['Dispatched (RIS #3197)', 'RO Liquidation Entered', 'PGSO Audit & Signed Copy', 'Closed & Carried Over'],
+        gate: {
+          tone: 'amber',
+          title: 'Post-Trip Liquidation Audit Available',
+          text: 'RO submitted post-trip liquidation (58.5 L consumed of 60.0 L • 184 km • 1.5 L ending balance). Open the dedicated PGSO Liquidation Audit screen for itinerary edits & >20% / >2 km variance checks, or quickly mark Signed Copy Received below.',
+          locked: false,
+          actionType: 'mark-liq-closed'
+        },
+        to: {
+          ref: 'TO-2026-0395',
+          office: 'Provincial Engineering Office (PEO)',
+          dates: 'Mar 24, 2026 (1 Day)',
+          time: '05:30 AM – 07:45 PM (Actual Logged)',
+          dest: 'NEDA Region V, Legazpi City',
+          purpose: 'Regional Development Council Meeting',
+          manifest: 'Engr. Ana Santos + 2 Engineers',
+          manifestSub: '58.5 L consumed • 1.5 L ending balance carryover',
+          docs: [
+            { name: 'Driver_Signed_Physical_TT_PEO-26-0004.jpg', note: 'Required driver-signed hardcopy scan uploaded by RO' },
+            { name: 'Fuel_Pump_Receipt_RIS_3197.jpg', note: 'Matches 60.0 L issued under RIS #3197' }
+          ]
+        },
+        units: [
+          {
+            tt: 'PEO-26-0004',
+            unitBadge: 'For Liq. Audit',
+            channel: 'Digital Approval',
+            sourcingLabel: 'RO Own Vehicle',
+            vehicle: 'SJA-4410 — Ford Ranger (PEO)',
+            compliance: 'Valid • Returned with 1.5 L End Balance',
+            complianceTone: 'emerald',
+            canEditPool: false,
+            needsPoolVehicle: false,
+            needsPoolDriver: false,
+            driver: 'R. Morales',
+            driverSub: 'Driver-signed physical TT scan uploaded',
+            passengers: 'Engr. Ana Santos + 2 Engineers',
+            fuelQty: '58.5 / 60.0 Liters',
+            fuelGrade: 'Diesel Used (184 km)',
+            chargeTo: 'PEO Budget',
+            cost: 'End Bal: 1.5 L',
+            reqSign: 'Engr. Ana Santos',
+            appSign: 'Hon. Joseph Ascutia',
+            appRole: 'Provincial Governor',
+            risIssued: '#3197',
+            checklist: [
+              { label: 'Pre-Trip Clearances & RIS #3197 Verified', sub: 'Completed prior to dispatch', mode: 'auto', checked: true },
+              { label: 'Driver-Signed TT Copy Scan Attached', sub: 'Uploaded by PEO on Mar 25', mode: 'auto', checked: true },
+              { label: 'Verify Itinerary & Odometer Match Scan', sub: 'Confirm 58.5 L used & 184 km match hardcopy', mode: 'manual', checked: false }
+            ]
+          }
+        ],
+        audit: [
+          { tag: 'LIQ', title: 'Liquidation & Signed TT Scan Submitted by PEO', desc: 'Mar 25, 09:10 AM • Odometer 184 km, 58.5 L used. Awaiting PGSO Signed Copy Received.' }
+        ]
+      },
+
+      'liquidation-pho': {
+        title: 'Broken Odometer Audit: <span class="font-mono text-primary">PHO-26-0012</span>',
+        badge: 'Paper • No Odometer Flagged',
+        subtitle: 'Provincial Health Office • Daet ↔ Talisay & Vinzons RHU • Travel Date: Mar 21, 2026',
+        statusText: 'For Liquidation Audit',
+        statusTone: 'blue',
+        stepStage: 3,
+        stepLabels: ['Dispatched (RIS #3196)', 'No-Odometer Entered', 'PGSO Audit & Signed Copy', 'Closed & Carried Over'],
+        gate: {
+          tone: 'amber',
+          title: 'Marked "No Odometer" — Verify Manual Itinerary Leg Distance',
+          text: 'Vehicle SJN-636 has a broken odometer, so RO flagged "No Odometer" and encoded manual leg distance (38 km, 6.0 L used). Full itinerary editor will live in 04-ttp-liquidation-audit.html next.',
+          locked: false,
+          actionType: 'mark-liq-closed'
+        },
+        to: {
+          ref: 'TO-2026-0381',
+          office: 'Provincial Health Office (PHO)',
+          dates: 'Mar 21, 2026 (1 Day)',
+          time: '08:00 AM – 03:15 PM',
+          dest: 'Talisay & Vinzons RHU',
+          purpose: 'Maternal Health Monitoring',
+          manifest: 'PHO Midwives & Nurse Team (4 Pax)',
+          manifestSub: 'No Odometer Flagged • 38 km manual itinerary',
+          docs: [
+            { name: 'Signed_Physical_TT_PHO-26-0012.jpg', note: 'Includes handwritten itinerary legs & driver signature' }
+          ]
+        },
+        units: [
+          {
+            tt: 'PHO-26-0012',
+            unitBadge: 'No Odometer',
+            channel: 'Paper Approval',
+            sourcingLabel: 'RO Own Vehicle',
+            vehicle: 'SJN-636 — PHO Mitsubishi L300',
+            compliance: 'Flagged: Broken Odometer (Manual Distance)',
+            complianceTone: 'amber',
+            canEditPool: false,
+            needsPoolVehicle: false,
+            needsPoolDriver: false,
+            driver: 'M. Alano',
+            driverSub: 'PHO Staff Driver • Signed TT scan attached',
+            passengers: 'PHO Maternal Health Team (4 Pax)',
+            fuelQty: '6.0 Liters',
+            fuelGrade: 'Diesel Used (38 km manual)',
+            chargeTo: 'PHO Budget',
+            cost: 'RIS #3196',
+            reqSign: 'Dr. Elena Cruz',
+            appSign: 'Don Eduardo Padilla',
+            appRole: 'Provincial Administrator',
+            risIssued: '#3196',
+            checklist: [
+              { label: 'Pre-Trip Clearances & RIS #3196 Verified', sub: 'Completed prior to dispatch', mode: 'auto', checked: true },
+              { label: 'Driver-Signed TT Copy Scan Attached', sub: 'Uploaded by PHO on Mar 22', mode: 'auto', checked: true },
+              { label: 'Verify Manual Leg Distance (No Odometer)', sub: '38 km matches Daet–Talisay–Vinzons route', mode: 'manual', checked: false }
+            ]
+          }
+        ],
+        audit: [
+          { tag: 'LIQ', title: 'Paper Liquidation Encoded (No Odometer)', desc: 'Mar 22, 10:00 AM • RO flagged broken odometer and uploaded signed TT copy.' }
+        ]
+      },
+
+      'returned-pbo': {
+        title: 'Returned Deficiency Notice: <span class="font-mono text-primary">PBO-26-0003</span>',
+        badge: 'Returned to RO (No RIS Consumed)',
+        subtitle: 'Provincial Budget Office • Daet ↔ Legazpi DBM Regional Office • Travel Date: Mar 25, 2026',
+        statusText: 'Returned / Deficiency',
+        statusTone: 'rose',
+        stepStage: 2,
+        stepLabels: ['Submitted / TO Attached', 'Returned (Missing Sign)', 'PGSO Verify & RIS #', 'Ready / Dispatched'],
+        gate: {
+          tone: 'amber',
+          title: 'Returned by PGSO — Missing Governor / Provincial Administrator Signature',
+          text: 'Returned to PBO on Mar 24 because the RIS Approved By box lacked Governor or Provincial Administrator ink signature. Control number PBO-26-0003 stays preserved and zero RIS number was consumed.',
+          locked: true
+        },
+        to: {
+          ref: 'TO-2026-0388',
+          office: 'Provincial Budget Office (PBO)',
+          dates: 'Mar 25, 2026 (1 Day)',
+          time: '05:30 AM – 07:00 PM',
+          dest: 'Legazpi DBM Regional Office',
+          purpose: 'Annual Budget Review Submission',
+          manifest: 'PBO Budget Officers (3 Pax)',
+          manifestSub: 'TT # PBO-26-0003 preserved across return/resubmit',
+          docs: [
+            { name: 'Returned_Paper_RIS_PBO-26-0003.jpg', note: 'Deficiency: Box "Approved By" unsigned by Governor / PA' }
+          ]
+        },
+        units: [
+          {
+            tt: 'PBO-26-0003',
+            unitBadge: 'Returned',
+            channel: 'Paper Approval',
+            sourcingLabel: 'RO Own Vehicle',
+            vehicle: 'SKD-5120 — PBO Mitsubishi Montero',
+            compliance: 'Valid • Capitol LTO & GSIS Active',
+            complianceTone: 'emerald',
+            canEditPool: false,
+            needsPoolVehicle: false,
+            needsPoolDriver: false,
+            driver: 'C. Reyes',
+            driverSub: 'PBO Staff Driver',
+            passengers: 'PBO Budget Officers (3 Pax)',
+            fuelQty: '50.0 Liters',
+            fuelGrade: 'Automotive Diesel',
+            chargeTo: 'PBO Budget',
+            cost: 'Est. ₱3,425.00',
+            reqSign: 'PBO Head (Signed)',
+            appSign: 'Missing (Returned)',
+            appRole: 'Governor / Prov. Admin',
+            risIssued: null,
+            checklist: [
+              { label: 'Capitol Fleet LTO & GSIS Valid', sub: 'SKD-5120 auto-verified', mode: 'auto', checked: true },
+              { label: 'Governor / Prov. Admin Wet-Ink Signature', sub: 'Returned to RO — awaiting re-submission', mode: 'locked', checked: false }
+            ]
+          }
+        ],
+        audit: [
+          { tag: 'RET', title: 'Returned to PBO — Missing GO / PA Signatory', desc: 'Mar 24, 03:20 PM • Marco Villanueva returned request; TT # preserved, no RIS assigned.' }
+        ]
+      },
+
+      'closed-pgso': {
+        title: 'Closed Trip Archive: <span class="font-mono text-primary">PGSO-26-0009</span>',
+        badge: 'Liquidated • Closed',
+        subtitle: 'PGSO Asset Inventory • Daet ↔ Paracale Mining Sites • Completed: Mar 18, 2026',
+        statusText: 'Liquidated & Closed',
+        statusTone: 'emerald',
+        stepStage: 4,
+        stepLabels: ['Approved & RIS #3194', 'Dispatched Mar 18', 'Audited & Verified', 'Closed (12.0 L Bal.)'],
+        gate: null,
+        to: {
+          ref: 'TO-2026-0360',
+          office: 'Provincial General Services Office (PGSO)',
+          dates: 'Mar 18, 2026 (Completed)',
+          time: '07:00 AM – 04:45 PM',
+          dest: 'Paracale Mining Sites',
+          purpose: 'Property Inventory Verification',
+          manifest: 'PGSO Asset Team (4 Pax)',
+          manifestSub: 'Signed physical copy received Mar 19 • Ending balance 12.0 L carried over',
+          docs: [
+            { name: 'Archived_Signed_TT_PGSO-26-0009.pdf', note: 'Verified & stamped Signed Copy Received on Mar 19' }
+          ]
+        },
+        units: [
+          {
+            tt: 'PGSO-26-0009',
+            unitBadge: 'Archived',
+            channel: 'Digital Approval',
+            sourcingLabel: 'PGSO Central Pool',
+            vehicle: 'SAB-3412 — Toyota Hilux 4x4',
+            compliance: 'Closed • End Tank Balance: 12.0 L',
+            complianceTone: 'emerald',
+            canEditPool: false,
+            needsPoolVehicle: false,
+            needsPoolDriver: false,
+            driver: 'R. Morales',
+            driverSub: 'Driver signed TT & RIS #3194 archived',
+            passengers: 'PGSO Property Inventory Team (4 Pax)',
+            fuelQty: '28.0 / 40.0 L Used',
+            fuelGrade: '12.0 L Ending Balance',
+            chargeTo: 'PGSO Pool',
+            cost: 'RIS #3194 Closed',
+            reqSign: 'PGSO Head (Digital)',
+            appSign: 'Don Eduardo Padilla',
+            appRole: 'Provincial Administrator',
+            risIssued: '#3194',
+            checklist: [
+              { label: 'Pre-Trip Approvals & RIS #3194 Verified', sub: 'Completed Mar 17', mode: 'auto', checked: true },
+              { label: 'Signed Physical TT Copy Received', sub: 'Marked received Mar 19 by Marco Villanueva', mode: 'auto', checked: true },
+              { label: '12.0 L Ending Balance Carried Over', sub: 'Linked to SAB-3412 next trip', mode: 'auto', checked: true }
+            ]
+          }
+        ],
+        audit: [
+          { tag: 'OK', title: 'Marked Signed Copy Received & Closed', desc: 'Mar 19, 11:15 AM • Marco Villanueva archived PGSO-26-0009 (12.0 L carryover).' }
+        ]
+      },
+
+      'cancelled-passo': {
+        title: 'Cancelled Record Log: <span class="font-mono text-muted-foreground line-through">PAssO-26-0002</span>',
+        badge: 'Cancelled Pre-Issuance',
+        subtitle: 'Provincial Assessor’s Office • San Vicente Tax Mapping • Scheduled: Mar 16, 2026',
+        statusText: 'Cancelled (TT # Preserved)',
+        statusTone: 'rose',
+        stepStage: 2,
+        stepLabels: ['Submitted by PAssO', 'Cancelled Pre-RIS', 'Zero RIS Used', 'Audit Preserved'],
+        gate: {
+          tone: 'amber',
+          title: 'Pre-Issuance Cancellation — Control Number Preserved for Audit',
+          text: 'Cancelled by Requesting Office (trip rescheduled) before PGSO issued any RIS number. TT # PAssO-26-0002 remains logged as Cancelled so there are no unexplained number gaps.',
+          locked: true
+        },
+        to: {
+          ref: 'TO-2026-0349',
+          office: 'Provincial Assessor’s Office (PAssO)',
+          dates: 'Mar 16, 2026 (Cancelled)',
+          time: 'Rescheduled by RO',
+          dest: 'San Vicente Tax Mapping Areas',
+          purpose: 'Field Tax Mapping & Verification',
+          manifest: 'PAssO Assessment Team (3 Pax)',
+          manifestSub: 'Cancelled before RIS issuance — zero fuel withdrawn',
+          docs: [
+            { name: 'Cancellation_Notice_PAssO-26-0002.pdf', note: 'RO cancellation notice logged' }
+          ]
+        },
+        units: [
+          {
+            tt: 'PAssO-26-0002',
+            unitBadge: 'Cancelled',
+            channel: 'Digital Approval',
+            sourcingLabel: 'RO Own Vehicle',
+            vehicle: 'SKB-2104 — PAssO Innova',
+            compliance: 'Voided Pre-Issuance',
+            complianceTone: 'amber',
+            canEditPool: false,
+            needsPoolVehicle: false,
+            needsPoolDriver: false,
+            driver: 'L. Mendoza',
+            driverSub: 'No dispatch occurred',
+            passengers: 'PAssO Assessment Team (3 Pax)',
+            fuelQty: '20.0 L (Voided)',
+            fuelGrade: 'No fuel withdrawn',
+            chargeTo: 'None (Cancelled)',
+            cost: '₱0.00',
+            reqSign: 'PAssO Head',
+            appSign: 'Cancelled Pre-RIS',
+            appRole: 'Audit Preserved',
+            risIssued: null,
+            checklist: [
+              { label: 'Control Number PAssO-26-0002 Preserved', sub: 'Marked Cancelled with zero COA numbering gap', mode: 'auto', checked: true },
+              { label: 'No RIS Voucher Consumed', sub: 'Cancelled prior to PGSO RIS generation', mode: 'auto', checked: true }
+            ]
+          }
+        ],
+        audit: [
+          { tag: 'VOID', title: 'Request Cancelled Pre-Issuance by PAssO', desc: 'Mar 15, 04:40 PM • Rescheduled by RO; TT # preserved with zero RIS used.' }
+        ]
+      }
+    };
+
+    function toneClasses(tone) {
+      if (tone === 'emerald') return { pill: 'bg-emerald-50 text-emerald-800 border-emerald-200', dot: 'bg-emerald-600' };
+      if (tone === 'rose') return { pill: 'bg-rose-50 text-rose-700 border-rose-200', dot: 'bg-rose-600' };
+      if (tone === 'blue') return { pill: 'bg-blue-50 text-primary border-blue-200', dot: 'bg-primary' };
+      return { pill: 'bg-amber-50 text-amber-800 border-amber-300', dot: 'bg-amber-500 animate-pulse' };
+    }
+
+    function loadScenario(key, unitIdx = 0) {
+      currentScenarioKey = key;
+      currentUnitIndex = unitIdx;
+      renderScreen();
+    }
+
+    function selectConvoyUnit(index) {
+      currentUnitIndex = index;
+      renderScreen();
+    }
+
+    function renderStepper(stage, labels) {
+      const container = document.getElementById('workflow-stepper');
+      const pct = Math.max(0, Math.min(100, ((stage - 1) / 3) * 100));
+      const trackHtml = `
+        <div class="absolute top-5 left-[12%] right-[12%] h-0.5 bg-border z-0"></div>
+        <div class="absolute top-5 left-[12%] h-0.5 bg-primary z-0 transition-all duration-300" style="width: ${(pct * 0.76).toFixed(1)}%;"></div>
+      `;
+      const stepsHtml = labels.map((lbl, idx) => {
+        const num = idx + 1;
+        const done = num < stage || (stage === 4 && num === 4 && currentScenarioKey === 'closed-pgso');
+        const active = num === stage && !done;
+        let circleCls = 'size-10 rounded-full bg-card border-2 border-border text-muted-foreground font-bold text-xs flex items-center justify-center shadow-2xs';
+        let circleInner = String(num);
+        if (done) {
+          circleCls = 'size-10 rounded-full bg-primary text-white font-bold text-xs flex items-center justify-center shadow-xs';
+          circleInner = '<svg class="size-4" viewBox="0 0 256 256" fill="currentColor"><path d="M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z"></path></svg>';
+        } else if (active) {
+          circleCls = 'size-10 rounded-full bg-primary text-white font-bold text-xs flex items-center justify-center shadow-xs ring-4 ring-primary/20';
+        }
+        const labelCls = (done || active) ? 'text-[11px] font-bold text-primary text-center leading-tight' : 'text-[11px] font-medium text-muted-foreground text-center leading-tight';
+        return `
+          <div class="relative z-10 flex flex-col items-center gap-2">
+            <div class="${circleCls}">${circleInner}</div>
+            <span class="${labelCls}">${num}. ${lbl}</span>
+          </div>
+        `;
+      }).join('');
+      container.innerHTML = trackHtml + stepsHtml;
+    }
+
+    function renderChecklist(unit, sc) {
+      let allSatisfied = true;
+      let checkedCount = 0;
+
+      const itemsHtml = unit.checklist.map((item, idx) => {
+        let isChecked = item.checked;
+        if (item.mode === 'pool-vehicle') isChecked = Boolean(unit.assignedVehicle);
+        if (item.mode === 'pool-driver') isChecked = Boolean(unit.assignedDriver);
+        if (item.mode === 'locked') isChecked = false;
+
+        if (isChecked) checkedCount++;
+        else allSatisfied = false;
+
+        if (item.mode === 'auto') {
+          return `
+            <div class="p-3 rounded-lg border border-emerald-200 bg-emerald-50/40 flex items-start gap-2.5">
+              <span class="mt-0.5 size-4 rounded bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                <svg class="size-3" viewBox="0 0 256 256" fill="currentColor"><path d="M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z"></path></svg>
+              </span>
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-bold text-foreground leading-snug">${item.label}</span>
+                  <span class="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-emerald-100 text-emerald-800 shrink-0">Auto</span>
+                </div>
+                ${item.sub ? `<p class="text-[11px] text-muted-foreground mt-0.5">${item.sub}</p>` : ''}
+              </div>
+            </div>
+          `;
+        }
+
+        if (item.mode === 'locked') {
+          return `
+            <div class="p-3 rounded-lg border border-amber-300 bg-amber-50/50 flex items-start gap-2.5">
+              <span class="mt-0.5 size-4 rounded-full bg-amber-500 text-white flex items-center justify-center shrink-0 text-[10px] font-bold">!</span>
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-bold text-amber-900 leading-snug">${item.label}</span>
+                  <span class="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-amber-100 text-amber-800 shrink-0">Pending Gate</span>
+                </div>
+                ${item.sub ? `<p class="text-[11px] text-amber-800 mt-0.5">${item.sub}</p>` : ''}
+              </div>
+            </div>
+          `;
+        }
+
+        if (item.mode === 'pool-vehicle' || item.mode === 'pool-driver') {
+          return `
+            <div class="p-3 rounded-lg border ${isChecked ? 'border-emerald-200 bg-emerald-50/40' : 'border-amber-200 bg-amber-50/30'} flex items-start gap-2.5">
+              <span class="mt-0.5 size-4 rounded ${isChecked ? 'bg-emerald-600 text-white' : 'border-2 border-amber-400 bg-card'} flex items-center justify-center shrink-0">
+                ${isChecked ? '<svg class="size-3" viewBox="0 0 256 256" fill="currentColor"><path d="M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z"></path></svg>' : ''}
+              </span>
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-bold text-foreground leading-snug">${item.label}</span>
+                  <span class="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase ${isChecked ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'} shrink-0">${isChecked ? 'Assigned' : 'Assign Left'}</span>
+                </div>
+                ${item.sub ? `<p class="text-[11px] text-muted-foreground mt-0.5">${item.sub}</p>` : ''}
+              </div>
+            </div>
+          `;
+        }
+
+        // Interactive Manual Verification Checkbox (Paper Ink Signatures / Liquidation Scan Check)
+        return `
+          <label class="p-3 rounded-lg border ${isChecked ? 'border-blue-200 bg-blue-50/40' : 'border-border bg-card hover:bg-muted/30'} flex items-start gap-2.5 cursor-pointer transition-colors">
+            <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleCheck(${idx}, this.checked)" class="mt-0.5 size-4 rounded border-border accent-primary cursor-pointer shrink-0" />
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-bold text-foreground leading-snug">${item.label}</span>
+                <span class="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase ${isChecked ? 'bg-blue-100 text-primary' : 'bg-slate-100 text-slate-600'} shrink-0">${isChecked ? 'Verified' : 'Verify'}</span>
+              </div>
+              ${item.sub ? `<p class="text-[11px] text-muted-foreground mt-0.5">${item.sub}</p>` : ''}
+            </div>
+          </label>
+        `;
+      }).join('');
+
+      document.getElementById('pgso-checklist').innerHTML = itemsHtml;
+      const total = unit.checklist.length;
+      const pill = document.getElementById('checklist-progress-pill');
+      pill.textContent = `${checkedCount}/${total}`;
+      pill.className = allSatisfied
+        ? 'px-2 py-0.5 rounded-full text-[11px] font-mono font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 shrink-0'
+        : 'px-2 py-0.5 rounded-full text-[11px] font-mono font-bold bg-amber-50 text-amber-800 border border-amber-300 shrink-0';
+
+      return allSatisfied;
+    }
+
+    function renderScreen() {
+      const sc = scenarios[currentScenarioKey];
+      const unit = sc.units[currentUnitIndex] || sc.units[0];
+
+      document.getElementById('next-ris-badge').textContent = '#' + nextRisCounter;
+      document.getElementById('page-title').innerHTML = sc.title;
+      document.getElementById('page-channel-badge').textContent = sc.badge;
+      document.getElementById('page-subtitle').textContent = sc.subtitle;
+
+      const tCls = toneClasses(sc.statusTone);
+      document.getElementById('top-status-pill').className = `inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border ${tCls.pill}`;
+      document.getElementById('top-status-dot').className = `size-2 rounded-full ${tCls.dot}`;
+      document.getElementById('top-status-text').textContent = sc.statusText;
+
+      renderStepper(sc.stepStage, sc.stepLabels);
+
+      // Gate Banner
+      const gateEl = document.getElementById('gate-banner');
+      const gateAct = document.getElementById('gate-banner-action');
+      if (sc.gate) {
+        gateEl.className = sc.gate.tone === 'rose'
+          ? 'p-4 rounded-xl border border-rose-500/30 bg-rose-500/10 text-rose-900 flex flex-col sm:flex-row sm:items-center justify-between gap-4'
+          : 'p-4 rounded-xl border border-amber-500/20 bg-amber-500/10 text-amber-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4';
+        document.getElementById('gate-banner-title').textContent = sc.gate.title;
+        document.getElementById('gate-banner-text').textContent = sc.gate.text;
+        gateAct.innerHTML = '';
+        if (sc.gate.showSimulateIrp) {
+          gateAct.innerHTML = `<button type="button" onclick="simulateIrpClear()" class="h-9 px-3.5 rounded-lg bg-primary hover:bg-blue-800 text-white text-xs font-semibold cursor-pointer whitespace-nowrap">Simulate IRP Cleared</button>`;
+        } else if (sc.gate.actionType === 'verify-urgent') {
+          gateAct.innerHTML = `<button type="button" onclick="markUrgentDocsVerified()" class="h-9 px-3.5 rounded-lg bg-primary hover:bg-blue-800 text-white text-xs font-semibold cursor-pointer whitespace-nowrap">Mark Signed TO Received</button>`;
+        } else if (sc.gate.actionType === 'mark-liq-closed') {
+          gateAct.innerHTML = `<div class="flex flex-wrap items-center gap-2"><a href="04-ttp-liquidation-audit.html?case=${encodeURIComponent(currentScenarioKey)}" class="h-9 px-3.5 rounded-lg border border-blue-200 bg-white hover:bg-blue-50 text-primary text-xs font-semibold inline-flex items-center whitespace-nowrap">Open Liquidation Audit</a><button type="button" onclick="markLiquidationClosed()" class="h-9 px-3.5 rounded-lg bg-primary hover:bg-blue-800 text-white text-xs font-semibold cursor-pointer whitespace-nowrap">Mark Signed Copy Received</button></div>`;
+        }
+      } else {
+        gateEl.classList.add('hidden');
+      }
+
+      // Grouped Convoy Bar
+      const convoyBar = document.getElementById('convoy-unit-bar');
+      if (sc.units.length > 1) {
+        convoyBar.classList.remove('hidden');
+        const doneCount = sc.units.filter(u => u.risIssued).length;
+        document.getElementById('convoy-bar-summary').textContent = `${sc.units.length} vehicles linked to ${sc.to.ref} — verify and generate separate sequential RIS # per unit.`;
+        document.getElementById('convoy-progress-text').textContent = `${doneCount} of ${sc.units.length} RIS Issued`;
+        document.getElementById('convoy-unit-tabs').innerHTML = sc.units.map((u, idx) => {
+          const isCurrent = idx === currentUnitIndex;
+          return `
+            <button
+              type="button"
+              onclick="selectConvoyUnit(${idx})"
+              class="p-3 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between gap-3 ${isCurrent ? 'bg-card border-primary ring-2 ring-primary/20 shadow-2xs' : 'bg-card/70 border-border hover:bg-card'}"
+            >
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="font-mono text-xs font-bold text-primary">${u.tt}</span>
+                  <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-muted text-foreground">${u.channel}</span>
+                </div>
+                <p class="text-[11px] text-muted-foreground mt-0.5 truncate">${u.assignedVehicle || u.vehicle}</p>
+              </div>
+              <span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold shrink-0 ${u.risIssued ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-amber-50 text-amber-800 border border-amber-300'}">
+                ${u.risIssued ? 'RIS ' + u.risIssued : 'Needs RIS'}
+              </span>
+            </button>
+          `;
+        }).join('');
+      } else {
+        convoyBar.classList.add('hidden');
+      }
+
+      // TO Details
+      document.getElementById('to-ref').textContent = sc.to.ref;
+      document.getElementById('to-office').textContent = sc.to.office;
+      document.getElementById('to-dates').textContent = sc.to.dates;
+      document.getElementById('to-time').textContent = sc.to.time;
+      document.getElementById('to-dest').textContent = sc.to.dest;
+      document.getElementById('to-purpose').textContent = sc.to.purpose;
+      document.getElementById('to-manifest').textContent = sc.to.manifest;
+      document.getElementById('to-manifest-sub').textContent = sc.to.manifestSub;
+      document.getElementById('scan-modal-sub').textContent = `${sc.to.ref} • Uploaded Documents (${sc.to.docs.length})`;
+
+      document.getElementById('scan-doc-list').innerHTML = sc.to.docs.map(d => `
+        <div class="p-3 rounded-xl border border-border bg-muted/30 flex items-center justify-between gap-3">
+          <div>
+            <p class="font-bold font-mono text-foreground">${d.name}</p>
+            <p class="text-[11px] text-muted-foreground mt-0.5">${d.note}</p>
+          </div>
+          <span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold text-[10px] shrink-0">Attached</span>
+        </div>
+      `).join('');
+
+      // Trip Ticket Card
+      document.getElementById('tt-card-number').textContent = unit.tt;
+      document.getElementById('tt-mode-badge').textContent = unit.channel;
+      document.getElementById('tt-unit-badge').textContent = unit.unitBadge;
+      document.getElementById('sourcing-label').textContent = unit.sourcingLabel;
+      document.getElementById('vehicle-display').textContent = unit.assignedVehicle || unit.vehicle;
+      document.getElementById('vehicle-compliance-status').textContent = unit.compliance;
+      document.getElementById('vehicle-compliance-status').className = `text-xs font-medium shrink-0 ${unit.complianceTone === 'emerald' ? 'text-emerald-600' : 'text-amber-600'}`;
+
+      // Pool Assignment Panel (strictly ONLY shown when canEditPool === true)
+      const poolPanel = document.getElementById('pool-assignment-panel');
+      if (unit.canEditPool && (unit.needsPoolVehicle || unit.needsPoolDriver)) {
+        poolPanel.classList.remove('hidden');
+        document.getElementById('pool-vehicle-field').classList.toggle('hidden', !unit.needsPoolVehicle);
+        document.getElementById('pool-driver-field').classList.toggle('hidden', !unit.needsPoolDriver);
+        document.getElementById('pool-relief-field').classList.toggle('hidden', !unit.needsPoolDriver);
+        if (unit.needsPoolVehicle) {
+          document.getElementById('select-pool-vehicle').value = unit.assignedVehicle || '';
+          syncReviewComboDisplay('vehicle', unit.assignedVehicle || '');
+        }
+        if (unit.needsPoolDriver) {
+          document.getElementById('select-pool-driver').value = unit.assignedDriver || '';
+          document.getElementById('select-relief-driver').value = unit.reliefDriver || '';
+          syncReviewComboDisplay('driver', unit.assignedDriver || '');
+          syncReviewComboDisplay('relief', unit.reliefDriver || '');
+        }
+      } else {
+        poolPanel.classList.add('hidden');
+      }
+
+      const driverDisplay = unit.assignedDriver
+        ? (unit.reliefDriver ? `${unit.assignedDriver} + Relief: ${unit.reliefDriver}` : unit.assignedDriver)
+        : unit.driver;
+      document.getElementById('driver-display').textContent = driverDisplay;
+      document.getElementById('driver-sub').textContent = unit.driverSub;
+      document.getElementById('passengers-display').textContent = unit.passengers;
+
+      // Render Checklist & Evaluate Readiness
+      const allReady = renderChecklist(unit, sc);
+
+      // RIS Card + Primary Decision Button
+      const risBox = document.getElementById('ris-number-box');
+      const btnApprove = document.getElementById('btn-primary-approve');
+      const btnLabel = document.getElementById('btn-primary-label');
+      const btnHint = document.getElementById('btn-primary-hint');
+      const secondaryRow = document.getElementById('secondary-actions-row');
+      const secondaryNote = document.getElementById('secondary-actions-note');
+
+      if (unit.risIssued) {
+        risBox.className = 'p-4 rounded-xl border border-emerald-200 bg-emerald-50/60 space-y-1.5';
+        document.getElementById('ris-box-label').className = 'text-[11px] font-bold uppercase tracking-wider text-emerald-800';
+        document.getElementById('ris-box-label').textContent = 'Central Sequential RIS Assigned';
+        document.getElementById('ris-status-badge').className = 'px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-100 text-emerald-800';
+        document.getElementById('ris-status-badge').textContent = 'Issued by PGSO';
+        document.getElementById('ris-number-value').textContent = `RIS ${unit.risIssued}`;
+        document.getElementById('ris-box-help').textContent = unit.channel.includes('Paper')
+          ? `Stamp/write RIS ${unit.risIssued} onto the physical RIS copy and release fuel.`
+          : `Stamped Issued by Marco Villanueva. Ready for RO printing & driver pickup signature.`;
+
+        btnApprove.disabled = true;
+        btnApprove.className = 'w-full h-10 px-4 rounded-lg bg-emerald-600 text-white font-semibold text-xs inline-flex items-center justify-center gap-2 opacity-90 cursor-default';
+        btnLabel.textContent = `RIS ${unit.risIssued} Already Issued`;
+        btnHint.classList.add('hidden');
+      } else if (sc.rejected) {
+        risBox.className = 'p-4 rounded-xl border border-rose-200 bg-rose-50/60 space-y-1.5';
+        document.getElementById('ris-box-label').className = 'text-[11px] font-bold uppercase tracking-wider text-rose-800';
+        document.getElementById('ris-box-label').textContent = 'Request Permanently Rejected';
+        document.getElementById('ris-status-badge').className = 'px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-100 text-rose-800';
+        document.getElementById('ris-status-badge').textContent = 'Zero RIS Used';
+        document.getElementById('ris-number-value').textContent = `${unit.tt} Rejected`;
+        document.getElementById('ris-box-help').textContent = 'TT control number stays preserved in audit records. Zero sequential RIS number was consumed.';
+
+        btnApprove.disabled = true;
+        btnApprove.className = 'w-full h-10 px-4 rounded-lg bg-rose-100 text-rose-700 font-semibold text-xs inline-flex items-center justify-center gap-2 cursor-not-allowed';
+        btnLabel.textContent = 'Rejected (No RIS Issued)';
+        btnHint.classList.add('hidden');
+      } else if (sc.gate && sc.gate.locked) {
+        risBox.className = 'p-4 rounded-xl border border-border bg-muted/50 space-y-1.5';
+        document.getElementById('ris-box-label').className = 'text-[11px] font-bold uppercase tracking-wider text-muted-foreground';
+        document.getElementById('ris-box-label').textContent = 'RIS Numbering Locked';
+        document.getElementById('ris-status-badge').className = 'px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-200 text-slate-700';
+        document.getElementById('ris-status-badge').textContent = 'Read-Only';
+        document.getElementById('ris-number-value').textContent = 'Pending Required Gate';
+        document.getElementById('ris-box-help').textContent = 'RIS # will only be generated once pending GO/PA or IRP clearance is completed.';
+
+        btnApprove.disabled = true;
+        btnApprove.className = 'w-full h-10 px-4 rounded-lg bg-slate-200 text-slate-500 font-semibold text-xs inline-flex items-center justify-center gap-2 cursor-not-allowed';
+        btnLabel.textContent = 'Locked (Waiting Required Gate)';
+        btnHint.classList.add('hidden');
+      } else if (!allReady) {
+        risBox.className = 'p-4 rounded-xl border border-dashed border-amber-300 bg-amber-50/50 space-y-1.5';
+        document.getElementById('ris-box-label').className = 'text-[11px] font-bold uppercase tracking-wider text-amber-800';
+        document.getElementById('ris-box-label').textContent = 'Pending PGSO Verification';
+        document.getElementById('ris-status-badge').className = 'px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-800';
+        document.getElementById('ris-status-badge').textContent = 'Verify Checklist';
+        document.getElementById('ris-number-value').textContent = `Next in Queue: #${nextRisCounter}`;
+        document.getElementById('ris-box-help').textContent = 'Complete all required Verification Checklist items on the right to unlock RIS generation.';
+
+        btnApprove.disabled = true;
+        btnApprove.className = 'w-full h-10 px-4 rounded-lg bg-slate-200 text-slate-500 font-semibold text-xs inline-flex items-center justify-center gap-2 cursor-not-allowed';
+        btnLabel.textContent = `Generate RIS #${nextRisCounter} & Approve`;
+        btnHint.classList.remove('hidden');
+      } else {
+        risBox.className = 'p-4 rounded-xl border border-blue-200 bg-blue-50/50 space-y-1.5';
+        document.getElementById('ris-box-label').className = 'text-[11px] font-bold uppercase tracking-wider text-primary';
+        document.getElementById('ris-box-label').textContent = 'Checklist Verified — Ready for RIS #';
+        document.getElementById('ris-status-badge').className = 'px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-100 text-primary';
+        document.getElementById('ris-status-badge').textContent = 'Ready';
+        document.getElementById('ris-number-value').textContent = `Will Assign: #${nextRisCounter}`;
+        document.getElementById('ris-box-help').textContent = unit.channel.includes('Paper')
+          ? `Click "Generate RIS #${nextRisCounter} & Approve", then write/stamp #${nextRisCounter} on the physical RIS copy.`
+          : `Click "Generate RIS #${nextRisCounter} & Approve" to stamp RIS & unlock RO printing.`;
+
+        btnApprove.disabled = false;
+        btnApprove.className = 'w-full h-10 px-4 rounded-lg bg-primary hover:bg-blue-800 text-white font-semibold text-xs inline-flex items-center justify-center gap-2 transition-colors shadow-xs cursor-pointer';
+        btnLabel.textContent = `Generate RIS #${nextRisCounter} & Approve`;
+        btnHint.classList.add('hidden');
+      }
+
+      const canPreDispatchAction = !unit.risIssued && !sc.rejected && currentScenarioKey !== 'cancelled-passo';
+      secondaryRow.classList.toggle('hidden', !canPreDispatchAction);
+      secondaryNote.classList.toggle('hidden', canPreDispatchAction);
+
+      document.getElementById('fuel-qty-display').textContent = unit.fuelQty;
+      document.getElementById('fuel-grade-display').textContent = unit.fuelGrade;
+      document.getElementById('fuel-charge-display').textContent = unit.chargeTo;
+      document.getElementById('fuel-cost-display').textContent = unit.cost;
+      document.getElementById('ris-req-sign').textContent = unit.reqSign;
+      document.getElementById('ris-app-sign').textContent = unit.appSign;
+      document.getElementById('ris-app-role').textContent = unit.appRole;
+
+      // Audit Timeline
+      document.getElementById('audit-tt-label').textContent = unit.tt;
+      document.getElementById('audit-timeline').innerHTML = sc.audit.map(a => `
+        <div class="flex items-start gap-2.5">
+          <span class="size-6 rounded-full bg-blue-50 text-primary border border-blue-200 font-bold text-[10px] flex items-center justify-center shrink-0 mt-0.5">${a.tag}</span>
+          <div>
+            <p class="font-bold text-foreground">${a.title}</p>
+            <p class="text-[11px] text-muted-foreground mt-0.5">${a.desc}</p>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    const REVIEW_COMBO_OPTIONS = {
+      vehicle: [
+        { value: '', label: '— Clear Pool Vehicle Selection —', tag: 'None' },
+        { value: 'SAA-7712 — Mitsubishi L300 Van (Valid LTO/GSIS • Clear)', label: 'SAA-7712 — Mitsubishi L300 Van', tag: '14-Seater • Clear' },
+        { value: 'SAA-8011 — Toyota Coaster 28-Seater (Valid • Clear)', label: 'SAA-8011 — Toyota Coaster 28-Seater', tag: '28-Seater • Clear' },
+        { value: 'SGG-5521 — Nissan Urvan NV350 (Valid • Clear)', label: 'SGG-5521 — Nissan Urvan NV350', tag: '15-Seater • Clear' },
+        { value: 'SJA-1092 — PGSO Toyota Innova (Valid • Clear)', label: 'SJA-1092 — PGSO Toyota Innova', tag: '7-Seater • Clear' },
+        { value: 'SGC-4012 — Ford Ranger 4x4 (Valid • Clear)', label: 'SGC-4012 — Ford Ranger 4x4', tag: '5-Seater • Clear' }
+      ],
+      driver: [
+        { value: '', label: '— Clear Driver Selection —', tag: 'None' },
+        { value: 'Danilo Ramos (Lic. Valid • Clear)', label: 'Danilo Ramos (Prof Lic. Active)', tag: 'Clear' },
+        { value: 'Eduardo Bautista (Lic. Valid • Clear)', label: 'Eduardo Bautista (Prof Lic. Active)', tag: 'Clear' },
+        { value: 'Jerome Salazar (Lic. Valid • Clear)', label: 'Jerome Salazar (Prof Lic. Active)', tag: 'Clear' },
+        { value: 'Nestor Aquino (Lic. Valid • Clear)', label: 'Nestor Aquino (Prof Lic. Active)', tag: 'Clear' }
+      ],
+      relief: [
+        { value: '', label: '1 Driver Only (Sufficient)', tag: 'Default' },
+        { value: 'Mateo Villamor (Relief Driver)', label: '+ Add Relief: Mateo Villamor', tag: 'Relief' },
+        { value: 'Allan Navarro (Relief Driver)', label: '+ Add Relief: Allan Navarro', tag: 'Relief' }
+      ]
+    };
+
+    function syncReviewComboDisplay(type, val) {
+      const lbl = document.getElementById(`combo-label-${type}`);
+      if (!lbl) return;
+      if (val) {
+        lbl.textContent = val;
+        lbl.className = 'truncate text-foreground font-semibold';
+      } else {
+        lbl.textContent = type === 'relief'
+          ? '1 Driver Only (Sufficient)'
+          : (type === 'vehicle' ? '— Search & select available PGSO Central Pool unit —' : '— Search available Pool driver —');
+        lbl.className = type === 'relief' ? 'truncate text-foreground' : 'truncate text-muted-foreground';
+      }
+    }
+
+    function toggleReviewCombo(type) {
+      ['vehicle', 'driver', 'relief'].forEach(k => {
+        const m = document.getElementById(`combo-menu-${k}`);
+        if (!m) return;
+        if (k === type) {
+          const open = m.classList.contains('hidden');
+          m.classList.toggle('hidden', !open);
+          if (open) {
+            const inp = document.getElementById(`combo-search-${k}`);
+            if (inp) { inp.value = ''; renderReviewComboOptions(k, ''); inp.focus(); }
+          }
+        } else {
+          m.classList.add('hidden');
+        }
+      });
+    }
+
+    function renderReviewComboOptions(type, q) {
+      const box = document.getElementById(`combo-options-${type}`);
+      if (!box) return;
+      const inputMap = { vehicle: 'select-pool-vehicle', driver: 'select-pool-driver', relief: 'select-relief-driver' };
+      const current = document.getElementById(inputMap[type])?.value || '';
+      const query = (q || '').trim().toLowerCase();
+      const items = REVIEW_COMBO_OPTIONS[type].filter(o => `${o.label} ${o.value} ${o.tag}`.toLowerCase().includes(query));
+      box.innerHTML = items.length ? items.map(o => `
+        <button type="button" onclick="selectReviewCombo('${type}', '${o.value.replace(/'/g, "\\'")}')" class="w-full px-2.5 py-2 rounded-lg text-left text-xs flex items-center justify-between gap-2 hover:bg-blue-50 cursor-pointer ${o.value === current && o.value !== '' ? 'bg-blue-50 text-primary font-bold' : 'text-foreground'}">
+          <span class="truncate">${o.label}</span>
+          <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-muted text-muted-foreground shrink-0">${o.tag}</span>
+        </button>
+      `).join('') : '<p class="text-[11px] text-muted-foreground text-center py-3">No match found.</p>';
+    }
+
+    function selectReviewCombo(type, val) {
+      const inputMap = { vehicle: 'select-pool-vehicle', driver: 'select-pool-driver', relief: 'select-relief-driver' };
+      const inp = document.getElementById(inputMap[type]);
+      if (inp) inp.value = val;
+      document.getElementById(`combo-menu-${type}`)?.classList.add('hidden');
+      updatePoolSummary();
+    }
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('[data-review-combo]')) {
+        ['vehicle', 'driver', 'relief'].forEach(k => document.getElementById(`combo-menu-${k}`)?.classList.add('hidden'));
+      }
+    });
+
+    function updatePoolSummary() {
+      const sc = scenarios[currentScenarioKey];
+      const unit = sc.units[currentUnitIndex];
+      if (!unit.canEditPool) return;
+      if (unit.needsPoolVehicle) {
+        unit.assignedVehicle = document.getElementById('select-pool-vehicle').value;
+      }
+      if (unit.needsPoolDriver) {
+        unit.assignedDriver = document.getElementById('select-pool-driver').value;
+        unit.reliefDriver = document.getElementById('select-relief-driver').value;
+      }
+      renderScreen();
+    }
+
+    function toggleCheck(idx, val) {
+      const sc = scenarios[currentScenarioKey];
+      const unit = sc.units[currentUnitIndex];
+      const item = unit.checklist[idx];
+      item.checked = val;
+      if (val) {
+        sc.audit.unshift({
+          tag: 'CHK',
+          title: `PGSO Verified: ${item.label}`,
+          desc: `Just now • Checked by Marco Villanueva (PGSO TTP) for ${unit.tt}.`
+        });
+      }
+      renderScreen();
+    }
+
+    function issueSequentialRis() {
+      const sc = scenarios[currentScenarioKey];
+      const unit = sc.units[currentUnitIndex];
+      if (sc.rejected || (sc.gate && sc.gate.locked)) return;
+
+      const assigned = '#' + nextRisCounter;
+      nextRisCounter += 1;
+      unit.risIssued = assigned;
+
+      sc.audit.unshift({
+        tag: 'RIS',
+        title: `Sequential RIS ${assigned} Generated for ${unit.tt}`,
+        desc: `Just now • Marco Villanueva (PGSO TTP) verified checklist & ${unit.channel.includes('Paper') ? 'stamped physical RIS' : 'issued digital stamp'}.`
+      });
+
+      if (sc.units.every(u => u.risIssued)) {
+        sc.statusText = 'Approved / Ready for Dispatch';
+        sc.statusTone = 'emerald';
+        sc.stepStage = 4;
+      }
+
+      renderScreen();
+      showToast(`Assigned sequential RIS ${assigned} to ${unit.tt}!`);
+    }
+
+    function simulateIrpClear() {
+      const sc = scenarios['external-irp'];
+      sc.gate = null;
+      sc.statusText = 'IRP Cleared — Ready for RIS';
+      sc.statusTone = 'emerald';
+      sc.stepStage = 3;
+      sc.units[0].compliance = 'IRP Verified • OR/CR & External License Valid';
+      sc.units[0].complianceTone = 'emerald';
+      sc.units[0].checklist[2] = { label: 'PGSO IRP Cleared External OR/CR & License', sub: 'Marked valid by PGSO IRP', mode: 'auto', checked: true };
+      sc.audit.unshift({ tag: 'IRP', title: 'PGSO IRP Cleared External Vehicle & Driver', desc: 'Just now • OR/CR and External Driver License verified valid.' });
+      renderScreen();
+      showToast('IRP Verification cleared! Sequential RIS issuance is now unlocked.');
+    }
+
+    function markUrgentDocsVerified() {
+      const sc = scenarios[currentScenarioKey];
+      sc.gate = null;
+      sc.statusText = 'Follow-Up TO Verified';
+      sc.statusTone = 'emerald';
+      sc.units[0].checklist[2] = { label: 'Signed Follow-Up Travel Order Received', sub: 'Verified by Marco Villanueva', mode: 'auto', checked: true };
+      sc.audit.unshift({ tag: 'OK', title: 'Signed Follow-Up Travel Order Verified', desc: 'Just now • Urgent dispatch documentation cleared by PGSO.' });
+      renderScreen();
+      showToast('Follow-up Travel Order verified! Ticket unlocked for liquidation close-out.');
+    }
+
+    function markLiquidationClosed() {
+      const sc = scenarios[currentScenarioKey];
+      sc.gate = null;
+      sc.statusText = 'Liquidated & Closed';
+      sc.statusTone = 'emerald';
+      sc.stepStage = 4;
+      sc.units[0].checklist.forEach(c => { c.checked = true; c.mode = 'auto'; });
+      sc.audit.unshift({ tag: 'OK', title: 'Marked Signed Physical TT Copy Received', desc: 'Just now • Marco Villanueva (PGSO TTP) audited and closed this liquidation.' });
+      renderScreen();
+      showToast('Marked Signed Copy Received! Trip Ticket is now Liquidated & Closed.');
+    }
+
+    function openReturnModal() {
+      document.getElementById('modal-return').classList.remove('hidden');
+    }
+    function closeReturnModal() {
+      document.getElementById('modal-return').classList.add('hidden');
+    }
+    function confirmReturn() {
+      const reason = document.getElementById('return-reason-select').value;
+      const remarks = document.getElementById('return-remarks').value.trim();
+      if (!remarks) {
+        showToast('Enter specific instructions for the Requesting Office before returning.');
+        return;
+      }
+      const sc = scenarios[currentScenarioKey];
+      sc.statusText = 'Returned / Deficiency Notice';
+      sc.statusTone = 'rose';
+      sc.audit.unshift({
+        tag: 'RET',
+        title: `Returned to RO: ${reason}`,
+        desc: `Just now • Marco Villanueva (PGSO TTP) • Remarks: "${remarks}"`
+      });
+      document.getElementById('return-remarks').value = '';
+      closeReturnModal();
+      renderScreen();
+      showToast('Request returned to RO with required deficiency notice. No RIS number was consumed.');
+    }
+
+    function openRejectModal() {
+      const sc = scenarios[currentScenarioKey];
+      const unit = sc.units[currentUnitIndex];
+      const isPoolOrCiv = Boolean(
+        unit.needsPoolVehicle ||
+        unit.needsPoolDriver ||
+        (unit.sourcingLabel && unit.sourcingLabel.includes('Pool')) ||
+        currentScenarioKey.includes('civ')
+      );
+
+      document.getElementById('reject-modal-sub').textContent = `${unit.tt} • ${unit.sourcingLabel}`;
+      document.getElementById('reject-context-note').innerHTML = isPoolOrCiv
+        ? '<strong>PGSO Pool / Lending Request:</strong> Reject permanently if no PGSO vehicle/driver is available on this date or if lending is denied. Control # stays preserved in COA logs and <strong>zero RIS #</strong> is consumed.'
+        : '<strong>Non-PGSO Fleet Policy:</strong> For valid Travel Orders, use <strong>Return to RO</strong> if only ink signatures, scans, or field typos need fixing. Only <strong>Reject</strong> if the vehicle/driver fails compliance (expired LTO/GSIS, failed IRP) or is unauthorized. Control # stays preserved and <strong>zero RIS #</strong> is consumed.';
+
+      document.getElementById('reject-reason-select').value = isPoolOrCiv
+        ? 'No PGSO Pool Vehicle / Driver Available on Requested Date'
+        : 'Failed PGSO IRP Check (Invalid External OR/CR or License)';
+      document.getElementById('modal-reject').classList.remove('hidden');
+    }
+    function closeRejectModal() {
+      document.getElementById('modal-reject').classList.add('hidden');
+    }
+    function confirmReject() {
+      const reason = document.getElementById('reject-reason-select').value;
+      const remarks = document.getElementById('reject-remarks').value.trim();
+      if (!remarks) {
+        showToast('Enter official rejection remarks before rejecting this request.');
+        return;
+      }
+      const sc = scenarios[currentScenarioKey];
+      const unit = sc.units[currentUnitIndex];
+      sc.rejected = true;
+      sc.gate = {
+        tone: 'rose',
+        title: `Request Rejected by PGSO — ${reason}`,
+        text: `Rejected by Marco Villanueva (PGSO TTP): "${remarks}". Control number ${unit.tt} remains preserved in audit history and zero sequential RIS number was consumed.`,
+        locked: true
+      };
+      sc.statusText = 'Rejected (TT # Preserved)';
+      sc.statusTone = 'rose';
+      sc.audit.unshift({
+        tag: 'REJ',
+        title: `Permanently Rejected: ${reason}`,
+        desc: `Just now • Marco Villanueva (PGSO TTP) • Remarks: "${remarks}"`
+      });
+      document.getElementById('reject-remarks').value = '';
+      closeRejectModal();
+      renderScreen();
+      showToast(`Rejected ${unit.tt}. Control # preserved and zero RIS number consumed.`);
+    }
+
+    function openScanModal() {
+      document.getElementById('modal-scan').classList.remove('hidden');
+    }
+    function closeScanModal() {
+      document.getElementById('modal-scan').classList.add('hidden');
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast-banner');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 3500);
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeReturnModal();
+        closeRejectModal();
+        closeScanModal();
+      }
+    });
+
+    const params = new URLSearchParams(window.location.search);
+    const initialCase = params.get('case');
+    const initialUnit = parseInt(params.get('unit') || '0', 10) || 0;
+    if (initialCase && scenarios[initialCase]) {
+      loadScenario(initialCase, initialUnit);
+    } else {
+      loadScenario('convoy', 0);
+    }
+  </script>
+</body>
+</html>

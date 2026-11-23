@@ -1,0 +1,40 @@
+import type { Metadata } from "next";
+import { connection } from "next/server";
+import { getGoApprovalsDataAction } from "@/actions/go.actions";
+import { GoApprovalsView } from "@/components/go/approvals/go-approvals-view";
+
+export const metadata: Metadata = {
+  title: "Executive Sign-Off | PGSO-VTIRMS",
+  description:
+    "Review and sign Digital RIS approvals and Civilian Lending GO Endorsement Memos.",
+};
+
+export const instant = false;
+
+export default async function GoApprovalsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ filter?: string }>;
+}) {
+  await connection();
+  const [data, params] = await Promise.all([
+    getGoApprovalsDataAction(),
+    searchParams,
+  ]);
+
+  const initialCategory =
+    params.filter === "civilian" ||
+    params.filter === "ris" ||
+    params.filter === "paper" ||
+    params.filter === "out_of_province"
+      ? params.filter
+      : "all";
+
+  return (
+    <GoApprovalsView
+      key={initialCategory}
+      data={data}
+      initialCategory={initialCategory}
+    />
+  );
+}

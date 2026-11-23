@@ -16,7 +16,7 @@ interface VehicleCalendarViewProps {
 
 export function VehicleCalendarView({ vehicles }: VehicleCalendarViewProps) {
   const [currentDate, setCurrentDate] = useState<Date>(() => new Date());
-  const [viewMode, setViewMode] = useState<CalendarViewMode>("month");
+  const [viewMode, setViewMode] = useState<CalendarViewMode>("agenda");
   const [filterType, setFilterType] = useState<CalendarFilterType>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedEvent, setSelectedEvent] = useState<CalendarExpirationEvent | null>(null);

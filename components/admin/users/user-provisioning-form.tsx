@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { useForm, type FieldErrors } from "react-hook-form";
+import { useMemo, useState } from "react";
+import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { UserPlus } from "@phosphor-icons/react/dist/ssr";
 
@@ -13,13 +13,17 @@ import { ConfirmationModal } from "@/components/shared/confirmation-modal";
 import { toast } from "@/lib/toast";
 import { DEFAULT_ROLES } from "@/types/user.types";
 import { EmployeeCredentialsSection } from "./employee-credentials-section";
-import { CapitolOfficeSection } from "./capitol-office-section";
+import { CapitolOfficeSection, getOfficeAcronym } from "./capitol-office-section";
 import { RoleSelectionSection } from "./role-selection-section";
 import {
   userProvisioningSchema,
   type UserProvisioningFormData,
 } from "@/schemas/user-provisioning.schema";
 import { provisionUserAction } from "@/actions/user.actions";
+import type { OfficeOption } from "@/components/shared/office-combobox";
+import type { users } from "@/db/schema";
+
+type UserRecord = typeof users.$inferSelect;
 
 const INITIAL_FORM_VALUES: UserProvisioningFormData = {
   employeeId: "",
@@ -28,16 +32,18 @@ const INITIAL_FORM_VALUES: UserProvisioningFormData = {
   contactNumber: "",
   capitolOffice: "",
   roleId: "",
+  isDriver: false,
+  isOfficeHead: false,
 };
-
-import type { OfficeOption } from "@/components/shared/office-combobox";
 
 interface UserProvisioningFormProps {
   availableOffices?: (OfficeOption | string)[];
+  existingUsers?: UserRecord[];
 }
 
 export function UserProvisioningForm({
   availableOffices,
+  existingUsers = [],
 }: UserProvisioningFormProps = {}) {
   const [isConfirmProvisionOpen, setIsConfirmProvisionOpen] = useState(false);
   const [isResetConfirmOpen, setIsResetConfirmOpen] = useState(false);
@@ -47,11 +53,34 @@ export function UserProvisioningForm({
 
   const form = useForm<UserProvisioningFormData>({
     resolver: zodResolver(userProvisioningSchema),
-    mode: "onTouched",
+    mode: "onSubmit",
+    reValidateMode: "onChange",
     defaultValues: INITIAL_FORM_VALUES,
   });
 
   const { isSubmitting } = form.formState;
+
+  const { activeHeadByOffice, nextSequenceByOffice } = useMemo(() => {
+    const headMap: Record<string, string> = {};
+    const countMap: Record<string, number> = {};
+
+    for (const u of existingUsers) {
+      countMap[u.capitolOffice] = (countMap[u.capitolOffice] || 0) + 1;
+      if (u.isActive && u.isOfficeHead && !headMap[u.capitolOffice]) {
+        headMap[u.capitolOffice] = u.fullName;
+      }
+    }
+
+    const nextSeqMap: Record<string, number> = {};
+    for (const [officeName, count] of Object.entries(countMap)) {
+      nextSeqMap[officeName] = count + 1;
+    }
+
+    return {
+      activeHeadByOffice: headMap,
+      nextSequenceByOffice: nextSeqMap,
+    };
+  }, [existingUsers]);
 
   function handleResetClick() {
     const values = form.getValues();
@@ -76,20 +105,34 @@ export function UserProvisioningForm({
     });
   }
 
-  function onInvalid(errors: FieldErrors<UserProvisioningFormData>) {
-    const errorKeys = Object.keys(errors) as (keyof UserProvisioningFormData)[];
-    if (errorKeys.length > 0) {
-      const firstKey = errorKeys[0];
-      const firstError = errors[firstKey]?.message || "Please complete all required credentials.";
-      toast.warning("Incomplete User Credentials", {
-        description: String(firstError),
-      });
-      form.setFocus(firstKey);
-    }
-  }
+  function handleFormSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    form.clearErrors();
 
-  function handleFormSubmit(data: UserProvisioningFormData) {
-    setPendingFormData(data);
+    const parsed = userProvisioningSchema.safeParse(form.getValues());
+    if (!parsed.success) {
+      const firstIssue = parsed.error.issues[0];
+      const firstField = firstIssue?.path?.[0] as keyof UserProvisioningFormData | undefined;
+      if (firstField) {
+        form.setError(firstField, {
+          type: "manual",
+          message: firstIssue.message,
+        });
+        try {
+          form.setFocus(firstField);
+        } catch {
+          if (firstField === "capitolOffice") {
+            document.getElementById("capitolOffice")?.focus();
+          }
+        }
+      }
+      toast.warning("Incomplete User Credentials", {
+        description: firstIssue?.message || "Please complete the highlighted required field.",
+      });
+      return;
+    }
+
+    setPendingFormData(parsed.data);
     setIsConfirmProvisionOpen(true);
   }
 
@@ -132,7 +175,7 @@ export function UserProvisioningForm({
       form.reset(INITIAL_FORM_VALUES);
       setPendingFormData(null);
     } catch {
-      // Per rule: "Modal action fails → keep the modal open, show an error toast"
+      // Keep modal open on failure
     } finally {
       setIsSubmittingProvision(false);
     }
@@ -145,39 +188,51 @@ export function UserProvisioningForm({
   const selectedOfficeShortName =
     pendingFormData?.capitolOffice || "Designated Office";
 
+  const previewAutoId = useMemo(() => {
+    if (!pendingFormData) return "";
+    const code = getOfficeAcronym(pendingFormData.capitolOffice);
+    const seq = String(nextSequenceByOffice[pendingFormData.capitolOffice] ?? 1).padStart(4, "0");
+    return pendingFormData.roleId === "driver"
+      ? `${code}-DRV-${seq}`
+      : `EMP-${code}-${seq}`;
+  }, [pendingFormData, nextSequenceByOffice]);
+
   return (
     <>
-      <Card className="border-border bg-card shadow-xs rounded-xl overflow-hidden">
-        <CardHeader className="flex flex-row items-center justify-between border-b border-border/80 p-4 sm:p-6 bg-muted/20">
+      <Card className="border-border bg-card shadow-xs rounded-xl overflow-visible relative z-20">
+        <CardHeader className="flex flex-row items-center justify-between border-b border-border px-4 sm:px-6 pt-8 sm:pt-10 pb-5 sm:pb-6 bg-card rounded-t-xl">
           <div className="flex items-center gap-3">
-            <div className="size-10 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+            <div className="size-10 rounded-lg bg-muted border border-border text-muted-foreground flex items-center justify-center shrink-0">
               <UserPlus className="size-5" />
             </div>
             <CardTitle className="text-base sm:text-lg font-bold text-foreground">
-              New User Provisioning & Role Assignment
+              New User Provisioning &amp; Role Assignment
             </CardTitle>
           </div>
 
           <Badge
-            variant="secondary"
-            className="bg-primary/10 text-primary border-transparent font-bold text-xs px-3 py-1 shrink-0"
+            variant="outline"
+            className="bg-muted/40 text-muted-foreground border-border font-semibold text-xs px-3 py-1 shrink-0"
           >
             User Provisioning
           </Badge>
         </CardHeader>
 
-        <CardContent className="p-4 sm:p-6 lg:p-8 space-y-8">
+        <CardContent className="px-4 sm:px-6 pt-6 pb-6 space-y-6">
           <Form {...form}>
             <form
-              onSubmit={form.handleSubmit(handleFormSubmit, onInvalid)}
-              className="space-y-8"
+              onSubmit={handleFormSubmit}
+              className="space-y-6"
               noValidate
             >
               <EmployeeCredentialsSection />
 
-              <CapitolOfficeSection availableOffices={availableOffices} />
+              <CapitolOfficeSection
+                availableOffices={availableOffices}
+                nextSequenceByOffice={nextSequenceByOffice}
+              />
 
-              <RoleSelectionSection />
+              <RoleSelectionSection activeHeadByOffice={activeHeadByOffice} />
 
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-3 pt-4 border-t border-border">
                 <Button
@@ -185,7 +240,7 @@ export function UserProvisioningForm({
                   variant="outline"
                   onClick={handleResetClick}
                   disabled={isSubmitting || isSubmittingProvision}
-                  className="h-10 px-4 font-semibold text-xs sm:text-sm cursor-pointer order-2 sm:order-1 active:scale-[0.98] transition-all duration-150 ease-out focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+                  className="h-10 px-4 font-semibold text-xs sm:text-sm cursor-pointer order-2 sm:order-1"
                 >
                   Reset Form
                 </Button>
@@ -193,7 +248,7 @@ export function UserProvisioningForm({
                 <Button
                   type="submit"
                   disabled={isSubmitting || isSubmittingProvision}
-                  className="h-10 px-6 bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs sm:text-sm rounded-lg shadow-sm cursor-pointer order-1 sm:order-2 active:scale-[0.98] transition-all duration-150 ease-out focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+                  className="h-10 px-6 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-xs sm:text-sm rounded-lg shadow-2xs cursor-pointer order-1 sm:order-2"
                 >
                   {isSubmitting || isSubmittingProvision
                     ? "Provisioning..."
@@ -205,7 +260,6 @@ export function UserProvisioningForm({
         </CardContent>
       </Card>
 
-      {/* Confirmation Modal before Provisioning */}
       <ConfirmationModal
         isOpen={isConfirmProvisionOpen}
         onOpenChange={(open) => {
@@ -218,7 +272,7 @@ export function UserProvisioningForm({
         title="Confirm User Provisioning"
         description={
           pendingFormData
-            ? `Are you sure you want to provision an account for ${pendingFormData.fullName} (${pendingFormData.employeeId}) with ${selectedRoleTitle} permissions in ${selectedOfficeShortName}?`
+            ? `Provision ${pendingFormData.fullName} (Auto ID: ${previewAutoId}) as ${selectedRoleTitle}${pendingFormData.isOfficeHead ? " [Department Head]" : ""} in ${selectedOfficeShortName}?`
             : "Confirm user provisioning details."
         }
         confirmText="Provision Account"
@@ -227,13 +281,12 @@ export function UserProvisioningForm({
         onConfirm={handleConfirmProvision}
       />
 
-      {/* Confirmation Modal before Resetting (Discard Changes) */}
       <ConfirmationModal
         isOpen={isResetConfirmOpen}
         onOpenChange={setIsResetConfirmOpen}
         variant="destructive"
         title="Discard Entered Details?"
-        description="Are you sure you want to reset the user provisioning form? All entered government credentials, office, and role selections will be discarded. This action cannot be undone."
+        description="Are you sure you want to reset the user provisioning form? All entered credentials, office, and role selections will be cleared."
         confirmText="Reset Form"
         cancelText="Keep Editing"
         onConfirm={handleConfirmReset}

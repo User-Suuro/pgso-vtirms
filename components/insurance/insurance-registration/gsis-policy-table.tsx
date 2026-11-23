@@ -11,7 +11,6 @@ import {
   type DataGridRowAction,
 } from "@/components/shared/data-grid";
 import type { VehicleWithDetails } from "@/types/vehicle.types";
-import { formatDate } from "@/lib/format-date";
 
 interface GsisPolicyTableProps {
   vehicles: VehicleWithDetails[];
@@ -123,15 +122,20 @@ export function GsisPolicyTable({
         accessorKey: "plateNo",
         className: "w-[36%] sm:w-[30%]",
         cell: (v) => (
-          <div className="flex flex-col min-w-0 group">
-            <div className="flex items-center gap-1.5">
-              <span className="font-bold text-xs sm:text-sm text-foreground group-hover:text-primary transition-colors font-mono">
-                {v.plateNo}
-              </span>
-              <ArrowUpRight className="size-3 text-muted-foreground/60 opacity-0 group-hover:opacity-100 transition-opacity" />
-            </div>
-            <span className="text-[11px] text-muted-foreground truncate">
-              {v.model}
+          <div className="flex flex-col min-w-0 group space-y-0.5">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onViewProfile(v);
+              }}
+              className="font-bold text-xs sm:text-sm text-primary hover:underline tracking-wide text-left cursor-pointer inline-flex items-center gap-1 truncate"
+            >
+              <span>{v.plateNo}</span>
+              <ArrowUpRight className="size-3 opacity-0 group-hover:opacity-100 transition-opacity" />
+            </button>
+            <span className="font-semibold text-xs text-foreground truncate">
+              {v.brand} {v.model}
             </span>
           </div>
         ),
@@ -177,7 +181,7 @@ export function GsisPolicyTable({
         cell: (v) => getPolicyStatusBadge(v),
       },
     ],
-    []
+    [onViewProfile]
   );
 
   const rowActions: DataGridRowAction<VehicleWithDetails>[] = useMemo(

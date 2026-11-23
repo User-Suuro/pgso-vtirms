@@ -48,23 +48,57 @@ export async function provisionUserAction(
     };
   }
 
-  const { employeeId, fullName, email, contactNumber, capitolOffice, roleId } =
+  const { employeeId, fullName, email, contactNumber, capitolOffice, roleId, isDriver, isOfficeHead } =
     parseResult.data;
 
   try {
-    const existingEmployee = await db.query.users.findFirst({
-      where: (users, { eq }) => eq(users.employeeId, employeeId.trim()),
-    });
+    const validRole = (
+      ["admin", "ro", "ttp", "irp", "driver", "go"].includes(roleId) ? roleId : "ro"
+    ) as "admin" | "ro" | "ttp" | "irp" | "driver" | "go";
 
-    if (existingEmployee) {
-      return {
-        success: false,
-        error: `Employee ID "${employeeId}" is already registered in the system.`,
-        fieldError: {
-          field: "employeeId",
-          message: "An account with this Employee ID already exists.",
-        },
-      };
+    const officeCode =
+      (capitolOffice.match(/\(([^)]+)\)/)?.[1] || capitolOffice.slice(0, 6))
+        .replace(/[^A-Za-z0-9]/g, "")
+        .toUpperCase() || "PGSO";
+
+    let finalEmployeeId = (employeeId || "").trim().toUpperCase();
+    if (!finalEmployeeId) {
+      const existingOfficeUsers = await db.query.users.findMany({
+        where: (users, { eq }) => eq(users.capitolOffice, capitolOffice.trim()),
+      });
+      let seq = existingOfficeUsers.length + 1;
+      finalEmployeeId =
+        validRole === "driver"
+          ? `${officeCode}-DRV-${String(seq).padStart(4, "0")}`
+          : `EMP-${officeCode}-${String(seq).padStart(4, "0")}`;
+
+      // Ensure generated ID does not collide with any existing employeeId
+      while (
+        await db.query.users.findFirst({
+          where: (users, { eq }) => eq(users.employeeId, finalEmployeeId),
+        })
+      ) {
+        seq += 1;
+        finalEmployeeId =
+          validRole === "driver"
+            ? `${officeCode}-DRV-${String(seq).padStart(4, "0")}`
+            : `EMP-${officeCode}-${String(seq).padStart(4, "0")}`;
+      }
+    } else {
+      const existingEmployee = await db.query.users.findFirst({
+        where: (users, { eq }) => eq(users.employeeId, finalEmployeeId),
+      });
+
+      if (existingEmployee) {
+        return {
+          success: false,
+          error: `Employee ID "${finalEmployeeId}" is already registered in the system.`,
+          fieldError: {
+            field: "employeeId",
+            message: "An account with this Employee ID already exists.",
+          },
+        };
+      }
     }
 
     const existingEmail = await db.query.users.findFirst({
@@ -82,39 +116,67 @@ export async function provisionUserAction(
       };
     }
 
-    const validRole = (
-      ["admin", "ro", "ttp", "irp", "driver"].includes(roleId) ? roleId : "ro"
-    ) as "admin" | "ro" | "ttp" | "irp" | "driver";
-
     const isPgso =
       capitolOffice.includes("PGSO") ||
       capitolOffice.toLowerCase().includes("general services");
+    const isExecutiveOffice =
+      officeCode === "PGO" ||
+      officeCode === "PAO" ||
+      capitolOffice.toLowerCase().includes("governor") ||
+      capitolOffice.toLowerCase().includes("administrator");
 
-    if (isPgso && validRole === "ro") {
+    if (validRole === "driver") {
       return {
         success: false,
-        error: "PGSO personnel cannot be assigned the Requesting Office (RO) role. Please select an internal operational role (TTP, IRP, Driver, or Admin).",
+        error: "Dedicated Motorpool Drivers require LTO license credentials. Register drivers under Driver Management → Register Driver.",
         fieldError: {
           field: "roleId",
-          message: "Requesting Office role is not applicable for PGSO personnel.",
+          message: "Register dedicated drivers in Driver Management.",
         },
       };
     }
 
-    if (!isPgso && validRole !== "ro") {
+    if (isPgso && validRole === "go") {
       return {
         success: false,
-        error: "Personnel under provincial departments outside PGSO must be assigned the Requesting Office (RO) role.",
+        error: "PGSO personnel can be assigned an internal operational role (TTP, IRP, Admin) or Requesting Office (RO), not Executive Approver (GO / PA).",
         fieldError: {
           field: "roleId",
-          message: "Requesting departments only support the Requesting Office (RO) role.",
+          message: "Select an internal PGSO role or Requesting Office (RO).",
         },
       };
+    }
+
+    if (!isPgso && validRole !== "ro" && !(isExecutiveOffice && validRole === "go")) {
+      return {
+        success: false,
+        error: "Personnel outside PGSO must be assigned Requesting Office (RO), or Executive Approver (GO / PA) for PGO/PAO.",
+        fieldError: {
+          field: "roleId",
+          message: "Invalid role for the selected Capitol office.",
+        },
+      };
+    }
+
+    if (validRole === "ro" && isOfficeHead) {
+      const existingHead = await db.query.users.findFirst({
+        where: (users, { and, eq }) =>
+          and(
+            eq(users.capitolOffice, capitolOffice.trim()),
+            eq(users.isOfficeHead, true),
+            eq(users.isActive, true)
+          ),
+      });
+      if (existingHead) {
+        return {
+          success: false,
+          error: `${capitolOffice} already has an active Department Office Head (${existingHead.fullName}). Only one active Head is permitted per office.`,
+        };
+      }
     }
 
     let officeId: number | null = null;
-    // Only Requesting Office (RO) personnel belong to Requester Offices
-    if (validRole === "ro") {
+    if (validRole === "ro" || validRole === "go") {
       const office = await db.query.offices.findFirst({
         where: (offices, { eq }) => eq(offices.officeName, capitolOffice.trim()),
       });
@@ -122,13 +184,12 @@ export async function provisionUserAction(
       if (office) {
         officeId = office.id;
       } else {
-        const acronym = capitolOffice.match(/\(([^)]+)\)/)?.[1] || "RO";
         const [newOffice] = await db.insert(schema.offices).values({
           officeName: capitolOffice.trim(),
-          shortCode: acronym,
-          contactPerson: "Department Head",
-          contactNumber: "054-721-0000",
-          description: `Provincial Requesting Department: ${capitolOffice.trim()}`,
+          shortCode: officeCode,
+          contactPerson: isOfficeHead ? fullName.trim() : "Department Head",
+          contactNumber: contactNumber.trim() || "054-721-0000",
+          description: `Provincial Department: ${capitolOffice.trim()}`,
         });
         officeId = (newOffice as unknown as { insertId: number }).insertId || null;
       }
@@ -137,7 +198,7 @@ export async function provisionUserAction(
     const defaultPasswordHash = await bcrypt.hash("password123", 10);
 
     const [insertResult] = await db.insert(schema.users).values({
-      employeeId: employeeId.trim(),
+      employeeId: finalEmployeeId,
       fullName: fullName.trim(),
       email: email.trim().toLowerCase(),
       passwordHash: defaultPasswordHash,
@@ -145,6 +206,8 @@ export async function provisionUserAction(
       officeId,
       capitolOffice: capitolOffice.trim(),
       role: validRole,
+      isDriver: Boolean(isDriver),
+      isOfficeHead: validRole === "ro" ? Boolean(isOfficeHead) : false,
       isActive: true,
     });
 
@@ -156,7 +219,7 @@ export async function provisionUserAction(
       success: true,
       user: {
         id: (insertResult as unknown as { insertId: number }).insertId || 0,
-        employeeId,
+        employeeId: finalEmployeeId,
         fullName,
         email,
         role: validRole,

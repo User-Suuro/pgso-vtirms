@@ -46,6 +46,10 @@ const ROLE_LABELS: Record<string, { label: string; badgeStyle: string }> = {
     label: "Motorpool Driver",
     badgeStyle: "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/20 font-semibold",
   },
+  go: {
+    label: "Executive Approver (GO / PA)",
+    badgeStyle: "bg-primary/10 text-primary border-primary/20 font-semibold",
+  },
 };
 
 export function UserDetailsHeader({ user }: UserDetailsHeaderProps) {
@@ -157,7 +161,7 @@ export function UserDetailsHeader({ user }: UserDetailsHeaderProps) {
       {/* Profile Header Banner */}
       <div className="p-4 sm:p-5 rounded-xl border border-border bg-card shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-center gap-3.5 min-w-0">
-          <div className="size-11 sm:size-12 rounded-xl bg-primary/10 text-primary border border-primary/20 flex items-center justify-center font-bold text-base uppercase shrink-0">
+          <div className="size-11 sm:size-12 rounded-xl bg-muted text-muted-foreground border border-border flex items-center justify-center font-bold text-base uppercase shrink-0">
             {user.fullName.slice(0, 2)}
           </div>
 

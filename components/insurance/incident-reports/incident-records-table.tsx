@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { useRouter } from "next/navigation";
-import { FileText, Image as ImageIcon, Wrench, CheckCircle, ArrowSquareOut, Receipt, Eye, Car } from "@phosphor-icons/react/dist/ssr";
+import { FileText, Wrench, CheckCircle, ArrowSquareOut, Receipt, Eye, Car } from "@phosphor-icons/react/dist/ssr";
 import {
   DataGrid,
   type DataGridColumn,
@@ -11,7 +11,6 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { IncidentRecordWithDetails } from "@/types/incident.types";
-import { formatDate } from "@/lib/format-date";
 
 interface IncidentRecordsTableProps {
   records: IncidentRecordWithDetails[];
@@ -39,9 +38,16 @@ export function IncidentRecordsTable({
         sortable: true,
         className: "w-[28%] sm:w-[15%]",
         cell: (r) => (
-          <span className="font-mono font-bold text-xs text-foreground block truncate">
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onViewDetails(r);
+            }}
+            className="font-bold text-xs sm:text-sm text-primary hover:underline tracking-wide text-left cursor-pointer block truncate"
+          >
             {r.incidentNumber}
-          </span>
+          </button>
         ),
       },
       {
@@ -75,7 +81,7 @@ export function IncidentRecordsTable({
         className: "w-[30%] sm:w-[20%]",
         cell: (r) => (
           <div className="space-y-0.5 min-w-0">
-            <span className="font-mono font-bold text-xs text-foreground block truncate">
+            <span className="font-bold text-xs text-foreground block truncate">
               {r.plateNo}
             </span>
             <span className="text-[11px] text-muted-foreground block truncate">
@@ -188,7 +194,7 @@ export function IncidentRecordsTable({
         ),
       },
     ],
-    [onViewDetails, onApproveGsisFund, onCompleteRepair]
+    [onViewDetails]
   );
 
   const rowActions: DataGridRowAction<IncidentRecordWithDetails>[] = useMemo(

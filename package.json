@@ -20,7 +20,7 @@
     "drizzle-orm": "^0.45.4",
     "lucide-react": "^1.54.0",
     "mysql2": "^3.24.5",
-    "next": "16.4.3",
+    "next": "16.4.6",
     "react": "19.3.0",
     "react-day-picker": "^10.0.2",
     "react-dom": "19.3.0",

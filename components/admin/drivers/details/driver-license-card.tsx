@@ -19,8 +19,21 @@ interface DriverLicenseCardProps {
 }
 
 export function DriverLicenseCard({ driver }: DriverLicenseCardProps) {
-  const [previewImageUrl, setPreviewImageUrl] = useState<string | null>(null);
-  const [previewTitle, setPreviewTitle] = useState<string>("");
+  const [previewSide, setPreviewSide] = useState<"front" | "back" | null>(null);
+
+  const previewImageUrl =
+    previewSide === "front"
+      ? driver.licenseFrontImageUrl || null
+      : previewSide === "back"
+      ? driver.licenseBackImageUrl || null
+      : null;
+
+  const previewTitle =
+    previewSide === "front"
+      ? `LTO License Front — ${driver.fullName}`
+      : previewSide === "back"
+      ? `LTO License Back — ${driver.fullName}`
+      : "";
 
   const statusBadge =
     driver.licenseStatus === "valid" ? (
@@ -93,16 +106,14 @@ export function DriverLicenseCard({ driver }: DriverLicenseCardProps) {
 
             <div className="grid grid-cols-2 gap-2.5">
               {/* Front Photo */}
-              <div className="rounded-lg border border-border p-2 bg-muted/10 flex flex-col items-center justify-center text-center gap-1.5 min-h-[90px]">
+              <button
+                type="button"
+                onClick={() => setPreviewSide("front")}
+                className="rounded-lg border border-border p-2 bg-muted/10 hover:bg-muted/30 hover:border-primary/40 flex flex-col items-center justify-center text-center gap-1.5 min-h-[96px] cursor-pointer transition-colors"
+                title="Click to inspect LTO License Front record"
+              >
                 {driver.licenseFrontImageUrl ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setPreviewImageUrl(driver.licenseFrontImageUrl);
-                      setPreviewTitle(`LTO License Front — ${driver.fullName}`);
-                    }}
-                    className="size-full flex flex-col items-center justify-center gap-1 cursor-pointer hover:opacity-80 transition-opacity"
-                  >
+                  <>
                     <div className="relative w-full h-14 rounded overflow-hidden bg-background">
                       <Image
                         src={driver.licenseFrontImageUrl}
@@ -112,30 +123,32 @@ export function DriverLicenseCard({ driver }: DriverLicenseCardProps) {
                         unoptimized
                       />
                     </div>
-                    <span className="text-[10px] font-semibold text-primary flex items-center gap-0.5">
-                      <Eye className="size-2.5" />
-                      <span>Front Side</span>
+                    <span className="text-[11px] font-semibold text-primary flex items-center gap-1">
+                      <Eye className="size-3" />
+                      <span>Inspect Front</span>
                     </span>
-                  </button>
+                  </>
                 ) : (
-                  <div className="flex flex-col items-center text-muted-foreground py-2">
-                    <ImageIcon className="size-5 mb-1 opacity-40" />
-                    <span className="text-[10px]">No Front Image</span>
+                  <div className="flex flex-col items-center text-muted-foreground py-1.5 gap-1">
+                    <ImageIcon className="size-5 opacity-50" />
+                    <span className="text-[11px] font-medium">No Front Photo</span>
+                    <span className="text-[10px] font-semibold text-primary flex items-center gap-1">
+                      <Eye className="size-2.5" />
+                      <span>Inspect Record</span>
+                    </span>
                   </div>
                 )}
-              </div>
+              </button>
 
               {/* Back Photo */}
-              <div className="rounded-lg border border-border p-2 bg-muted/10 flex flex-col items-center justify-center text-center gap-1.5 min-h-[90px]">
+              <button
+                type="button"
+                onClick={() => setPreviewSide("back")}
+                className="rounded-lg border border-border p-2 bg-muted/10 hover:bg-muted/30 hover:border-primary/40 flex flex-col items-center justify-center text-center gap-1.5 min-h-[96px] cursor-pointer transition-colors"
+                title="Click to inspect LTO License Back record"
+              >
                 {driver.licenseBackImageUrl ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setPreviewImageUrl(driver.licenseBackImageUrl);
-                      setPreviewTitle(`LTO License Back — ${driver.fullName}`);
-                    }}
-                    className="size-full flex flex-col items-center justify-center gap-1 cursor-pointer hover:opacity-80 transition-opacity"
-                  >
+                  <>
                     <div className="relative w-full h-14 rounded overflow-hidden bg-background">
                       <Image
                         src={driver.licenseBackImageUrl}
@@ -145,46 +158,113 @@ export function DriverLicenseCard({ driver }: DriverLicenseCardProps) {
                         unoptimized
                       />
                     </div>
-                    <span className="text-[10px] font-semibold text-primary flex items-center gap-0.5">
-                      <Eye className="size-2.5" />
-                      <span>Back Side</span>
+                    <span className="text-[11px] font-semibold text-primary flex items-center gap-1">
+                      <Eye className="size-3" />
+                      <span>Inspect Back</span>
                     </span>
-                  </button>
+                  </>
                 ) : (
-                  <div className="flex flex-col items-center text-muted-foreground py-2">
-                    <ImageIcon className="size-5 mb-1 opacity-40" />
-                    <span className="text-[10px]">No Back Image</span>
+                  <div className="flex flex-col items-center text-muted-foreground py-1.5 gap-1">
+                    <ImageIcon className="size-5 opacity-50" />
+                    <span className="text-[11px] font-medium">No Back Photo</span>
+                    <span className="text-[10px] font-semibold text-primary flex items-center gap-1">
+                      <Eye className="size-2.5" />
+                      <span>Inspect Record</span>
+                    </span>
                   </div>
                 )}
-              </div>
+              </button>
             </div>
           </div>
         </CardContent>
       </Card>
 
-      {/* Full Size Image Preview Modal */}
+      {/* License Record / Image Inspection Modal */}
       <Dialog
-        open={!!previewImageUrl}
-        onOpenChange={(open) => !open && setPreviewImageUrl(null)}
+        open={previewSide !== null}
+        onOpenChange={(open) => !open && setPreviewSide(null)}
       >
         <DialogContent className="max-w-xl p-0 overflow-hidden border border-border">
-          <DialogHeader className="p-4 border-b border-border bg-muted/20">
-            <DialogTitle className="text-sm font-bold text-foreground">
+          <DialogHeader className="p-4 sm:p-5 border-b border-border bg-muted/20">
+            <DialogTitle className="text-sm font-bold text-foreground break-words">
               {previewTitle}
             </DialogTitle>
           </DialogHeader>
-          <div className="p-4 flex items-center justify-center bg-black/5 dark:bg-black/40 min-h-[300px]">
-            {previewImageUrl && (
-              <div className="relative w-full max-w-lg aspect-16/10 rounded-lg overflow-hidden border border-border shadow-md">
-                <Image
-                  src={previewImageUrl}
-                  alt={previewTitle}
-                  fill
-                  className="object-contain"
-                  unoptimized
-                />
+          <div className="p-4 sm:p-5 space-y-4">
+            <div className="flex items-center justify-center rounded-xl border border-border bg-muted/20 min-h-[260px] p-4">
+              {previewImageUrl ? (
+                <div className="relative w-full max-w-lg aspect-16/10 rounded-lg overflow-hidden border border-border shadow-md bg-background">
+                  <Image
+                    src={previewImageUrl}
+                    alt={previewTitle}
+                    fill
+                    className="object-contain"
+                    unoptimized
+                  />
+                </div>
+              ) : (
+                <div className="flex flex-col items-center text-center max-w-sm space-y-2 py-6">
+                  <div className="size-12 rounded-xl bg-muted border border-border flex items-center justify-center text-muted-foreground">
+                    <ImageIcon className="size-6" />
+                  </div>
+                  <p className="text-sm font-semibold text-foreground">
+                    No {previewSide === "front" ? "Front" : "Back"} License Scan Uploaded
+                  </p>
+                  <p className="text-xs text-muted-foreground leading-relaxed">
+                    Digital scan for the {previewSide === "front" ? "front LTO photo card" : "back restriction codes"} is not yet attached. Physical verification reference is shown below.
+                  </p>
+                </div>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 p-3 rounded-xl bg-muted/20 border border-border text-xs">
+              <div>
+                <span className="text-[11px] text-muted-foreground block">License Number</span>
+                <span className="font-mono font-semibold text-foreground">{driver.licenseNo || "N/A"}</span>
               </div>
-            )}
+              <div>
+                <span className="text-[11px] text-muted-foreground block">Restriction / DL Codes</span>
+                <span className="font-semibold text-foreground">{driver.licenseType || "Codes 1, 2, 3"}</span>
+              </div>
+              <div>
+                <span className="text-[11px] text-muted-foreground block">Expiration Date</span>
+                <span className="font-mono font-semibold text-foreground">{driver.licenseExpiry || "N/A"}</span>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between gap-2">
+              {previewSide && (
+                <div className="flex items-center gap-2">
+                  <Button
+                    type="button"
+                    variant={previewSide === "front" ? "default" : "outline"}
+                    size="sm"
+                    onClick={() => setPreviewSide("front")}
+                    className="h-8 px-3 text-xs font-semibold cursor-pointer"
+                  >
+                    Front Side
+                  </Button>
+                  <Button
+                    type="button"
+                    variant={previewSide === "back" ? "default" : "outline"}
+                    size="sm"
+                    onClick={() => setPreviewSide("back")}
+                    className="h-8 px-3 text-xs font-semibold cursor-pointer"
+                  >
+                    Back Side
+                  </Button>
+                </div>
+              )}
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setPreviewSide(null)}
+                className="h-8 px-4 text-xs font-semibold cursor-pointer ml-auto"
+              >
+                Close
+              </Button>
+            </div>
           </div>
         </DialogContent>
       </Dialog>

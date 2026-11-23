@@ -126,30 +126,30 @@ export function SetupAdminForm() {
   }
 
   return (
-    <Card className="w-full max-w-md sm:max-w-lg bg-card border-border shadow-md rounded-2xl p-6 sm:p-8">
+    <Card className="w-full max-w-md sm:max-w-lg bg-card border border-border shadow-xs rounded-2xl p-6 sm:p-8">
       <CardContent className="p-0 space-y-6">
-        <div className="text-center space-y-2">
-          <div className="size-16 rounded-full bg-white border border-border p-1 flex items-center justify-center mx-auto shadow-xs overflow-hidden">
+        <div className="text-center space-y-2.5">
+          <div className="size-14 rounded-full bg-card border border-border p-1.5 flex items-center justify-center mx-auto shadow-2xs overflow-hidden">
             <Image
               src="/logo.svg"
               alt="PGSO Provincial Seal"
-              width={56}
-              height={56}
+              width={52}
+              height={52}
               className="size-full object-contain"
               priority
             />
           </div>
 
           <div className="space-y-1">
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-primary/10 text-primary border border-primary/20">
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-primary/10 text-primary border border-primary/20">
               <ShieldCheck className="size-3.5" />
-              <span>System Initialization Required</span>
+              <span>Initial System Setup</span>
             </div>
             <h1 className="text-xl font-bold text-foreground tracking-tight">
               Create Super Administrator
             </h1>
-            <p className="text-xs text-muted-foreground font-medium">
-              No administrator account exists in the provincial database. Please configure the initial Super Admin.
+            <p className="text-xs text-muted-foreground">
+              No administrator account exists yet. Configure the initial PGSO Super Admin account.
             </p>
           </div>
         </div>
@@ -183,6 +183,7 @@ export function SetupAdminForm() {
                       <Input
                         {...field}
                         type="text"
+                        maxLength={60}
                         placeholder="e.g. Juan D. Dela Cruz"
                         className="h-10 px-3 text-xs sm:text-sm bg-card border-input placeholder:text-muted-foreground/70 rounded-lg focus-visible:ring-primary/30"
                       />
@@ -204,6 +205,7 @@ export function SetupAdminForm() {
                       <Input
                         {...field}
                         type="text"
+                        maxLength={30}
                         placeholder="EMP-ADMIN-0001"
                         className="h-10 px-3 text-xs sm:text-sm bg-card border-input placeholder:text-muted-foreground/70 rounded-lg focus-visible:ring-primary/30"
                       />
@@ -227,6 +229,7 @@ export function SetupAdminForm() {
                       <Input
                         {...field}
                         type="email"
+                        maxLength={80}
                         autoComplete="email"
                         placeholder="admin@camarinesnorte.gov.ph"
                         className="h-10 px-3 text-xs sm:text-sm bg-card border-input placeholder:text-muted-foreground/70 rounded-lg focus-visible:ring-primary/30"
@@ -249,6 +252,7 @@ export function SetupAdminForm() {
                       <Input
                         {...field}
                         type="tel"
+                        maxLength={20}
                         placeholder="0919-552-0001"
                         className="h-10 px-3 text-xs sm:text-sm bg-card border-input placeholder:text-muted-foreground/70 rounded-lg focus-visible:ring-primary/30"
                       />
@@ -289,32 +293,35 @@ export function SetupAdminForm() {
                     <FormLabel>
                       Password <span className="text-destructive">*</span>
                     </FormLabel>
-                    <FormControl>
-                      <div className="relative flex items-center">
+                    <div className="relative flex items-center">
+                      <FormControl>
                         <Input
                           {...field}
                           type={showPassword ? "text" : "password"}
+                          maxLength={128}
                           autoComplete="new-password"
                           placeholder="Min. 8 chars"
                           aria-invalid={fieldState.invalid}
-                          className="h-10 pl-3 pr-10 text-xs sm:text-sm bg-card border-input placeholder:text-muted-foreground/70 rounded-lg focus-visible:ring-primary/30"
+                          className="h-10 pl-3 pr-12 text-xs sm:text-sm bg-card border-input placeholder:text-muted-foreground/70 rounded-lg focus-visible:ring-primary/30"
                         />
-                        <button
-                          type="button"
-                          onClick={() => setShowPassword(!showPassword)}
-                          aria-label={
-                            showPassword ? "Hide password" : "Show password"
-                          }
-                          className="absolute right-0 h-10 w-10 flex items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
-                        >
-                          {showPassword ? (
-                            <EyeSlash className="size-4" />
-                          ) : (
-                            <Eye className="size-4" />
-                          )}
-                        </button>
-                      </div>
-                    </FormControl>
+                      </FormControl>
+                      <button
+                        type="button"
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={() => setShowPassword((prev) => !prev)}
+                        aria-label={
+                          showPassword ? "Hide password" : "Show password"
+                        }
+                        aria-pressed={showPassword}
+                        className="absolute right-0 top-0 z-20 h-10 w-10 flex items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer transition-colors touch-manipulation rounded-r-lg"
+                      >
+                        {showPassword ? (
+                          <EyeSlash className="size-4" />
+                        ) : (
+                          <Eye className="size-4" />
+                        )}
+                      </button>
+                    </div>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -328,36 +335,39 @@ export function SetupAdminForm() {
                     <FormLabel>
                       Confirm Password <span className="text-destructive">*</span>
                     </FormLabel>
-                    <FormControl>
-                      <div className="relative flex items-center">
+                    <div className="relative flex items-center">
+                      <FormControl>
                         <Input
                           {...field}
                           type={showConfirmPassword ? "text" : "password"}
+                          maxLength={128}
                           autoComplete="new-password"
                           placeholder="Repeat password"
                           aria-invalid={fieldState.invalid}
-                          className="h-10 pl-3 pr-10 text-xs sm:text-sm bg-card border-input placeholder:text-muted-foreground/70 rounded-lg focus-visible:ring-primary/30"
+                          className="h-10 pl-3 pr-12 text-xs sm:text-sm bg-card border-input placeholder:text-muted-foreground/70 rounded-lg focus-visible:ring-primary/30"
                         />
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setShowConfirmPassword(!showConfirmPassword)
-                          }
-                          aria-label={
-                            showConfirmPassword
-                              ? "Hide password"
-                              : "Show password"
-                          }
-                          className="absolute right-0 h-10 w-10 flex items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
-                        >
-                          {showConfirmPassword ? (
-                            <EyeSlash className="size-4" />
-                          ) : (
-                            <Eye className="size-4" />
-                          )}
-                        </button>
-                      </div>
-                    </FormControl>
+                      </FormControl>
+                      <button
+                        type="button"
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={() =>
+                          setShowConfirmPassword((prev) => !prev)
+                        }
+                        aria-label={
+                          showConfirmPassword
+                            ? "Hide password"
+                            : "Show password"
+                        }
+                        aria-pressed={showConfirmPassword}
+                        className="absolute right-0 top-0 z-20 h-10 w-10 flex items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer transition-colors touch-manipulation rounded-r-lg"
+                      >
+                        {showConfirmPassword ? (
+                          <EyeSlash className="size-4" />
+                        ) : (
+                          <Eye className="size-4" />
+                        )}
+                      </button>
+                    </div>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -367,7 +377,7 @@ export function SetupAdminForm() {
             <Button
               type="submit"
               disabled={isSubmitting}
-              className="w-full h-11 bg-primary hover:bg-primary/90 text-primary-foreground font-bold rounded-lg shadow-sm cursor-pointer active:scale-[0.98] transition-all duration-150 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+              className="w-full h-10 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold rounded-lg shadow-2xs cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
             >
               {isSubmitting
                 ? "Creating Administrator Account..."

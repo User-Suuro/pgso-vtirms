@@ -2,14 +2,12 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Eye, Power, Copy, CheckCircle, WarningCircle, Clock, Phone, Envelope, Warning } from "@phosphor-icons/react/dist/ssr";
+import { Eye, Power, Copy } from "@phosphor-icons/react/dist/ssr";
 import { DataGrid, type DataGridColumn, type DataGridRowAction } from "@/components/shared/data-grid";
-import { Badge } from "@/components/ui/badge";
 import { toast } from "@/lib/toast";
 import { toggleDriverDutyAction } from "@/actions/driver.actions";
 import { UpdateDutyModal } from "./update-duty-modal";
 import type { DriverItem } from "@/types/driver.types";
-import { formatDate } from "@/lib/format-date";
 
 interface DriverTableProps {
   drivers: DriverItem[];
@@ -61,40 +59,57 @@ export function DriverTable({
       accessorKey: "fullName",
       sortValue: (row: DriverItem) => row.fullName,
       sortable: true,
-      className: "w-[36%] sm:w-[28%]",
-      cell: (row: DriverItem) => (
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="size-8 rounded-lg bg-primary/10 text-primary border border-primary/20 flex items-center justify-center font-bold text-xs shrink-0">
-            {row.fullName.slice(0, 2).toUpperCase()}
+      className: "w-[34%] sm:w-[25%]",
+      cell: (row: DriverItem) => {
+        const dotBg =
+          row.dutyStatus === "on_duty"
+            ? "bg-primary"
+            : row.dutyStatus === "on_leave"
+            ? "bg-amber-500"
+            : "bg-emerald-500";
+        return (
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="relative shrink-0">
+              <div className="size-8 rounded-full bg-muted text-foreground border border-border flex items-center justify-center font-semibold text-xs">
+                {row.fullName.slice(0, 2).toUpperCase()}
+              </div>
+              <span className={`absolute -bottom-0.5 -right-0.5 size-2.5 rounded-full ${dotBg} ring-2 ring-card`} />
+            </div>
+            <div className="min-w-0 space-y-0.5">
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (onViewDetails) {
+                    onViewDetails(row);
+                  } else {
+                    router.push(`/drivers/${encodeURIComponent(row.employeeId)}`);
+                  }
+                }}
+                className="font-bold text-xs sm:text-sm text-primary hover:underline tracking-wide text-left cursor-pointer truncate block"
+              >
+                {row.fullName}
+              </button>
+              <p className="font-semibold text-xs text-foreground truncate">
+                {row.employeeId}
+              </p>
+            </div>
           </div>
-          <div className="min-w-0">
-            <p className="font-bold text-foreground text-xs sm:text-sm truncate">
-              {row.fullName}
-            </p>
-            <p className="text-[11px] text-muted-foreground font-mono truncate">
-              {row.employeeId}
-            </p>
-          </div>
-        </div>
-      ),
+        );
+      },
     },
     {
       id: "designation",
       header: "Designation & Office",
-      className: "w-[36%] sm:w-[28%]",
+      className: "w-[40%] sm:w-[33%]",
       cell: (row: DriverItem) => (
         <div className="min-w-0 space-y-0.5">
-          <p className="text-xs font-semibold text-foreground truncate">
+          <p className="font-bold text-xs text-foreground truncate">
             {row.position || "Driver II"}
           </p>
           <p className="text-[11px] text-muted-foreground truncate">
-            {row.capitolOffice}
+            {row.capitolOffice}{row.contactNumber ? ` • ${row.contactNumber}` : ""}
           </p>
-          {row.contactNumber && (
-            <p className="text-[10px] text-muted-foreground font-mono truncate">
-              {row.contactNumber}
-            </p>
-          )}
         </div>
       ),
     },
@@ -106,26 +121,25 @@ export function DriverTable({
       cell: (row: DriverItem) => {
         const dateStr = row.licenseExpiry || "N/A";
         return (
-          <div className="min-w-0 space-y-1">
-            <p className="text-xs font-bold font-mono text-foreground truncate">
-              {row.licenseNo || "No license"}
+          <div className="min-w-0 space-y-0.5">
+            <p
+              className={`text-xs ${
+                row.licenseStatus === "expired"
+                  ? "text-destructive font-bold"
+                  : row.licenseStatus === "expiring_soon"
+                  ? "text-amber-600 dark:text-amber-400 font-bold"
+                  : "text-foreground font-medium"
+              }`}
+            >
+              {row.licenseStatus === "expired"
+                ? `Expired (${dateStr})`
+                : row.licenseStatus === "expiring_soon"
+                ? `Expires ${dateStr}`
+                : `Valid (${dateStr})`}
             </p>
-            {row.licenseStatus === "expired" ? (
-              <Badge variant="destructive" className="text-[10px] gap-1 font-semibold px-1.5 py-0">
-                <WarningCircle className="size-3" />
-                <span>Expired ({dateStr})</span>
-              </Badge>
-            ) : row.licenseStatus === "expiring_soon" ? (
-              <Badge variant="outline" className="text-[10px] bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/30 gap-1 font-semibold px-1.5 py-0">
-                <WarningCircle className="size-3" />
-                <span>Expires {dateStr}</span>
-              </Badge>
-            ) : (
-              <Badge variant="outline" className="text-[10px] bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/30 gap-1 font-semibold px-1.5 py-0">
-                <CheckCircle className="size-3" />
-                <span>Valid ({dateStr})</span>
-              </Badge>
-            )}
+            <p className="text-[11px] text-muted-foreground font-mono truncate">
+              Lic: {row.licenseNo || "None"}
+            </p>
           </div>
         );
       },
@@ -137,8 +151,8 @@ export function DriverTable({
       sortValue: (row: DriverItem) => row.dutyStatus,
       sortable: true,
       align: "right",
-      headerClassName: "text-right w-[28%] sm:w-[20%]",
-      className: "text-right w-[28%] sm:w-[20%]",
+      headerClassName: "text-right w-[26%] sm:w-[16%]",
+      className: "text-right w-[26%] sm:w-[16%]",
       cell: (row: DriverItem) => (
         <button
           type="button"
@@ -147,24 +161,24 @@ export function DriverTable({
             setDutyModalDriver(row);
           }}
           disabled={updatingId === row.id}
-          className="cursor-pointer inline-flex justify-end"
+          className="cursor-pointer inline-flex items-center justify-end hover:underline"
           title="Click to update duty or leave status"
         >
           {row.dutyStatus === "on_leave" ? (
-            <Badge className="bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 text-[10px] sm:text-xs gap-1 font-semibold">
-              <Warning className="size-3 text-amber-600" />
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-600 dark:text-amber-400 whitespace-nowrap">
+              <span className="size-1.5 rounded-full bg-amber-500 shrink-0" />
               <span>On Leave</span>
-            </Badge>
+            </span>
           ) : row.dutyStatus === "on_duty" ? (
-            <Badge className="bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] sm:text-xs gap-1 font-semibold shadow-2xs">
-              <span className="size-1.5 rounded-full bg-white animate-pulse" />
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400 whitespace-nowrap">
+              <span className="size-1.5 rounded-full bg-emerald-500 shrink-0" />
               <span>On Duty</span>
-            </Badge>
+            </span>
           ) : (
-            <Badge variant="secondary" className="text-[10px] sm:text-xs gap-1 bg-blue-500/10 text-blue-700 dark:text-blue-300 border border-blue-500/20">
-              <Clock className="size-3 text-blue-600" />
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary whitespace-nowrap">
+              <span className="size-1.5 rounded-full bg-primary shrink-0" />
               <span>Standby</span>
-            </Badge>
+            </span>
           )}
         </button>
       ),
@@ -234,8 +248,7 @@ export function DriverTable({
         emptyMessage="No Certified Drivers Found"
         emptySubMessage="Register provincial motorpool chauffeurs to enable dispatch assignments."
         preferenceKey="pgso-vtirms-drivers-preferences"
-        pageSize={10}
-        pageSizeOptions={[5, 10, 25, 50]}
+        pageSize={25}
       />
 
       <UpdateDutyModal

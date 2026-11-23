@@ -1,9 +1,10 @@
 "use client";
 
 import { useMemo } from "react";
+import { useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
-import { Buildings, Users, Phone, UserCheck, UserPlus, Envelope, Copy } from "@phosphor-icons/react/dist/ssr";
+import { Buildings, Users, Phone, UserCheck, UserPlus, Copy } from "@phosphor-icons/react/dist/ssr";
 
 import {
   Dialog,
@@ -21,7 +22,6 @@ import {
 } from "@/components/shared/data-grid";
 import { toast } from "@/lib/toast";
 import type { OfficeWithEmployees } from "@/actions/office.actions";
-import { formatDate } from "@/lib/format-date";
 
 interface OfficeDetailsModalProps {
   office: OfficeWithEmployees | null;
@@ -35,6 +35,7 @@ const ROLE_LABELS: Record<string, { label: string; variant: "default" | "seconda
   ro: { label: "Requesting Office", variant: "secondary" },
   ttp: { label: "Trip Dispatcher", variant: "default" },
   irp: { label: "Insurance & LTO", variant: "secondary" },
+  go: { label: "Executive Approver (GO / PA)", variant: "outline" },
   driver: { label: "Motorpool Driver", variant: "outline" },
 };
 
@@ -46,6 +47,7 @@ export function OfficeDetailsModal({
   onOpenChange,
   isLoading = false,
 }: OfficeDetailsModalProps) {
+  const router = useRouter();
   const userColumns: DataGridColumn<EmployeeItem>[] = useMemo(
     () => [
       {
@@ -133,17 +135,20 @@ export function OfficeDetailsModal({
       },
       {
         id: "view-summary",
-        label: "View Requester Profile",
-        description: "Inspect official contact and assignment details.",
+        label: "View Personnel Profile",
+        description: "Open full profile, assigned station, and activity history.",
         icon: UserCheck,
         onClick: (emp) => {
-          toast.info(emp.fullName, {
-            description: `Employee ID: ${emp.employeeId} • Role: ${emp.role.toUpperCase()}`,
-          });
+          onOpenChange(false);
+          const target =
+            emp.role === "driver"
+              ? `/drivers/${encodeURIComponent(emp.employeeId)}`
+              : `/users/${encodeURIComponent(emp.employeeId)}`;
+          router.push(target);
         },
       },
     ],
-    []
+    [onOpenChange, router]
   );
 
   if (!office) return null;

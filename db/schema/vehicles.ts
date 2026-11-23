@@ -32,11 +32,16 @@ export const vehicles = mysqlTable("vehicles", {
     "under_repair",
     "exempt_active",
     "inactive",
+    "unserviceable",
+    "condemned",
   ])
     .notNull()
     .default("compliant_active"),
   odometerKm: int("odometer_km").notNull().default(0),
   fuelBalanceLiters: varchar("fuel_balance_liters", { length: 20 })
+    .notNull()
+    .default("0.0"),
+  tankCapacityLiters: varchar("tank_capacity_liters", { length: 20 })
     .notNull()
     .default("0.0"),
   imageId: int("image_id").references(() => files.id, { onDelete: "set null" }),

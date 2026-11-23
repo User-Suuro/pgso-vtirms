@@ -1,0 +1,1659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PGSO Post-Trip Liquidation Audit — PGSO-VTIRMS</title>
+
+  <!-- Fonts & Tailwind CSS CDN -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'ui-sans-serif', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
+          },
+          colors: {
+            border: '#e2e8f0',
+            input: '#e2e8f0',
+            ring: '#1b3fa1',
+            background: '#f8fafc',
+            foreground: '#0f172a',
+            primary: {
+              DEFAULT: '#1b3fa1',
+              foreground: '#ffffff',
+            },
+            secondary: {
+              DEFAULT: '#f1f5f9',
+              foreground: '#0f172a',
+            },
+            destructive: {
+              DEFAULT: '#ef4444',
+              foreground: '#ffffff',
+            },
+            muted: {
+              DEFAULT: '#f1f5f9',
+              foreground: '#64748b',
+            },
+            accent: {
+              DEFAULT: '#f1f5f9',
+              foreground: '#0f172a',
+            },
+            card: {
+              DEFAULT: '#ffffff',
+              foreground: '#0f172a',
+            },
+          },
+          boxShadow: {
+            '2xs': '0 1px 2px 0 rgb(0 0 0 / 0.03)',
+            xs: '0 1px 3px 0 rgb(0 0 0 / 0.05)',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #ffffff !important; }
+    }
+  </style>
+</head>
+<body class="bg-background text-foreground min-h-screen flex flex-col font-sans antialiased selection:bg-blue-100 selection:text-primary">
+
+  <!-- =====================================================
+       TOP APP HEADER (Provincial System Bar - Exact TTP Match)
+       ===================================================== -->
+  <header class="h-14 bg-primary text-primary-foreground px-4 sm:px-6 flex items-center justify-between gap-2 shadow-xs shrink-0 no-print">
+    <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+      <div class="size-8 rounded-full bg-white flex items-center justify-center p-1 shadow-xs shrink-0 overflow-hidden">
+        <img src="../../public/logo.svg" alt="PGSO Provincial Seal" class="size-full object-contain" onerror="this.onerror=null; this.src='/logo.svg';" />
+      </div>
+      <span class="font-bold text-xs sm:text-base tracking-wider text-primary-foreground">
+        PGSO-VTIRMS
+      </span>
+    </div>
+
+    <div class="flex-1 max-w-xs sm:max-w-xl mx-2 sm:mx-4 md:mx-8">
+      <div class="relative flex items-center">
+        <svg class="absolute left-3.5 size-4 text-muted-foreground pointer-events-none z-10" viewBox="0 0 256 256" fill="currentColor">
+          <path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"></path>
+        </svg>
+        <input
+          type="search"
+          placeholder="Search tickets, RIS #, vehicles, drivers..."
+          class="h-10 pl-10 pr-4 rounded-full bg-card text-foreground placeholder:text-muted-foreground text-xs sm:text-sm border-transparent focus:outline-none focus:ring-2 focus:ring-primary/40 shadow-xs w-full"
+        />
+      </div>
+    </div>
+
+    <div class="flex items-center gap-1.5 sm:gap-3 shrink-0">
+      <button
+        type="button"
+        aria-label="Notifications"
+        class="relative size-10 flex items-center justify-center text-primary-foreground/90 hover:text-primary-foreground transition-all duration-150 ease-out cursor-pointer shrink-0 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-foreground rounded-lg"
+      >
+        <svg class="size-5" viewBox="0 0 256 256" fill="currentColor">
+          <path d="M221.8,175.94C216.25,166.38,208,139.33,208,104a80,80,0,1,0-160,0c0,35.34-8.26,62.38-13.81,71.94A16,16,0,0,0,48,200H88.81a40,40,0,0,0,78.38,0H208a16,16,0,0,0,13.8-24.06ZM128,216a24,24,0,0,1-22.62-16h45.24A24,24,0,0,1,128,216ZM48,184c7.7-13.24,16-43.92,16-80a64,64,0,1,1,128,0c0,36.05,8.28,66.73,16,80Z"></path>
+        </svg>
+        <span class="absolute top-2.5 right-2.5 size-2 rounded-full bg-amber-400 ring-2 ring-primary"></span>
+      </button>
+
+      <div class="flex items-center gap-2.5 pl-2.5 border-l border-primary-foreground/20">
+        <div class="size-8 rounded-full bg-primary-foreground text-primary font-bold text-xs flex items-center justify-center shadow-xs">
+          MV
+        </div>
+        <div class="text-left hidden sm:block">
+          <p class="text-xs font-bold text-primary-foreground leading-tight">Marco Villanueva</p>
+          <p class="text-xs text-primary-foreground/80 leading-tight mt-0.5">PGSO • Trip Ticket Officer</p>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        aria-label="Sign out"
+        title="Sign out"
+        class="relative size-10 flex items-center justify-center text-primary-foreground/80 hover:text-primary-foreground hover:bg-primary-foreground/10 transition-all duration-150 ease-out cursor-pointer shrink-0 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-foreground rounded-lg"
+      >
+        <svg class="size-4" viewBox="0 0 256 256" fill="currentColor">
+          <path d="M112,216a8,8,0,0,1-8,8H48a16,16,0,0,1-16-16V48A16,16,0,0,1,48,32h56a8,8,0,0,1,0,16H48V208h56A8,8,0,0,1,112,216Zm109.66-93.66-40-40a8,8,0,0,0-11.32,11.32L196.69,120H104a8,8,0,0,0,0,16h92.69l-26.35,26.34a8,8,0,0,0,11.32,11.32l40-40A8,8,0,0,0,221.66,122.34Z"></path>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- =====================================================
+       MODULE NAVIGATION (PGSO TTP)
+       ===================================================== -->
+  <nav class="hidden md:flex bg-card border-b border-border px-6 items-center gap-8 text-sm font-semibold overflow-x-auto shadow-2xs shrink-0 no-print" aria-label="Trip Ticket Officer Module Navigation">
+    <a href="00-ttp-dashboard.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground">
+      <span>Dashboard</span>
+    </a>
+    <a href="01-ttp-requests-queue.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-primary font-bold">
+      <span>Trip Tickets</span>
+      <span class="absolute bottom-0 left-0 right-0 h-0.5 bg-primary" aria-hidden="true"></span>
+    </a>
+    <a href="05-ttp-dispatch-schedule.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground">
+      <span>Dispatch</span>
+    </a>
+    <a href="07-ttp-fleet-vehicles.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground">
+      <span>Fleet Vehicles</span>
+    </a>
+    <a href="08-ttp-driver-management.html" class="py-4 whitespace-nowrap transition-colors relative flex items-center gap-2 text-muted-foreground hover:text-foreground">
+      <span>Driver Management</span>
+    </a>
+  </nav>
+
+  <!-- =====================================================
+       MAIN WORKSPACE (8-COL AUDIT + 4-COL HARDCOPY & LOG)
+       ===================================================== -->
+  <main class="flex-1 px-4 sm:px-6 lg:px-8 pt-6 pb-12 w-full space-y-5">
+
+    <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-xs sm:text-sm no-print">
+      <a href="01-ttp-requests-queue.html" class="font-bold text-primary hover:underline transition-colors">Trip Tickets Queue</a>
+      <svg class="size-4 text-muted-foreground shrink-0" viewBox="0 0 256 256" fill="currentColor"><path d="M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z"></path></svg>
+      <span class="font-bold text-foreground truncate">Post-Trip Liquidation Audit</span>
+    </nav>
+
+    <!-- Top Back Bar + Scenario Selector + Status Pill -->
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 no-print">
+      <div class="flex flex-wrap items-center gap-3">
+        <a
+          href="01-ttp-requests-queue.html"
+          class="inline-flex items-center gap-2 h-9 px-3.5 rounded-lg border border-border bg-card text-xs font-semibold text-foreground hover:bg-muted transition-colors shadow-2xs cursor-pointer group w-fit"
+        >
+          <svg class="size-3.5 text-muted-foreground group-hover:text-foreground group-hover:-translate-x-0.5 transition-transform shrink-0" viewBox="0 0 256 256" fill="currentColor">
+            <path d="M165.66,202.34a8,8,0,0,1-11.32,11.32l-80-80a8,8,0,0,1,0-11.32l80-80a8,8,0,0,1,11.32,11.32L91.31,128Z"></path>
+          </svg>
+          <span>Back to Trip Tickets Queue</span>
+        </a>
+
+        <!-- Demo Audit Case Switcher -->
+        <div class="flex items-center gap-2 bg-card border border-border rounded-lg px-2.5 py-1 shadow-2xs">
+          <span class="text-[11px] font-bold text-muted-foreground whitespace-nowrap">Audit Case:</span>
+          <select id="case-switcher" onchange="loadCase(this.value)" class="h-7 bg-transparent text-xs font-bold text-primary focus:outline-none cursor-pointer">
+            <option value="liquidation-peo">PEO-26-0004 • Standard Digital Audit (58.5 L / 184 km)</option>
+            <option value="liquidation-pho">PHO-26-0012 • Paper • No Odometer Flagged (38 km manual)</option>
+            <option value="no-fuel-passo">PAssO-26-0005 • No Fuel / 0 RIS Used (Prior Balance Only)</option>
+            <option value="urgent-weekend-lock">PPDO-26-0006 • Sunday Backdated (Close-Out Locked Pending TO)</option>
+            <option value="continuation-midway">PAgO-26-0011 • Midway Breakdown (Part 1 of 2)</option>
+            <option value="continuation-part2">PAgO-26-0012 • Replacement Continuation Ticket (Part 2 of 2)</option>
+            <option value="prior-peo-0006">PEO-26-0006 • Prior Closed Trip (12.0 L Carryover Source)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2.5">
+        <button
+          type="button"
+          onclick="window.print()"
+          class="h-9 px-3.5 rounded-lg border border-border bg-card hover:bg-muted text-xs font-semibold text-foreground inline-flex items-center gap-1.5 shadow-2xs cursor-pointer"
+        >
+          <svg class="size-4 text-primary" viewBox="0 0 256 256" fill="currentColor">
+            <path d="M216,72H184V40a16,16,0,0,0-16-16H88A16,16,0,0,0,72,40V72H40A16,16,0,0,0,24,88v88a16,16,0,0,0,16,16H72v24a16,16,0,0,0,16,16h80a16,16,0,0,0,16-16V192h32a16,16,0,0,0,16-16V88A16,16,0,0,0,216,72ZM88,40h80V72H88ZM168,216H88V160h80Zm48-40H184V160a16,16,0,0,0-16-16H88a16,16,0,0,0-16,16v16H40V88H216v88Z"></path>
+          </svg>
+          <span>Print Audit Sheet</span>
+        </button>
+
+        <div id="top-status-pill" class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-blue-50 text-primary border border-blue-200 shadow-2xs">
+          <span id="top-status-dot" class="size-2 rounded-full bg-primary animate-pulse"></span>
+          <span id="top-status-text">For Liquidation Audit</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Header Summary Banner -->
+    <div class="rounded-xl border border-border bg-card p-5 sm:p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div class="space-y-1.5">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="px-2 py-0.5 rounded bg-primary text-white font-mono text-[11px] font-bold" id="hdr-tt">PEO-26-0004</span>
+          <span class="px-2 py-0.5 rounded bg-blue-50 text-primary border border-blue-200 text-[11px] font-bold" id="hdr-channel">Digital Approval</span>
+          <span id="hdr-flags-inline" class="inline-flex items-center gap-1.5 flex-wrap"></span>
+        </div>
+        <h1 class="text-lg sm:text-xl font-bold text-foreground tracking-tight" id="hdr-title">
+          Post-Trip Liquidation Audit: Daet → NEDA Region V, Legazpi City
+        </h1>
+        <p class="text-xs text-muted-foreground" id="hdr-sub">
+          Provincial Engineering Office • Travel Dates: 22–23 Mar 2026 (Approved TO-2026-0365) • RO Submitted Mar 25, 2026 at 09:10 AM
+        </p>
+      </div>
+
+      <div class="flex items-center gap-3 shrink-0 no-print">
+        <a id="link-pre-trip" href="02-ttp-request-review.html?case=liquidation-peo" class="h-9 px-3.5 rounded-lg border border-border bg-card hover:bg-muted text-xs font-semibold text-foreground inline-flex items-center gap-1.5 shadow-2xs">
+          <span>Pre-Trip Record</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- 2-Column Responsive Split -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+      <!-- ===================================================
+           LEFT 8 COLS: AUDIT FORM, LOCKED FUEL MATRIX & DIFFS
+           =================================================== -->
+      <div class="lg:col-span-8 space-y-5">
+
+        <!-- 1. LOCKED PRE-TRIP & FUEL CARRIAGE CARD (Nobody Can Edit — Section 6 Rule) -->
+        <section class="rounded-xl border border-border bg-card p-5 sm:p-6 shadow-xs space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-border">
+            <div class="flex items-center gap-2">
+              <svg class="size-4 text-muted-foreground shrink-0" viewBox="0 0 256 256" fill="currentColor">
+                <path d="M208,80H176V56a48,48,0,0,0-96,0V80H48A16,16,0,0,0,32,96V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V96A16,16,0,0,0,208,80ZM96,56a32,32,0,0,1,64,0V80H96ZM208,208H48V96H208V208Z"></path>
+              </svg>
+              <div>
+                <h2 class="text-sm font-bold text-foreground">Locked Pre-Trip &amp; Fuel Issuance Baseline</h2>
+                <p class="text-[11px] text-muted-foreground">Read-only fields from approved TT &amp; RIS (neither RO nor PGSO can alter prior carryover or RIS fuel values here).</p>
+              </div>
+            </div>
+            <span class="px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200 text-[10px] font-bold uppercase tracking-wider">Immutable Baseline</span>
+          </div>
+
+          <dl class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs bg-muted/30 p-3.5 rounded-xl border border-border">
+            <div>
+              <dt class="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Plate &amp; Vehicle</dt>
+              <dd id="lock-vehicle" class="font-bold text-foreground mt-0.5">SJA-4410 (Ford Ranger)</dd>
+            </div>
+            <div>
+              <dt class="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Designated Driver</dt>
+              <dd id="lock-driver" class="font-bold text-foreground mt-0.5">R. Morales</dd>
+            </div>
+            <div>
+              <dt class="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Charge-To Fund</dt>
+              <dd id="lock-charge" class="font-bold text-foreground mt-0.5">PEO Fuel Budget</dd>
+            </div>
+            <div>
+              <dt class="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Approvals Stamped</dt>
+              <dd id="lock-approvers" class="font-semibold text-emerald-700 mt-0.5">Head + Gov + PGSO</dd>
+            </div>
+          </dl>
+
+          <!-- 5-Tile Tank & Consumption Balance -->
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+            <div class="p-3 rounded-xl border border-border bg-muted/25">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-muted-foreground block">1. Prior Balance</span>
+              <span id="tank-prior" class="text-base font-mono font-bold text-foreground mt-1 block">12.0 L</span>
+              <div id="tank-prior-note" class="text-[10px] text-muted-foreground mt-0.5">From prev trip</div>
+            </div>
+
+            <div class="p-3 rounded-xl border border-border bg-muted/25">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-muted-foreground block">2. Issued (RIS)</span>
+              <span id="tank-ris" class="text-base font-mono font-bold text-foreground mt-1 block">60.0 L</span>
+              <span id="tank-ris-meta" class="text-[10px] font-mono text-muted-foreground block mt-0.5">RIS #3197 • ₱4,110</span>
+            </div>
+
+            <div class="p-3 rounded-xl border border-blue-200 bg-blue-50/60">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-primary block">3. Total in Tank</span>
+              <span id="tank-total" class="text-base font-mono font-bold text-primary mt-1 block">72.0 L</span>
+              <span class="text-[10px] text-primary/80 block mt-0.5">Prior + RIS Issued</span>
+            </div>
+
+            <div class="p-3 rounded-xl border border-primary/40 bg-card ring-1 ring-primary/10">
+              <label for="audit-fuel-consumed" class="text-[10px] font-bold uppercase tracking-wider text-foreground block">4. Consumed (Audit) *</label>
+              <div class="flex items-baseline gap-1 mt-1">
+                <input
+                  type="number"
+                  id="audit-fuel-consumed"
+                  step="0.1"
+                  min="0"
+                  oninput="handleAuditFieldInput()"
+                  class="w-20 h-7 px-2 rounded border border-border bg-background font-mono text-sm font-bold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
+                />
+                <span class="text-xs font-mono font-semibold text-muted-foreground">L</span>
+              </div>
+              <span id="audit-fuel-cost-note" class="text-[10px] font-mono font-semibold text-foreground block mt-0.5">₱4,007.25 @ ₱68.50</span>
+              <span id="audit-fuel-ro-orig" class="text-[10px] text-muted-foreground block">RO Entry: 58.5 L</span>
+            </div>
+
+            <div id="tank-ending-card" class="p-3 rounded-xl border border-emerald-200 bg-emerald-50/70">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-800 block">5. Ending Balance</span>
+              <span id="tank-ending" class="text-base font-mono font-bold text-emerald-700 mt-1 block">13.5 L</span>
+              <span id="tank-ending-value" class="text-[10px] font-mono text-emerald-800/90 block mt-0.5">Val: ₱924.75 • Carryover</span>
+            </div>
+          </div>
+
+          <div id="fuel-over-tank-error" class="hidden p-3 rounded-lg border border-rose-300 bg-rose-50 text-xs font-semibold text-rose-700">
+            Fuel consumed cannot exceed Total Fuel in Tank (<span id="err-tank-max">72.0</span> L). Adjust Consumed Liters to match physical RIS + tank capacity.
+          </div>
+
+          <div id="ris-price-math-warn" class="hidden p-3 rounded-lg border border-amber-300 bg-amber-50 text-xs text-amber-900">
+            <strong>RIS Amount Cross-Check Notice:</strong> Issued fuel quantity × unit price differs slightly from recorded RIS peso total. Fix the RIS voucher separately if an encoding error occurred.
+          </div>
+        </section>
+
+        <!-- 2. MIDWAY CONTINUATION LINK PANEL (Section 9 — Shown Only When Linked) -->
+        <section id="continuation-panel" class="hidden rounded-xl border border-amber-300 bg-amber-50/50 p-5 sm:p-6 shadow-xs space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-amber-200">
+            <div>
+              <h2 class="text-sm font-bold text-amber-950">Midway Breakdown &amp; Continuation Ticket Pair</h2>
+              <p class="text-[11px] text-amber-800">Section 9 linked trip: original vehicle stopped mid-journey; remaining leg transferred cleanly to a replacement ticket.</p>
+            </div>
+            <span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-[11px] font-bold">2 Linked Tickets</span>
+          </div>
+          <div id="continuation-cards" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs"></div>
+        </section>
+
+        <!-- 3. ODOMETER, DESTINATION, PURPOSE & PASSENGERS (PGSO Audit Adjustments) -->
+        <section class="rounded-xl border border-border bg-card p-5 sm:p-6 shadow-xs space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-border">
+            <div>
+              <h2 class="text-sm font-bold text-foreground">Odometer, Destination, Purpose &amp; Manifest</h2>
+              <p class="text-[11px] text-muted-foreground">PGSO can correct odometer readings, spelling of destination/purpose, or passenger checkoffs (every change is logged with RO original preserved).</p>
+            </div>
+            <div class="flex items-center gap-1 bg-muted p-1 rounded-lg border border-border text-[11px] font-semibold">
+              <button type="button" id="btn-audit-odo-ok" onclick="toggleNoOdometer(false)" class="px-2.5 py-1 rounded-md cursor-pointer transition-all">Working Odometer</button>
+              <button type="button" id="btn-audit-odo-no" onclick="toggleNoOdometer(true)" class="px-2.5 py-1 rounded-md cursor-pointer transition-all">No Odometer (Damaged)</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="space-y-1">
+              <label for="audit-odo-start" class="block text-xs font-bold text-foreground">Starting Odometer (km)</label>
+              <input type="number" id="audit-odo-start" step="0.1" oninput="handleAuditFieldInput()" class="h-10 px-3 rounded-lg border border-border bg-card font-mono text-xs font-bold w-full" />
+              <span id="ro-orig-odo-start" class="text-[10px] text-muted-foreground block">RO Original: 64,120 km</span>
+            </div>
+            <div class="space-y-1">
+              <label for="audit-odo-end" class="block text-xs font-bold text-foreground">Ending Odometer (km)</label>
+              <input type="number" id="audit-odo-end" step="0.1" oninput="handleAuditFieldInput()" class="h-10 px-3 rounded-lg border border-border bg-card font-mono text-xs font-bold w-full" />
+              <span id="ro-orig-odo-end" class="text-[10px] text-muted-foreground block">RO Original: 64,304 km</span>
+            </div>
+            <div class="space-y-1">
+              <span class="block text-xs font-bold text-foreground">Verified Trip Distance</span>
+              <div id="audit-odo-dist-box" class="h-10 px-3 rounded-lg border border-blue-200 bg-blue-50/60 flex items-center justify-between">
+                <span id="audit-odo-dist-val" class="font-mono text-sm font-bold text-primary">184.0 km</span>
+                <span id="audit-odo-dist-tag" class="text-[10px] font-semibold text-primary">Matches Itinerary</span>
+              </div>
+              <span id="audit-efficiency-text" class="text-[10px] text-muted-foreground block">Efficiency: 3.1 km / Liter</span>
+            </div>
+          </div>
+
+          <div id="odo-negative-error" class="hidden p-3 rounded-lg border border-rose-300 bg-rose-50 text-xs font-semibold text-rose-700">
+            Ending odometer reading cannot be lower than starting odometer reading. Correct the reading or switch to No Odometer (Damaged).
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-border/70">
+            <div class="space-y-1">
+              <label for="audit-dest" class="block text-xs font-bold text-foreground">Destination (Spelling / Clarification Editable)</label>
+              <input type="text" id="audit-dest" oninput="handleAuditFieldInput()" class="h-10 px-3 rounded-lg border border-border bg-card text-xs w-full" />
+              <span id="ro-orig-dest" class="text-[10px] text-muted-foreground block">RO Entry preserved in audit snapshot</span>
+            </div>
+            <div class="space-y-1">
+              <label for="audit-purpose" class="block text-xs font-bold text-foreground">Purpose of Travel (Editable)</label>
+              <input type="text" id="audit-purpose" oninput="handleAuditFieldInput()" class="h-10 px-3 rounded-lg border border-border bg-card text-xs w-full" />
+              <span id="ro-orig-purpose" class="text-[10px] text-muted-foreground block">RO Entry preserved in audit snapshot</span>
+            </div>
+          </div>
+
+          <div class="space-y-2 pt-2 border-t border-border/70">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-foreground">Actual Passengers Boarded</span>
+              <span class="text-[11px] text-muted-foreground">Match against physical Trip Ticket signatures</span>
+            </div>
+            <div id="audit-passengers-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5"></div>
+          </div>
+
+          <!-- RO Submitted Notes, Gas Station Ref & Passenger Driver Rating (Read-Only Surface) -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-border/70 text-xs">
+            <div class="p-3 rounded-xl border border-border bg-muted/25 space-y-1">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-muted-foreground block">RO Itinerary Remarks &amp; Fuel Station Ref</span>
+              <p id="ro-submitted-remarks" class="text-xs text-foreground leading-relaxed">No detour remarks encoded by RO.</p>
+              <p id="ro-station-or-text" class="text-[11px] font-mono text-muted-foreground"></p>
+            </div>
+            <div class="p-3 rounded-xl border border-border bg-muted/25 space-y-1">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-muted-foreground block">Submitted Driver Rating (Passenger Feedback)</span>
+              <div class="flex items-center gap-2">
+                <span id="ro-rating-stars" class="text-amber-500 text-sm tracking-wide">★★★★★</span>
+                <span id="ro-rating-label" class="font-bold text-foreground">5 / 5</span>
+              </div>
+              <p id="ro-rating-note" class="text-[11px] text-muted-foreground italic">Punctual arrival and safe highway driving.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. EDITABLE COA ITINERARY LEGS + >20% & >2 KM VARIANCE GUARD -->
+        <section class="rounded-xl border border-border bg-card p-5 sm:p-6 shadow-xs space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-border">
+            <div>
+              <h2 class="text-sm font-bold text-foreground">Field Itinerary of Travel (PGSO Direct Audit Editor)</h2>
+              <p class="text-[11px] text-muted-foreground">PGSO edits legs directly (never returns liquidation). Changes &gt;20% AND &gt;2 km require confirmation &amp; reason.</p>
+            </div>
+            <button type="button" onclick="addAuditLeg()" class="h-8 px-3 rounded-lg border border-border bg-card hover:bg-muted text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer no-print">
+              <svg class="size-3.5 text-primary" viewBox="0 0 256 256" fill="currentColor"><path d="M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z"></path></svg>
+              <span>Add Leg</span>
+            </button>
+          </div>
+
+          <!-- Out-of-Approved-Dates Warning Banner (Section 6) -->
+          <div id="date-window-warn" class="hidden p-3.5 rounded-xl border border-amber-300 bg-amber-50/80 text-xs text-amber-900 flex items-start gap-2.5">
+            <svg class="size-4 text-amber-600 shrink-0 mt-0.5" viewBox="0 0 256 256" fill="currentColor"><path d="M236.8,188.09,149.35,36.22a24.76,24.76,0,0,0-42.7,0L19.2,188.09a23.51,23.51,0,0,0,0,23.72A24.35,24.35,0,0,0,40.55,224h174.9a24.35,24.35,0,0,0,21.33-12.19A23.51,23.51,0,0,0,236.8,188.09ZM120,104a8,8,0,0,1,16,0v40a8,8,0,0,1-16,0Zm8,88a12,12,0,1,1,12-12A12,12,0,0,1,128,192Z"></path></svg>
+            <div>
+              <strong>Itinerary Date Outside Approved Trip Dates:</strong> <span id="date-window-warn-text">One or more itinerary dates fall outside the approved Travel Order schedule. Document explanation in audit reason below.</span>
+            </div>
+          </div>
+
+          <!-- >20% AND >2 km Variance Alert Banner (Section 6 Rule) -->
+          <div id="km-variance-warn" class="hidden p-4 rounded-xl border-2 border-amber-400 bg-amber-50 text-xs text-amber-950 space-y-2">
+            <div class="flex items-start gap-2.5">
+              <svg class="size-4 text-amber-600 shrink-0 mt-0.5" viewBox="0 0 256 256" fill="currentColor"><path d="M236.8,188.09,149.35,36.22a24.76,24.76,0,0,0-42.7,0L19.2,188.09a23.51,23.51,0,0,0,0,23.72A24.35,24.35,0,0,0,40.55,224h174.9a24.35,24.35,0,0,0,21.33-12.19A23.51,23.51,0,0,0,236.8,188.09ZM120,104a8,8,0,0,1,16,0v40a8,8,0,0,1-16,0Zm8,88a12,12,0,1,1,12-12A12,12,0,0,1,128,192Z"></path></svg>
+              <div class="space-y-1">
+                <p class="font-bold">Kilometer Variance Alert (&gt;20% AND &gt;2 km threshold triggered)</p>
+                <p id="km-variance-details" class="text-[11px] text-amber-900 leading-relaxed"></p>
+              </div>
+            </div>
+            <label class="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-white border border-amber-300 cursor-pointer font-bold text-amber-950">
+              <input type="checkbox" id="chk-confirm-km-variance" onchange="updateActionPanelState()" class="size-4 accent-primary cursor-pointer" />
+              <span>I confirm this kilometer change exceeds 20% and 2 km from RO's submitted leg</span>
+            </label>
+          </div>
+
+          <div class="rounded-xl border border-border overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead class="bg-muted/50 border-b border-border text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                <tr>
+                  <th class="py-2.5 pl-4 pr-2 w-8">#</th>
+                  <th class="py-2.5 px-2 w-32">Trip Date</th>
+                  <th class="py-2.5 px-2 w-28">Time</th>
+                  <th class="py-2.5 px-2">From</th>
+                  <th class="py-2.5 px-2">To</th>
+                  <th class="py-2.5 px-2 w-28 text-right">Km (Audit)</th>
+                  <th class="py-2.5 px-2 w-24 text-right text-muted-foreground/80">RO Orig</th>
+                  <th class="py-2.5 pl-2 pr-4 w-10 no-print"></th>
+                </tr>
+              </thead>
+              <tbody id="audit-itinerary-tbody" class="divide-y divide-border/70"></tbody>
+              <tfoot class="bg-muted/30 border-t border-border font-semibold">
+                <tr>
+                  <td colspan="5" class="py-3 px-4 text-right text-xs font-bold text-foreground">Total Computed Itinerary Distance</td>
+                  <td class="py-3 px-2 text-right font-mono font-extrabold text-sm text-primary whitespace-nowrap" id="audit-itin-total-km">184.0 km</td>
+                  <td class="py-3 px-2 text-right font-mono text-xs text-muted-foreground whitespace-nowrap" id="ro-itin-orig-km">184.0 km</td>
+                  <td class="no-print"></td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+
+          <!-- Staged PGSO Edits Commit Box -->
+          <div id="pgso-edit-commit-box" class="hidden p-4 rounded-xl border border-blue-200 bg-blue-50/40 space-y-3 no-print">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-bold text-foreground">Pending PGSO Audit Adjustments (<span id="pending-diff-count">0</span> change(s))</span>
+              <button type="button" onclick="revertUnsavedEdits()" class="text-[11px] font-semibold text-muted-foreground hover:text-destructive cursor-pointer">Revert Unsaved</button>
+            </div>
+            <div id="pending-diff-list" class="text-[11px] text-slate-700 space-y-1 bg-card p-3 rounded-lg border border-border"></div>
+            <div class="flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-end">
+              <div class="flex-1">
+                <label for="audit-edit-reason" class="block text-[11px] font-bold text-foreground mb-1">Required PGSO Audit Reason <span class="text-destructive">*</span></label>
+                <input type="text" id="audit-edit-reason" placeholder="e.g. Verified physical driver Trip Ticket leg at Sorsogon boundary stopover..." oninput="updateActionPanelState()" class="h-9 px-3 rounded-lg border border-border bg-card text-xs w-full focus:outline-none focus:ring-2 focus:ring-primary/40" />
+              </div>
+              <button type="button" id="btn-save-audit-edits" onclick="commitAuditEdits()" class="h-9 px-4 rounded-lg bg-primary hover:bg-blue-800 text-white text-xs font-bold cursor-pointer shrink-0">
+                Save &amp; Append to Log
+              </button>
+            </div>
+          </div>
+
+          <!-- Immutable Original RO Submission Reference -->
+          <div class="p-3.5 rounded-xl border border-border bg-muted/25 space-y-1.5 text-xs">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-muted-foreground block">RO Original Submitted Snapshot (Read-Only Preserved Record)</span>
+            <p id="ro-snapshot-summary" class="text-[11px] text-muted-foreground leading-relaxed font-mono"></p>
+          </div>
+        </section>
+      </div>
+
+      <!-- ===================================================
+           RIGHT 4 COLS: HARDCOPY GATE, CLOSE-OUT & AUDIT LOG
+           =================================================== -->
+      <aside class="lg:col-span-4 space-y-5 lg:sticky lg:top-6">
+
+        <!-- 1. Physical Hardcopy Attachments & Gate Card -->
+        <section class="rounded-xl border border-border bg-card p-5 shadow-xs space-y-4">
+          <div class="pb-3 border-b border-border">
+            <h2 class="text-sm font-bold text-foreground">Physical Copy &amp; Close-Out</h2>
+            <p class="text-[11px] text-muted-foreground mt-0.5">Verify driver-signed paper TT duplicate before closing liquidation &amp; carrying tank balance forward.</p>
+          </div>
+
+          <!-- Attached Files Preview -->
+          <div class="space-y-2.5">
+            <div class="p-3 rounded-xl border border-border bg-muted/25 flex items-center justify-between gap-2 text-xs">
+              <div class="min-w-0">
+                <span class="font-bold text-foreground block truncate" id="att-tt-name">Driver_Signed_TT_PEO-26-0004.jpg</span>
+                <span class="text-[10px] text-emerald-700 font-semibold" id="att-tt-sub">Required • Signed Physical TT Scan</span>
+              </div>
+              <button type="button" onclick="openScanPreview('tt')" class="h-8 px-3 rounded-lg border border-blue-200 bg-blue-50 hover:bg-blue-100 text-primary text-[11px] font-bold cursor-pointer shrink-0 no-print">View Scan</button>
+            </div>
+
+            <div class="p-3 rounded-xl border border-border bg-muted/25 flex items-center justify-between gap-2 text-xs">
+              <div class="min-w-0">
+                <span class="font-bold text-foreground block truncate" id="att-odo-name">IMG_64304_return.jpg</span>
+                <span class="text-[10px] text-muted-foreground">Return Odometer Photo Proof</span>
+              </div>
+              <button type="button" id="btn-view-odo-scan" onclick="openScanPreview('odo')" class="h-8 px-3 rounded-lg border border-border bg-card hover:bg-muted text-foreground text-[11px] font-semibold cursor-pointer shrink-0 no-print">View</button>
+            </div>
+
+            <div class="p-3 rounded-xl border border-border bg-muted/25 flex items-center justify-between gap-2 text-xs">
+              <div class="min-w-0">
+                <span class="font-bold text-foreground block truncate" id="att-receipt-name">Depot_Slip_RIS_3197.jpg</span>
+                <span class="text-[10px] text-muted-foreground" id="att-receipt-sub">Pump / Depot Receipt Attachment</span>
+              </div>
+              <button type="button" id="btn-view-receipt-scan" onclick="openScanPreview('receipt')" class="h-8 px-3 rounded-lg border border-border bg-card hover:bg-muted text-foreground text-[11px] font-semibold cursor-pointer shrink-0 no-print">View</button>
+            </div>
+
+            <div id="reupload-flag-banner" class="hidden p-3 rounded-xl border border-amber-300 bg-amber-50 text-[11px] text-amber-900 leading-relaxed">
+              <strong>Clearer Photo Requested:</strong> Notified RO to re-upload a clearer driver-signed physical Trip Ticket scan. Encoded figures remain intact.
+            </div>
+          </div>
+
+          <!-- Follow-Up Docs Lock Banner (For Emergency / Sunday Backdated Cases) -->
+          <div id="followup-lock-panel" class="hidden p-3.5 rounded-xl border border-amber-300 bg-amber-50 text-xs text-amber-950 space-y-2.5">
+            <div class="space-y-1">
+              <span class="font-bold block">Close-Out Locked — Follow-Up Docs Incomplete</span>
+              <p class="text-[11px] text-amber-900 leading-relaxed" id="followup-lock-reason">
+                This urgent / Sunday counter release cannot close liquidation until the post-facto signed Travel Order and retroactive RO Head + PA signatures are logged.
+              </p>
+            </div>
+            <button type="button" onclick="clearFollowupDocsGate()" class="w-full h-8 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-bold cursor-pointer transition-colors no-print">
+              Mark Follow-Up TO &amp; Signatures Verified
+            </button>
+          </div>
+
+          <!-- Mandatory Physical Verification Checkboxes -->
+          <div class="space-y-2 pt-2 border-t border-border/70 text-xs no-print">
+            <label class="flex items-start gap-2.5 p-3 rounded-lg border border-border bg-muted/20 cursor-pointer">
+              <input type="checkbox" id="chk-hardcopy-matched" onchange="updateActionPanelState()" class="mt-0.5 size-4 accent-primary cursor-pointer shrink-0" />
+              <div>
+                <span class="font-bold text-foreground block">Signed Physical Duplicate TT Received</span>
+                <span class="text-[11px] text-muted-foreground">Handwritten itinerary, odometer, &amp; driver signature match audit record.</span>
+              </div>
+            </label>
+
+            <label class="flex items-start gap-2.5 p-3 rounded-lg border border-border bg-muted/20 cursor-pointer">
+              <input type="checkbox" id="chk-carryover-ok" onchange="updateActionPanelState()" class="mt-0.5 size-4 accent-primary cursor-pointer shrink-0" />
+              <div>
+                <span class="font-bold text-foreground block">Confirm Carryover Balance (<span id="chk-carryover-val" class="font-mono text-primary">13.5 L</span>)</span>
+                <span class="text-[11px] text-muted-foreground">Updates next Trip Ticket's prior tank balance for this plate.</span>
+              </div>
+            </label>
+          </div>
+
+          <!-- Close Liquidation CTA + Blurry Scan Re-Upload Flag -->
+          <div class="space-y-2 no-print">
+            <button
+              type="button"
+              id="btn-close-liquidation"
+              onclick="markSignedCopyReceivedAndClose()"
+              class="w-full h-10 rounded-lg bg-primary hover:bg-blue-800 text-white text-xs font-bold transition-colors cursor-pointer shadow-xs disabled:opacity-45 disabled:cursor-not-allowed"
+            >
+              Mark Signed Copy Received &amp; Close Liquidation
+            </button>
+            <button
+              type="button"
+              id="btn-flag-reupload"
+              onclick="flagUnclearScan()"
+              class="w-full h-9 rounded-lg border border-amber-300 bg-amber-50/70 hover:bg-amber-100 text-amber-900 text-xs font-semibold transition-colors cursor-pointer"
+            >
+              Request Clearer Signed TT Photo (Blurry / Unsigned)
+            </button>
+          </div>
+
+          <div id="closed-banner" class="hidden p-3.5 rounded-xl border border-emerald-200 bg-emerald-50 text-xs text-emerald-900 space-y-1">
+            <span class="font-bold block">✓ Liquidation Closed &amp; Archived</span>
+            <p class="text-[11px] text-emerald-800 leading-relaxed" id="closed-summary-text"></p>
+          </div>
+        </section>
+
+        <!-- 2. Immutable Append-Only Audit Log (Section 6 Rule) -->
+        <section class="rounded-xl border border-border bg-card p-5 shadow-xs space-y-3">
+          <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-border">
+            <div>
+              <h2 class="text-sm font-bold text-foreground">Immutable Audit Trail</h2>
+              <p class="text-[10px] text-muted-foreground">Append-only log — PGSO &amp; Admin cannot edit or delete</p>
+            </div>
+            <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 text-[10px] font-mono font-bold">COA Log</span>
+          </div>
+
+          <div id="audit-log-list" class="space-y-2.5 max-h-[380px] overflow-y-auto pr-1"></div>
+        </section>
+      </aside>
+    </div>
+  </main>
+
+  <!-- PHYSICAL SCAN PREVIEW MODAL -->
+  <div id="scan-preview-modal" onclick="if (event.target === this) closeScanPreview()" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 hidden no-print">
+    <div class="bg-card border border-border rounded-2xl max-w-2xl w-full p-5 sm:p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between pb-3 border-b border-border">
+        <div>
+          <h3 class="text-sm font-bold text-foreground" id="scan-modal-title">Driver-Signed Physical Trip Ticket Copy</h3>
+          <p class="text-[11px] font-mono text-muted-foreground" id="scan-modal-sub">Uploaded by Requesting Office</p>
+        </div>
+        <button type="button" onclick="closeScanPreview()" class="size-8 rounded-lg border border-border bg-card hover:bg-muted text-xs font-bold cursor-pointer">✕</button>
+      </div>
+      <div id="scan-modal-body" class="p-5 rounded-xl border border-slate-300 bg-white text-slate-900 text-xs space-y-3 shadow-inner"></div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast-banner" class="fixed bottom-5 right-5 z-50 hidden bg-slate-900 text-white text-xs font-medium px-4 py-3 rounded-xl shadow-lg border border-slate-700 max-w-sm no-print"></div>
+
+  <script>
+    const AUDIT_CASES = {
+      'liquidation-peo': {
+        tt: 'PEO-26-0004',
+        to: 'TO-2026-0365',
+        channel: 'Digital Approval',
+        statusText: 'For Liquidation Audit',
+        statusTone: 'blue',
+        office: 'Provincial Engineering Office (PEO)',
+        dest: 'NEDA Region V, Legazpi City',
+        purpose: 'Attend Regional Development Council Q1 Infrastructure Coordination Meeting',
+        approvedStart: '2026-03-22',
+        approvedEnd: '2026-03-23',
+        dateSpanLabel: '22–23 Mar 2026 (Approved TO-2026-0365)',
+        submittedNote: 'RO Submitted Mar 25, 2026 at 09:10 AM',
+        vehicle: 'SJA-4410 (Ford Ranger • PEO)',
+        driver: 'R. Morales',
+        chargeTo: 'PEO Fuel Budget',
+        approvers: 'Head + Gov + PGSO',
+        risRef: 'RIS #3197',
+        priorBalance: 12.0,
+        prevTtNote: 'From PEO-26-0006',
+        prevTtKey: 'prior-peo-0006',
+        risIssued: 60.0,
+        unitPrice: 68.50,
+        risPesoTotal: 4110.00,
+        noOdometer: false,
+        odoStart: 64120,
+        odoEnd: 64304,
+        fuelConsumed: 58.5,
+        odoPhotoName: 'IMG_64304_return.jpg',
+        ttScanName: 'Driver_Signed_Physical_TT_PEO-26-0004.jpg',
+        receiptName: 'Fuel_Pump_Receipt_RIS_3197.jpg',
+        station: 'Provincial Capitol Motorpool Depot',
+        receiptOr: 'DEPOT-RIS-3197',
+        remarks: 'Heavy traffic along Maharlika Hwy CamSur segment; zero unauthorized detours.',
+        rating: 5,
+        ratingNote: 'Punctual departure at 6:30 AM and smooth highway driving.',
+        reuploadRequested: false,
+        followupLocked: false,
+        closed: false,
+        passengers: [
+          { name: 'Engr. Ana Santos', role: 'Provincial Engineer', boarded: true },
+          { name: 'Engr. Carlo D. Reyes', role: 'Engineer II', boarded: true },
+          { name: 'Marisol Vega', role: 'Planning Officer III', boarded: true }
+        ],
+        itinerary: [
+          { date: '2026-03-22', time: '06:30 AM', from: 'Daet Provincial Capitol', to: 'NEDA Region V, Legazpi City', km: 92 },
+          { date: '2026-03-23', time: '02:15 PM', from: 'NEDA Region V, Legazpi City', to: 'Daet Provincial Capitol', km: 92 }
+        ],
+        continuation: null,
+        logs: [
+          { who: 'Engr. Ana Santos (PEO)', when: '2026-03-25 09:10 AM', field: 'RO Liquidation Submit', oldVal: 'Dispatched', newVal: '58.5 L consumed • 184 km', reason: 'Encoded from driver-signed physical Trip Ticket + uploaded scan.', tag: 'SUBMIT' }
+        ]
+      },
+      'liquidation-pho': {
+        tt: 'PHO-26-0012',
+        to: 'TO-2026-0381',
+        channel: 'Paper Approval',
+        statusText: 'For Liquidation Audit • No Odometer',
+        statusTone: 'amber',
+        office: 'Provincial Health Office (PHO)',
+        dest: 'Talisay & Vinzons RHU',
+        purpose: 'Maternal Health Monitoring & Supply Delivery',
+        approvedStart: '2026-03-21',
+        approvedEnd: '2026-03-21',
+        dateSpanLabel: '21 Mar 2026 (Approved TO-2026-0381)',
+        submittedNote: 'RO Submitted Mar 22, 2026 at 10:00 AM',
+        vehicle: 'SJN-636 (PHO Mitsubishi L300)',
+        driver: 'M. Alano',
+        chargeTo: 'PHO Fuel Budget',
+        approvers: 'Dr. E. Cruz + PA + PGSO',
+        risRef: 'RIS #3196',
+        priorBalance: 10.0,
+        prevTtNote: 'Prior balance verified (10.0 L)',
+        prevTtKey: '',
+        risIssued: 12.0,
+        unitPrice: 68.50,
+        risPesoTotal: 822.00,
+        noOdometer: true,
+        odoStart: 0,
+        odoEnd: 0,
+        fuelConsumed: 6.0,
+        odoPhotoName: '',
+        ttScanName: 'Signed_Physical_TT_PHO-26-0012.jpg',
+        receiptName: '',
+        station: 'Provincial Capitol Motorpool Depot',
+        receiptOr: 'DEPOT-RIS-3196',
+        remarks: 'Broken dashboard odometer cable noted; leg distances verified by Google Maps & barangay checkpoints.',
+        rating: 5,
+        ratingNote: 'Safe handling of vaccine coolers across RHU stops.',
+        reuploadRequested: false,
+        followupLocked: false,
+        closed: false,
+        passengers: [
+          { name: 'Dr. Elena Cruz', role: 'Medical Officer IV', boarded: true },
+          { name: 'Nurse L. Santos', role: 'Public Health Nurse', boarded: true },
+          { name: 'Midwife C. Reyes', role: 'Rural Health Midwife', boarded: true }
+        ],
+        itinerary: [
+          { date: '2026-03-21', time: '08:00 AM', from: 'Daet Capitol Base', to: 'Talisay RHU', km: 6 },
+          { date: '2026-03-21', time: '11:00 AM', from: 'Talisay RHU', to: 'Vinzons RHU', km: 14 },
+          { date: '2026-03-21', time: '02:30 PM', from: 'Vinzons RHU', to: 'Daet Capitol Base', km: 18 }
+        ],
+        continuation: null,
+        logs: [
+          { who: 'PHO Liaison Staff', when: '2026-03-22 10:00 AM', field: 'RO Liquidation Submit', oldVal: 'Dispatched', newVal: 'No Odometer • 38 km manual • 6.0 L used', reason: 'Dashboard odometer cable defective; manual leg distances copied from signed TT.', tag: 'SUBMIT' }
+        ]
+      },
+      'no-fuel-passo': {
+        tt: 'PAssO-26-0005',
+        to: 'TO-2026-0428',
+        channel: 'Counter Walk-In • No Fuel Needed (0 RIS)',
+        statusText: 'For Liquidation Audit • 0 RIS',
+        statusTone: 'blue',
+        office: 'Provincial Assessor’s Office (PAssO)',
+        dest: 'San Vicente & San Lorenzo Ruiz Assessors',
+        purpose: 'Real Property Tax Assessment Field Calibration',
+        approvedStart: '2026-11-16',
+        approvedEnd: '2026-11-16',
+        dateSpanLabel: '16 Nov 2026 (Approved TO-2026-0428)',
+        submittedNote: 'RO Submitted Nov 16, 2026 at 05:25 PM',
+        vehicle: 'SKB-2104 (Toyota Innova • PAssO)',
+        driver: 'G. De Leon',
+        chargeTo: 'None (0 RIS Issued — Tank Sufficient)',
+        approvers: 'Head + PA + PGSO (No Fuel)',
+        risRef: 'None (0 RIS)',
+        priorBalance: 24.0,
+        prevTtNote: 'Existing tank sufficient',
+        prevTtKey: '',
+        risIssued: 0.0,
+        unitPrice: 68.50,
+        risPesoTotal: 0.00,
+        noOdometer: false,
+        odoStart: 27640,
+        odoEnd: 27676,
+        fuelConsumed: 4.2,
+        odoPhotoName: 'IMG_27676_return.jpg',
+        ttScanName: 'Signed_Physical_TT_PAssO-26-0005.jpg',
+        receiptName: '',
+        station: 'None (Prior Tank Balance Sufficient)',
+        receiptOr: 'N/A — 0 RIS Consumed',
+        remarks: 'Used existing 24.0 L diesel tank balance; zero RIS issued at PGSO counter.',
+        rating: 5,
+        ratingNote: 'Completed short municipal rounds ahead of schedule.',
+        reuploadRequested: false,
+        followupLocked: false,
+        closed: false,
+        passengers: [
+          { name: 'Engr. R. Villanueva', role: 'Provincial Assessor', boarded: true },
+          { name: 'K. Talento', role: 'Tax Mapper II', boarded: true }
+        ],
+        itinerary: [
+          { date: '2026-11-16', time: '09:00 AM', from: 'Daet Capitol Base', to: 'San Vicente Municipal Hall', km: 9.5 },
+          { date: '2026-11-16', time: '01:30 PM', from: 'San Vicente Municipal Hall', to: 'San Lorenzo Ruiz Hall', km: 11.5 },
+          { date: '2026-11-16', time: '04:00 PM', from: 'San Lorenzo Ruiz Hall', to: 'Daet Capitol Base', km: 15.0 }
+        ],
+        continuation: null,
+        logs: [
+          { who: 'PAssO Liaison', when: '2026-11-16 05:25 PM', field: 'RO Liquidation Submit (No RIS)', oldVal: 'TT Approved Only', newVal: '36.0 km • 4.2 L burned from prior balance', reason: 'Ending tank balance updated from 24.0 L to 19.8 L cleanly without RIS.', tag: 'SUBMIT' }
+        ]
+      },
+      'urgent-weekend-lock': {
+        tt: 'PPDO-26-0006',
+        to: 'FOLLOW-UP TO DUE',
+        channel: 'Counter Walk-In (Sunday Backdated)',
+        statusText: 'Locked • Pending Follow-Up TO',
+        statusTone: 'amber',
+        office: 'Provincial Planning & Dev. Office (PPDO)',
+        dest: 'Basud Landslide Assessment Site',
+        purpose: 'Emergency Sunday Geohazard Inspection (Messenger Cleared)',
+        approvedStart: '2026-11-15',
+        approvedEnd: '2026-11-15',
+        dateSpanLabel: '15 Nov 2026 (Sunday Emergency Release)',
+        submittedNote: 'Counter Backdated Log Nov 16, 2026 at 08:15 AM',
+        vehicle: 'SKF-2019 (Toyota Rush • PPDO)',
+        driver: 'N. Imperial',
+        chargeTo: 'PPDO Fuel Budget',
+        approvers: 'Urgent Release (Follow-Up Due)',
+        risRef: 'RIS #3202',
+        priorBalance: 8.5,
+        prevTtNote: 'Carried from PPDO-26-0004',
+        prevTtKey: '',
+        risIssued: 10.0,
+        unitPrice: 68.50,
+        risPesoTotal: 685.00,
+        noOdometer: false,
+        odoStart: 28110,
+        odoEnd: 28136,
+        fuelConsumed: 4.5,
+        odoPhotoName: 'IMG_28136_sunday.jpg',
+        ttScanName: 'Sunday_Emergency_Signed_TT_PPDO-26-0006.jpg',
+        receiptName: 'Basud_Gas_Pump_Receipt.jpg',
+        station: 'Petron Basud Highway Branch',
+        receiptOr: 'OR-88412-SUN',
+        remarks: 'Sunday emergency response cleared via Executive Messenger before monday counter encoding.',
+        rating: 5,
+        ratingNote: 'Immediate Sunday response under heavy rain conditions.',
+        reuploadRequested: false,
+        followupLocked: true,
+        followupReason: 'Backdated Sunday trip under Immediate Counter Release: Follow-Up signed TO + retroactive RO Head & PA signatures have not been stamped yet.',
+        closed: false,
+        passengers: [
+          { name: 'EnP. G. Mendoza', role: 'PPDO Coordinator', boarded: true },
+          { name: 'Geol. R. Bautista', role: 'Risk Analyst', boarded: true }
+        ],
+        itinerary: [
+          { date: '2026-11-15', time: '08:15 AM', from: 'Daet Capitol Base', to: 'Basud Brgy. Poblacion', km: 13 },
+          { date: '2026-11-15', time: '03:10 PM', from: 'Basud Brgy. Poblacion', to: 'Daet Capitol Base', km: 13 }
+        ],
+        continuation: null,
+        logs: [
+          { who: 'Marco Villanueva (PGSO)', when: '2026-11-16 08:15 AM', field: 'Weekend Counter Log', oldVal: 'Sunday Field Run', newVal: 'RIS #3202 Logged (Hold on Close-Out)', reason: 'Dispatched Sunday when PGSO was closed; Messenger proof attached. Close-out gated pending TO.', tag: 'LOCK' }
+        ]
+      },
+      'continuation-midway': {
+        tt: 'PAgO-26-0011',
+        to: 'TO-2026-0412',
+        channel: 'Paper Approval • Continuation Linked',
+        statusText: 'Midway Breakdown Audited',
+        statusTone: 'blue',
+        office: 'Provincial Agriculturist’s Office (PAgO)',
+        dest: 'Santa Elena Farmers Cooperative Complex',
+        purpose: 'Rice Seed & Fertilizer Distribution Monitoring',
+        approvedStart: '2026-11-14',
+        approvedEnd: '2026-11-14',
+        dateSpanLabel: '14 Nov 2026 (Approved TO-2026-0412)',
+        submittedNote: 'RO Submitted Nov 15, 2026 (Split Across 2 Linked TTs)',
+        vehicle: 'SLC-2209 (Isuzu D-Max • PAgO)',
+        driver: 'J. Chavez',
+        chargeTo: 'PAgO Fuel Budget',
+        approvers: 'PAgO Head + PA + PGSO',
+        risRef: 'RIS #3198',
+        priorBalance: 15.0,
+        prevTtNote: 'From PAgO-26-0008',
+        prevTtKey: '',
+        risIssued: 40.0,
+        unitPrice: 68.50,
+        risPesoTotal: 2740.00,
+        noOdometer: false,
+        odoStart: 39050,
+        odoEnd: 39118,
+        fuelConsumed: 18.0,
+        odoPhotoName: 'IMG_39118_motorpool.jpg',
+        ttScanName: 'Midway_Stopped_TT_PAgO-26-0011.jpg',
+        receiptName: 'Daet_Depot_RIS_3198.jpg',
+        station: 'Provincial Capitol Motorpool Depot',
+        receiptOr: 'DEPOT-RIS-3198',
+        remarks: 'Alternator failure at Labo Junction; unit towed back. Unfinished mission shifted to PAgO-26-0012.',
+        rating: 4,
+        ratingNote: 'Driver safely pulled off highway and secured vehicle before tow.',
+        reuploadRequested: false,
+        followupLocked: false,
+        closed: false,
+        passengers: [
+          { name: 'Agr. L. Magno', role: 'Senior Agriculturist', boarded: true },
+          { name: 'D. Panganiban', role: 'Field Technician', boarded: true }
+        ],
+        itinerary: [
+          { date: '2026-11-14', time: '06:00 AM', from: 'Daet Capitol Base', to: 'Labo Junction (Alternator Failure)', km: 22 },
+          { date: '2026-11-14', time: '10:30 AM', from: 'Labo Junction', to: 'Towed back to PGSO Motorpool', km: 22 }
+        ],
+        continuation: {
+          part1: 'PAgO-26-0011 (Original • Stopped at Labo • SLC-2209 • 44 km • 18.0 L used • End Bal: 37.0 L)',
+          part1Key: 'continuation-midway',
+          part2: 'PAgO-26-0012 (Continuation • Replacement Pool Van SJA-1092 • Driver: D. Navarro • Continued to Santa Elena • 148 km)',
+          part2Key: 'continuation-part2'
+        },
+        logs: [
+          { who: 'PAgO Admin Staff', when: '2026-11-15 02:20 PM', field: 'Midway Split Close', oldVal: 'Active Trip', newVal: 'Stopped at 44 km (Continued on PAgO-26-0012)', reason: 'Alternator failure near Labo; PGSO dispatched Pool van continuation ticket.', tag: 'SPLIT' }
+        ]
+      },
+      'continuation-part2': {
+        tt: 'PAgO-26-0012',
+        to: 'TO-2026-0412 (CONT.)',
+        channel: 'Continuation Ticket • PGSO Pool',
+        statusText: 'For Liquidation Audit • Cont. 2/2',
+        statusTone: 'blue',
+        office: 'Provincial Agriculturist’s Office (PAgO)',
+        dest: 'Labo Junction → Santa Elena → Daet Capitol',
+        purpose: 'Continuation of Rice Seed Distribution Monitoring (after SLC-2209 breakdown)',
+        approvedStart: '2026-11-14',
+        approvedEnd: '2026-11-14',
+        dateSpanLabel: '14 Nov 2026 (Linked TO-2026-0412)',
+        submittedNote: 'RO Submitted Nov 15, 2026 (Continuation Part 2 of 2)',
+        vehicle: 'SJA-1092 (PGSO Toyota Innova • Pool)',
+        driver: 'D. Navarro (Pool)',
+        chargeTo: 'PGSO Central Pool',
+        approvers: 'PAgO Head + PA + PGSO Emergency Pool',
+        risRef: 'RIS #3200',
+        priorBalance: 28.0,
+        prevTtNote: 'From Pool Stock',
+        prevTtKey: '',
+        risIssued: 25.0,
+        unitPrice: 68.50,
+        risPesoTotal: 1712.50,
+        noOdometer: false,
+        odoStart: 22450,
+        odoEnd: 22620,
+        fuelConsumed: 22.0,
+        odoPhotoName: 'IMG_22620_pool_return.jpg',
+        ttScanName: 'Continuation_TT_PAgO-26-0012.jpg',
+        receiptName: 'Daet_Depot_RIS_3200.jpg',
+        station: 'Provincial Capitol Motorpool Depot',
+        receiptOr: 'DEPOT-RIS-3200',
+        remarks: 'Picked up PAgO team at Labo Junction at 08:45 AM and completed Santa Elena mission.',
+        rating: 5,
+        ratingNote: 'Fast emergency pool response rescued the field schedule.',
+        reuploadRequested: false,
+        followupLocked: false,
+        closed: false,
+        passengers: [
+          { name: 'Agr. L. Magno', role: 'Senior Agriculturist', boarded: true },
+          { name: 'D. Panganiban', role: 'Field Technician', boarded: true }
+        ],
+        itinerary: [
+          { date: '2026-11-14', time: '08:15 AM', from: 'PGSO Motorpool', to: 'Labo Junction (Pickup)', km: 22 },
+          { date: '2026-11-14', time: '09:00 AM', from: 'Labo Junction', to: 'Santa Elena Farmers Cooperative', km: 54 },
+          { date: '2026-11-14', time: '03:00 PM', from: 'Santa Elena', to: 'Daet Capitol Base', km: 94 }
+        ],
+        continuation: {
+          part1: 'PAgO-26-0011 (Original • Stopped at Labo • SLC-2209 • 44 km • 18.0 L used • End Bal: 37.0 L)',
+          part1Key: 'continuation-midway',
+          part2: 'PAgO-26-0012 (Continuation • Audited Here • SJA-1092 • 170 km • 22.0 L used • End Bal: 31.0 L)',
+          part2Key: 'continuation-part2'
+        },
+        logs: [
+          { who: 'Marco Villanueva (PGSO)', when: '2026-11-14 08:10 AM', field: 'Continuation Issued', oldVal: 'Linked to PAgO-26-0011', newVal: 'Pool SJA-1092 + RIS #3200', reason: 'Emergency replacement vehicle issued to resume TO-2026-0412.', tag: 'SPLIT' }
+        ]
+      },
+      'prior-peo-0006': {
+        tt: 'PEO-26-0006',
+        to: 'TO-2026-0312',
+        channel: 'Digital Approval • Prior Closed Record',
+        statusText: 'Closed • Carryover Source (12.0 L)',
+        statusTone: 'emerald',
+        office: 'Provincial Engineering Office (PEO)',
+        dest: 'Jose Panganiban & Paracale Quarries',
+        purpose: 'Quarry Aggregate Volume Inspection',
+        approvedStart: '2026-03-15',
+        approvedEnd: '2026-03-15',
+        dateSpanLabel: '15 Mar 2026 (Approved TO-2026-0312)',
+        submittedNote: 'Audited & Closed Mar 16, 2026 (Feeds PEO-26-0004 Prior Balance)',
+        vehicle: 'SJA-4410 (Ford Ranger • PEO)',
+        driver: 'R. Morales',
+        chargeTo: 'PEO Fuel Budget',
+        approvers: 'Head + Gov + PGSO',
+        risRef: 'RIS #3182',
+        priorBalance: 10.0,
+        prevTtNote: 'Carryover from earlier March log',
+        prevTtKey: '',
+        risIssued: 30.0,
+        unitPrice: 68.50,
+        risPesoTotal: 2055.00,
+        noOdometer: false,
+        odoStart: 64002,
+        odoEnd: 64120,
+        fuelConsumed: 28.0,
+        odoPhotoName: 'IMG_64120_prior.jpg',
+        ttScanName: 'Closed_Physical_TT_PEO-26-0006.jpg',
+        receiptName: 'Depot_RIS_3182.jpg',
+        station: 'Provincial Capitol Motorpool Depot',
+        receiptOr: 'DEPOT-RIS-3182',
+        remarks: 'Ending balance of 12.0 L carried over directly into PEO-26-0004.',
+        rating: 5,
+        ratingNote: 'Complete documentation & clean carryover balance.',
+        reuploadRequested: false,
+        followupLocked: false,
+        closed: true,
+        passengers: [
+          { name: 'Engr. Carlo D. Reyes', role: 'Engineer II', boarded: true }
+        ],
+        itinerary: [
+          { date: '2026-03-15', time: '07:30 AM', from: 'Daet Capitol Base', to: 'Jose Panganiban Quarry', km: 59 },
+          { date: '2026-03-15', time: '02:00 PM', from: 'Jose Panganiban Quarry', to: 'Daet Capitol Base', km: 59 }
+        ],
+        continuation: null,
+        logs: [
+          { who: 'Marco Villanueva (PGSO TTP)', when: '2026-03-16 04:10 PM', field: 'Liquidation Status', oldVal: 'For Liquidation Audit', newVal: 'Signed Copy Received & Closed (End Bal: 12.0 L)', reason: 'Verified physical copy; 12.0 L carried over to next SJA-4410 trip (PEO-26-0004).', tag: 'CLOSED' }
+        ]
+      }
+    };
+
+    function cloneCase(data) {
+      return JSON.parse(JSON.stringify(data));
+    }
+
+    // Immutable RO original snapshot store (never overwritten by PGSO edits!)
+    const RO_ORIGINALS = {};
+    Object.keys(AUDIT_CASES).forEach(k => {
+      RO_ORIGINALS[k] = cloneCase(AUDIT_CASES[k]);
+    });
+
+    let currentCaseKey = 'liquidation-peo';
+    let roOriginal = null;
+    let draftState = null;
+
+    function hydrateFromRoStorage(baseObj, key) {
+      try {
+        const raw = sessionStorage.getItem('pgso_liq_v1_' + baseObj.tt);
+        if (!raw) return baseObj;
+        const roSaved = JSON.parse(raw);
+        if (!roSaved || (roSaved.stage !== 'submitted' && roSaved.stage !== 'verified')) return baseObj;
+        const merged = cloneCase(baseObj);
+        merged.noOdometer = Boolean(roSaved.noOdo);
+        merged.odoStart = Number(roSaved.odoStart ?? merged.odoStart);
+        merged.odoEnd = Number(roSaved.odoEnd ?? merged.odoEnd);
+        merged.fuelConsumed = Number(roSaved.fuelConsumed ?? merged.fuelConsumed);
+        if (roSaved.odoPhotoFileName) merged.odoPhotoName = roSaved.odoPhotoFileName;
+        if (roSaved.signedTtFileName) merged.ttScanName = roSaved.signedTtFileName;
+        if (roSaved.receiptFileName) merged.receiptName = roSaved.receiptFileName;
+        if (roSaved.station) merged.station = roSaved.station;
+        if (roSaved.receiptOr) merged.receiptOr = roSaved.receiptOr;
+        if (roSaved.remarks) merged.remarks = roSaved.remarks;
+        if (roSaved.rating) merged.rating = roSaved.rating;
+        if (roSaved.ratingNote) merged.ratingNote = roSaved.ratingNote;
+        if (Array.isArray(roSaved.passengers) && roSaved.passengers.length) merged.passengers = roSaved.passengers;
+        if (Array.isArray(roSaved.itinerary) && roSaved.itinerary.length) {
+          merged.itinerary = roSaved.itinerary.map(r => ({
+            date: merged.approvedStart,
+            time: r.time || '08:00 AM',
+            from: r.from || '',
+            to: r.to || '',
+            km: Number(r.km) || 0
+          }));
+        }
+        if (roSaved.stage === 'verified') merged.closed = true;
+        RO_ORIGINALS[key] = cloneCase(merged);
+        return merged;
+      } catch (err) {
+        return baseObj;
+      }
+    }
+
+    function syncBackToRoStorage(c) {
+      try {
+        const storageKey = 'pgso_liq_v1_' + c.tt;
+        const raw = sessionStorage.getItem(storageKey);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        parsed.stage = c.closed ? 'verified' : parsed.stage;
+        parsed.fuelConsumed = c.fuelConsumed;
+        parsed.noOdo = c.noOdometer;
+        parsed.odoStart = c.odoStart;
+        parsed.odoEnd = c.odoEnd;
+        parsed.endingBalance = Number((c.priorBalance + c.risIssued - c.fuelConsumed).toFixed(1));
+        parsed.auditLogs = c.logs.map(l => ({ title: `${l.field}: ${l.newVal}`, meta: `${l.when} • ${l.who}`, detail: l.reason }));
+        sessionStorage.setItem(storageKey, JSON.stringify(parsed));
+      } catch (err) {
+        // Ignore preview storage error
+      }
+    }
+
+    function loadCase(key) {
+      currentCaseKey = AUDIT_CASES[key] ? key : 'liquidation-peo';
+      if (!AUDIT_CASES[currentCaseKey]._hydratedFromStorage) {
+        AUDIT_CASES[currentCaseKey] = hydrateFromRoStorage(AUDIT_CASES[currentCaseKey], currentCaseKey);
+        AUDIT_CASES[currentCaseKey]._hydratedFromStorage = true;
+      }
+      roOriginal = cloneCase(RO_ORIGINALS[currentCaseKey]);
+      draftState = cloneCase(AUDIT_CASES[currentCaseKey]);
+      document.getElementById('case-switcher').value = currentCaseKey;
+      document.getElementById('chk-confirm-km-variance').checked = false;
+      document.getElementById('chk-hardcopy-matched').checked = Boolean(draftState.closed);
+      document.getElementById('chk-carryover-ok').checked = Boolean(draftState.closed);
+      document.getElementById('audit-edit-reason').value = '';
+      renderCase();
+    }
+
+    function renderCase() {
+      const c = draftState;
+      document.getElementById('hdr-tt').textContent = c.tt;
+      document.getElementById('hdr-channel').textContent = c.channel;
+      document.getElementById('hdr-title').textContent = `Post-Trip Liquidation Audit: Daet → ${c.dest}`;
+      document.getElementById('hdr-sub').textContent = `${c.office} • Travel Dates: ${c.dateSpanLabel} • ${c.submittedNote}`;
+      document.getElementById('link-pre-trip').href = `02-ttp-request-review.html?case=${currentCaseKey === 'liquidation-pho' ? 'liquidation-pho' : 'liquidation-peo'}`;
+
+      // Flags
+      const flags = [];
+      if (c.noOdometer) flags.push('<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300 text-[10px] font-bold">No Odometer</span>');
+      if (c.followupLocked) flags.push('<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300 text-[10px] font-bold">Follow-Up TO Gate Active</span>');
+      if (c.continuation) flags.push('<span class="px-2 py-0.5 rounded bg-blue-50 text-primary border border-blue-200 text-[10px] font-bold">Continuation Ticket Linked</span>');
+      if (c.closed) flags.push('<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-200 text-[10px] font-bold">Closed &amp; Carried Over</span>');
+      document.getElementById('hdr-flags-inline').innerHTML = flags.join('');
+
+      // Top Status Pill
+      const pill = document.getElementById('top-status-pill');
+      const dot = document.getElementById('top-status-dot');
+      const pillText = document.getElementById('top-status-text');
+      if (c.closed) {
+        pill.className = 'inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 shadow-2xs';
+        dot.className = 'size-2 rounded-full bg-emerald-500';
+        pillText.textContent = 'Signed Copy Received • Closed';
+      } else if (c.followupLocked || c.noOdometer) {
+        pill.className = 'inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-300 shadow-2xs';
+        dot.className = 'size-2 rounded-full bg-amber-500 animate-pulse';
+        pillText.textContent = c.statusText;
+      } else {
+        pill.className = 'inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-blue-50 text-primary border border-blue-200 shadow-2xs';
+        dot.className = 'size-2 rounded-full bg-primary animate-pulse';
+        pillText.textContent = c.statusText;
+      }
+
+      // Locked baseline
+      document.getElementById('lock-vehicle').textContent = c.vehicle;
+      document.getElementById('lock-driver').textContent = c.driver;
+      document.getElementById('lock-charge').textContent = c.chargeTo;
+      document.getElementById('lock-approvers').textContent = c.approvers;
+
+      document.getElementById('tank-prior').textContent = `${c.priorBalance.toFixed(1)} L`;
+      const priorEl = document.getElementById('tank-prior-note');
+      priorEl.innerHTML = c.prevTtKey
+        ? `<button type="button" onclick="loadCase('${c.prevTtKey}')" class="text-primary font-semibold hover:underline cursor-pointer">${c.prevTtNote} ↗</button>`
+        : c.prevTtNote;
+      document.getElementById('tank-ris').textContent = `${c.risIssued.toFixed(1)} L`;
+      document.getElementById('tank-ris-meta').textContent = c.risIssued > 0
+        ? `${c.risRef} • ₱${c.risPesoTotal.toLocaleString('en-US', { minimumFractionDigits: 2 })}`
+        : 'None (0 RIS Used)';
+      const totalTank = c.priorBalance + c.risIssued;
+      document.getElementById('tank-total').textContent = `${totalTank.toFixed(1)} L`;
+      document.getElementById('err-tank-max').textContent = totalTank.toFixed(1);
+
+      const expectedPeso = c.risIssued * c.unitPrice;
+      document.getElementById('ris-price-math-warn').classList.toggle('hidden', Math.abs(expectedPeso - c.risPesoTotal) < 0.05);
+
+      document.getElementById('audit-fuel-consumed').value = c.fuelConsumed;
+      document.getElementById('audit-fuel-consumed').disabled = Boolean(c.closed);
+      document.getElementById('audit-fuel-ro-orig').textContent = `RO Entry: ${roOriginal.fuelConsumed.toFixed(1)} L`;
+
+      // Continuation Panel (Clickable Part 1 & Part 2 links!)
+      const contPanel = document.getElementById('continuation-panel');
+      contPanel.classList.toggle('hidden', !c.continuation);
+      if (c.continuation) {
+        document.getElementById('continuation-cards').innerHTML = `
+          <div class="p-3.5 rounded-xl border ${currentCaseKey === c.continuation.part1Key ? 'border-2 border-primary' : 'border-amber-300'} bg-white space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-amber-800">Part 1 (Original Breakdown TT)</span>
+              ${currentCaseKey === c.continuation.part1Key ? '<span class="text-[10px] font-bold text-primary">Auditing Now</span>' : `<button type="button" onclick="loadCase('${c.continuation.part1Key}')" class="text-[11px] font-bold text-primary hover:underline cursor-pointer">Open Part 1 →</button>`}
+            </div>
+            <p class="font-semibold text-foreground">${c.continuation.part1}</p>
+          </div>
+          <div class="p-3.5 rounded-xl border ${currentCaseKey === c.continuation.part2Key ? 'border-2 border-primary' : 'border-blue-200'} bg-white space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-primary">Part 2 (Linked Continuation Ticket)</span>
+              ${currentCaseKey === c.continuation.part2Key ? '<span class="text-[10px] font-bold text-primary">Auditing Now</span>' : `<button type="button" onclick="loadCase('${c.continuation.part2Key}')" class="text-[11px] font-bold text-primary hover:underline cursor-pointer">Open Part 2 →</button>`}
+            </div>
+            <p class="font-semibold text-foreground">${c.continuation.part2}</p>
+          </div>
+        `;
+      }
+
+      // Odometer & Editable fields
+      document.getElementById('audit-odo-start').value = c.odoStart;
+      document.getElementById('audit-odo-end').value = c.odoEnd;
+      document.getElementById('ro-orig-odo-start').textContent = `RO Original: ${roOriginal.noOdometer ? 'No Odometer' : roOriginal.odoStart.toLocaleString() + ' km'}`;
+      document.getElementById('ro-orig-odo-end').textContent = `RO Original: ${roOriginal.noOdometer ? 'No Odometer' : roOriginal.odoEnd.toLocaleString() + ' km'}`;
+      document.getElementById('audit-dest').value = c.dest;
+      document.getElementById('audit-dest').disabled = Boolean(c.closed);
+      document.getElementById('audit-purpose').value = c.purpose;
+      document.getElementById('audit-purpose').disabled = Boolean(c.closed);
+      document.getElementById('ro-orig-dest').textContent = `RO Original: ${roOriginal.dest}`;
+      document.getElementById('ro-orig-purpose').textContent = `RO Original: ${roOriginal.purpose}`;
+
+      // RO Notes, Fuel Station Ref & Driver Rating
+      document.getElementById('ro-submitted-remarks').textContent = c.remarks || 'No additional remarks encoded by RO.';
+      document.getElementById('ro-station-or-text').textContent = `${c.station || 'N/A'} • ${c.receiptOr || 'No OR #'}`;
+      const rStars = Math.max(1, Math.min(5, Number(c.rating) || 5));
+      document.getElementById('ro-rating-stars').textContent = '★'.repeat(rStars) + '☆'.repeat(5 - rStars);
+      const rLabels = { 5: '5 / 5 (Excellent)', 4: '4 / 5 (Very Good)', 3: '3 / 5 (Good)', 2: '2 / 5 (Fair)', 1: '1 / 5 (Poor)' };
+      document.getElementById('ro-rating-label').textContent = rLabels[rStars] || `${rStars} / 5`;
+      document.getElementById('ro-rating-note').textContent = c.ratingNote || 'No driver conduct note added.';
+
+      renderOdoModeUI();
+      renderPassengersGrid();
+      renderItineraryTable();
+
+      // Attachments & Gate
+      document.getElementById('att-tt-name').textContent = c.ttScanName;
+      document.getElementById('att-tt-sub').textContent = c.reuploadRequested ? 'Re-upload clearer scan requested by PGSO' : 'Required • Signed Physical TT Scan';
+      document.getElementById('att-odo-name').textContent = c.odoPhotoName || 'No return odometer photo attached';
+      document.getElementById('btn-view-odo-scan').classList.toggle('hidden', !c.odoPhotoName);
+      document.getElementById('att-receipt-name').textContent = c.receiptName || 'No separate gas station receipt attached';
+      document.getElementById('att-receipt-sub').textContent = c.receiptOr ? `${c.station} (${c.receiptOr})` : 'Pump / Depot Receipt Attachment';
+      document.getElementById('btn-view-receipt-scan').classList.toggle('hidden', !c.receiptName);
+      document.getElementById('reupload-flag-banner').classList.toggle('hidden', !c.reuploadRequested);
+      document.getElementById('btn-flag-reupload').classList.toggle('hidden', Boolean(c.closed));
+
+      document.getElementById('followup-lock-panel').classList.toggle('hidden', !c.followupLocked);
+      if (c.followupReason) document.getElementById('followup-lock-reason').textContent = c.followupReason;
+
+      document.getElementById('closed-banner').classList.toggle('hidden', !c.closed);
+      if (c.closed) {
+        const endBal = (c.priorBalance + c.risIssued - c.fuelConsumed).toFixed(1);
+        document.getElementById('closed-summary-text').textContent = `Verified signed physical copy received. ${endBal} L carried over to next trip on ${c.vehicle}.`;
+      }
+
+      // Snapshot & Logs
+      const roKm = roOriginal.itinerary.reduce((s, r) => s + (parseFloat(r.km) || 0), 0);
+      document.getElementById('ro-snapshot-summary').textContent = `RO Submitted: Dest="${roOriginal.dest}" • Consumed=${roOriginal.fuelConsumed.toFixed(1)} L • ${roOriginal.noOdometer ? 'No Odometer' : `Odo ${roOriginal.odoStart}→${roOriginal.odoEnd}`} • ${roOriginal.itinerary.length} Itinerary legs (${roKm.toFixed(1)} km total).`;
+
+      renderLogs();
+      recalcAndDetectDiffs();
+    }
+
+    function renderOdoModeUI() {
+      const noOdo = draftState.noOdometer;
+      const btnOk = document.getElementById('btn-audit-odo-ok');
+      const btnNo = document.getElementById('btn-audit-odo-no');
+      btnOk.className = !noOdo ? 'px-2.5 py-1 rounded-md bg-primary text-white shadow-xs font-bold cursor-pointer' : 'px-2.5 py-1 rounded-md text-muted-foreground hover:text-foreground cursor-pointer';
+      btnNo.className = noOdo ? 'px-2.5 py-1 rounded-md bg-amber-600 text-white shadow-xs font-bold cursor-pointer' : 'px-2.5 py-1 rounded-md text-muted-foreground hover:text-foreground cursor-pointer';
+
+      const s = document.getElementById('audit-odo-start');
+      const e = document.getElementById('audit-odo-end');
+      s.disabled = noOdo || draftState.closed;
+      e.disabled = noOdo || draftState.closed;
+      s.classList.toggle('opacity-50', noOdo);
+      e.classList.toggle('opacity-50', noOdo);
+    }
+
+    function toggleNoOdometer(flag) {
+      if (draftState.closed) return;
+      draftState.noOdometer = flag;
+      renderOdoModeUI();
+      recalcAndDetectDiffs();
+    }
+
+    function renderPassengersGrid() {
+      document.getElementById('audit-passengers-grid').innerHTML = draftState.passengers.map((p, i) => `
+        <label class="flex items-start gap-2 p-3 rounded-lg border border-border bg-muted/20 text-xs cursor-pointer">
+          <input type="checkbox" ${p.boarded ? 'checked' : ''} ${draftState.closed ? 'disabled' : ''} onchange="draftState.passengers[${i}].boarded = this.checked; recalcAndDetectDiffs();" class="mt-0.5 size-4 accent-primary cursor-pointer shrink-0" />
+          <div class="min-w-0">
+            <span class="font-bold text-foreground block truncate">${p.name}</span>
+            <span class="text-[10px] text-muted-foreground block truncate">${p.role}</span>
+          </div>
+        </label>
+      `).join('');
+    }
+
+    function renderItineraryTable() {
+      const tbody = document.getElementById('audit-itinerary-tbody');
+      tbody.innerHTML = draftState.itinerary.map((leg, i) => {
+        const roLegKm = roOriginal.itinerary[i] ? roOriginal.itinerary[i].km : '—';
+        return `
+          <tr>
+            <td class="py-2 pl-4 pr-2 font-mono text-muted-foreground">${i + 1}</td>
+            <td class="py-2 px-2"><input type="date" value="${leg.date}" ${draftState.closed ? 'disabled' : ''} onchange="draftState.itinerary[${i}].date = this.value; recalcAndDetectDiffs();" class="h-8 px-2 rounded border border-border bg-background text-[11px] font-mono w-full" /></td>
+            <td class="py-2 px-2"><input type="text" value="${leg.time}" ${draftState.closed ? 'disabled' : ''} oninput="draftState.itinerary[${i}].time = this.value; recalcAndDetectDiffs();" class="h-8 px-2 rounded border border-border bg-background text-[11px] font-mono w-full" /></td>
+            <td class="py-2 px-2"><input type="text" value="${leg.from}" ${draftState.closed ? 'disabled' : ''} oninput="draftState.itinerary[${i}].from = this.value; recalcAndDetectDiffs();" class="h-8 px-2 rounded border border-border bg-background text-[11px] w-full" /></td>
+            <td class="py-2 px-2"><input type="text" value="${leg.to}" ${draftState.closed ? 'disabled' : ''} oninput="draftState.itinerary[${i}].to = this.value; recalcAndDetectDiffs();" class="h-8 px-2 rounded border border-border bg-background text-[11px] w-full" /></td>
+            <td class="py-2 px-2 text-right"><input type="number" step="0.5" min="0" value="${leg.km}" ${draftState.closed ? 'disabled' : ''} oninput="draftState.itinerary[${i}].km = parseFloat(this.value) || 0; recalcAndDetectDiffs();" class="h-8 px-2 rounded border border-border bg-background text-[11px] font-mono font-bold text-right w-full" /></td>
+            <td class="py-2 px-2 text-right font-mono text-[11px] text-muted-foreground">${typeof roLegKm === 'number' ? roLegKm.toFixed(1) + ' km' : roLegKm}</td>
+            <td class="py-2 pl-2 pr-4 text-right no-print">
+              ${draftState.itinerary.length > 1 && !draftState.closed ? `<button type="button" onclick="removeAuditLeg(${i})" class="text-rose-600 hover:text-rose-800 text-xs font-bold cursor-pointer">✕</button>` : ''}
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function addAuditLeg() {
+      if (draftState.closed) return;
+      draftState.itinerary.push({ date: draftState.approvedStart, time: '04:00 PM', from: 'Destination', to: 'Daet Capitol Base', km: 0 });
+      renderItineraryTable();
+      recalcAndDetectDiffs();
+    }
+
+    function removeAuditLeg(i) {
+      if (draftState.itinerary.length <= 1 || draftState.closed) return;
+      draftState.itinerary.splice(i, 1);
+      renderItineraryTable();
+      recalcAndDetectDiffs();
+    }
+
+    function handleAuditFieldInput() {
+      draftState.fuelConsumed = parseFloat(document.getElementById('audit-fuel-consumed').value) || 0;
+      draftState.odoStart = parseFloat(document.getElementById('audit-odo-start').value) || 0;
+      draftState.odoEnd = parseFloat(document.getElementById('audit-odo-end').value) || 0;
+      draftState.dest = document.getElementById('audit-dest').value;
+      draftState.purpose = document.getElementById('audit-purpose').value;
+      recalcAndDetectDiffs();
+    }
+
+    function computePendingDiffs() {
+      const diffs = [];
+      const base = AUDIT_CASES[currentCaseKey];
+      if (Math.abs(draftState.fuelConsumed - base.fuelConsumed) > 0.01) {
+        diffs.push({ field: 'Fuel Consumed', oldVal: `${base.fuelConsumed.toFixed(1)} L`, newVal: `${draftState.fuelConsumed.toFixed(1)} L` });
+      }
+      if (draftState.noOdometer !== base.noOdometer) {
+        diffs.push({ field: 'Odometer Status', oldVal: base.noOdometer ? 'No Odometer' : 'Working', newVal: draftState.noOdometer ? 'No Odometer' : 'Working' });
+      } else if (!draftState.noOdometer && (draftState.odoStart !== base.odoStart || draftState.odoEnd !== base.odoEnd)) {
+        diffs.push({ field: 'Odometer Reading', oldVal: `${base.odoStart}→${base.odoEnd}`, newVal: `${draftState.odoStart}→${draftState.odoEnd}` });
+      }
+      if (draftState.dest !== base.dest) diffs.push({ field: 'Destination', oldVal: base.dest, newVal: draftState.dest });
+      if (draftState.purpose !== base.purpose) diffs.push({ field: 'Purpose', oldVal: base.purpose, newVal: draftState.purpose });
+
+      const paxOrig = base.passengers.filter(p => p.boarded).map(p => p.name).join(', ');
+      const paxNow = draftState.passengers.filter(p => p.boarded).map(p => p.name).join(', ');
+      if (paxOrig !== paxNow) diffs.push({ field: 'Passengers Boarded', oldVal: paxOrig || 'None', newVal: paxNow || 'None' });
+
+      // Itinerary diffs & >20% + >2 km check (both per-leg AND total added/removed km!)
+      let kmThresholdExceeded = false;
+      const varianceMessages = [];
+      draftState.itinerary.forEach((leg, i) => {
+        const orig = base.itinerary[i];
+        if (!orig) {
+          diffs.push({ field: `Itinerary Leg #${i + 1}`, oldVal: 'None', newVal: `${leg.from} → ${leg.to} (${leg.km} km)` });
+          return;
+        }
+        if (leg.date !== orig.date || leg.time !== orig.time || leg.from !== orig.from || leg.to !== orig.to || leg.km !== orig.km) {
+          diffs.push({ field: `Itinerary Leg #${i + 1}`, oldVal: `${orig.from}→${orig.to} (${orig.km} km)`, newVal: `${leg.from}→${leg.to} (${leg.km} km)` });
+        }
+        const delta = Math.abs((leg.km || 0) - (orig.km || 0));
+        const pct = orig.km > 0 ? (delta / orig.km) : (delta > 0 ? 1 : 0);
+        if (pct > 0.20 && delta > 2) {
+          kmThresholdExceeded = true;
+          varianceMessages.push(`Leg #${i + 1} changed from ${orig.km} km to ${leg.km} km (+${Math.round(pct * 100)}% / ${delta.toFixed(1)} km diff).`);
+        }
+      });
+      if (draftState.itinerary.length < base.itinerary.length) {
+        diffs.push({ field: 'Itinerary Legs Removed', oldVal: `${base.itinerary.length} legs`, newVal: `${draftState.itinerary.length} legs` });
+      }
+      const totalOrigKm = base.itinerary.reduce((s, r) => s + (parseFloat(r.km) || 0), 0);
+      const totalNowKm = draftState.itinerary.reduce((s, r) => s + (parseFloat(r.km) || 0), 0);
+      const totalDelta = Math.abs(totalNowKm - totalOrigKm);
+      const totalPct = totalOrigKm > 0 ? (totalDelta / totalOrigKm) : (totalDelta > 0 ? 1 : 0);
+      if (totalPct > 0.20 && totalDelta > 2 && varianceMessages.length === 0) {
+        kmThresholdExceeded = true;
+        varianceMessages.push(`Total itinerary distance changed from ${totalOrigKm.toFixed(1)} km to ${totalNowKm.toFixed(1)} km (${Math.round(totalPct * 100)}% / ${totalDelta.toFixed(1)} km diff).`);
+      }
+      return { diffs, kmThresholdExceeded, varianceMessages };
+    }
+
+    function recalcAndDetectDiffs() {
+      const c = draftState;
+      const totalTank = c.priorBalance + c.risIssued;
+      const endBal = totalTank - c.fuelConsumed;
+      const overTank = c.fuelConsumed > totalTank;
+      const negativeOdo = !c.noOdometer && (c.odoEnd < c.odoStart);
+
+      const consumedCost = c.fuelConsumed * (c.unitPrice || 68.50);
+      const endingValue = Math.max(0, endBal) * (c.unitPrice || 68.50);
+      document.getElementById('audit-fuel-cost-note').textContent = `₱${consumedCost.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} @ ₱${(c.unitPrice || 68.50).toFixed(2)}`;
+      document.getElementById('tank-ending').textContent = `${endBal.toFixed(1)} L`;
+      document.getElementById('tank-ending-value').textContent = `Val: ₱${endingValue.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} • Carryover`;
+      document.getElementById('chk-carryover-val').textContent = `${Math.max(0, endBal).toFixed(1)} L`;
+      document.getElementById('fuel-over-tank-error').classList.toggle('hidden', !overTank);
+      document.getElementById('odo-negative-error').classList.toggle('hidden', !negativeOdo);
+
+      const itinKm = c.itinerary.reduce((s, r) => s + (parseFloat(r.km) || 0), 0);
+      const roKm = roOriginal.itinerary.reduce((s, r) => s + (parseFloat(r.km) || 0), 0);
+      document.getElementById('audit-itin-total-km').textContent = `${itinKm.toFixed(1)} km`;
+      document.getElementById('ro-itin-orig-km').textContent = `${roKm.toFixed(1)} km`;
+
+      const odoDist = c.noOdometer ? itinKm : (negativeOdo ? 0 : (c.odoEnd - c.odoStart));
+      document.getElementById('audit-odo-dist-val').textContent = negativeOdo
+        ? 'Invalid (End < Start)'
+        : (c.noOdometer ? `${itinKm.toFixed(1)} km (Manual)` : `${odoDist.toFixed(1)} km`);
+      const tag = document.getElementById('audit-odo-dist-tag');
+      if (negativeOdo) {
+        tag.textContent = 'Fix Reading';
+        tag.className = 'text-[10px] font-semibold text-rose-700';
+      } else if (c.noOdometer) {
+        tag.textContent = 'No Odometer Mode';
+        tag.className = 'text-[10px] font-semibold text-amber-700';
+      } else if (Math.abs(odoDist - itinKm) > 1) {
+        tag.textContent = `Diff vs Itin: ${(odoDist - itinKm).toFixed(1)} km`;
+        tag.className = 'text-[10px] font-semibold text-amber-700';
+      } else {
+        tag.textContent = 'Matches Itinerary';
+        tag.className = 'text-[10px] font-semibold text-emerald-700';
+      }
+
+      const eff = (!negativeOdo && c.fuelConsumed > 0) ? (odoDist / c.fuelConsumed).toFixed(1) : '0.0';
+      document.getElementById('audit-efficiency-text').textContent = `Efficiency: ${eff} km / Liter`;
+
+      // Check date window
+      const outOfWindow = c.itinerary.filter(leg => leg.date && (leg.date < c.approvedStart || leg.date > c.approvedEnd));
+      document.getElementById('date-window-warn').classList.toggle('hidden', outOfWindow.length === 0);
+
+      // Pending diffs & >20% + >2km guard
+      const { diffs, kmThresholdExceeded, varianceMessages } = computePendingDiffs();
+      const warnBox = document.getElementById('km-variance-warn');
+      warnBox.classList.toggle('hidden', !kmThresholdExceeded);
+      if (kmThresholdExceeded) {
+        document.getElementById('km-variance-details').textContent = varianceMessages.join(' ');
+      }
+
+      const commitBox = document.getElementById('pgso-edit-commit-box');
+      commitBox.classList.toggle('hidden', diffs.length === 0 || c.closed);
+      document.getElementById('pending-diff-count').textContent = String(diffs.length);
+      document.getElementById('pending-diff-list').innerHTML = diffs.map(d =>
+        `<div>• <strong>${d.field}:</strong> <span class="line-through text-muted-foreground">${d.oldVal}</span> → <span class="font-bold text-primary">${d.newVal}</span></div>`
+      ).join('');
+
+      updateActionPanelState();
+    }
+
+    function updateActionPanelState() {
+      const c = draftState;
+      const { diffs, kmThresholdExceeded } = computePendingDiffs();
+      const reasonOk = document.getElementById('audit-edit-reason').value.trim().length > 0;
+      const kmConfOk = !kmThresholdExceeded || document.getElementById('chk-confirm-km-variance').checked;
+      const overTank = c.fuelConsumed > (c.priorBalance + c.risIssued);
+      const negativeOdo = !c.noOdometer && (c.odoEnd < c.odoStart);
+
+      const saveBtn = document.getElementById('btn-save-audit-edits');
+      saveBtn.disabled = !reasonOk || !kmConfOk || overTank || negativeOdo;
+
+      const checksOk = document.getElementById('chk-hardcopy-matched').checked && document.getElementById('chk-carryover-ok').checked;
+      const closeBtn = document.getElementById('btn-close-liquidation');
+      const hasUnsaved = diffs.length > 0;
+      closeBtn.disabled = c.closed || c.followupLocked || !checksOk || overTank || negativeOdo || hasUnsaved;
+      if (c.closed) closeBtn.textContent = 'Liquidation Closed & Signed Copy Received';
+      else if (c.followupLocked) closeBtn.textContent = 'Locked — Verify Follow-Up TO First';
+      else if (negativeOdo) closeBtn.textContent = 'Fix Invalid Odometer (End < Start)';
+      else if (hasUnsaved) closeBtn.textContent = 'Save Audit Edits Above Before Closing';
+      else closeBtn.textContent = 'Mark Signed Copy Received & Close Liquidation';
+    }
+
+    function revertUnsavedEdits() {
+      const preservedLogs = draftState.logs;
+      const preservedClosed = draftState.closed;
+      const preservedLocked = draftState.followupLocked;
+      draftState = cloneCase(AUDIT_CASES[currentCaseKey]);
+      draftState.logs = preservedLogs;
+      draftState.closed = preservedClosed;
+      draftState.followupLocked = preservedLocked;
+      document.getElementById('chk-confirm-km-variance').checked = false;
+      document.getElementById('audit-edit-reason').value = '';
+      renderCase();
+      showToast('Reverted unsaved audit adjustments cleanly.');
+    }
+
+    function commitAuditEdits() {
+      const reason = document.getElementById('audit-edit-reason').value.trim();
+      const { diffs, kmThresholdExceeded } = computePendingDiffs();
+      if (!diffs.length || !reason) return;
+      if (kmThresholdExceeded && !document.getElementById('chk-confirm-km-variance').checked) {
+        showToast('Confirm the >20% & >2 km kilometer change checkbox first.');
+        return;
+      }
+
+      const nowStr = '2026-11-17 03:35 AM';
+      diffs.forEach(d => {
+        draftState.logs.unshift({
+          who: 'Marco Villanueva (PGSO TTP)',
+          when: nowStr,
+          field: d.field,
+          oldVal: d.oldVal,
+          newVal: d.newVal,
+          reason: kmThresholdExceeded ? `[Confirmed >20% & >2 km variance] ${reason}` : reason,
+          tag: 'EDIT'
+        });
+      });
+
+      // Persist as current committed baseline while preserving original RO snapshot in RO_ORIGINALS!
+      const updated = cloneCase(draftState);
+      AUDIT_CASES[currentCaseKey] = updated;
+      syncBackToRoStorage(updated);
+      document.getElementById('audit-edit-reason').value = '';
+      document.getElementById('chk-confirm-km-variance').checked = false;
+      renderLogs();
+      recalcAndDetectDiffs();
+      showToast(`Logged ${diffs.length} PGSO audit edit(s) immutably.`);
+    }
+
+    function flagUnclearScan() {
+      if (draftState.closed) return;
+      draftState.reuploadRequested = true;
+      AUDIT_CASES[currentCaseKey].reuploadRequested = true;
+      draftState.logs.unshift({
+        who: 'Marco Villanueva (PGSO TTP)',
+        when: '2026-11-17 03:37 PM',
+        field: 'Physical Scan Quality',
+        oldVal: draftState.ttScanName,
+        newVal: 'Requested Clearer Driver-Signed TT Scan',
+        reason: 'Requested RO to re-upload a clearer photo showing the driver signature cleanly.',
+        tag: 'SCAN'
+      });
+      renderCase();
+      showToast('Notified RO to re-upload a clearer physical TT photo.');
+    }
+
+    function clearFollowupDocsGate() {
+      draftState.followupLocked = false;
+      AUDIT_CASES[currentCaseKey].followupLocked = false;
+      draftState.to = 'TO-2026-0441 (Verified)';
+      AUDIT_CASES[currentCaseKey].to = draftState.to;
+      draftState.approvers = 'Head + PA (Retroactive Verified)';
+      AUDIT_CASES[currentCaseKey].approvers = draftState.approvers;
+      draftState.logs.unshift({
+        who: 'Marco Villanueva (PGSO TTP)',
+        when: '2026-11-17 03:36 AM',
+        field: 'Follow-Up TO & Signatories',
+        oldVal: 'Urgent Hold',
+        newVal: 'TO-2026-0441 Verified',
+        reason: 'Received signed retroactive Travel Order and Office Head/PA signatures.',
+        tag: 'UNLOCK'
+      });
+      syncBackToRoStorage(draftState);
+      renderCase();
+      showToast('Follow-Up TO verified! Close-out unlocked.');
+    }
+
+    function markSignedCopyReceivedAndClose() {
+      if (draftState.followupLocked || draftState.closed) return;
+      const endBal = (draftState.priorBalance + draftState.risIssued - draftState.fuelConsumed).toFixed(1);
+      draftState.closed = true;
+      draftState.reuploadRequested = false;
+      AUDIT_CASES[currentCaseKey].closed = true;
+      AUDIT_CASES[currentCaseKey].reuploadRequested = false;
+      draftState.logs.unshift({
+        who: 'Marco Villanueva (PGSO TTP)',
+        when: '2026-11-17 03:38 AM',
+        field: 'Liquidation Status',
+        oldVal: 'For Liquidation Audit',
+        newVal: `Signed Copy Received & Closed (End Bal: ${endBal} L)`,
+        reason: 'Physical signed duplicate TT verified against scan; tank balance carried over to fleet record.',
+        tag: 'CLOSED'
+      });
+      syncBackToRoStorage(draftState);
+      renderCase();
+      showToast(`Closed ${draftState.tt}! ${endBal} L carried over.`);
+    }
+
+    function renderLogs() {
+      const list = document.getElementById('audit-log-list');
+      list.innerHTML = draftState.logs.map(l => {
+        const badgeCls = l.tag === 'CLOSED'
+          ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+          : (l.tag === 'EDIT' ? 'bg-blue-100 text-primary border-blue-200' : 'bg-amber-100 text-amber-800 border-amber-300');
+        return `
+          <div class="p-3 rounded-xl border border-border bg-muted/20 text-xs space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2 py-0.5 rounded text-[10px] font-bold border ${badgeCls}">${l.tag}</span>
+              <span class="font-mono text-[10px] text-muted-foreground">${l.when}</span>
+            </div>
+            <p class="font-bold text-foreground">${l.field}</p>
+            <p class="text-[11px] text-slate-700"><span class="text-muted-foreground">${l.oldVal}</span> → <strong class="text-foreground">${l.newVal}</strong></p>
+            <p class="text-[11px] text-muted-foreground italic">"${l.reason}"</p>
+            <p class="text-[10px] text-muted-foreground font-semibold pt-0.5">By: ${l.who}</p>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openScanPreview(kind) {
+      const c = draftState;
+      document.getElementById('scan-modal-title').textContent = kind === 'tt'
+        ? 'Driver-Signed Physical Trip Ticket Copy'
+        : (kind === 'odo' ? 'Return Odometer Photo Proof' : 'Gas Station / Depot Official Receipt');
+      document.getElementById('scan-modal-sub').textContent = kind === 'tt'
+        ? c.ttScanName
+        : (kind === 'odo' ? c.odoPhotoName : `${c.receiptName} • ${c.receiptOr || c.risRef}`);
+      document.getElementById('scan-modal-body').innerHTML = kind === 'tt' ? `
+        <div class="flex items-center justify-between border-b border-slate-300 pb-2">
+          <div><p class="text-[10px] uppercase tracking-wider text-slate-500 font-bold">COA Appendix 63 • Physical Scan</p><h4 class="font-bold text-sm">DRIVER'S TRIP TICKET (${c.tt})</h4></div>
+          <span class="font-mono font-bold text-xs">${c.risRef}</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2 text-[11px]">
+          <div>Vehicle: <strong>${c.vehicle}</strong></div>
+          <div>Driver: <strong>${c.driver}</strong></div>
+          <div>Route: <strong>${c.dest}</strong></div>
+          <div>Consumed: <strong>${c.fuelConsumed.toFixed(1)} L</strong></div>
+        </div>
+        <div class="p-2.5 rounded border border-slate-200 bg-slate-50 font-mono text-[11px] space-y-1">
+          ${c.itinerary.map((l, i) => `<div>Leg ${i + 1}: ${l.date} ${l.time} | ${l.from} → ${l.to} | ${l.km} km</div>`).join('')}
+        </div>
+        <div class="pt-3 border-t border-slate-200 flex items-center justify-between text-[11px]">
+          <span>Driver Signature: <strong class="italic underline">${c.driver} (Signed Hardcopy)</strong></span>
+          <span>Status: <strong class="text-emerald-700">Legible Scan Verified</strong></span>
+        </div>
+      ` : (kind === 'odo' ? `
+        <div class="p-6 rounded-xl bg-slate-900 text-emerald-400 font-mono text-center space-y-2 border border-slate-700">
+          <p class="text-[10px] uppercase tracking-widest text-slate-400">Digital Dashboard Odometer Reading</p>
+          <p class="text-2xl font-bold tracking-wider">${c.noOdometer ? 'NO ODOMETER (DAMAGED)' : `${c.odoEnd.toLocaleString()} km`}</p>
+          <p class="text-[11px] text-slate-300">${c.vehicle} • Driver: ${c.driver}</p>
+        </div>
+      ` : `
+        <div class="text-center space-y-2 py-4 font-mono">
+          <p class="font-bold text-sm">${c.station || 'PROVINCIAL MOTORPOOL / STATION SLIP'}</p>
+          <p class="text-xs">${c.receiptOr || c.risRef} • ${c.risIssued.toFixed(1)} Liters @ ₱${c.unitPrice.toFixed(2)} = ₱${c.risPesoTotal.toLocaleString('en-US', { minimumFractionDigits: 2 })}</p>
+          <p class="text-[11px] text-slate-500">Issued to ${c.driver} for plate ${c.vehicle}</p>
+        </div>
+      `);
+      document.getElementById('scan-preview-modal').classList.remove('hidden');
+    }
+
+    function closeScanPreview() {
+      document.getElementById('scan-preview-modal').classList.add('hidden');
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast-banner');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 3500);
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeScanPreview();
+    });
+
+    const params = new URLSearchParams(window.location.search);
+    loadCase(params.get('case') || 'liquidation-peo');
+  </script>
+</body>
+</html>

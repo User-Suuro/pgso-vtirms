@@ -214,11 +214,10 @@
           class="w-full h-10 px-3 text-xs sm:text-sm font-medium rounded-lg border border-input bg-card text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary shadow-2xs cursor-pointer"
         >
           <option value="all">All Statuses</option>
-          <option value="compliant_active">Compliant / Active</option>
-          <option value="expiring_soon">Expiring Soon</option>
+          <option value="standby">Standby</option>
+          <option value="on_trip">On Trip</option>
           <option value="under_repair">Under Repair</option>
-          <option value="expired">Expired / Grounded</option>
-          <option value="exempt_active">Exempt / Active</option>
+          <option value="compliance_hold">Compliance Hold</option>
           <option value="inactive">Inactive</option>
         </select>
       </div>
@@ -284,14 +283,14 @@
                 LTO Registration
               </th>
 
-              <!-- Col 5: GSIS Policy (hidden on mobile, w-[16%], with generous pr-8 sm:pr-10) -->
-              <th scope="col" class="h-12 px-4 pr-8 sm:pr-10 text-xs font-semibold text-foreground hidden md:table-cell w-[16%] select-none">
+              <!-- Col 5: GSIS Policy (hidden on mobile, w-[18%]) -->
+              <th scope="col" class="h-12 px-4 text-xs font-semibold text-foreground hidden md:table-cell w-[18%] select-none">
                 GSIS Policy
               </th>
 
-              <!-- Col 6: Actions (right aligned, w-[16%] sm:w-[9%], with generous pl-4 sm:pl-6) -->
-              <th scope="col" class="h-12 pl-4 sm:pl-6 pr-4 sm:pr-6 text-xs font-semibold text-foreground text-right w-[16%] sm:w-[9%] select-none">
-                Actions
+              <!-- Col 6: Fuel / Tank (right aligned, w-[16%] sm:w-[11%]) -->
+              <th scope="col" class="h-12 px-4 sm:px-6 text-xs font-semibold text-foreground text-right w-[16%] sm:w-[11%] select-none">
+                Fuel / Tank
               </th>
             </tr>
           </thead>
@@ -407,7 +406,7 @@
           <div>
             <div class="flex items-center gap-2">
               <h2 id="det-plate" class="text-lg font-bold text-foreground font-mono">SEB-7712</h2>
-              <span id="det-status-badge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Compliant</span>
+              <span id="det-status-badge" class="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-600"><span class="size-1.5 rounded-full bg-emerald-500"></span>Standby</span>
             </div>
             <p id="det-model" class="text-xs text-muted-foreground">Mitsubishi L300 FB Exceed • Polar White</p>
           </div>
@@ -578,78 +577,68 @@
     </div>
   </div>
 
+  <!-- Toast Banner -->
+  <div id="toast-banner" class="fixed bottom-5 right-5 z-50 hidden bg-slate-900 text-white text-xs font-medium px-4 py-3 rounded-xl shadow-lg border border-slate-700 max-w-sm"></div>
+
   <!-- JavaScript managing 25 vehicles per page, realistic fleet data, and clean live styling -->
   <script>
-    // Exact realistic fleet data matching the live system from Picture 2
     const VEHICLES = [
-      { plate: 'SEB-7712', model: 'Mitsubishi L300 FB Exceed', isTruck: false, office: 'Provincial Veterinary Office (ProVet)', officeAbbr: 'ProVet', category: 'pgcn_owned', status: 'compliant_active', lto: 'Valid (2027-02-28)', ltoSub: 'OR: OR-2026-LTO-007712', gsis: 'Insured (2027-02-28)', gsisSub: 'Policy: GSIS-MV-2026-007712', odo: '31,200', fuel: '30.0L', engine: '4N14-T-881920', chassis: 'PABLS40019283719' },
-      { plate: 'SHK-5104', model: 'Hino 300 Series Heavy Dum...', isTruck: true, office: 'Provincial Engineering Office (PEO)', officeAbbr: 'PEO', category: 'pgcn_owned', status: 'compliant_active', lto: 'Valid (2027-04-12)', ltoSub: 'OR: OR-2026-LTO-005104', gsis: 'Insured (2027-04-12)', gsisSub: 'Policy: GSIS-MV-2026-005104', odo: '42,100', fuel: '85.0L', engine: 'N04C-VT-992140', chassis: 'HIN300XZU7100918' },
-      { plate: 'SNH-8820', model: 'Toyota HiAce Commuter De...', isTruck: false, office: 'Provincial Health Office (PHO)', officeAbbr: 'PHO', category: 'pgcn_owned', status: 'compliant_active', lto: 'Valid (2027-03-18)', ltoSub: 'OR: OR-2026-LTO-008820', gsis: 'Insured (2027-03-18)', gsisSub: 'Policy: GSIS-MV-2026-008820', odo: '54,100', fuel: '48.0L', engine: '1KD-FTV-882910', chassis: 'JTFTX22P400918274' },
-      { plate: 'SLR-4019', model: 'Isuzu D-Max LS-A 4x4', isTruck: true, office: 'Office of the Provincial Agriculturist (OPAg)', officeAbbr: 'OPAg', category: 'donated', status: 'under_repair', lto: 'Perpetual Deed', ltoSub: 'Exempt LTO', gsis: 'Perpetual / Donated', gsisSub: 'GSIS-MV-2025-004019', odo: '81,200', fuel: '25.0L', engine: '4JJ1-TC-552918', chassis: 'MPATFS85J40091823' },
-      { plate: 'SKL-3105', model: 'Toyota Fortuner 2.8 LTD 4x4', isTruck: false, office: 'Provincial Governor\'s Office (PGO)', officeAbbr: 'PGO', category: 'pgcn_owned', status: 'compliant_active', lto: 'Valid (2027-05-20)', ltoSub: 'OR: OR-2026-LTO-003105', gsis: 'Insured (2027-05-20)', gsisSub: 'Policy: GSIS-MV-2026-003105', odo: '15,400', fuel: '55.0L', engine: '1GD-FTV-771829', chassis: 'MROBA3CD500819203' },
-      
-      // Additional realistic provincial fleet units
-      { plate: 'SAA-1021', model: 'Nissan Navara EL 4x4', isTruck: true, office: 'Provincial Disaster Risk Reduction Office (PDRRMO)', officeAbbr: 'PDRRMO', category: 'pgcn_owned', status: 'expiring_soon', lto: 'Expires 2026-11-02', ltoSub: 'OR: OR-2025-LTO-001021', gsis: 'Expires 2026-11-02', gsisSub: 'Policy: GSIS-MV-2025-001021', odo: '38,200', fuel: '50.0L', engine: 'YD25-DDTi-99120', chassis: 'JN1CPND40009182' },
-      { plate: 'SJA-1092', model: 'Toyota Innova 2.8E', isTruck: false, office: 'Provincial Health Office (PHO)', officeAbbr: 'PHO', category: 'pgcn_owned', status: 'expiring_soon', lto: 'Expires 2026-10-25', ltoSub: 'OR: OR-2025-LTO-001092', gsis: 'Expires 2026-10-25', gsisSub: 'Policy: GSIS-MV-2025-001092', odo: '62,400', fuel: '40.0L', engine: '1GD-FTV-881290', chassis: 'MROFR22G9810921' },
-      { plate: 'SFN-2019', model: 'Nissan Navara 4x4', isTruck: true, office: 'Provincial Engineering Office (PEO)', officeAbbr: 'PEO', category: 'pgcn_owned', status: 'expired', lto: 'Expired (2026-03-15)', ltoSub: 'OR: OR-2025-LTO-002019', gsis: 'Insured (2027-01-10)', gsisSub: 'Policy: GSIS-MV-2026-002019', odo: '74,500', fuel: '45.0L', engine: 'YD25-881204', chassis: 'JN1CPND40002019' },
-      { plate: 'SAA-9102', model: 'Toyota Innova 2.8', isTruck: false, office: 'Central Dispatch Pool', officeAbbr: 'Central Pool', category: 'pgcn_owned', status: 'under_repair', lto: 'Valid (2026-08-20)', ltoSub: 'OR: OR-2025-LTO-009102', gsis: 'Claim in Progress', gsisSub: 'Policy: GSIS-CLAIM-2026-01', odo: '49,800', fuel: '35.0L', engine: '2GD-FTV-661209', chassis: 'MROFR22G9819102' },
-      { plate: 'SAA-1004', model: 'Toyota Hilux 4x4', isTruck: true, office: 'Provincial Engineering Office (PEO)', officeAbbr: 'PEO', category: 'pgcn_owned', status: 'expired', lto: 'Expired (2026-01-15)', ltoSub: 'OR: 984120334', gsis: 'Expired (2026-01-15)', gsisSub: 'Policy: GSIS-MV-2025-0891', odo: '64,210', fuel: '45.0L', engine: '2KD-FTV-882103', chassis: 'MROFR22G9810042' },
-      
-      { plate: 'SKC-2931', model: 'Isuzu D-Max 3.0', isTruck: true, office: 'Provincial Health Office (PHO)', officeAbbr: 'PHO', category: 'pgcn_owned', status: 'expired', lto: 'Expired (2026-02-10)', ltoSub: 'OR: 887102391', gsis: 'Insured (2026-12-15)', gsisSub: 'Policy: GSIS-MV-2025-1044', odo: '48,150', fuel: '50.0L', engine: '4JJ1-991204', chassis: 'MPATFS85J992931' },
-      { plate: 'SGV-9012', model: 'Mitsubishi Pajero V6', isTruck: false, office: 'Provincial Governor\'s Office (PGO)', officeAbbr: 'PGO', category: 'pgcn_owned', status: 'expired', lto: 'Expired (2026-02-28)', ltoSub: 'OR: 761298410', gsis: 'Expired (2026-02-28)', gsisSub: 'Policy: GSIS-MV-2025-0012', odo: '112,400', fuel: '38.0L', engine: '6G74-V6-11029', chassis: 'JMYONV98W009012' },
-      { plate: 'SHZ-1123', model: 'Nissan NV350 Urvan', isTruck: false, office: 'Provincial Social Welfare Office (PSWDO)', officeAbbr: 'PSWDO', category: 'pgcn_owned', status: 'expired', lto: 'Expired (2026-01-31)', ltoSub: 'OR: 651982310', gsis: 'Insured (2026-11-20)', gsisSub: 'Policy: GSIS-MV-2025-0451', odo: '78,900', fuel: '40.0L', engine: 'YD25-110942', chassis: 'JN1CPND4001123' },
-      { plate: 'SDF-5501', model: 'Hino 500 Dump Truck', isTruck: true, office: 'Provincial Engineering Office (PEO)', officeAbbr: 'PEO', category: 'pgcn_owned', status: 'expired', lto: 'Expired (2026-02-15)', ltoSub: 'OR: 901283711', gsis: 'Expired (2026-02-15)', gsisSub: 'Policy: GSIS-MV-2025-0919', odo: '95,300', fuel: '120.0L', engine: 'J08E-TI-55019', chassis: 'HIN500FG8J5501' },
-      { plate: 'DON-0101', model: 'Toyota Hilux Rescue', isTruck: true, office: 'Provincial Disaster Risk Reduction (PDRRMO)', officeAbbr: 'PDRRMO', category: 'donated', status: 'exempt_active', lto: 'Perpetual Deed', ltoSub: 'Exempt LTO', gsis: 'Perpetual / Donated', gsisSub: 'GSIS-DON-0012', odo: '29,400', fuel: '58.0L', engine: '2KD-881920', chassis: 'MROFR22G98DON01' },
-
-      { plate: 'SAA-2011', model: 'Toyota Innova 2.8 E', isTruck: false, office: 'Provincial Treasury Office (PTO)', officeAbbr: 'PTO', category: 'pgcn_owned', status: 'compliant_active', lto: 'Valid (2027-05-14)', ltoSub: 'OR: OR-2026-LTO-002011', gsis: 'Insured (2027-05-14)', gsisSub: 'Policy: GSIS-MV-2026-002011', odo: '55,300', fuel: '48.0L', engine: '2GD-FTV-882011', chassis: 'MROFR22G982011' },
-      { plate: 'SAA-2012', model: 'Toyota Innova 2.8 G', isTruck: false, office: 'Provincial Assessor\'s Office (PASSO)', officeAbbr: 'PASSO', category: 'pgcn_owned', status: 'compliant_active', lto: 'Valid (2027-06-10)', ltoSub: 'OR: OR-2026-LTO-002012', gsis: 'Insured (2027-06-10)', gsisSub: 'Policy: GSIS-MV-2026-002012', odo: '46,120', fuel: '42.0L', engine: '2GD-FTV-882012', chassis: 'MROFR22G982012' },
-      { plate: 'SAA-2013', model: 'Toyota Vios 1.5 G', isTruck: false, office: 'Provincial Accounting Office (PACCO)', officeAbbr: 'PACCO', category: 'pgcn_owned', status: 'compliant_active', lto: 'Valid (2027-06-25)', ltoSub: 'OR: OR-2026-LTO-002013', gsis: 'Insured (2027-06-25)', gsisSub: 'Policy: GSIS-MV-2026-002013', odo: '32,450', fuel: '36.0L', engine: '2NR-FE-882013', chassis: 'MR2FE22G982013' },
-      { plate: 'SAA-2014', model: 'Toyota Vios 1.3 E', isTruck: false, office: 'Provincial Budget Office (PBO)', officeAbbr: 'PBO', category: 'pgcn_owned', status: 'compliant_active', lto: 'Valid (2027-07-08)', ltoSub: 'OR: OR-2026-LTO-002014', gsis: 'Insured (2027-07-08)', gsisSub: 'Policy: GSIS-MV-2026-002014', odo: '28,100', fuel: '35.0L', engine: '1NR-FE-882014', chassis: 'MR2FE22G982014' },
-      { plate: 'SAA-2015', model: 'Mitsubishi Strada 4x2', isTruck: true, office: 'Office of the Provincial Agriculturist (OPAg)', officeAbbr: 'OPAg', category: 'pgcn_owned', status: 'compliant_active', lto: 'Valid (2027-07-18)', ltoSub: 'OR: OR-2026-LTO-002015', gsis: 'Insured (2027-07-18)', gsisSub: 'Policy: GSIS-MV-2026-002015', odo: '49,800', fuel: '50.0L', engine: '4N15-882015', chassis: 'MMBJR882015' },
-
-      { plate: 'SAA-2016', model: 'Isuzu D-Max 4x4', isTruck: true, office: 'Office of the Provincial Agriculturist (OPAg)', officeAbbr: 'OPAg', category: 'pgcn_owned', status: 'compliant_active', lto: 'Valid (2027-08-02)', ltoSub: 'OR: OR-2026-LTO-002016', gsis: 'Insured (2027-08-02)', gsisSub: 'Policy: GSIS-MV-2026-002016', odo: '58,200', fuel: '54.0L', engine: '4JJ3-882016', chassis: 'MPATFS882016' },
-      { plate: 'SAA-2017', model: 'Toyota Hilux Single Cab', isTruck: true, office: 'Provincial Engineering Office (PEO)', officeAbbr: 'PEO', category: 'pgcn_owned', status: 'compliant_active', lto: 'Valid (2027-08-15)', ltoSub: 'OR: OR-2026-LTO-002017', gsis: 'Insured (2027-08-15)', gsisSub: 'Policy: GSIS-MV-2026-002017', odo: '72,100', fuel: '62.0L', engine: '2GD-882017', chassis: 'MROFR882017' },
-      { plate: 'SAA-2018', model: 'Nissan Urvan Cargo', isTruck: false, office: 'Provincial General Services Office (PGSO)', officeAbbr: 'PGSO', category: 'pgcn_owned', status: 'compliant_active', lto: 'Valid (2027-09-05)', ltoSub: 'OR: OR-2026-LTO-002018', gsis: 'Insured (2027-09-05)', gsisSub: 'Policy: GSIS-MV-2026-002018', odo: '66,400', fuel: '58.0L', engine: 'YD25-882018', chassis: 'JN1CP882018' },
-      { plate: 'SAA-2019', model: 'Toyota Coaster 30-Seater', isTruck: false, office: 'Provincial Governor\'s Office (PGO)', officeAbbr: 'PGO', category: 'pgcn_owned', status: 'compliant_active', lto: 'Valid (2027-09-20)', ltoSub: 'OR: OR-2026-LTO-002019', gsis: 'Insured (2027-09-20)', gsisSub: 'Policy: GSIS-MV-2026-002019', odo: '38,900', fuel: '75.0L', engine: '1HZ-882019', chassis: 'JTFC882019' },
-      { plate: 'SAA-2020', model: 'Hyundai County Minibus', isTruck: false, office: 'Sangguniang Panlalawigan (SP)', officeAbbr: 'SP', category: 'pgcn_owned', status: 'compliant_active', lto: 'Valid (2027-10-12)', ltoSub: 'OR: OR-2026-LTO-002020', gsis: 'Insured (2027-10-12)', gsisSub: 'Policy: GSIS-MV-2026-002020', odo: '44,200', fuel: '80.0L', engine: 'D4GA-882020', chassis: 'KMJ882020' },
-
-      // Page 2 & subsequent vehicles (representing 120 total fleet units)
-      { plate: 'SAA-2021', model: 'Ford Ranger XLS 4x4', isTruck: true, office: 'Provincial Engineering Office (PEO)', officeAbbr: 'PEO', category: 'pgcn_owned', status: 'compliant_active', lto: 'Valid (2027-10-28)', ltoSub: 'OR: OR-2026-LTO-002021', gsis: 'Insured (2027-10-28)', gsisSub: 'Policy: GSIS-MV-2026-002021', odo: '36,500', fuel: '55.0L', engine: 'P4AT-882021', chassis: 'MNB882021' },
-      { plate: 'SAA-2022', model: 'Isuzu Traviz Utility Van', isTruck: true, office: 'Provincial Health Office (PHO)', officeAbbr: 'PHO', category: 'pgcn_owned', status: 'compliant_active', lto: 'Valid (2027-11-04)', ltoSub: 'OR: OR-2026-LTO-002022', gsis: 'Insured (2027-11-04)', gsisSub: 'Policy: GSIS-MV-2026-002022', odo: '29,800', fuel: '45.0L', engine: '4JA1-882022', chassis: 'MPA882022' },
-      { plate: 'SAA-2023', model: 'Toyota Land Cruiser Prado', isTruck: false, office: 'Provincial Governor\'s Office (PGO)', officeAbbr: 'PGO', category: 'pgcn_owned', status: 'compliant_active', lto: 'Valid (2027-11-18)', ltoSub: 'OR: OR-2026-LTO-002023', gsis: 'Insured (2027-11-18)', gsisSub: 'Policy: GSIS-MV-2026-002023', odo: '48,900', fuel: '68.0L', engine: '1GD-882023', chassis: 'JTE882023' },
-      { plate: 'SAA-2024', model: 'Fuso Fighter 10-Wheeler', isTruck: true, office: 'Provincial Engineering Office (PEO)', officeAbbr: 'PEO', category: 'pgcn_owned', status: 'compliant_active', lto: 'Valid (2027-12-01)', ltoSub: 'OR: OR-2026-LTO-002024', gsis: 'Insured (2027-12-01)', gsisSub: 'Policy: GSIS-MV-2026-002024', odo: '115,200', fuel: '140.0L', engine: '6M60-882024', chassis: 'FK6882024' },
-      { plate: 'SAA-2025', model: 'Komatsu GD535 Grader', isTruck: true, office: 'Provincial Engineering Office (PEO)', officeAbbr: 'PEO', category: 'pgcn_owned', status: 'compliant_active', lto: 'Valid (2027-12-15)', ltoSub: 'OR: OR-2026-LTO-002025', gsis: 'Insured (2027-12-15)', gsisSub: 'Policy: GSIS-MV-2026-002025', odo: '14,800 hrs', fuel: '160.0L', engine: 'SAA6D-882025', chassis: 'KM882025' }
+      { plate: 'SEB-7712', model: 'Mitsubishi L300 FB Exceed', isTruck: false, isPool: false, office: 'Provincial Veterinary Office (ProVet)', officeAbbr: 'ProVet', category: 'pgcn_owned', status: 'standby', lto: 'Valid (2027-02-28)', ltoSub: 'OR: OR-2026-LTO-007712', gsis: 'Insured (2027-02-28)', gsisSub: 'Policy: GSIS-MV-2026-007712', odo: '31,200', fuel: '30.0L', engine: '4N14-T-881920', chassis: 'PABLS40019283719' },
+      { plate: 'SKR-8812', model: 'Ford Ranger Rescue 4x4 (Pool)', isTruck: true, isPool: true, office: 'Provincial General Services Office (PGSO Pool)', officeAbbr: 'PGSO', category: 'pgcn_owned', status: 'on_trip', lto: 'Valid (2026-12-18)', ltoSub: 'OR: OR-2025-LTO-008812', gsis: 'Insured (2026-12-18)', gsisSub: 'Policy: GSIS-MV-2025-008812', odo: '19,840', fuel: '38.5L', engine: 'P4AT-88120', chassis: 'MNB881290123' },
+      { plate: 'SAB-3412', model: 'Toyota Hilux 4x4 Pick-up', isTruck: true, isPool: false, office: 'Provincial Engineering Office (PEO)', officeAbbr: 'PEO', category: 'pgcn_owned', status: 'on_trip', lto: 'Valid (2027-04-12)', ltoSub: 'OR: OR-2026-LTO-003412', gsis: 'Insured (2027-04-12)', gsisSub: 'Policy: GSIS-MV-2026-003412', odo: '48,210', fuel: '14.5L', engine: '2GD-FTV-34120', chassis: 'MROFR22G983412' },
+      { plate: 'SJN-636', model: 'Mitsubishi L300 Exceed', isTruck: false, isPool: false, office: 'Provincial Health Office (PHO)', officeAbbr: 'PHO', category: 'pgcn_owned', status: 'on_trip', lto: 'Valid (2026-11-28)', ltoSub: 'OR: OR-2025-LTO-000636', gsis: 'Insured (2026-11-28)', gsisSub: 'Policy: GSIS-MV-2025-000636', odo: '64,190', fuel: '16.0L', engine: '4D56-63601', chassis: 'PABLS6360012' },
+      { plate: 'SKB-2104', model: 'Toyota Innova 2.8E', isTruck: false, isPool: false, office: "Provincial Assessor's Office (PAssO)", officeAbbr: 'PASSO', category: 'pgcn_owned', status: 'on_trip', lto: 'Valid (2026-12-10)', ltoSub: 'OR: OR-2025-LTO-002104', gsis: 'Insured (2026-12-10)', gsisSub: 'Policy: GSIS-MV-2025-002104', odo: '27,676', fuel: '19.8L', engine: '2GD-FTV-21040', chassis: 'MROFR2104009' },
+      { plate: 'SAA-8011', model: 'Toyota Coaster 28-Seater (Pool)', isTruck: false, isPool: true, office: 'Provincial General Services Office (PGSO Pool)', officeAbbr: 'PGSO', category: 'pgcn_owned', status: 'on_trip', lto: 'Valid (2027-01-20)', ltoSub: 'OR: OR-2026-LTO-008011', gsis: 'Insured (2027-01-20)', gsisSub: 'Policy: GSIS-MV-2026-008011', odo: '71,120', fuel: '48.0L', engine: '1HZ-992011', chassis: 'JTFC801190281' },
+      { plate: 'SHK-5104', model: 'Hino 300 Series Heavy Dump', isTruck: true, isPool: false, office: 'Provincial Engineering Office (PEO)', officeAbbr: 'PEO', category: 'pgcn_owned', status: 'standby', lto: 'Valid (2027-04-12)', ltoSub: 'OR: OR-2026-LTO-005104', gsis: 'Insured (2027-04-12)', gsisSub: 'Policy: GSIS-MV-2026-005104', odo: '42,100', fuel: '85.0L', engine: 'N04C-VT-992140', chassis: 'HIN300XZU7100918' },
+      { plate: 'SNH-8820', model: 'Toyota HiAce Commuter Deluxe', isTruck: false, isPool: false, office: 'Provincial Health Office (PHO)', officeAbbr: 'PHO', category: 'pgcn_owned', status: 'standby', lto: 'Valid (2027-03-18)', ltoSub: 'OR: OR-2026-LTO-008820', gsis: 'Insured (2027-03-18)', gsisSub: 'Policy: GSIS-MV-2026-008820', odo: '54,100', fuel: '48.0L', engine: '1KD-FTV-882910', chassis: 'JTFTX22P400918274' },
+      { plate: 'SLR-4019', model: 'Isuzu D-Max LS-A 4x4', isTruck: true, isPool: false, office: 'Office of the Provincial Agriculturist (OPAg)', officeAbbr: 'OPAg', category: 'donated', status: 'under_repair', lto: 'Perpetual Deed', ltoSub: 'Exempt LTO', gsis: 'Perpetual / Donated', gsisSub: 'GSIS-MV-2025-004019', odo: '81,200', fuel: '25.0L', engine: '4JJ1-TC-552918', chassis: 'MPATFS85J40091823' },
+      { plate: 'SKL-3105', model: 'Toyota Fortuner 2.8 LTD 4x4', isTruck: false, isPool: false, office: "Provincial Governor's Office (PGO)", officeAbbr: 'PGO', category: 'pgcn_owned', status: 'standby', lto: 'Valid (2027-05-20)', ltoSub: 'OR: OR-2026-LTO-003105', gsis: 'Insured (2027-05-20)', gsisSub: 'Policy: GSIS-MV-2026-003105', odo: '15,400', fuel: '55.0L', engine: '1GD-FTV-771829', chassis: 'MROBA3CD500819203' },
+      { plate: 'SAA-1021', model: 'Nissan Navara EL 4x4', isTruck: true, isPool: false, office: 'Provincial Disaster Risk Reduction Office (PDRRMO)', officeAbbr: 'PDRRMO', category: 'pgcn_owned', status: 'standby', lto: 'Exp: Nov 2 (14d)', ltoSub: 'OR: OR-2025-LTO-001021', gsis: 'Exp: Nov 2 (14d)', gsisSub: 'Policy: GSIS-MV-2025-001021', odo: '38,200', fuel: '50.0L', engine: 'YD25-DDTi-99120', chassis: 'JN1CPND40009182' },
+      { plate: 'SJA-1092', model: 'Toyota Innova 2.8E (Pool)', isTruck: false, isPool: true, office: 'Provincial General Services Office (PGSO Pool)', officeAbbr: 'PGSO', category: 'pgcn_owned', status: 'standby', lto: 'Valid (2027-01-15)', ltoSub: 'OR: OR-2026-LTO-001092', gsis: 'Insured (2027-01-15)', gsisSub: 'Policy: GSIS-MV-2026-001092', odo: '22,450', fuel: '31.0L', engine: '1GD-FTV-881290', chassis: 'MROFR22G9810921' },
+      { plate: 'SFN-2019', model: 'Nissan Navara 4x4', isTruck: true, isPool: false, office: 'Provincial Engineering Office (PEO)', officeAbbr: 'PEO', category: 'pgcn_owned', status: 'compliance_hold', lto: 'Expired (Mar 15)', ltoSub: 'OR: OR-2025-LTO-002019', gsis: 'Insured (2027-01-10)', gsisSub: 'Policy: GSIS-MV-2026-002019', odo: '74,500', fuel: '45.0L', engine: 'YD25-881204', chassis: 'JN1CPND40002019' },
+      { plate: 'SAA-9102', model: 'Toyota Innova 2.8 (Pool Reserve)', isTruck: false, isPool: true, office: 'Provincial General Services Office (PGSO Pool)', officeAbbr: 'PGSO', category: 'pgcn_owned', status: 'under_repair', lto: 'Valid (2026-08-20)', ltoSub: 'OR: OR-2025-LTO-009102', gsis: 'Claim in Progress', gsisSub: 'Policy: GSIS-CLAIM-2026-01', odo: '49,800', fuel: '35.0L', engine: '2GD-FTV-661209', chassis: 'MROFR22G9819102' },
+      { plate: 'SAA-1004', model: 'Toyota Hilux 4x4', isTruck: true, isPool: false, office: 'Provincial Engineering Office (PEO)', officeAbbr: 'PEO', category: 'pgcn_owned', status: 'compliance_hold', lto: 'Expired (Jan 15)', ltoSub: 'OR: 984120334', gsis: 'Expired (Jan 15)', gsisSub: 'Policy: GSIS-MV-2025-0891', odo: '64,210', fuel: '45.0L', engine: '2KD-FTV-882103', chassis: 'MROFR22G9810042' },
+      { plate: 'SKC-2931', model: 'Isuzu D-Max 3.0', isTruck: true, isPool: false, office: 'Provincial Health Office (PHO)', officeAbbr: 'PHO', category: 'pgcn_owned', status: 'compliance_hold', lto: 'Expired (Feb 10)', ltoSub: 'OR: 887102391', gsis: 'Insured (2026-12-15)', gsisSub: 'Policy: GSIS-MV-2025-1044', odo: '48,150', fuel: '50.0L', engine: '4JJ1-991204', chassis: 'MPATFS85J992931' },
+      { plate: 'SGV-9012', model: 'Mitsubishi Pajero V6', isTruck: false, isPool: false, office: "Provincial Governor's Office (PGO)", officeAbbr: 'PGO', category: 'pgcn_owned', status: 'compliance_hold', lto: 'Expired (Feb 28)', ltoSub: 'OR: 761298410', gsis: 'Expired (Feb 28)', gsisSub: 'Policy: GSIS-MV-2025-0012', odo: '112,400', fuel: '38.0L', engine: '6G74-V6-11029', chassis: 'JMYONV98W009012' },
+      { plate: 'SHZ-1123', model: 'Nissan NV350 Urvan', isTruck: false, isPool: false, office: 'Provincial Social Welfare Office (PSWDO)', officeAbbr: 'PSWDO', category: 'pgcn_owned', status: 'compliance_hold', lto: 'Expired (Jan 31)', ltoSub: 'OR: 651982310', gsis: 'Insured (2026-11-20)', gsisSub: 'Policy: GSIS-MV-2025-0451', odo: '78,900', fuel: '40.0L', engine: 'YD25-110942', chassis: 'JN1CPND4001123' },
+      { plate: 'SDF-5501', model: 'Hino 500 Dump Truck', isTruck: true, isPool: false, office: 'Provincial Engineering Office (PEO)', officeAbbr: 'PEO', category: 'pgcn_owned', status: 'compliance_hold', lto: 'Expired (Feb 15)', ltoSub: 'OR: 901283711', gsis: 'Expired (Feb 15)', gsisSub: 'Policy: GSIS-MV-2025-0919', odo: '95,300', fuel: '120.0L', engine: 'J08E-TI-55019', chassis: 'HIN500FG8J5501' },
+      { plate: 'DON-0101', model: 'Toyota Hilux Rescue', isTruck: true, isPool: false, office: 'Provincial Disaster Risk Reduction (PDRRMO)', officeAbbr: 'PDRRMO', category: 'donated', status: 'standby', lto: 'Perpetual Deed', ltoSub: 'Exempt LTO', gsis: 'Perpetual / Donated', gsisSub: 'GSIS-DON-0012', odo: '29,400', fuel: '58.0L', engine: '2KD-881920', chassis: 'MROFR22G98DON01' },
+      { plate: 'SAA-2011', model: 'Toyota Innova 2.8 E', isTruck: false, isPool: false, office: 'Provincial Treasury Office (PTO)', officeAbbr: 'PTO', category: 'pgcn_owned', status: 'standby', lto: 'Valid (2027-05-14)', ltoSub: 'OR: OR-2026-LTO-002011', gsis: 'Insured (2027-05-14)', gsisSub: 'Policy: GSIS-MV-2026-002011', odo: '55,300', fuel: '48.0L', engine: '2GD-FTV-882011', chassis: 'MROFR22G982011' },
+      { plate: 'SAA-2012', model: 'Toyota Innova 2.8 G', isTruck: false, isPool: false, office: "Provincial Assessor's Office (PASSO)", officeAbbr: 'PASSO', category: 'pgcn_owned', status: 'standby', lto: 'Valid (2027-06-10)', ltoSub: 'OR: OR-2026-LTO-002012', gsis: 'Insured (2027-06-10)', gsisSub: 'Policy: GSIS-MV-2026-002012', odo: '46,120', fuel: '42.0L', engine: '2GD-FTV-882012', chassis: 'MROFR22G982012' },
+      { plate: 'SAA-2013', model: 'Toyota Vios 1.5 G', isTruck: false, isPool: false, office: 'Provincial Accounting Office (PACCO)', officeAbbr: 'PACCO', category: 'pgcn_owned', status: 'standby', lto: 'Valid (2027-06-25)', ltoSub: 'OR: OR-2026-LTO-002013', gsis: 'Insured (2027-06-25)', gsisSub: 'Policy: GSIS-MV-2026-002013', odo: '32,450', fuel: '36.0L', engine: '2NR-FE-882013', chassis: 'MR2FE22G982013' },
+      { plate: 'SAA-2014', model: 'Toyota Vios 1.3 E', isTruck: false, isPool: false, office: 'Provincial Budget Office (PBO)', officeAbbr: 'PBO', category: 'pgcn_owned', status: 'standby', lto: 'Valid (2027-07-08)', ltoSub: 'OR: OR-2026-LTO-002014', gsis: 'Insured (2027-07-08)', gsisSub: 'Policy: GSIS-MV-2026-002014', odo: '28,100', fuel: '35.0L', engine: '1NR-FE-882014', chassis: 'MR2FE22G982014' },
+      { plate: 'SAA-2018', model: 'Nissan Urvan Cargo (Pool)', isTruck: false, isPool: true, office: 'Provincial General Services Office (PGSO Pool)', officeAbbr: 'PGSO', category: 'pgcn_owned', status: 'standby', lto: 'Valid (2027-09-05)', ltoSub: 'OR: OR-2026-LTO-002018', gsis: 'Insured (2027-09-05)', gsisSub: 'Policy: GSIS-MV-2026-002018', odo: '66,400', fuel: '58.0L', engine: 'YD25-882018', chassis: 'JN1CP882018' }
     ];
 
-    // Pad out VEHICLES to total 120 realistic provincial fleet records
-    for (let i = 31; i <= 120; i++) {
+    for (let i = 26; i <= 120; i++) {
       const isTruck = i % 3 === 0;
       const officeList = [
         { name: 'Provincial Veterinary Office (ProVet)', abbr: 'ProVet' },
         { name: 'Provincial Engineering Office (PEO)', abbr: 'PEO' },
         { name: 'Provincial Health Office (PHO)', abbr: 'PHO' },
-        { name: 'Provincial Governor\'s Office (PGO)', abbr: 'PGO' },
+        { name: "Provincial Governor's Office (PGO)", abbr: 'PGO' },
         { name: 'Office of the Provincial Agriculturist (OPAg)', abbr: 'OPAg' },
         { name: 'Provincial Disaster Risk Reduction (PDRRMO)', abbr: 'PDRRMO' },
         { name: 'Provincial General Services Office (PGSO)', abbr: 'PGSO' }
       ];
       const off = officeList[i % officeList.length];
-      const modelNames = isTruck ? ['Hino 300 Series Heavy Dum...', 'Isuzu D-Max LS-A 4x4', 'Toyota Hilux Single Cab'] : ['Mitsubishi L300 FB Exceed', 'Toyota HiAce Commuter De...', 'Toyota Fortuner 2.8 LTD 4x4'];
-      const mName = modelNames[i % modelNames.length];
+      const modelNames = isTruck ? ['Hino 300 Series Heavy Dump', 'Isuzu D-Max LS-A 4x4', 'Toyota Hilux Single Cab'] : ['Mitsubishi L300 FB Exceed', 'Toyota HiAce Commuter', 'Toyota Fortuner 2.8'];
       const cat = i % 15 === 0 ? 'donated' : (i % 20 === 0 ? 'leased' : 'pgcn_owned');
-      const st = i % 12 === 0 ? 'under_repair' : (i % 18 === 0 ? 'expiring_soon' : 'compliant_active');
-      
+      const isExpired = i % 23 === 0;
+      const isExpiring = !isExpired && i % 19 === 0;
+      const st = i % 45 === 0 ? 'inactive' : (i % 14 === 0 ? 'under_repair' : (isExpired ? 'compliance_hold' : 'standby'));
       VEHICLES.push({
         plate: `SAA-${2000 + i}`,
-        model: mName,
-        isTruck: isTruck,
+        model: modelNames[i % modelNames.length],
+        isTruck,
+        isPool: false,
         office: off.name,
         officeAbbr: off.abbr,
         category: cat,
         status: st,
-        lto: 'Valid (2027-05-18)',
-        ltoSub: `OR: OR-2026-LTO-00${2000 + i}`,
-        gsis: 'Insured (2027-05-18)',
+        lto: cat === 'donated' ? 'Perpetual Deed' : (isExpired ? 'Expired (Aug 15)' : (isExpiring ? 'Exp: Nov 18 (21d)' : 'Valid (2027-05-18)')),
+        ltoSub: cat === 'donated' ? 'Exempt LTO' : `OR: OR-2026-LTO-00${2000 + i}`,
+        gsis: cat === 'donated' ? 'Perpetual / Donated' : (isExpired ? 'Expired (Aug 15)' : (isExpiring ? 'Exp: Nov 18 (21d)' : 'Insured (2027-05-18)')),
         gsisSub: `Policy: GSIS-MV-2026-00${2000 + i}`,
         odo: `${20000 + (i * 450)}`,
         fuel: '45.0L',
@@ -714,48 +703,35 @@
         return;
       }
 
+      function statusDotHtml(status) {
+        if (status === 'standby') return '<span class="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-600"><span class="size-1.5 rounded-full bg-emerald-500"></span>Standby</span>';
+        if (status === 'on_trip') return '<span class="inline-flex items-center gap-1.5 text-xs font-semibold text-primary"><span class="size-1.5 rounded-full bg-primary"></span>On Trip</span>';
+        if (status === 'under_repair') return '<span class="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-600"><span class="size-1.5 rounded-full bg-amber-500"></span>Under Repair</span>';
+        if (status === 'compliance_hold') return '<span class="inline-flex items-center gap-1.5 text-xs font-semibold text-rose-600"><span class="size-1.5 rounded-full bg-rose-500"></span>Compliance Hold</span>';
+        return '<span class="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground"><span class="size-1.5 rounded-full bg-muted-foreground"></span>Inactive</span>';
+      }
+
       pageVehicles.forEach((v) => {
         const tr = document.createElement('tr');
+        tr.tabIndex = 0;
         tr.className = 'border-b border-border hover:bg-muted/30 transition-colors cursor-pointer';
         tr.onclick = () => openRowActionModal(v);
+        tr.onkeydown = (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            openRowActionModal(v);
+          }
+        };
 
-        // Status badge matching Picture 2 (Live System) exactly
-        let statusBadge = '';
-        if (v.status === 'compliant_active') {
-          statusBadge = '<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200"><span class="size-1.5 rounded-full bg-emerald-500 shrink-0"></span>Compliant</span>';
-        } else if (v.status === 'under_repair') {
-          statusBadge = '<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-500/10 text-amber-700 border border-amber-500/20"><span class="size-1.5 rounded-full bg-amber-500 shrink-0"></span>Under Repair</span>';
-        } else if (v.status === 'expiring_soon') {
-          statusBadge = '<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200"><span class="size-1.5 rounded-full bg-amber-500 shrink-0"></span>Due Soon</span>';
-        } else if (v.status === 'expired') {
-          statusBadge = '<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200"><span class="size-1.5 rounded-full bg-rose-500 shrink-0"></span>Expired</span>';
-        } else if (v.status === 'exempt_active') {
-          statusBadge = '<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200"><span class="size-1.5 rounded-full bg-blue-500 shrink-0"></span>Exempt</span>';
-        } else {
-          statusBadge = '<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-muted text-muted-foreground border border-border"><span class="size-1.5 rounded-full bg-muted-foreground shrink-0"></span>Inactive</span>';
-        }
-
-        // Category Badge
-        let catBadge = '';
-        if (v.category === 'donated') {
-          catBadge = '<span class="inline-flex items-center text-[10px] font-semibold text-amber-600 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full">Donated</span>';
-        } else if (v.category === 'leased') {
-          catBadge = '<span class="inline-flex items-center text-[10px] font-semibold text-foreground bg-muted border border-border px-2 py-0.5 rounded-full">Leased</span>';
-        } else {
-          catBadge = '<span class="inline-flex items-center text-[10px] font-semibold text-primary bg-primary/10 border border-primary/20 px-2 py-0.5 rounded-full">PGCN Owned</span>';
-        }
-
-        // LTO Text Styling
         const isLtoExpired = v.lto.includes('Expired');
-        const isLtoExpiring = v.lto.includes('Expires');
+        const isLtoExpiring = v.lto.includes('Exp:') || v.lto.includes('Expires');
         const ltoColor = isLtoExpired ? 'text-rose-600 font-bold' : (isLtoExpiring ? 'text-amber-600 font-bold' : 'text-foreground font-semibold');
 
-        // GSIS Text Styling
         const isGsisExpired = v.gsis.includes('Expired');
-        const isGsisExpiring = v.gsis.includes('Expires');
+        const isGsisExpiring = v.gsis.includes('Exp:') || v.gsis.includes('Expires') || v.gsis.includes('Claim');
         const gsisColor = isGsisExpired ? 'text-rose-600 font-bold' : (isGsisExpiring ? 'text-amber-600 font-bold' : 'text-foreground font-semibold');
 
-        // Icon choice
+        const allocSub = v.isPool ? 'PGSO Central Pool' : (v.category === 'donated' ? 'Donated • Exempt' : (v.category === 'leased' ? 'Leased Unit' : 'Office Assigned'));
         const iconHtml = v.isTruck ? TRUCK_SVG : CAR_SVG;
 
         tr.innerHTML = `
@@ -773,7 +749,7 @@
                 >
                   ${v.plate}
                 </button>
-                <p class="font-semibold text-xs text-foreground truncate max-w-[190px]">
+                <p class="font-semibold text-xs text-muted-foreground truncate max-w-[190px]">
                   ${v.model}
                 </p>
               </div>
@@ -786,13 +762,13 @@
               <p class="font-bold text-xs text-foreground truncate" title="${v.office}">
                 ${v.officeAbbr}
               </p>
-              <div>${catBadge}</div>
+              <p class="text-[11px] text-muted-foreground truncate">${allocSub}</p>
             </div>
           </td>
 
           <!-- Col 3: Status -->
           <td class="py-4 px-4 align-middle">
-            ${statusBadge}
+            ${statusDotHtml(v.status)}
           </td>
 
           <!-- Col 4: LTO Registration -->
@@ -803,24 +779,19 @@
             </div>
           </td>
 
-          <!-- Col 5: GSIS Policy (with generous pr-8 sm:pr-10 spacing) -->
-          <td class="py-4 px-4 pr-8 sm:pr-10 hidden md:table-cell align-middle">
+          <!-- Col 5: GSIS Policy -->
+          <td class="py-4 px-4 hidden md:table-cell align-middle">
             <div class="space-y-0.5">
               <p class="text-xs ${gsisColor}">${v.gsis}</p>
               <p class="text-[11px] text-muted-foreground font-mono truncate">${v.gsisSub}</p>
             </div>
           </td>
 
-          <!-- Col 6: Actions (with generous pl-4 sm:pl-6 spacing from GSIS policy) -->
-          <td class="py-4 pl-4 sm:pl-6 pr-4 sm:pr-6 text-right align-middle">
-            <div class="flex items-center justify-end" onclick="event.stopPropagation()">
-              <a
-                href="03-irp-vehicle-profile.html?plate=${encodeURIComponent(v.plate)}"
-                onclick="event.stopPropagation()"
-                class="h-7 px-3 text-xs font-semibold rounded-md border border-border bg-card hover:bg-muted text-foreground shadow-2xs transition-colors cursor-pointer inline-flex items-center justify-center"
-              >
-                Profile
-              </a>
+          <!-- Col 6: Fuel / Tank -->
+          <td class="py-4 px-4 sm:px-6 text-right align-middle">
+            <div class="space-y-0.5">
+              <p class="font-bold text-xs text-foreground font-mono">${v.fuel}</p>
+              <p class="text-[10px] text-muted-foreground">Carryover Tank</p>
             </div>
           </td>
         `;
@@ -891,21 +862,7 @@
 
         if (cat !== 'all' && v.category !== cat) return false;
 
-        if (status !== 'all') {
-          if (status === 'compliant_active') {
-            if (v.status !== 'compliant_active') return false;
-          } else if (status === 'expiring_soon') {
-            if (v.status !== 'expiring_soon') return false;
-          } else if (status === 'under_repair') {
-            if (v.status !== 'under_repair') return false;
-          } else if (status === 'expired') {
-            if (v.status !== 'expired') return false;
-          } else if (status === 'exempt_active') {
-            if (v.status !== 'exempt_active') return false;
-          } else if (status === 'inactive') {
-            if (v.status !== 'inactive') return false;
-          }
-        }
+        if (status !== 'all' && v.status !== status) return false;
 
         return true;
       });
@@ -991,27 +948,30 @@
 
       // Status badge in modal
       const statusBadge = document.getElementById('det-status-badge');
-      if (v.status === 'compliant_active') {
-        statusBadge.textContent = 'Compliant';
-        statusBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200';
+      if (v.status === 'standby') {
+        statusBadge.innerHTML = '<span class="size-1.5 rounded-full bg-emerald-500"></span>Standby';
+        statusBadge.className = 'inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-600';
+      } else if (v.status === 'on_trip') {
+        statusBadge.innerHTML = '<span class="size-1.5 rounded-full bg-primary"></span>On Trip';
+        statusBadge.className = 'inline-flex items-center gap-1.5 text-xs font-semibold text-primary';
       } else if (v.status === 'under_repair') {
-        statusBadge.textContent = 'Under Repair';
-        statusBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-500/10 text-amber-700 border border-amber-500/20';
-      } else if (v.status === 'expiring_soon') {
-        statusBadge.textContent = 'Due Soon';
-        statusBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200';
+        statusBadge.innerHTML = '<span class="size-1.5 rounded-full bg-amber-500"></span>Under Repair';
+        statusBadge.className = 'inline-flex items-center gap-1.5 text-xs font-semibold text-amber-600';
+      } else if (v.status === 'compliance_hold') {
+        statusBadge.innerHTML = '<span class="size-1.5 rounded-full bg-rose-500"></span>Compliance Hold';
+        statusBadge.className = 'inline-flex items-center gap-1.5 text-xs font-semibold text-rose-600';
       } else {
-        statusBadge.textContent = 'Expired & Grounded';
-        statusBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200';
+        statusBadge.innerHTML = '<span class="size-1.5 rounded-full bg-muted-foreground"></span>Inactive';
+        statusBadge.className = 'inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground';
       }
 
-      document.getElementById('det-lto-status').textContent = v.lto.includes('Valid') ? 'Valid' : (v.lto.includes('Perpetual') ? 'Exempt' : 'Expired');
+      document.getElementById('det-lto-status').textContent = v.lto.includes('Valid') ? 'Valid' : (v.lto.includes('Perpetual') ? 'Exempt' : (v.lto.includes('Exp:') ? 'Due Soon' : 'Expired'));
       document.getElementById('det-lto-or').textContent = v.ltoSub.replace('OR: ', '');
-      document.getElementById('det-lto-date').textContent = v.lto.includes('(') ? v.lto.match(/\(([^)]+)\)/)[1] : '2027-02-28';
+      document.getElementById('det-lto-date').textContent = v.lto.includes('(') ? v.lto.match(/\(([^)]+)\)/)[1] : v.lto;
 
-      document.getElementById('det-gsis-status').textContent = v.gsis.includes('Insured') ? 'Insured' : (v.gsis.includes('Perpetual') ? 'Exempt' : 'Expired');
+      document.getElementById('det-gsis-status').textContent = v.gsis.includes('Insured') ? 'Insured' : (v.gsis.includes('Perpetual') ? 'Exempt' : (v.gsis.includes('Exp:') ? 'Due Soon' : 'Expired'));
       document.getElementById('det-gsis-policy').textContent = v.gsisSub.replace('Policy: ', '');
-      document.getElementById('det-gsis-date').textContent = v.gsis.includes('(') ? v.gsis.match(/\(([^)]+)\)/)[1] : '2027-02-28';
+      document.getElementById('det-gsis-date').textContent = v.gsis.includes('(') ? v.gsis.match(/\(([^)]+)\)/)[1] : v.gsis;
 
       document.getElementById('det-renew-btn').href = `03-irp-vehicle-renewal.html?plate=${encodeURIComponent(v.plate)}`;
       document.getElementById('vehicle-details-modal').classList.remove('hidden');
@@ -1029,11 +989,29 @@
       document.getElementById('add-vehicle-modal').classList.add('hidden');
     }
 
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast-banner');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 3500);
+    }
+
     function handleSaveVehicle(e) {
       e.preventDefault();
-      alert('Vehicle successfully registered into Provincial Fleet Inventory!');
       closeAddVehicleModal();
+      showToast('Vehicle registered into Provincial Fleet Inventory.');
     }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeRowActionModal();
+        closeVehicleDetailsModal();
+        closeAddVehicleModal();
+      }
+    });
 
     // Initial render
     document.addEventListener('DOMContentLoaded', () => {

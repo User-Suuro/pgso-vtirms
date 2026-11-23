@@ -1,0 +1,1853 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  ArrowLeft,
+  CaretRight,
+  Car,
+  Check,
+  CheckCircle,
+  Eye,
+  Printer,
+  WarningCircle,
+  ArrowCounterClockwise,
+  XCircle,
+  GasPump,
+  Speedometer,
+  FileText,
+} from "@phosphor-icons/react/dist/ssr";
+import { toast } from "@/lib/toast";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { VehicleComboboxField } from "@/components/trip-tickets/new/vehicle-combobox-field";
+import { DriverComboboxField } from "@/components/trip-tickets/new/driver-combobox-field";
+import { LiquidationAuditCard } from "@/components/trip-tickets/shared/liquidation-audit-card";
+import { FollowUpToCard } from "@/components/trip-tickets/shared/follow-up-to-card";
+import { DeficiencyNoticeModal } from "@/components/trip-tickets/modals/deficiency-notice-modal";
+import { RejectRequestModal } from "@/components/trip-tickets/modals/reject-request-modal";
+import { ConfirmationModal } from "@/components/shared/confirmation-modal";
+import {
+  completeTripAction,
+  cancelTripTicketAction,
+  dispatchTripTicketAction,
+} from "@/actions/trip-ticket.actions";
+import { startRouteProgress } from "@/components/layout/progressive-loading-bar";
+import { formatDate, formatTime } from "@/lib/format-date";
+import { getOfficeShortcut } from "@/lib/format-office";
+import type {
+  AvailableDriverOption,
+  AvailableVehicleOption,
+  TripRequestWithDetails,
+  TripTicketDetailRecord,
+} from "@/types/trip-ticket.types";
+
+interface TtpRequestReviewViewProps {
+  record: TripTicketDetailRecord;
+  vehicles: AvailableVehicleOption[];
+  drivers: AvailableDriverOption[];
+  nextRisCounter: number;
+  fuelPriceDiesel: string;
+  fuelPriceGasoline: string;
+}
+
+type DocFocusType = "to" | "tt" | "ris" | "borrowed" | null;
+
+export function TtpRequestReviewView({
+  record,
+  vehicles,
+  drivers,
+  nextRisCounter,
+  fuelPriceDiesel,
+  fuelPriceGasoline,
+}: TtpRequestReviewViewProps) {
+  const router = useRouter();
+  const officeShort = getOfficeShortcut(record.requestingOffice);
+
+  const isEarlyPreview = record.requestStatus === "pending_executive";
+  const isDeficiencyLocked = record.requestStatus === "deficiency_flagged";
+  const isPaperChannel = record.approvalMode === "paper" || record.isWalkIn;
+
+  const isPendingDispatch =
+    !record.isTripTicket ||
+    record.requestStatus === "pending_executive" ||
+    record.requestStatus === "pending_dispatch" ||
+    record.requestStatus === "approved" ||
+    record.requestStatus === "deficiency_flagged";
+
+  const isEditablePendingDispatch = isPendingDispatch && !isEarlyPreview;
+
+  const isLiquidatedOrClosed =
+    record.ticketStatus === "liquidated_closed" ||
+    record.requestStatus === "liquidated" ||
+    Boolean(record.liquidation);
+
+  const isCancelledOrVoided =
+    record.ticketStatus === "cancelled_pre_issuance" ||
+    record.ticketStatus === "voided_post_issuance" ||
+    record.requestStatus === "cancelled";
+
+  // Control number derived from RO request (read-only — never edited by PGSO)
+  const tripTicketNumber = useMemo(() => {
+    if (record.tripTicketNumber) return record.tripTicketNumber;
+    const raw = record.requestNumber || "";
+    if (raw.startsWith("REQ-")) {
+      const suffix = raw.split("-").pop() || String(record.id).padStart(4, "0");
+      return `${officeShort}-26-${suffix.padStart(4, "0")}`;
+    }
+    return raw;
+  }, [record.tripTicketNumber, record.requestNumber, record.id, officeShort]);
+
+  // Determine strictly whether PGSO Pool assignment is needed
+  const isExternalBorrowed =
+    record.requestType === "borrowed_unit" && Boolean(record.borrowedDetails?.plateNo);
+  const needsPoolVehicle =
+    isEditablePendingDispatch && !isExternalBorrowed && !record.vehicle;
+  const needsPoolDriver =
+    isEditablePendingDispatch &&
+    !record.driver &&
+    !record.borrowedDetails?.driverName &&
+    !isExternalBorrowed;
+
+  const [selectedVehicleId, setSelectedVehicleId] = useState<number>(
+    record.vehicle?.id || 0
+  );
+  const [selectedDriverId, setSelectedDriverId] = useState<number>(
+    record.driver?.id || 0
+  );
+  const [relayDriverId, setRelayDriverId] = useState<number | undefined>(
+    record.relayDriver?.id || undefined
+  );
+
+  // Interactive PGSO verification checklist toggles (Paper channel requires manual physical check)
+  const requiresManualToVerify =
+    isPaperChannel && (!record.isEmergency || Boolean(record.travelOrderNo));
+  const [verifiedTo, setVerifiedTo] = useState(false);
+  const [verifiedTt, setVerifiedTt] = useState(false);
+  const [verifiedRis, setVerifiedRis] = useState(false);
+
+  const [scanFocus, setScanFocus] = useState<DocFocusType>(null);
+  const [isDeficiencyOpen, setIsDeficiencyOpen] = useState(false);
+  const [isRejectPoolOpen, setIsRejectPoolOpen] = useState(false);
+  const [isCancelConfirmOpen, setIsCancelConfirmOpen] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const isPoolRequest =
+    record.requestType === "pgso_pool" || needsPoolVehicle || needsPoolDriver;
+
+  const selectedVehicle = useMemo(
+    () => vehicles.find((v) => v.id === selectedVehicleId) || null,
+    [vehicles, selectedVehicleId]
+  );
+  const selectedDriver = useMemo(
+    () => drivers.find((d) => d.id === selectedDriverId) || null,
+    [drivers, selectedDriverId]
+  );
+
+  const activeVehicle = record.vehicle || selectedVehicle;
+  const hasVehicleReady = Boolean(
+    isExternalBorrowed || record.vehicle || selectedVehicle
+  );
+  const hasDriverReady = Boolean(
+    record.borrowedDetails?.driverName || record.driver || selectedDriver
+  );
+
+  const isVehicleCompliant = useMemo(() => {
+    if (isExternalBorrowed) return true;
+    const vStatus = record.vehicle?.status || selectedVehicle?.status;
+    if (!vStatus) return false;
+    return (
+      vStatus === "compliant_active" ||
+      vStatus === "exempt_active" ||
+      vStatus === "expiring_soon"
+    );
+  }, [isExternalBorrowed, record.vehicle, selectedVehicle]);
+
+  // Read-only RO Fuel Requisition numbers
+  const allocatedLitersStr =
+    record.ris?.allocatedLiters ||
+    record.ris?.netIssuedLiters ||
+    record.estimatedFuelLiters ||
+    "0.0";
+  const fuelTypeLabel =
+    record.ris?.fuelType ||
+    record.fuelType ||
+    activeVehicle?.fuelType ||
+    "Diesel";
+  const tankDeductionStr =
+    record.ris?.tankDeductionLiters ||
+    activeVehicle?.fuelBalanceLiters ||
+    "0.0";
+
+  const activeFuelRate = fuelTypeLabel.toLowerCase().includes("gas")
+    ? parseFloat(fuelPriceGasoline) || 66.2
+    : parseFloat(fuelPriceDiesel) || 68.5;
+  const netIssuedLiters = record.ris
+    ? parseFloat(record.ris.netIssuedLiters || "0") || 0
+    : parseFloat(allocatedLitersStr || "0") || 0;
+  const estimatedFuelCost = (netIssuedLiters * activeFuelRate).toLocaleString(
+    "en-US",
+    {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }
+  );
+
+  // 4-circle stepper calculation matching 02-ttp-request-review.html
+  const activeStepNumber = useMemo(() => {
+    if (isLiquidatedOrClosed) return 4;
+    if (!isPendingDispatch) return 4;
+    if (isEarlyPreview) return 2;
+    return 3;
+  }, [isLiquidatedOrClosed, isPendingDispatch, isEarlyPreview]);
+
+  const manualVerifyCount = isPaperChannel
+    ? (requiresManualToVerify ? 1 : 0) + 2
+    : 0;
+  const digitalAutoStampCount = !isPaperChannel ? 2 : 0;
+
+  const checklistTotal =
+    1 +
+    digitalAutoStampCount +
+    (needsPoolVehicle ? 1 : 0) +
+    (needsPoolDriver ? 1 : 0) +
+    manualVerifyCount;
+
+  const checklistDone =
+    (isVehicleCompliant ? 1 : 0) +
+    (!isPaperChannel ? (isEarlyPreview ? 1 : 2) : 0) +
+    (needsPoolVehicle ? (selectedVehicle ? 1 : 0) : 0) +
+    (needsPoolDriver ? (selectedDriver ? 1 : 0) : 0) +
+    (isPaperChannel
+      ? (requiresManualToVerify && verifiedTo ? 1 : 0) +
+      (verifiedTt ? 1 : 0) +
+      (verifiedRis ? 1 : 0)
+      : 0);
+
+  const paperVerificationsComplete =
+    !isPaperChannel ||
+    ((!requiresManualToVerify || verifiedTo) && verifiedTt && verifiedRis);
+
+  const canGenerateRis =
+    isEditablePendingDispatch &&
+    !isDeficiencyLocked &&
+    isVehicleCompliant &&
+    hasVehicleReady &&
+    hasDriverReady &&
+    paperVerificationsComplete;
+
+  const categoryLabels: Record<string, string> = {
+    pgso_pool: "PGSO Central Pool",
+    own_vehicle: "RO Own Vehicle",
+    borrowed_unit: "Borrowed Agency Unit",
+    convoy: "Multi-Vehicle Convoy",
+    emergency: "Emergency Priority",
+  };
+
+  const convoyUnits = useMemo(
+    () => record.convoyUnits || [],
+    [record.convoyUnits]
+  );
+  const isConvoy = convoyUnits.length > 1;
+  const convoyIssuedCount = convoyUnits.filter((u) => Boolean(u.risNumber)).length;
+
+  const pageTitleIdentifier = useMemo(() => {
+    if (isConvoy) {
+      return convoyUnits
+        .map((u, idx) =>
+          idx === 0 ? u.identifier : u.identifier.split("-").pop() || u.identifier
+        )
+        .join(" & ");
+    }
+    return record.tripTicketNumber || record.businessIdentifier;
+  }, [isConvoy, convoyUnits, record.tripTicketNumber, record.businessIdentifier]);
+
+  const routingModeLabel = record.isWalkIn
+    ? "Walk-In"
+    : isPaperChannel
+      ? "Paper"
+      : "Digital";
+  const channelBadge = isConvoy
+    ? `Convoy (${convoyUnits.length} Units)`
+    : `${routingModeLabel} • ${categoryLabels[record.requestType] || "Pool Mission"}`;
+
+  // Supporting uploaded documents for TO / TT / RIS preview modal
+  const uploadedDocs = useMemo(() => {
+    const items = [
+      {
+        key: "to" as const,
+        label: "Official Travel Order (TO)",
+        refNo: record.documents.travelOrderNo || record.travelOrderNo || "Pending Ref",
+        fileName: record.documents.travelOrderFileName,
+        url: record.documents.travelOrderFileUrl,
+      },
+      {
+        key: "tt" as const,
+        label: "Driver's Trip Ticket (TT)",
+        refNo: record.documents.tripTicketNumber || tripTicketNumber,
+        fileName: record.documents.tripTicketFileName,
+        url: record.documents.tripTicketFileUrl,
+      },
+      {
+        key: "ris" as const,
+        label: "Requisition & Issue Slip (RIS)",
+        refNo: record.documents.risNumber || `Next Queue #${nextRisCounter}`,
+        fileName: record.documents.risFileName,
+        url: record.documents.risFileUrl,
+      },
+      {
+        key: "to" as const,
+        label: "GO Endorsement Memo",
+        refNo: record.travelOrderNo || "Public Lending",
+        fileName: record.documents.goEndorsementMemoFileName,
+        url: record.documents.goEndorsementMemoFileUrl,
+      },
+      {
+        key: "borrowed" as const,
+        label: "Borrowed Vehicle Consent / Agreement",
+        refNo: record.borrowedDetails?.lendingOffice || "N/A",
+        fileName: record.documents.borrowedAgreementFileName,
+        url: record.documents.borrowedAgreementFileUrl,
+      },
+      {
+        key: "borrowed" as const,
+        label: "External Vehicle LTO OR/CR",
+        refNo: record.borrowedDetails?.plateNo || "N/A",
+        fileName: record.documents.borrowedOrcrFileName,
+        url: record.documents.borrowedOrcrFileUrl,
+      },
+      {
+        key: "borrowed" as const,
+        label: "External Driver License Scan",
+        refNo: record.borrowedDetails?.driverName || "N/A",
+        fileName: record.documents.borrowedDriverLicenseFileName,
+        url: record.documents.borrowedDriverLicenseFileUrl,
+      },
+    ];
+
+    if (scanFocus) {
+      return [...items].sort((a, b) =>
+        a.key === scanFocus ? -1 : b.key === scanFocus ? 1 : 0
+      );
+    }
+    return items;
+  }, [record, tripTicketNumber, nextRisCounter, scanFocus]);
+
+  const requestAdapter: TripRequestWithDetails = useMemo(
+    () => ({
+      id: record.tripRequestId || record.id,
+      requestNumber: record.requestNumber,
+      requestType: record.requestType,
+      officeId: null,
+      requestingOffice: record.requestingOffice,
+      requesterName: record.requesterName,
+      purpose: record.purpose,
+      destination: record.destination,
+      departureDate: record.departureDate,
+      departureTime: record.departureTime || null,
+      returnDate: record.returnDate,
+      returnTime: record.returnTime || null,
+      passengerCount: record.passengerCount,
+      passengerNames: record.passengerNames || null,
+      requestedVehicleId: record.vehicle?.id || null,
+      requestedDriverId: record.driver?.id || null,
+      borrowedLendingOffice: record.borrowedDetails?.lendingOffice || null,
+      borrowedPlateNo: record.borrowedDetails?.plateNo || null,
+      borrowedModel: record.borrowedDetails?.model || null,
+      borrowedDriverName: record.borrowedDetails?.driverName || null,
+      travelOrderNo: record.travelOrderNo || null,
+      trackingSlipNo: record.trackingSlipNo || null,
+      estimatedFuelLiters: allocatedLitersStr,
+      fuelType: fuelTypeLabel,
+      isWalkIn: record.isWalkIn,
+      isEmergency: record.isEmergency,
+      status: record.requestStatus,
+      deficiencyReason: record.deficiencyReason || null,
+      deficiencyRemarks: record.deficiencyRemarks || null,
+      createdAt: record.createdAt,
+      updatedAt: record.updatedAt,
+    }),
+    [record, allocatedLitersStr, fuelTypeLabel]
+  );
+
+  const handleApproveAndIssueRis = async () => {
+    try {
+      setIsSubmitting(true);
+      const res = await dispatchTripTicketAction({
+        requestId: record.tripRequestId || record.id,
+        travelOrderNo: record.travelOrderNo || undefined,
+        tripTicketNumber,
+        vehicleId: isExternalBorrowed ? 0 : selectedVehicleId,
+        driverId: isExternalBorrowed && !selectedDriverId ? 0 : selectedDriverId,
+        relayDriverId,
+        allocatedLiters: allocatedLitersStr,
+        fuelType: fuelTypeLabel,
+        depotSource: "Motorpool Fuel Depot",
+        tankDeductionLiters: tankDeductionStr,
+        remarks: "",
+      });
+
+      if (res.success) {
+        toast.success(`RIS #${nextRisCounter} & Trip Ticket Issued`, {
+          description:
+            res.message || `Trip Ticket ${tripTicketNumber} approved for dispatch.`,
+        });
+        router.push(
+          `/trip-tickets/${encodeURIComponent(res.tripTicketNumber || tripTicketNumber)}`
+        );
+        router.refresh();
+      } else {
+        toast.error("Approval & Dispatch Failed", {
+          description: res.error || "Unable to issue Trip Ticket and RIS.",
+        });
+      }
+    } catch (err: unknown) {
+      toast.error("Submission Error", {
+        description:
+          err instanceof Error ? err.message : "Unexpected error occurred",
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleMarkReturned = async () => {
+    if (!record.isTripTicket) return;
+    try {
+      setIsSubmitting(true);
+      const res = await completeTripAction(record.id);
+      if (res.success) {
+        toast.success("Mission Returned", {
+          description: "Ready for Post-Trip Liquidation Audit.",
+        });
+        router.push(
+          `/trip-tickets/liquidate/${encodeURIComponent(
+            record.tripTicketNumber || record.businessIdentifier
+          )}`
+        );
+      } else {
+        toast.error("Update Failed", { description: res.error });
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleConfirmVoid = async () => {
+    try {
+      setIsSubmitting(true);
+      if (record.isTripTicket) {
+        const res = await cancelTripTicketAction(
+          record.id,
+          "Cancelled by PGSO TTP officer during review."
+        );
+        if (res.success) {
+          toast.success("Trip Ticket Cancelled");
+          router.push("/trip-tickets");
+        } else {
+          toast.error("Cancel Failed", { description: res.error });
+        }
+      } else {
+        setIsCancelConfirmOpen(false);
+        setIsDeficiencyOpen(true);
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const topStatus = isCancelledOrVoided
+    ? {
+      label: "Cancelled / Voided",
+      cls: "bg-muted text-muted-foreground border-border",
+      dot: "bg-muted-foreground",
+    }
+    : isLiquidatedOrClosed
+      ? {
+        label: "COA Audited & Closed",
+        cls: "bg-emerald-500/10 text-emerald-700 border-emerald-500/30",
+        dot: "bg-emerald-600",
+      }
+      : record.ticketStatus === "completed_awaiting_liquidation"
+        ? {
+          label: "Awaiting Liquidation Audit",
+          cls: "bg-primary/10 text-primary border-primary/25",
+          dot: "bg-primary",
+        }
+        : record.isTripTicket
+          ? {
+            label: "Dispatched / In Transit",
+            cls: "bg-emerald-500/10 text-emerald-700 border-emerald-500/30",
+            dot: "bg-emerald-600",
+          }
+          : record.requestStatus === "deficiency_flagged"
+            ? {
+              label: "Returned with Deficiency",
+              cls: "bg-destructive/10 text-destructive border-destructive/30",
+              dot: "bg-destructive",
+            }
+            : isEarlyPreview
+              ? {
+                label: "Waiting GO / PA Sign-Off (View-Only)",
+                cls: "bg-primary/10 text-primary border-primary/25",
+                dot: "bg-primary",
+              }
+              : {
+                label: "Ready for PGSO Verification",
+                cls: "bg-amber-500/10 text-amber-800 border-amber-500/30",
+                dot: "bg-amber-500",
+              };
+
+  return (
+    <div className="space-y-5 pb-12 w-full">
+      {/* Breadcrumb Navigation */}
+      <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs sm:text-sm">
+        <Link
+          href="/trip-tickets"
+          className="font-bold text-primary hover:underline transition-colors"
+        >
+          Trip Tickets Queue
+        </Link>
+        <CaretRight className="size-4 text-muted-foreground shrink-0" />
+        <span className="font-bold text-foreground truncate">Request Review</span>
+      </nav>
+
+      {/* 1. Top Navigation & Status Bar */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <Link
+          href="/trip-tickets"
+          className="inline-flex items-center gap-2 h-9 px-3.5 rounded-lg border border-border bg-card text-xs font-semibold text-foreground hover:bg-muted transition-colors shadow-2xs w-fit"
+        >
+          <ArrowLeft className="size-3.5 text-muted-foreground shrink-0" />
+          <span>Back to Trip Tickets Queue</span>
+        </Link>
+
+        <div className="flex items-center gap-2.5 flex-wrap">
+          <span className="inline-flex items-center gap-2 px-3 py-1 rounded-lg text-xs font-medium bg-card border border-border text-muted-foreground">
+            <span>Next PGSO RIS Sequence:</span>
+            <strong className="font-mono text-foreground font-bold">
+              #{nextRisCounter}
+            </strong>
+          </span>
+          <span
+            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border ${topStatus.cls}`}
+          >
+            <span className={`size-2 rounded-full ${topStatus.dot}`} />
+            <span>{topStatus.label}</span>
+          </span>
+        </div>
+      </div>
+
+      {/* 2. Request Title Header */}
+      <div className="pb-1">
+        <div className="flex items-center gap-2 flex-wrap">
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
+            {isConvoy ? "Convoy Request Review:" : "Request Review:"}{" "}
+            <span className="font-mono text-primary">{pageTitleIdentifier}</span>
+          </h1>
+          <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-primary/10 text-primary border border-primary/20">
+            {channelBadge}
+          </span>
+        </div>
+        <p className="text-xs sm:text-sm text-muted-foreground mt-1">
+          {record.requestingOffice} &bull; {record.destination} &bull; Travel Date:{" "}
+          {formatDate(record.departureDate)}
+        </p>
+      </div>
+
+      {/* 3. TWO-COLUMN WORKSPACE (Left 8: Stepper + Convoy Bar + Read-Only Sections | Right 4: Sticky Checklist + Activity Log) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* LEFT 8 COLUMNS */}
+        <div className="lg:col-span-8 space-y-5">
+          {/* A. 4-Circle Progress Stepper with Connected Blue Track */}
+          <section className="rounded-xl border border-border bg-card p-4 sm:p-6 shadow-2xs">
+            <div className="relative grid grid-cols-4 gap-2 max-w-4xl mx-auto">
+              <div
+                aria-hidden="true"
+                className="hidden sm:block absolute top-5 left-[12.5%] right-[12.5%] h-0.5 bg-border z-0"
+              />
+              <div
+                aria-hidden="true"
+                className="hidden sm:block absolute top-5 left-[12.5%] h-0.5 bg-primary z-0 transition-all duration-300"
+                style={{
+                  width: `${(((Math.max(1, Math.min(4, activeStepNumber)) - 1) / 3) * 75).toFixed(2)}%`,
+                }}
+              />
+              {[
+                { step: 1, label: "1. Submitted / TO Attached" },
+                { step: 2, label: "2. Head & GO/PA Signed" },
+                { step: 3, label: "3. PGSO Verify & RIS #" },
+                {
+                  step: 4,
+                  label: isLiquidatedOrClosed
+                    ? "4. Audited & Closed"
+                    : "4. Ready / Dispatched",
+                },
+              ].map((s) => {
+                const isCompleted =
+                  s.step < activeStepNumber ||
+                  (s.step === 4 && (isLiquidatedOrClosed || !isPendingDispatch));
+                const isCurrent = s.step === activeStepNumber && !isCompleted;
+                return (
+                  <div
+                    key={s.step}
+                    className="relative z-10 flex flex-col items-center text-center gap-2"
+                  >
+                    <div
+                      className={`size-10 rounded-full flex items-center justify-center text-xs font-bold border-2 transition-colors ${isCompleted
+                        ? "bg-primary text-primary-foreground border-primary shadow-xs"
+                        : isCurrent
+                          ? "bg-primary text-primary-foreground border-primary shadow-xs ring-4 ring-primary/20"
+                          : "bg-card text-muted-foreground border-border"
+                        }`}
+                    >
+                      {isCompleted ? <Check className="size-4" /> : s.step}
+                    </div>
+                    <span
+                      className={`text-[11px] leading-tight ${isCurrent || isCompleted
+                        ? "font-bold text-primary"
+                        : "font-medium text-muted-foreground"
+                        }`}
+                    >
+                      {s.label}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* Contextual Gate Banner (Red for Deficiency, Amber for Early Preview / Emergency Priority) */}
+          {record.requestStatus === "deficiency_flagged" ? (
+            <div className="p-4 rounded-xl border border-destructive/30 bg-destructive/10 text-rose-900 dark:text-rose-200 flex items-start gap-3">
+              <WarningCircle className="size-5 text-destructive shrink-0 mt-0.5" />
+              <div className="text-xs">
+                <p className="font-bold text-destructive">
+                  Returned with Deficiency:{" "}
+                  {record.deficiencyReason || "Pending Compliance"}
+                </p>
+                <p className="mt-0.5 text-rose-800/90 dark:text-rose-200/90">
+                  {record.deficiencyRemarks ||
+                    "Waiting for Requesting Office rectification before RIS release."}
+                </p>
+              </div>
+            </div>
+          ) : isEarlyPreview ? (
+            <div className="p-4 rounded-xl border border-amber-500/20 bg-amber-500/10 text-amber-800 dark:text-amber-300 flex items-start gap-3">
+              <WarningCircle className="size-5 text-amber-600 shrink-0 mt-0.5" />
+              <div className="text-xs">
+                <p className="font-bold">
+                  Early Preview Only &mdash; Not Editable Until Governor / Prov. Admin Signs
+                </p>
+                <p className="mt-0.5 opacity-90">
+                  PGSO can view upcoming requests right after Office Head approval for awareness, but assignment and RIS numbering stay locked and read-only until Governor or Provincial Administrator signs.
+                </p>
+              </div>
+            </div>
+          ) : record.isEmergency &&
+            (!record.travelOrderNo ||
+              record.travelOrderNo === "EMERGENCY-DISPATCH-PENDING") ? (
+            <FollowUpToCard
+              tripRequestId={record.tripRequestId || record.id}
+              currentTravelOrderNo={record.travelOrderNo}
+              onSuccess={() => router.refresh()}
+            />
+          ) : record.isEmergency ? (
+            <div className="p-4 rounded-xl border border-amber-500/20 bg-amber-500/10 text-amber-800 dark:text-amber-300 flex items-start gap-3">
+              <WarningCircle className="size-5 text-amber-600 shrink-0 mt-0.5" />
+              <div className="text-xs">
+                <p className="font-bold">Emergency Dispatch Priority</p>
+                <p className="mt-0.5 opacity-90">
+                  Signed Follow-Up Travel Order ({record.travelOrderNo}) verified and linked.
+                </p>
+              </div>
+            </div>
+          ) : null}
+
+          {/* Grouped Convoy Units Bar (Matches 02-ttp-request-review.html when TO has 2+ vehicles) */}
+          {isConvoy && (
+            <section className="rounded-xl border border-blue-200 dark:border-primary/30 bg-blue-50/40 dark:bg-primary/5 p-4 space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-primary text-primary-foreground shrink-0">
+                    Convoy Units
+                  </span>
+                  <p className="text-xs font-semibold text-foreground">
+                    {convoyUnits.length} vehicles linked to{" "}
+                    <span className="font-mono">{record.travelOrderNo}</span> &mdash; verify
+                    and generate separate sequential RIS # per unit.
+                  </p>
+                </div>
+                <span className="text-xs font-mono font-semibold text-primary shrink-0">
+                  {convoyIssuedCount} of {convoyUnits.length} RIS Issued
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {convoyUnits.map((unit) => (
+                  <Link
+                    key={unit.id}
+                    href={unit.href}
+                    className={`p-3 rounded-xl border text-left transition-all flex items-center justify-between gap-3 ${unit.isCurrent
+                      ? "bg-card border-primary ring-2 ring-primary/20 shadow-2xs"
+                      : "bg-card/80 border-border hover:bg-card"
+                      }`}
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-mono text-xs font-bold text-primary">
+                          {unit.identifier}
+                        </span>
+                        <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-muted text-foreground">
+                          {unit.isWalkIn ? "Walk-In Counter" : "Digital Approval"}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-muted-foreground mt-0.5 truncate">
+                        {unit.vehicleLabel}
+                      </p>
+                    </div>
+                    <span
+                      className={`px-2.5 py-0.5 rounded-full text-[10px] font-semibold shrink-0 border ${unit.risNumber
+                        ? "bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30"
+                        : "bg-amber-50 text-amber-800 border-amber-300 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30"
+                        }`}
+                    >
+                      {unit.risNumber ? unit.risNumber : "Needs RIS"}
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {/* SECTION 1: TRAVEL ORDER DETAILS (100% Read-Only per 02-ttp-request-review.html) */}
+          <section className="rounded-xl border border-border bg-card shadow-xs overflow-hidden">
+            <div className="p-5 sm:p-6 border-b border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="size-9 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center text-primary shrink-0 font-bold text-xs">
+                  TO
+                </div>
+                <div>
+                  <h2 className="text-base font-bold text-foreground">
+                    1. Travel Order (TO) Details
+                  </h2>
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    Encoded by Requesting Office (Read-only for PGSO verification)
+                  </p>
+                </div>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setScanFocus("to")}
+                className="h-9 px-3.5 text-xs font-semibold gap-1.5 cursor-pointer shrink-0"
+              >
+                <Eye className="size-4 text-muted-foreground" />
+                <span>View Uploaded TO</span>
+              </Button>
+            </div>
+
+            <div className="p-5 sm:p-6 space-y-5">
+              <dl className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5">
+                <div>
+                  <dt className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    Travel Order No.
+                  </dt>
+                  <dd className="mt-1 text-sm font-bold font-mono text-primary">
+                    {record.travelOrderNo || "Emergency Pending"}
+                  </dd>
+                  <dd className="mt-0.5 text-xs text-muted-foreground">
+                    {record.requestingOffice}
+                  </dd>
+                </div>
+
+                <div>
+                  <dt className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    Authorized Travel Dates
+                  </dt>
+                  <dd className="mt-1 text-sm font-semibold text-foreground">
+                    {formatDate(record.departureDate)}
+                    {record.returnDate && record.returnDate !== record.departureDate
+                      ? ` – ${formatDate(record.returnDate)}`
+                      : ""}
+                  </dd>
+                  <dd className="mt-0.5 text-xs text-muted-foreground">
+                    {formatTime(record.departureTime || "08:00")} –{" "}
+                    {formatTime(record.returnTime || "17:00")}
+                  </dd>
+                </div>
+
+                <div>
+                  <dt className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    Official Manifest
+                  </dt>
+                  <dd className="mt-1 text-sm font-semibold text-foreground">
+                    {record.requesterName}
+                  </dd>
+                  <dd className="mt-0.5 text-xs text-muted-foreground">
+                    {record.passengerCount}{" "}
+                    {record.passengerCount === 1
+                      ? "Authorized Passenger"
+                      : "Authorized Passengers"}
+                  </dd>
+                </div>
+              </dl>
+
+              <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5 pt-4 border-t border-border/60">
+                <div>
+                  <dt className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    Destination
+                  </dt>
+                  <dd className="mt-1 text-xs sm:text-sm font-medium text-foreground">
+                    {record.destination}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    Authorized Purpose
+                  </dt>
+                  <dd className="mt-1 text-xs sm:text-sm font-medium text-foreground leading-relaxed">
+                    {record.purpose}
+                  </dd>
+                </div>
+              </dl>
+            </div>
+          </section>
+
+          {/* SECTION 2: DRIVER'S TRIP TICKET (TT) & ASSET ASSIGNMENT */}
+          <section className="rounded-xl border border-border bg-card shadow-xs overflow-visible">
+            <div className="p-5 sm:p-6 border-b border-border rounded-t-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="size-9 rounded-lg bg-primary text-primary-foreground font-bold text-xs flex items-center justify-center shrink-0">
+                  TT
+                </div>
+                <div>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h2 className="text-base font-bold font-mono text-foreground">
+                      {tripTicketNumber}
+                    </h2>
+                    <Badge variant="outline" className="text-[10px] font-semibold">
+                      {record.isWalkIn
+                        ? "Walk-In Counter"
+                        : isPaperChannel
+                          ? "Paper Approval"
+                          : "Digital Approval"}
+                    </Badge>
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    2. Trip Ticket &mdash; Vehicle, Driver &amp; Passenger Details
+                  </p>
+                </div>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setScanFocus("tt")}
+                className="h-9 px-3.5 text-xs font-semibold gap-1.5 cursor-pointer shrink-0"
+              >
+                <Eye className="size-4 text-muted-foreground" />
+                <span>View Uploaded TT</span>
+              </Button>
+            </div>
+
+            <div className="p-5 sm:p-6 space-y-5">
+              {/* Vehicle Card Strip with Outline Grey Car & Inline Compliance Status */}
+              <div className="p-4 rounded-xl bg-muted/40 border border-border space-y-4">
+                <div className="flex items-center justify-between gap-3 flex-wrap">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="size-10 rounded-lg bg-muted border border-border flex items-center justify-center shrink-0 text-muted-foreground">
+                      <Car className="size-5" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                          {categoryLabels[record.requestType] || "Fleet Unit"}
+                        </span>
+                        <span className="text-muted-foreground/50">&bull;</span>
+                        <span
+                          className={`inline-flex items-center gap-1.5 text-xs font-semibold ${!hasVehicleReady
+                            ? "text-amber-600 dark:text-amber-400"
+                            : isVehicleCompliant
+                              ? "text-emerald-600 dark:text-emerald-400"
+                              : "text-rose-600 dark:text-rose-400"
+                            }`}
+                        >
+                          <span
+                            className={`size-1.5 rounded-full ${!hasVehicleReady
+                              ? "bg-amber-500"
+                              : isVehicleCompliant
+                                ? "bg-emerald-500"
+                                : "bg-rose-500"
+                              }`}
+                          />
+                          <span>
+                            {!hasVehicleReady
+                              ? "Pending Pool Selection"
+                              : isExternalBorrowed
+                                ? `External Agency (${record.borrowedDetails?.lendingOffice || "Verified"})`
+                                : isVehicleCompliant
+                                  ? "Valid • LTO & GSIS Active"
+                                  : "Hold • IRP Renewal Required"}
+                          </span>
+                        </span>
+                      </div>
+                      <strong className="text-sm font-bold text-foreground block truncate mt-0.5">
+                        {record.vehicle
+                          ? `${record.vehicle.plateNo} — ${record.vehicle.brand} ${record.vehicle.model}`
+                          : record.borrowedDetails?.plateNo
+                            ? `${record.borrowedDetails.plateNo} — ${record.borrowedDetails.model || "External Borrowed Unit"}`
+                            : selectedVehicle
+                              ? `${selectedVehicle.plateNo} — ${selectedVehicle.brand} ${selectedVehicle.model}`
+                              : "Awaiting PGSO Pool Vehicle Selection"}
+                      </strong>
+                    </div>
+                  </div>
+
+                  {activeVehicle && (
+                    <div className="flex items-center gap-3 text-xs font-mono text-muted-foreground shrink-0">
+                      <span className="inline-flex items-center gap-1">
+                        <Speedometer className="size-3.5" />
+                        {(activeVehicle.odometerKm || 0).toLocaleString()} km
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        <GasPump className="size-3.5" />
+                        {activeVehicle.fuelBalanceLiters || "0.0"} L
+                      </span>
+                    </div>
+                  )}
+                </div>
+
+                {/* Borrowed / External Vehicle & Driver Documents Strip */}
+                {(record.requestType === "borrowed_unit" ||
+                  Boolean(
+                    record.documents.borrowedAgreementFileUrl ||
+                    record.documents.borrowedOrcrFileUrl ||
+                    record.documents.borrowedDriverLicenseFileUrl
+                  )) && (
+                    <div className="pt-3 border-t border-border/70 space-y-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                          Borrowed / External Compliance Documents
+                        </span>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setScanFocus("borrowed")}
+                          className="h-7 px-2.5 text-[11px] font-semibold gap-1 cursor-pointer"
+                        >
+                          <Eye className="size-3.5 text-primary" />
+                          <span>View Borrowed Docs</span>
+                        </Button>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+                        {[
+                          {
+                            label: "Lending Consent / Memo",
+                            name: record.documents.borrowedAgreementFileName,
+                            url: record.documents.borrowedAgreementFileUrl,
+                          },
+                          {
+                            label: "External LTO OR/CR",
+                            name: record.documents.borrowedOrcrFileName,
+                            url: record.documents.borrowedOrcrFileUrl,
+                          },
+                          {
+                            label: "External Driver License",
+                            name: record.documents.borrowedDriverLicenseFileName,
+                            url: record.documents.borrowedDriverLicenseFileUrl,
+                          },
+                        ].map((doc) => (
+                          <div
+                            key={doc.label}
+                            className="p-2.5 rounded-lg border border-border bg-card flex items-center justify-between gap-2"
+                          >
+                            <div className="min-w-0">
+                              <p className="text-[11px] font-semibold text-foreground truncate">
+                                {doc.label}
+                              </p>
+                              <p className="text-[10px] font-mono text-muted-foreground truncate">
+                                {doc.name || "Not uploaded"}
+                              </p>
+                            </div>
+                            {doc.url ? (
+                              <a
+                                href={doc.url}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="px-2 py-1 rounded bg-primary/10 text-primary text-[10px] font-bold hover:bg-primary/20 shrink-0"
+                              >
+                                Open
+                              </a>
+                            ) : (
+                              <span className="text-[10px] text-amber-700 dark:text-amber-400 font-medium shrink-0">
+                                Missing
+                              </span>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                {/* Inline Pool Vehicle & Driver Pickers ONLY when request needs PGSO assignment */}
+                {isPendingDispatch && (needsPoolVehicle || needsPoolDriver) && (
+                  <div className="pt-4 border-t border-border space-y-4">
+                    {needsPoolVehicle && (
+                      <div>
+                        <label className="block text-xs font-bold text-foreground mb-1.5">
+                          Assign PGSO Central Pool Vehicle{" "}
+                          <span className="text-destructive">*</span>
+                        </label>
+                        <VehicleComboboxField
+                          vehicles={vehicles}
+                          value={selectedVehicleId}
+                          onChange={(vId) => setSelectedVehicleId(vId)}
+                          onClear={() => setSelectedVehicleId(0)}
+                        />
+                      </div>
+                    )}
+
+                    {needsPoolDriver && (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                          <label className="block text-xs font-bold text-foreground mb-1.5">
+                            Assign Primary PGSO Driver{" "}
+                            <span className="text-destructive">*</span>
+                          </label>
+                          <DriverComboboxField
+                            drivers={drivers}
+                            value={selectedDriverId}
+                            onChange={(dId) => setSelectedDriverId(dId)}
+                            onClear={() => setSelectedDriverId(0)}
+                            label="Assign Primary Driver"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-xs font-bold text-foreground mb-1.5">
+                            PGSO Decision: Add Relief / Co-Driver?
+                          </label>
+                          <DriverComboboxField
+                            drivers={drivers}
+                            value={relayDriverId}
+                            onChange={(dId) => setRelayDriverId(dId)}
+                            onClear={() => setRelayDriverId(undefined)}
+                            placeholder="1 Driver Only (Sufficient)"
+                            label="Relief Driver (Optional)"
+                          />
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              <dl className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                <div>
+                  <dt className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    Assigned Driver
+                  </dt>
+                  <dd className="mt-1 text-sm font-semibold text-foreground">
+                    {record.driver?.fullName ||
+                      record.borrowedDetails?.driverName ||
+                      selectedDriver?.fullName ||
+                      "Awaiting PGSO Driver Selection"}
+                  </dd>
+                  <dd className="mt-0.5 text-xs text-muted-foreground font-mono">
+                    {record.driver?.licenseNo
+                      ? `License: ${record.driver.licenseNo}`
+                      : selectedDriver?.licenseNo
+                        ? `License: ${selectedDriver.licenseNo}`
+                        : isExternalBorrowed
+                          ? "External Lending Agency Chauffeur"
+                          : "Verified Chauffeur"}
+                  </dd>
+                </div>
+
+                <div>
+                  <dt className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    Authorized Passengers
+                  </dt>
+                  <dd className="mt-1 text-sm font-semibold text-foreground">
+                    {record.passengerNames || record.requesterName}
+                  </dd>
+                  <dd className="mt-0.5 text-xs text-muted-foreground">
+                    Driver &amp; passengers sign physically on TT pickup
+                  </dd>
+                </div>
+              </dl>
+            </div>
+          </section>
+
+          {/* SECTION 3: FUEL REQUISITION (RIS) & PGSO SEQUENTIAL NUMBERING (100% Read-Only) */}
+          <section className="rounded-xl border border-border bg-card shadow-xs overflow-hidden">
+            <div className="p-5 sm:p-6 border-b border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="size-9 rounded-lg bg-amber-500 text-white font-bold text-xs flex items-center justify-center shrink-0">
+                  RIS
+                </div>
+                <div>
+                  <h2 className="text-base font-bold text-foreground">
+                    3. Fuel Requisition (RIS) &amp; Numbering
+                  </h2>
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    Sequential RIS # is generated exclusively by PGSO (never encoded by RO)
+                  </p>
+                </div>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setScanFocus("ris")}
+                className="h-9 px-3.5 text-xs font-semibold gap-1.5 cursor-pointer shrink-0"
+              >
+                <Eye className="size-4 text-muted-foreground" />
+                <span>View Uploaded RIS</span>
+              </Button>
+            </div>
+
+            <div className="p-5 sm:p-6 space-y-5">
+              {record.ris ? (
+                <div className="p-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">
+                      Issued Sequential RIS Voucher
+                    </span>
+                    <Badge
+                      variant="outline"
+                      className="text-[10px] font-semibold border-emerald-500/40 text-emerald-700 bg-background"
+                    >
+                      Stamped
+                    </Badge>
+                  </div>
+                  <div className="text-lg font-bold font-mono text-foreground">
+                    {record.ris.risNumber}
+                    {record.ris.risSequenceNo
+                      ? ` (#${record.ris.risSequenceNo})`
+                      : ""}
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Issued at {record.ris.depotSource} on{" "}
+                    {formatDate(record.ris.issuedAt)}
+                  </p>
+                </div>
+              ) : (
+                <div className="p-4 rounded-xl border border-dashed border-amber-300 bg-amber-50/50 dark:bg-amber-950/20 space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300">
+                      Pending PGSO Sequential RIS #
+                    </span>
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-800">
+                      Unnumbered
+                    </span>
+                  </div>
+                  <div className="text-lg font-bold font-mono text-foreground">
+                    Next in Queue: #{nextRisCounter}
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Complete the Verification Checklist on the right to unlock RIS
+                    generation.
+                  </p>
+                </div>
+              )}
+
+              <dl className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                <div>
+                  <dt className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    Fuel Type &amp; Qty
+                  </dt>
+                  <dd className="mt-1 text-sm font-bold font-mono text-foreground">
+                    {netIssuedLiters.toFixed(1)} Liters
+                  </dd>
+                  <dd className="text-xs text-muted-foreground">{fuelTypeLabel}</dd>
+                </div>
+                <div>
+                  <dt className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    Charged To
+                  </dt>
+                  <dd className="mt-1 text-sm font-bold text-foreground">
+                    {officeShort} Budget
+                  </dd>
+                  <dd className="text-xs font-mono text-muted-foreground">
+                    Est. ₱{estimatedFuelCost}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    Requested By
+                  </dt>
+                  <dd className="mt-1 text-xs font-semibold text-foreground">
+                    {record.requesterName}
+                  </dd>
+                  <dd className="text-[11px] text-muted-foreground">RO Head</dd>
+                </div>
+                <div>
+                  <dt className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    Approved By
+                  </dt>
+                  <dd className="mt-1 text-xs font-semibold text-foreground">
+                    {isEarlyPreview
+                      ? "Pending Executive Sign-Off"
+                      : record.isEmergency && !record.travelOrderNo
+                        ? "Follow-Up Signed TO Due"
+                        : record.executiveApprovedByTitle ||
+                        "Provincial Administrator"}
+                  </dd>
+                  <dd className="text-[11px] text-muted-foreground">
+                    {isEarlyPreview
+                      ? "Governor / PA Inbox"
+                      : record.isEmergency && !record.travelOrderNo
+                        ? "Submitted After Dispatch"
+                        : isPaperChannel
+                          ? "Wet-Ink / Hardcopy"
+                          : "Digital Stamp"}
+                  </dd>
+                </div>
+              </dl>
+            </div>
+          </section>
+
+          {record.liquidation && (
+            <LiquidationAuditCard
+              liquidation={record.liquidation}
+              itineraryStops={record.itineraryStops}
+            />
+          )}
+        </div>
+
+        {/* RIGHT 4 COLUMNS (STICKY RAIL) matching 02-ttp-request-review.html */}
+        <aside className="lg:col-span-4 lg:sticky lg:top-6 space-y-5">
+          {/* STICKY CARD 1: PGSO VERIFICATION CHECKLIST */}
+          <section className="rounded-xl border border-border bg-card shadow-xs overflow-hidden">
+            <div className="p-5 sm:p-6 pb-4 border-b border-border flex items-center justify-between gap-2">
+              <div>
+                <h2 className="text-base font-bold text-foreground">
+                  PGSO Verification Checklist
+                </h2>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Auto-built from request type &amp; approval channel
+                </p>
+              </div>
+              <span
+                className={`px-2 py-0.5 rounded-full text-[11px] font-mono font-bold border shrink-0 ${checklistDone === checklistTotal
+                  ? "bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30"
+                  : "bg-muted text-muted-foreground border-border"
+                  }`}
+              >
+                {checklistDone}/{checklistTotal}
+              </span>
+            </div>
+
+            <div className="p-5 sm:p-6 space-y-4">
+              <div className="space-y-2.5 text-xs">
+                {/* Auto compliance row: Grey while unassigned, Green when auto-verified valid */}
+                <div
+                  className={`p-3 rounded-lg border flex items-start justify-between gap-2 ${!hasVehicleReady
+                    ? "border-border bg-muted/20"
+                    : isVehicleCompliant
+                      ? "border-emerald-500/30 bg-emerald-500/10"
+                      : "border-destructive/30 bg-destructive/10"
+                    }`}
+                >
+                  <div className="flex items-start gap-2.5">
+                    <div
+                      className={`size-4 rounded flex items-center justify-center shrink-0 mt-0.5 ${!hasVehicleReady
+                        ? "border border-muted-foreground/40 bg-background text-muted-foreground"
+                        : isVehicleCompliant
+                          ? "bg-emerald-600 text-white"
+                          : "bg-destructive text-white"
+                        }`}
+                    >
+                      {hasVehicleReady && <Check className="size-3" />}
+                    </div>
+                    <div>
+                      <p className="font-bold text-foreground">
+                        {isExternalBorrowed
+                          ? "External Borrowed Unit Agreement"
+                          : "Capitol Fleet LTO & GSIS Valid"}
+                      </p>
+                      <p className="text-[11px] text-muted-foreground mt-0.5">
+                        {activeVehicle?.plateNo ||
+                          record.borrowedDetails?.plateNo ||
+                          "Assign pool vehicle on the left to auto-check"}
+                      </p>
+                    </div>
+                  </div>
+                  <span
+                    className={`text-[10px] font-mono font-bold shrink-0 ${!hasVehicleReady
+                      ? "text-muted-foreground"
+                      : isVehicleCompliant
+                        ? "text-emerald-700 dark:text-emerald-400"
+                        : "text-destructive"
+                      }`}
+                  >
+                    AUTO
+                  </span>
+                </div>
+
+                {/* Digital Approval Automatic Sign-Off Stamps OR Early-Preview Executive Lock */}
+                {!isPaperChannel && (
+                  <>
+                    <div className="p-3 rounded-lg border border-emerald-500/30 bg-emerald-500/10 flex items-start justify-between gap-2">
+                      <div className="flex items-start gap-2.5">
+                        <span className="size-4 rounded bg-emerald-600 text-white flex items-center justify-center shrink-0 mt-0.5">
+                          <Check className="size-3" />
+                        </span>
+                        <div>
+                          <p className="font-bold text-foreground">
+                            RO Head Digital Stamp Recorded
+                          </p>
+                          <p className="text-[11px] text-muted-foreground mt-0.5">
+                            {record.requesterName}
+                            {record.officeHeadApprovedAt
+                              ? ` • Signed ${formatDate(record.officeHeadApprovedAt)}`
+                              : " • Digitally endorsed"}
+                          </p>
+                        </div>
+                      </div>
+                      <span className="text-[10px] font-mono font-bold text-emerald-700 dark:text-emerald-400 shrink-0">
+                        AUTO
+                      </span>
+                    </div>
+
+                    <div
+                      className={`p-3 rounded-lg border flex items-start justify-between gap-2 ${isEarlyPreview
+                        ? "border-border bg-muted/30"
+                        : "border-emerald-500/30 bg-emerald-500/10"
+                        }`}
+                    >
+                      <div className="flex items-start gap-2.5">
+                        <span
+                          className={`size-4 rounded flex items-center justify-center shrink-0 mt-0.5 ${isEarlyPreview
+                            ? "border border-muted-foreground/40 bg-background text-muted-foreground"
+                            : "bg-emerald-600 text-white"
+                            }`}
+                        >
+                          {!isEarlyPreview && <Check className="size-3" />}
+                        </span>
+                        <div>
+                          <p className="font-bold text-foreground">
+                            {isEarlyPreview
+                              ? "Governor / Prov. Admin Digital Approval"
+                              : "Governor / Prov. Admin Digital Stamp Recorded"}
+                          </p>
+                          <p className="text-[11px] text-muted-foreground mt-0.5">
+                            {isEarlyPreview
+                              ? "Waiting in GO / PA inbox — editing & RIS locked"
+                              : `${record.executiveApprovedByTitle || "Provincial Governor / PA"} signed digitally`}
+                          </p>
+                        </div>
+                      </div>
+                      <span
+                        className={`text-[10px] font-mono font-bold shrink-0 ${isEarlyPreview
+                          ? "text-muted-foreground"
+                          : "text-emerald-700 dark:text-emerald-400"
+                          }`}
+                      >
+                        {isEarlyPreview ? "LOCKED" : "AUTO"}
+                      </span>
+                    </div>
+                  </>
+                )}
+
+                {/* Pool assignment status indicators: Grey while pending, Green once assigned */}
+                {needsPoolVehicle && (
+                  <div
+                    className={`p-3 rounded-lg border flex items-start justify-between gap-2 ${selectedVehicle
+                      ? "border-emerald-500/30 bg-emerald-500/10"
+                      : "border-border bg-muted/20"
+                      }`}
+                  >
+                    <div className="flex items-start gap-2.5">
+                      <span
+                        className={`size-4 rounded flex items-center justify-center shrink-0 mt-0.5 ${selectedVehicle
+                          ? "bg-emerald-600 text-white"
+                          : "border border-muted-foreground/40 bg-background"
+                          }`}
+                      >
+                        {selectedVehicle && <Check className="size-3" />}
+                      </span>
+                      <div>
+                        <p className="font-bold text-foreground">
+                          Assign PGSO Pool Vehicle
+                        </p>
+                        <p className="text-[11px] text-muted-foreground mt-0.5">
+                          {selectedVehicle
+                            ? `${selectedVehicle.plateNo} — ${selectedVehicle.brand} ${selectedVehicle.model}`
+                            : "Select available unit on Section 2"}
+                        </p>
+                      </div>
+                    </div>
+                    <span
+                      className={`px-1.5 py-0.5 rounded text-[9px] font-bold uppercase shrink-0 ${selectedVehicle
+                        ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300"
+                        : "bg-muted text-muted-foreground"
+                        }`}
+                    >
+                      {selectedVehicle ? "Assigned" : "Assign Left"}
+                    </span>
+                  </div>
+                )}
+
+                {needsPoolDriver && (
+                  <div
+                    className={`p-3 rounded-lg border flex items-start justify-between gap-2 ${selectedDriver
+                      ? "border-emerald-500/30 bg-emerald-500/10"
+                      : "border-border bg-muted/20"
+                      }`}
+                  >
+                    <div className="flex items-start gap-2.5">
+                      <span
+                        className={`size-4 rounded flex items-center justify-center shrink-0 mt-0.5 ${selectedDriver
+                          ? "bg-emerald-600 text-white"
+                          : "border border-muted-foreground/40 bg-background"
+                          }`}
+                      >
+                        {selectedDriver && <Check className="size-3" />}
+                      </span>
+                      <div>
+                        <p className="font-bold text-foreground">
+                          Assign PGSO Pool Driver
+                        </p>
+                        <p className="text-[11px] text-muted-foreground mt-0.5">
+                          {selectedDriver
+                            ? selectedDriver.fullName
+                            : "Select driver on Section 2"}
+                        </p>
+                      </div>
+                    </div>
+                    <span
+                      className={`px-1.5 py-0.5 rounded text-[9px] font-bold uppercase shrink-0 ${selectedDriver
+                        ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300"
+                        : "bg-muted text-muted-foreground"
+                        }`}
+                    >
+                      {selectedDriver ? "Assigned" : "Assign Left"}
+                    </span>
+                  </div>
+                )}
+
+                {/* Paper / Counter Interactive Wet-Ink Verification Checkboxes: Grey when unchecked, Blue when checked */}
+                {isPaperChannel &&
+                  [
+                    ...(requiresManualToVerify
+                      ? [
+                        {
+                          id: "chk-to",
+                          checked: verifiedTo,
+                          onToggle: () => setVerifiedTo((v) => !v),
+                          title: `Verify ${record.travelOrderNo || "Travel Order"} wet-ink sign & dates`,
+                          sub: `Physical Travel Order matches ${formatDate(record.departureDate)} schedule`,
+                        },
+                      ]
+                      : []),
+                    {
+                      id: "chk-tt",
+                      checked: verifiedTt,
+                      onToggle: () => setVerifiedTt((v) => !v),
+                      title: "Verify Trip Ticket wet-ink signature & manifest",
+                      sub: `${record.driver?.fullName || record.borrowedDetails?.driverName || selectedDriver?.fullName || "Driver TBD"} • ${record.passengerCount} Passengers`,
+                    },
+                    {
+                      id: "chk-ris",
+                      checked: verifiedRis,
+                      onToggle: () => setVerifiedRis((v) => !v),
+                      title: "Verify RIS wet-ink signatures (Head & Prov. Admin)",
+                      sub: `Requested by ${record.requesterName} • ${netIssuedLiters.toFixed(1)} L`,
+                    },
+                  ].map((chk) => (
+                    <button
+                      key={chk.id}
+                      type="button"
+                      disabled={!isEditablePendingDispatch}
+                      onClick={chk.onToggle}
+                      className={`w-full text-left p-3 rounded-lg border transition-colors flex items-start justify-between gap-2 ${!isEditablePendingDispatch
+                        ? "border-border bg-muted/20 opacity-80 cursor-default"
+                        : chk.checked
+                          ? "border-primary/40 bg-primary/5 cursor-pointer"
+                          : "border-border bg-card hover:bg-muted/30 cursor-pointer"
+                        }`}
+                    >
+                      <div className="flex items-start gap-2.5">
+                        <span
+                          className={`size-4 rounded border flex items-center justify-center shrink-0 mt-0.5 ${!isEditablePendingDispatch || chk.checked
+                            ? "bg-primary border-primary text-primary-foreground"
+                            : "border-input bg-background"
+                            }`}
+                        >
+                          {(!isEditablePendingDispatch || chk.checked) && (
+                            <Check className="size-3" />
+                          )}
+                        </span>
+                        <div>
+                          <p className="font-semibold text-foreground">{chk.title}</p>
+                          <p className="text-[11px] text-muted-foreground mt-0.5">
+                            {chk.sub}
+                          </p>
+                        </div>
+                      </div>
+                      <span
+                        className={`text-[10px] font-mono font-bold shrink-0 ${!isEditablePendingDispatch || chk.checked
+                          ? "text-primary"
+                          : "text-muted-foreground"
+                          }`}
+                      >
+                        {!isEditablePendingDispatch || chk.checked
+                          ? "VERIFIED"
+                          : "VERIFY"}
+                      </span>
+                    </button>
+                  ))}
+              </div>
+
+              {/* Action Buttons */}
+              <div className="pt-4 border-t border-border space-y-2.5">
+                {isPendingDispatch ? (
+                  <>
+                    <Button
+                      type="button"
+                      disabled={isSubmitting || !canGenerateRis}
+                      onClick={handleApproveAndIssueRis}
+                      className="w-full h-10 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-xs gap-2 cursor-pointer shadow-xs"
+                    >
+                      <CheckCircle className="size-4" />
+                      <span>
+                        {isSubmitting
+                          ? "Generating RIS & Dispatching..."
+                          : `Generate RIS #${nextRisCounter} & Approve`}
+                      </span>
+                    </Button>
+                    {!canGenerateRis && (
+                      <p className="text-[11px] text-center text-muted-foreground">
+                        {isEarlyPreview
+                          ? "Locked in Early Preview until Governor or Provincial Administrator digitally signs."
+                          : isDeficiencyLocked
+                            ? "Locked until the Requesting Office fixes and resubmits the returned items."
+                            : "Check all required items above before generating RIS #."}
+                      </p>
+                    )}
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        disabled={isEarlyPreview}
+                        onClick={() => setIsDeficiencyOpen(true)}
+                        className="h-9 text-xs font-semibold border-amber-300 bg-amber-50/70 hover:bg-amber-100 text-amber-900 gap-1.5 cursor-pointer disabled:opacity-50"
+                      >
+                        <ArrowCounterClockwise className="size-3.5 text-amber-600" />
+                        <span>Return to RO</span>
+                      </Button>
+
+                      <Button
+                        type="button"
+                        variant="outline"
+                        disabled={isEarlyPreview}
+                        onClick={() => {
+                          if (isPoolRequest) {
+                            setIsRejectPoolOpen(true);
+                          } else {
+                            setIsCancelConfirmOpen(true);
+                          }
+                        }}
+                        className="h-9 text-xs font-semibold border-rose-300 bg-rose-50/70 hover:bg-rose-100 text-rose-800 gap-1.5 cursor-pointer disabled:opacity-50"
+                      >
+                        <XCircle className="size-3.5 text-rose-600" />
+                        <span>Reject Request</span>
+                      </Button>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <Link
+                      href={`/trip-tickets/print/${encodeURIComponent(
+                        record.tripTicketNumber || record.businessIdentifier
+                      )}`}
+                      className="w-full h-10 px-4 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-xs inline-flex items-center justify-center gap-2 shadow-xs transition-colors"
+                    >
+                      <Printer className="size-4" />
+                      <span>Print Official Trip Ticket &amp; RIS</span>
+                    </Link>
+
+                    {record.ticketStatus === "in_transit" ||
+                      record.ticketStatus === "scheduled" ? (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        disabled={isSubmitting}
+                        onClick={handleMarkReturned}
+                        className="w-full h-9 text-xs font-semibold gap-1.5 cursor-pointer"
+                      >
+                        <CheckCircle className="size-4 text-primary" />
+                        <span>Mark Returned &amp; Audit Liquidation</span>
+                      </Button>
+                    ) : record.ticketStatus ===
+                      "completed_awaiting_liquidation" ? (
+                      <Link
+                        href={`/trip-tickets/liquidate/${encodeURIComponent(
+                          record.tripTicketNumber || record.businessIdentifier
+                        )}`}
+                        className="w-full h-9 px-4 rounded-lg border border-border bg-card hover:bg-muted text-foreground font-semibold text-xs inline-flex items-center justify-center gap-2 transition-colors"
+                      >
+                        <FileText className="size-4 text-primary" />
+                        <span>Open Post-Trip Liquidation Audit</span>
+                      </Link>
+                    ) : null}
+
+                    <p className="text-[11px] text-center text-muted-foreground">
+                      Pre-dispatch Return and Reject actions are locked once RIS is
+                      issued or closed.
+                    </p>
+                  </>
+                )}
+              </div>
+            </div>
+          </section>
+
+          {/* STICKY CARD 2: REQUEST ACTIVITY TIMELINE */}
+          <section className="rounded-xl border border-border bg-card p-5 shadow-2xs space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-border">
+              <h3 className="text-sm font-bold text-foreground">
+                Request Activity Timeline
+              </h3>
+              <span className="text-[11px] font-mono text-muted-foreground">
+                {record.tripTicketNumber || record.businessIdentifier}
+              </span>
+            </div>
+
+            <div className="space-y-3.5 text-xs max-h-80 overflow-y-auto minimal-scrollbar pr-1">
+              {(!record.activityLogs ||
+                !record.activityLogs.some((l) => l.actionType === "submitted")) && (
+                <div className="flex gap-2.5">
+                  <span className="size-2 rounded-full bg-primary mt-1.5 shrink-0" />
+                  <div>
+                    <p className="font-semibold text-foreground">Request Recorded</p>
+                    <p className="text-[11px] text-muted-foreground">
+                      {formatDate(record.createdAt)} &bull; {record.requesterName} (
+                      {officeShort})
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {(record.activityLogs || []).map((log) => {
+                const dotColor =
+                  log.actionType === "returned" || log.actionType === "cancelled"
+                    ? "bg-rose-500"
+                    : log.actionType === "resubmitted" || log.actionType === "updated"
+                      ? "bg-blue-600"
+                      : log.actionType === "dispatched" ||
+                          log.actionType === "liquidated" ||
+                          log.actionType === "endorsed" ||
+                          log.actionType === "executive_approved" ||
+                          log.actionType === "completed"
+                        ? "bg-emerald-500"
+                        : "bg-primary";
+
+                return (
+                  <div key={log.id} className="flex gap-2.5">
+                    <span className={`size-2 rounded-full ${dotColor} mt-1.5 shrink-0`} />
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <p className="font-semibold text-foreground">{log.summary}</p>
+                      <p className="text-[11px] text-muted-foreground">
+                        {log.createdAt ? formatDate(log.createdAt) : "Recorded"} &bull;{" "}
+                        {log.actorName} ({log.actorRole})
+                      </p>
+
+                      {log.flaggedItems && log.flaggedItems.length > 0 && (
+                        <div className="flex flex-wrap gap-1 pt-0.5">
+                          {log.flaggedItems.map((tag) => (
+                            <span
+                              key={`${log.id}-${tag}`}
+                              className="inline-flex items-center px-1.5 py-0.5 rounded bg-rose-500/10 text-rose-700 dark:text-rose-300 border border-rose-500/25 text-[10px] font-semibold"
+                            >
+                              {tag}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+
+                      {log.note && (
+                        <p className="text-[11px] text-foreground/85 leading-relaxed">
+                          {log.note}
+                        </p>
+                      )}
+
+                      {log.changes && log.changes.length > 0 && (
+                        <div className="mt-1 rounded-lg border border-border bg-muted/40 p-2 space-y-1">
+                          {log.changes.map((chg, idx) => (
+                            <div
+                              key={`${log.id}-${chg.field}-${idx}`}
+                              className="text-[11px] leading-snug wrap-break-word"
+                            >
+                              <span className="font-semibold text-foreground">
+                                {chg.field}:{" "}
+                              </span>
+                              <span className="line-through text-muted-foreground">
+                                {chg.before}
+                              </span>
+                              <span className="mx-1 text-muted-foreground">&rarr;</span>
+                              <span className="font-medium text-emerald-700 dark:text-emerald-300">
+                                {chg.after}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+
+              {record.ris &&
+                !(record.activityLogs || []).some((l) => l.actionType === "dispatched") && (
+                  <div className="flex gap-2.5">
+                    <span className="size-2 rounded-full bg-emerald-500 mt-1.5 shrink-0" />
+                    <div>
+                      <p className="font-semibold text-foreground">
+                        Sequential RIS &amp; Trip Ticket Issued ({record.ris.risNumber})
+                      </p>
+                      <p className="text-[11px] text-muted-foreground">
+                        {formatDate(record.ris.issuedAt)} &bull;{" "}
+                        {record.ris.netIssuedLiters} L {record.ris.fuelType}
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+              {record.liquidation &&
+                !(record.activityLogs || []).some((l) => l.actionType === "liquidated") && (
+                  <div className="flex gap-2.5">
+                    <span className="size-2 rounded-full bg-emerald-600 mt-1.5 shrink-0" />
+                    <div>
+                      <p className="font-semibold text-foreground">
+                        COA Liquidation Audit Closed
+                      </p>
+                      <p className="text-[11px] text-muted-foreground">
+                        {formatDate(record.liquidation.liquidatedAt)} &bull;{" "}
+                        {record.liquidation.totalDistanceKm} km &bull; Audited by{" "}
+                        {record.liquidation.liquidatedBy || "PGSO"}
+                      </p>
+                    </div>
+                  </div>
+                )}
+            </div>
+          </section>
+        </aside>
+      </div>
+
+      {/* Uploaded Document Preview Modal (TO / TT / RIS) */}
+      <Dialog
+        open={Boolean(scanFocus)}
+        onOpenChange={(open) => !open && setScanFocus(null)}
+      >
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="text-base font-bold">
+              {scanFocus === "to"
+                ? "Uploaded Travel Order (TO)"
+                : scanFocus === "tt"
+                  ? "Uploaded Trip Ticket (TT)"
+                  : scanFocus === "borrowed"
+                    ? "Borrowed / External Vehicle & Driver Scans"
+                    : "Uploaded Fuel Requisition (RIS)"}
+            </DialogTitle>
+            <DialogDescription className="text-xs">
+              Supporting compliance scans for{" "}
+              {record.tripTicketNumber || record.businessIdentifier} (
+              {record.travelOrderNo || "TO Pending"})
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2 py-2 text-xs">
+            {uploadedDocs.map((doc) => (
+              <div
+                key={doc.label}
+                className={`p-3 rounded-lg border flex items-center justify-between gap-3 ${doc.key === scanFocus
+                  ? "border-primary/40 bg-primary/5"
+                  : "border-border bg-muted/20"
+                  }`}
+              >
+                <div className="min-w-0">
+                  <p className="font-bold text-foreground">{doc.label}</p>
+                  <p className="text-[11px] text-muted-foreground font-mono truncate">
+                    {doc.fileName || doc.refNo}
+                  </p>
+                </div>
+                {doc.url ? (
+                  <a
+                    href={doc.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="h-8 px-3 rounded-md bg-primary text-primary-foreground text-xs font-semibold inline-flex items-center shrink-0"
+                  >
+                    Open File
+                  </a>
+                ) : (
+                  <span className="text-[11px] text-muted-foreground shrink-0">
+                    No scan uploaded
+                  </span>
+                )}
+              </div>
+            ))}
+          </div>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setScanFocus(null)}
+              className="text-xs font-semibold cursor-pointer"
+            >
+              Close
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <DeficiencyNoticeModal
+        open={isDeficiencyOpen}
+        onOpenChange={setIsDeficiencyOpen}
+        request={requestAdapter}
+        onSuccess={() => {
+          startRouteProgress();
+          router.push("/trip-tickets");
+          router.refresh();
+        }}
+      />
+
+      <RejectRequestModal
+        open={isRejectPoolOpen}
+        onOpenChange={setIsRejectPoolOpen}
+        request={requestAdapter}
+        onSuccess={() => {
+          startRouteProgress();
+          router.push("/trip-tickets");
+          router.refresh();
+        }}
+      />
+
+      <ConfirmationModal
+        isOpen={isCancelConfirmOpen}
+        onOpenChange={setIsCancelConfirmOpen}
+        title="Reject / Return Travel Request?"
+        description="Specify deficiency feedback or reject this request before sequential RIS numbering."
+        confirmText="Open Deficiency / Return Notice"
+        onConfirm={handleConfirmVoid}
+        variant="destructive"
+      />
+    </div>
+  );
+}

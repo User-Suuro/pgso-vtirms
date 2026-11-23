@@ -16,11 +16,6 @@ import {
   Warning,
   Tray,
   Calendar,
-  User,
-  Car,
-  MapPin,
-  CheckCircle,
-  ShieldCheck,
 } from "@phosphor-icons/react/dist/ssr";
 import type { DriverScheduleTimelineItem, WeeklyDayAssignment } from "@/types/driver.types";
 
@@ -144,11 +139,11 @@ export function DispatchWeeklyMatrix({
                     {/* Sticky Left Driver Identity Column */}
                     <td className="sticky left-0 z-10 bg-card py-3 px-4 align-middle border-r border-border shadow-[2px_0_4px_-1px_rgba(0,0,0,0.08)]">
                       <div className="flex items-center gap-2.5">
-                        <div className="size-9 rounded-xl bg-primary/10 text-primary border border-primary/20 flex items-center justify-center font-bold text-xs shrink-0">
+                        <div className="size-8 rounded-full bg-muted text-foreground border border-border flex items-center justify-center font-semibold text-xs shrink-0">
                           {row.driverName.slice(0, 2).toUpperCase()}
                         </div>
                         <div className="min-w-0">
-                          <p className="font-bold text-foreground text-xs sm:text-sm truncate">
+                          <p className="font-semibold text-foreground text-xs truncate">
                             {row.driverName}
                           </p>
                           <p className="text-[11px] text-muted-foreground font-mono truncate">
@@ -209,12 +204,7 @@ export function DispatchWeeklyMatrix({
                                 </p>
                               </div>
                             ) : (
-                              <div className="p-2 rounded-lg bg-blue-500/5 border border-blue-500/15 text-center hover:border-blue-500/30 transition-colors">
-                                <span className="text-[11px] font-semibold text-blue-700 dark:text-blue-300 flex items-center justify-center gap-1">
-                                  <Clock className="size-3 text-blue-600" />
-                                  <span>Standby Pool</span>
-                                </span>
-                              </div>
+                              <div className="min-h-[32px]" aria-label="Standby / Available" />
                             )}
                           </button>
                         </td>

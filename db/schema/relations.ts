@@ -1,7 +1,7 @@
 import { relations } from "drizzle-orm";
 import { files } from "./files";
 import { offices } from "./offices";
-import { users } from "./users";
+import { users, officeHeadDelegations } from "./users";
 import { vehicles, registrations, insurances } from "./vehicles";
 import { incidentReports } from "./incidents";
 import {
@@ -39,6 +39,28 @@ export const usersRelations = relations(users, ({ one }) => ({
   assignedVehicle: one(vehicles, {
     fields: [users.assignedVehicleId],
     references: [vehicles.id],
+  }),
+  signatureImage: one(files, {
+    fields: [users.signatureImageId],
+    references: [files.id],
+    relationName: "userSignatureStamp",
+  }),
+}));
+
+export const officeHeadDelegationsRelations = relations(officeHeadDelegations, ({ one }) => ({
+  office: one(offices, {
+    fields: [officeHeadDelegations.officeId],
+    references: [offices.id],
+  }),
+  delegatedBy: one(users, {
+    fields: [officeHeadDelegations.delegatedByUserId],
+    references: [users.id],
+    relationName: "delegatedHeadOwner",
+  }),
+  oicUser: one(users, {
+    fields: [officeHeadDelegations.oicUserId],
+    references: [users.id],
+    relationName: "actingOfficeHeadOic",
   }),
 }));
 
@@ -197,6 +219,10 @@ export const tripRequestsRelations = relations(tripRequests, ({ one, many }) => 
 }));
 
 export const tripTicketsRelations = relations(tripTickets, ({ one, many }) => ({
+  office: one(offices, {
+    fields: [tripTickets.officeId],
+    references: [offices.id],
+  }),
   tripRequest: one(tripRequests, {
     fields: [tripTickets.tripRequestId],
     references: [tripRequests.id],

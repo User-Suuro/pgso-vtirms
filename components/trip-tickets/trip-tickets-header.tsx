@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Plus } from "@phosphor-icons/react/dist/ssr";
+import { Plus, Printer } from "@phosphor-icons/react/dist/ssr";
 
 export function TripTicketsHeader() {
   return (
@@ -15,13 +15,20 @@ export function TripTicketsHeader() {
         </p>
       </div>
 
-      <div className="flex items-center gap-2.5 shrink-0">
+      <div className="flex items-center gap-2.5 shrink-0 flex-wrap">
+        <Link
+          href="/trip-tickets/print"
+          className="inline-flex items-center justify-center h-10 px-3.5 text-xs sm:text-sm font-semibold rounded-lg border border-border bg-card hover:bg-muted text-foreground gap-1.5 cursor-pointer shadow-2xs transition-colors"
+        >
+          <Printer className="size-4 text-primary" />
+          <span>Print Slips</span>
+        </Link>
         <Link
           href="/trip-tickets/new"
-          className="inline-flex items-center justify-center h-10 px-4 text-xs sm:text-sm font-semibold rounded-md bg-primary hover:bg-primary/90 text-primary-foreground gap-1.5 cursor-pointer shadow-2xs transition-colors"
+          className="inline-flex items-center justify-center h-10 px-4 text-xs sm:text-sm font-semibold rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground gap-1.5 cursor-pointer shadow-xs transition-colors"
         >
           <Plus className="size-4" />
-          <span>New Trip Ticket</span>
+          <span>New Walk-In Request</span>
         </Link>
       </div>
     </div>

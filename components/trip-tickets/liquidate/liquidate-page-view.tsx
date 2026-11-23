@@ -59,6 +59,7 @@ import { PassengerManifestCard } from "@/components/trip-tickets/details/passeng
 import { AssignedVehicleCard } from "@/components/trip-tickets/details/assigned-vehicle-card";
 import { AssignedDriverCard } from "@/components/trip-tickets/details/assigned-driver-card";
 import { AuditRecordControlCard } from "@/components/trip-tickets/details/audit-record-control-card";
+import { FollowUpToCard } from "@/components/trip-tickets/shared/follow-up-to-card";
 import {
   liquidateTripTicketSchema,
   type LiquidateTripTicketInput,
@@ -70,15 +71,26 @@ import type { TripTicketDetailRecord } from "@/types/trip-ticket.types";
 
 interface LiquidatePageViewProps {
   record: TripTicketDetailRecord;
+  portalMode?: "ttp" | "ro";
 }
 
-export function LiquidatePageView({ record }: LiquidatePageViewProps) {
+export function LiquidatePageView({
+  record,
+  portalMode = "ttp",
+}: LiquidatePageViewProps) {
   const router = useRouter();
+  const listHref = portalMode === "ro" ? "/ro/requests" : "/trip-tickets";
+  const detailBaseHref = portalMode === "ro" ? "/ro/requests" : "/trip-tickets";
   const [activeStage, setActiveStage] = useState<1 | 2 | 3 | 4>(4);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const baselineOdo = record.vehicle?.odometerKm || 0;
   const allocatedFuel = parseFloat(record.ris?.allocatedLiters || "0") || 0;
+  const needsFollowUpTo = Boolean(
+    record.isEmergency &&
+      (!record.travelOrderNo ||
+        record.travelOrderNo === "EMERGENCY-DISPATCH-PENDING")
+  );
 
   // Initial itinerary stops from database
   const initialStops =
@@ -111,6 +123,12 @@ export function LiquidatePageView({ record }: LiquidatePageViewProps) {
       stops: initialStops,
       hasOdometerOverride: false,
       odometerDiscrepancyRemarks: "",
+      signedCopyReceived: true,
+      driverRatingOverall: 5,
+      driverRatingPunctuality: 5,
+      driverRatingSafety: 5,
+      driverRatingProfessionalism: 5,
+      driverRatingRemarks: "",
     },
   });
 
@@ -126,6 +144,13 @@ export function LiquidatePageView({ record }: LiquidatePageViewProps) {
 
   const actualConsumed = parseFloat(form.watch("actualFuelConsumedLiters") || "0") || 0;
   const calculatedCredit = Math.max(0, allocatedFuel - actualConsumed).toFixed(1);
+  const baselineExpectedFuel =
+    totalDistance > 0 ? totalDistance / 8 : allocatedFuel;
+  const fuelVariancePct =
+    baselineExpectedFuel > 0 && actualConsumed > 0
+      ? Math.round(((actualConsumed - baselineExpectedFuel) / baselineExpectedFuel) * 100)
+      : 0;
+  const isFuelVarianceExceeded = actualConsumed > 0 && Math.abs(fuelVariancePct) > 20;
 
   // Cumulative km from individual stops
   const watchedStops = form.watch("stops") || [];
@@ -261,13 +286,14 @@ export function LiquidatePageView({ record }: LiquidatePageViewProps) {
         ...values,
         tripTicketId: record.id,
         excessFuelCreditedLiters: calculatedCredit,
+        fuelVariancePercent: `${fuelVariancePct > 0 ? "+" : ""}${fuelVariancePct}%`,
       });
 
       if (res.success) {
         toast.success("Trip Ticket Liquidated", {
           description: res.message || "Audit records finalized and excess fuel credited.",
         });
-        router.push(`/trip-tickets/${encodeURIComponent(record.tripTicketNumber || record.businessIdentifier)}`);
+        router.push(`${detailBaseHref}/${encodeURIComponent(record.tripTicketNumber || record.businessIdentifier)}`);
       } else {
         toast.error("Liquidation Failed", {
           description: res.error || "Failed to finalize liquidation audit",
@@ -289,11 +315,11 @@ export function LiquidatePageView({ record }: LiquidatePageViewProps) {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border pb-4">
         <div>
           <Link
-            href="/trip-tickets"
+            href={listHref}
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors cursor-pointer mb-1"
           >
             <ArrowLeft className="size-3.5" />
-            <span>Back to Trip Tickets</span>
+            <span>{portalMode === "ro" ? "Back to My Requests" : "Back to Trip Tickets"}</span>
           </Link>
           <div className="flex items-center gap-2.5 flex-wrap">
             <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
@@ -481,6 +507,7 @@ export function LiquidatePageView({ record }: LiquidatePageViewProps) {
                 requestingOffice={record.requestingOffice}
                 passengerNames={record.passengerNames}
                 passengerCount={record.passengerCount}
+                driverFieldLog={record.driverFieldLog}
               />
             </div>
 
@@ -530,6 +557,14 @@ export function LiquidatePageView({ record }: LiquidatePageViewProps) {
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
           <div className={activeStage === 4 ? "space-y-6 animate-in fade-in duration-200" : "hidden"}>
+            {needsFollowUpTo && (
+              <FollowUpToCard
+                tripRequestId={record.tripRequestId || record.id}
+                currentTravelOrderNo={record.travelOrderNo}
+                onSuccess={() => router.refresh()}
+              />
+            )}
+
             <div className="p-4 rounded-xl bg-card border border-border shadow-2xs">
               <h3 className="font-bold text-sm text-foreground flex items-center gap-2">
                 <Speedometer className="size-4 text-primary" />
@@ -539,6 +574,16 @@ export function LiquidatePageView({ record }: LiquidatePageViewProps) {
                 Verify ending odometer against vehicle baseline, record actual fuel consumption per defense feedback, reconcile field itinerary stops, and close COA travel audit.
               </p>
             </div>
+
+            {record.driverFieldLog && (
+              <PassengerManifestCard
+                requesterName={record.requesterName}
+                requestingOffice={record.requestingOffice}
+                passengerNames={record.passengerNames}
+                passengerCount={record.passengerCount}
+                driverFieldLog={record.driverFieldLog}
+              />
+            )}
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               <div className="lg:col-span-2 space-y-6">
@@ -797,6 +842,30 @@ export function LiquidatePageView({ record }: LiquidatePageViewProps) {
                         )}
                       />
                     </div>
+
+                    {actualConsumed > 0 && (
+                      <div
+                        className={cn(
+                          "p-3 rounded-lg border text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2",
+                          isFuelVarianceExceeded
+                            ? "border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-300"
+                            : "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+                        )}
+                      >
+                        <div className="flex items-center gap-2">
+                          <WarningCircle className="size-4 shrink-0" />
+                          <span>
+                            {isFuelVarianceExceeded
+                              ? `Fuel variance (${fuelVariancePct > 0 ? "+" : ""}${fuelVariancePct}%) exceeds ±20% COA threshold vs ~${baselineExpectedFuel.toFixed(1)} L distance baseline — document explanation in Audit Notes.`
+                              : `Fuel consumption variance (${fuelVariancePct > 0 ? "+" : ""}${fuelVariancePct}%) is within ±20% COA tolerance (~${baselineExpectedFuel.toFixed(1)} L expected).`}
+                          </span>
+                        </div>
+                        <Badge variant="outline" className="font-mono text-[10px] shrink-0 bg-background">
+                          {fuelVariancePct > 0 ? "+" : ""}
+                          {fuelVariancePct}% Variance
+                        </Badge>
+                      </div>
+                    )}
                   </CardContent>
                 </Card>
 
@@ -1038,14 +1107,14 @@ export function LiquidatePageView({ record }: LiquidatePageViewProps) {
                   </CardContent>
                 </Card>
 
-                {/* Audit Remarks */}
+                {/* Audit Remarks, Signed Physical Copy & Driver Performance Rating */}
                 <Card className="border-border bg-card shadow-xs">
                   <CardHeader className="pb-3 border-b border-border">
                     <CardTitle className="text-sm font-bold text-foreground">
-                      Audit Remarks &amp; Certification
+                      Audit Remarks, Signed Scan &amp; Driver Performance
                     </CardTitle>
                   </CardHeader>
-                  <CardContent className="pt-4">
+                  <CardContent className="pt-4 space-y-4">
                     <FormField
                       control={form.control}
                       name="remarks"
@@ -1063,6 +1132,93 @@ export function LiquidatePageView({ record }: LiquidatePageViewProps) {
                         </FormItem>
                       )}
                     />
+
+                    {/* Physical Signed Copy Verification */}
+                    <FormField
+                      control={form.control}
+                      name="signedCopyReceived"
+                      render={({ field }) => (
+                        <FormItem className="flex items-center justify-between gap-3 rounded-lg border border-border bg-muted/20 px-3.5 py-2.5">
+                          <div className="space-y-0.5">
+                            <FormLabel className="text-xs font-semibold text-foreground cursor-pointer">
+                              Signed Physical Trip Ticket Copy Received
+                            </FormLabel>
+                            <p className="text-[11px] text-muted-foreground">
+                              Confirm wet signatures from passenger/requisitioner and driver on hardcopy counter voucher.
+                            </p>
+                          </div>
+                          <FormControl>
+                            <Switch
+                              checked={Boolean(field.value)}
+                              onCheckedChange={field.onChange}
+                            />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+
+                    {/* Multi-Criteria Driver Rating Audit */}
+                    <div className="space-y-2.5 pt-2 border-t border-border">
+                      <p className="text-xs font-semibold text-foreground">
+                        Post-Trip Driver Performance Audit (1–5 Scale)
+                      </p>
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                        {(
+                          [
+                            { name: "driverRatingOverall", label: "Overall" },
+                            { name: "driverRatingPunctuality", label: "Punctuality" },
+                            { name: "driverRatingSafety", label: "Road Safety" },
+                            { name: "driverRatingProfessionalism", label: "Conduct" },
+                          ] as const
+                        ).map((criterion) => {
+                          const currentVal = form.watch(criterion.name) ?? 5;
+                          return (
+                            <div
+                              key={criterion.name}
+                              className="p-2.5 rounded-lg border border-border bg-background space-y-1.5"
+                            >
+                              <span className="text-[11px] font-medium text-muted-foreground block">
+                                {criterion.label}
+                              </span>
+                              <div className="flex items-center gap-1">
+                                {[1, 2, 3, 4, 5].map((score) => (
+                                  <button
+                                    key={score}
+                                    type="button"
+                                    onClick={() => form.setValue(criterion.name, score)}
+                                    className={cn(
+                                      "size-6 rounded text-[11px] font-mono font-bold transition-colors cursor-pointer",
+                                      currentVal === score
+                                        ? "bg-primary text-primary-foreground"
+                                        : "bg-muted text-muted-foreground hover:text-foreground"
+                                    )}
+                                  >
+                                    {score}
+                                  </button>
+                                ))}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+
+                      <FormField
+                        control={form.control}
+                        name="driverRatingRemarks"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormControl>
+                              <Input
+                                placeholder="Optional driver performance / passenger feedback notes..."
+                                className="text-xs h-9 bg-background"
+                                {...field}
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
                   </CardContent>
                 </Card>
               </div>
@@ -1098,17 +1254,23 @@ export function LiquidatePageView({ record }: LiquidatePageViewProps) {
                     </p>
                     <Button
                       type="submit"
-                      disabled={isSubmitting}
-                      className="w-full h-10 text-xs font-bold bg-primary hover:bg-primary/90 text-primary-foreground gap-2 cursor-pointer shadow-sm"
+                      disabled={isSubmitting || needsFollowUpTo}
+                      className="w-full h-10 text-xs font-bold bg-primary hover:bg-primary/90 text-primary-foreground gap-2 cursor-pointer shadow-sm disabled:opacity-50"
                     >
                       <CheckCircle className="size-4" />
-                      <span>{isSubmitting ? "Finalizing Audit..." : "Approve Liquidation & Close Audit"}</span>
+                      <span>
+                        {needsFollowUpTo
+                          ? "Follow-Up Travel Order Required"
+                          : isSubmitting
+                            ? "Finalizing Audit..."
+                            : "Approve Liquidation & Close Audit"}
+                      </span>
                     </Button>
                     <Link
-                      href="/trip-tickets"
+                      href={listHref}
                       className="block text-center text-xs text-muted-foreground hover:text-foreground transition-colors pt-1"
                     >
-                      Cancel and Return to Queue
+                      Cancel and Return to {portalMode === "ro" ? "My Requests" : "Queue"}
                     </Link>
                   </CardContent>
                 </Card>

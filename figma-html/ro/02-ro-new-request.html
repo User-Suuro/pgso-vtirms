@@ -274,6 +274,12 @@
     <div id="wizard-container" class="space-y-6">
 
 
+    <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-xs sm:text-sm">
+      <a href="03-ro-my-requests.html" class="font-bold text-primary hover:underline transition-colors">My Requests</a>
+      <svg class="size-4 text-muted-foreground shrink-0" viewBox="0 0 256 256" fill="currentColor"><path d="M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z"></path></svg>
+      <span class="font-bold text-foreground truncate">New Trip Ticket Request</span>
+    </nav>
+
     <!-- 1. Executive Page Header -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
       <div>
@@ -430,14 +436,44 @@
             </span>
           </div>
 
-          <!-- Notice Box -->
-          
+          <!-- Urgent / Emergency Skip-TO Option (RO initiates TT + RIS approval without waiting for TO) -->
+          <div id="ro-emergency-card" class="rounded-xl border border-border bg-muted/30 p-4 space-y-3 transition-colors">
+            <label class="flex items-start gap-3 cursor-pointer">
+              <input
+                type="checkbox"
+                id="toggle-ro-emergency"
+                onchange="toggleRoEmergencyMode(this.checked)"
+                class="mt-0.5 size-4 rounded border-border accent-amber-600 cursor-pointer shrink-0"
+              />
+              <div class="flex-1 min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-xs font-bold text-foreground">Urgent / Emergency Request — Follow-Up Travel Order Later</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-800 border border-amber-300">Skip TO First</span>
+                </div>
+                <p class="text-[11px] text-muted-foreground mt-0.5 leading-relaxed">
+                  Enable only for urgent or disaster response trips when a signed Travel Order cannot be routed beforehand. <strong>Office Head &amp; Governor / PA approval on the Trip Ticket &amp; RIS (Digital or Paper) is still required</strong> before PGSO releases fuel, and the signed TO must follow by the end of the next working day.
+                </p>
+              </div>
+            </label>
+
+            <div id="ro-emergency-reason-box" class="hidden pt-2 border-t border-amber-300/60 space-y-2">
+              <label for="ro-emergency-reason" class="block text-xs font-bold text-amber-900">
+                Emergency Justification (Why Travel Order Will Follow) <span class="text-destructive">*</span>
+              </label>
+              <textarea
+                id="ro-emergency-reason"
+                rows="2"
+                placeholder="e.g., Immediate flood inspection & relief coordination; signed Travel Order being routed for follow-up submission tomorrow."
+                class="w-full p-2.5 rounded-lg border border-amber-300 bg-card text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-amber-500/40"
+              ></textarea>
+            </div>
+          </div>
 
           <!-- Row 1: TO Number, Issuance Date, Approver -->
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
               <label for="to-number" class="block text-xs font-bold text-foreground mb-1.5">
-                Travel Order No. <span class="text-destructive">*</span>
+                Travel Order No. <span id="to-number-req" class="text-destructive">*</span>
               </label>
               <input
                 type="text"
@@ -452,7 +488,7 @@
 
             <div>
               <label for="to-date-issued" class="block text-xs font-bold text-foreground mb-1.5">
-                Date of Issuance <span class="text-destructive">*</span>
+                Date of Issuance <span id="to-date-req" class="text-destructive">*</span>
               </label>
               <input
                 type="date"
@@ -466,7 +502,7 @@
 
             <div>
               <label for="to-approver" class="block text-xs font-bold text-foreground mb-1.5">
-                Approving Authority <span class="text-destructive">*</span>
+                Approving Authority <span id="to-approver-req" class="text-destructive">*</span>
               </label>
               <select
                 id="to-approver"
@@ -826,11 +862,11 @@
           </div>
 
           <!-- Row 7: Physical Upload Scan Box -->
-          <div class="pt-3 border-t border-border/70">
+          <div id="to-scan-wrapper" class="pt-3 border-t border-border/70">
             <label class="block text-xs font-bold text-foreground mb-1.5">
-              Upload Signed Physical Travel Order Scan (PDF, JPG, PNG) <span class="text-destructive">*</span>
+              <span id="to-scan-label-text">Upload Signed Physical Travel Order Scan (PDF, JPG, PNG)</span> <span id="to-scan-req" class="text-destructive">*</span>
             </label>
-            <div class="rounded-xl border-2 border-dashed border-primary/30 bg-blue-50/20 p-5 text-center hover:bg-blue-50/40 transition-colors">
+            <div id="to-scan-dropzone" class="rounded-xl border-2 border-dashed border-primary/30 bg-blue-50/20 p-5 text-center hover:bg-blue-50/40 transition-colors">
               <div class="size-10 rounded-full bg-blue-100 text-primary mx-auto flex items-center justify-center mb-2">
                 <svg class="size-5" viewBox="0 0 256 256" fill="currentColor">
                   <path d="M224,144v64a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V144a8,8,0,0,1,16,0v56H208V144a8,8,0,0,1,16,0Zm-101.66-90.34a8,8,0,0,1,11.32,0l40,40a8,8,0,0,1-11.32,11.32L136,79.31V160a8,8,0,0,1-16,0V79.31L93.66,104.98A8,8,0,0,1,82.34,93.66Z"></path>
@@ -3288,7 +3324,7 @@
               </div>
             </div>
             <div class="flex items-center gap-2">
-              <span class="px-2.5 py-1 rounded-full text-3xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 shadow-2xs">
+              <span id="review-to-badge" class="px-2.5 py-1 rounded-full text-3xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 shadow-2xs">
                 Scan Attached (Verified)
               </span>
               <button
@@ -3308,11 +3344,11 @@
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
             <div>
               <span class="text-2xs text-muted-foreground block">Control Reference:</span>
-              <span class="font-bold font-mono text-primary text-xs sm:text-sm block mt-0.5">TO-2026-0418</span>
+              <span id="review-to-ref" class="font-bold font-mono text-primary text-xs sm:text-sm block mt-0.5">TO-2026-0418</span>
             </div>
             <div>
               <span class="text-2xs text-muted-foreground block">Date Issued:</span>
-              <span class="font-medium text-foreground block mt-0.5">March 25, 2026</span>
+              <span id="review-to-date" class="font-medium text-foreground block mt-0.5">March 25, 2026</span>
             </div>
             <div>
               <span class="text-2xs text-muted-foreground block">Authorized Period:</span>
@@ -5882,6 +5918,68 @@
         handleFormSubmit();
       }
     });
+
+    function toggleRoEmergencyMode(enabled) {
+      const card = document.getElementById('ro-emergency-card');
+      const reasonBox = document.getElementById('ro-emergency-reason-box');
+      const reasonInput = document.getElementById('ro-emergency-reason');
+      const toNumber = document.getElementById('to-number');
+      const toDate = document.getElementById('to-date-issued');
+      const toApprover = document.getElementById('to-approver');
+      const scanLabel = document.getElementById('to-scan-label-text');
+      const scanFilename = document.getElementById('to-scan-filename');
+      const scanMeta = document.getElementById('to-scan-meta');
+      const reviewBadge = document.getElementById('review-to-badge');
+      const reviewRef = document.getElementById('review-to-ref');
+      const reviewDate = document.getElementById('review-to-date');
+
+      if (card) {
+        card.className = enabled
+          ? 'rounded-xl border border-amber-300 bg-amber-50/70 p-4 space-y-3 transition-colors'
+          : 'rounded-xl border border-border bg-muted/30 p-4 space-y-3 transition-colors';
+      }
+      if (reasonBox) reasonBox.classList.toggle('hidden', !enabled);
+      if (reasonInput) reasonInput.required = enabled;
+
+      ['to-number-req', 'to-date-req', 'to-approver-req', 'to-scan-req'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.toggle('hidden', enabled);
+      });
+
+      if (toNumber) {
+        toNumber.required = !enabled;
+        if (enabled && toNumber.value === 'TO-2026-0418') toNumber.value = 'FOLLOW-UP TO DUE';
+        else if (!enabled && toNumber.value === 'FOLLOW-UP TO DUE') toNumber.value = 'TO-2026-0418';
+      }
+      if (toDate) toDate.required = !enabled;
+      if (toApprover) toApprover.required = !enabled;
+
+      if (scanLabel) {
+        scanLabel.textContent = enabled
+          ? 'Signed Travel Order Scan (Optional at Dispatch — Follow-Up Due Next Working Day)'
+          : 'Upload Signed Physical Travel Order Scan (PDF, JPG, PNG)';
+      }
+      if (scanFilename && scanMeta) {
+        if (enabled) {
+          scanFilename.textContent = 'No Travel Order Uploaded Yet (Marked Follow-Up Due)';
+          scanMeta.textContent = 'TT & RIS still require Office Head + Governor/PA signatures before PGSO fuel release.';
+        } else {
+          scanFilename.textContent = 'TO_2026_0418_Approved_Signed.pdf';
+          scanMeta.textContent = '1.4 MB • Uploaded by Engr. Ana Santos • Signed by Gov. Padilla';
+        }
+      }
+      if (reviewBadge) {
+        if (enabled) {
+          reviewBadge.className = 'px-2.5 py-1 rounded-full text-3xs font-bold bg-amber-100 text-amber-800 border border-amber-300 shadow-2xs';
+          reviewBadge.textContent = 'Urgent • Follow-Up TO Due';
+        } else {
+          reviewBadge.className = 'px-2.5 py-1 rounded-full text-3xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 shadow-2xs';
+          reviewBadge.textContent = 'Scan Attached (Verified)';
+        }
+      }
+      if (reviewRef) reviewRef.textContent = enabled ? 'FOLLOW-UP TO DUE' : (toNumber?.value || 'TO-2026-0418');
+      if (reviewDate) reviewDate.textContent = enabled ? 'Pending (Next Working Day)' : 'March 25, 2026';
+    }
   </script>
 </body>
 </html>

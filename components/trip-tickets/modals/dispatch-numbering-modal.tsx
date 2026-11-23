@@ -33,6 +33,13 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   dispatchTripTicketSchema,
   type DispatchTripTicketInput,
 } from "@/schemas/trip-ticket.schema";
@@ -271,16 +278,21 @@ export function DispatchNumberingModal({
                     <FormItem>
                       <FormLabel className="text-[11px] font-medium">Fuel Type</FormLabel>
                       <FormControl>
-                        <select
-                          aria-label="Fuel Type"
-                          className="w-full h-8 px-2 text-xs bg-background border border-border rounded-md"
+                        <Select
                           value={field.value}
-                          onChange={(e) => field.onChange(e.target.value)}
+                          onValueChange={(val) => {
+                            if (val !== null) field.onChange(val);
+                          }}
                         >
-                          <option value="Diesel">Diesel</option>
-                          <option value="Unleaded Gasoline">Unleaded Gasoline</option>
-                          <option value="Premium Gasoline">Premium Gasoline</option>
-                        </select>
+                          <SelectTrigger size="sm" aria-label="Fuel Type" className="h-8 text-xs">
+                            <SelectValue placeholder="Select fuel" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="Diesel" className="text-xs">Diesel</SelectItem>
+                            <SelectItem value="Unleaded Gasoline" className="text-xs">Unleaded Gasoline</SelectItem>
+                            <SelectItem value="Premium Gasoline" className="text-xs">Premium Gasoline</SelectItem>
+                          </SelectContent>
+                        </Select>
                       </FormControl>
                     </FormItem>
                   )}

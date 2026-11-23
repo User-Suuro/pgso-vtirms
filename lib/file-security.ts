@@ -283,7 +283,32 @@ export async function canAccessFile(
     };
   }
 
-  // 5. Check if file is a Driver License Photo
+  // 5. Check if file is a Driver License Photo or Signature Stamp
+  const signatureOwner = await db.query.users.findFirst({
+    where: (u, { eq }) => eq(u.signatureImageId, fileId),
+  });
+  if (signatureOwner) {
+    if (
+      sessionUser.role === "ttp" ||
+      sessionUser.role === "ro" ||
+      sessionUser.role === "go" ||
+      sessionUser.id === signatureOwner.id
+    ) {
+      return {
+        allowed: true,
+        status: 200,
+        reason: "Authorized provincial officer permitted to render signature stamp.",
+        contextType: "trip_ticket_doc",
+      };
+    }
+    return {
+      allowed: false,
+      status: 403,
+      reason: "Access denied: Official signature stamps are restricted to authorized dispatch/approval workflows.",
+      contextType: "trip_ticket_doc",
+    };
+  }
+
   const driverLicenseUser = await db.query.users.findFirst({
     where: (u, { or, eq }) =>
       or(
@@ -292,7 +317,11 @@ export async function canAccessFile(
       ),
   });
   if (driverLicenseUser) {
-    if (sessionUser.role === "ttp" || sessionUser.id === driverLicenseUser.id) {
+    if (
+      sessionUser.role === "ttp" ||
+      sessionUser.role === "go" ||
+      sessionUser.id === driverLicenseUser.id
+    ) {
       return {
         allowed: true,
         status: 200,
@@ -308,12 +337,13 @@ export async function canAccessFile(
     };
   }
 
-  // 5b. Check if file is a Trip Ticket Document (Travel Order, RIS, Trip Ticket, Disbursement Voucher, Utilization Report)
+  // 5b. Check if file is a Trip Ticket Document (Travel Order, RIS, Trip Ticket, Civilian Memo, Disbursement Voucher, Utilization Report)
   const tripDoc = await db.query.tripTickets.findFirst({
     where: (tt, { or, eq }) =>
       or(
         eq(tt.tripTicketFileId, fileId),
         eq(tt.risFileId, fileId),
+        eq(tt.physicalTicketFileId, fileId),
         eq(tt.disbursementVoucherFileId, fileId),
         eq(tt.utilizationReportFileId, fileId)
       ),
@@ -323,17 +353,35 @@ export async function canAccessFile(
         where: (tr, { or, eq }) =>
           or(
             eq(tr.travelOrderFileId, fileId),
+            eq(tr.goEndorsementMemoFileId, fileId),
             eq(tr.borrowedAgreementFileId, fileId),
             eq(tr.borrowedOrcrFileId, fileId),
+            eq(tr.borrowedDriverLicenseFileId, fileId),
             eq(tr.disbursementVoucherFileId, fileId)
           ),
       })
     : null;
 
-  if (tripDoc || tripReqDoc) {
+  const tripLiqDoc =
+    !tripDoc && !tripReqDoc
+      ? await db.query.tripLiquidations.findFirst({
+          where: (tl, { eq }) => eq(tl.odometerPhotoId, fileId),
+        })
+      : null;
+
+  const driverLogDoc =
+    !tripDoc && !tripReqDoc && !tripLiqDoc
+      ? await db.query.driverFieldLogs.findFirst({
+          where: (dl, { or, eq }) =>
+            or(eq(dl.odometerPhotoId, fileId), eq(dl.fuelReceiptFileId, fileId)),
+        })
+      : null;
+
+  if (tripDoc || tripReqDoc || tripLiqDoc || driverLogDoc) {
     if (
       sessionUser.role === "ttp" ||
       sessionUser.role === "ro" ||
+      sessionUser.role === "go" ||
       sessionUser.role === "driver"
     ) {
       return {
@@ -446,6 +494,21 @@ export async function canAccessFile(
   }
 
   // 9. Unassociated / unlinked files
+  if (
+    tokenScope === "trip_ticket_doc" &&
+    (sessionUser.role === "driver" ||
+      sessionUser.role === "ro" ||
+      sessionUser.role === "ttp" ||
+      sessionUser.role === "go")
+  ) {
+    return {
+      allowed: true,
+      status: 200,
+      reason: "Authorized workflow user permitted to preview newly uploaded trip documentation.",
+      contextType: "trip_ticket_doc",
+    };
+  }
+
   if (sessionUser.role === "irp") {
     // Insurance officer can view unassociated image/document unless flagged as requester
     if (tokenScope?.startsWith("ro_") || tokenScope?.startsWith("requester_")) {

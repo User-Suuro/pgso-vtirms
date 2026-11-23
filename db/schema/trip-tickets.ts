@@ -7,6 +7,7 @@ import {
   date,
   boolean,
   mysqlEnum,
+  uniqueIndex,
 } from "drizzle-orm/mysql-core";
 import { offices } from "./offices";
 import { vehicles } from "./vehicles";
@@ -43,14 +44,29 @@ export const tripRequests = mysqlTable("trip_requests", {
   borrowedModel: varchar("borrowed_model", { length: 100 }),
   borrowedDriverName: varchar("borrowed_driver_name", { length: 255 }),
   travelOrderNo: varchar("travel_order_no", { length: 100 }),
+  trackingSlipNo: varchar("tracking_slip_no", { length: 100 }),
+  approvalMode: mysqlEnum("approval_mode", ["digital", "paper"])
+    .notNull()
+    .default("digital"),
+  isCivilianLending: boolean("is_civilian_lending").notNull().default(false),
+  goEndorsementMemoFileId: int("go_endorsement_memo_file_id").references(() => files.id, { onDelete: "set null" }),
+  officeHeadApprovedById: int("office_head_approved_by_id").references(() => users.id, { onDelete: "set null" }),
+  officeHeadApprovedAt: timestamp("office_head_approved_at"),
+  executiveApprovedById: int("executive_approved_by_id").references(() => users.id, { onDelete: "set null" }),
+  executiveApprovedByTitle: varchar("executive_approved_by_title", { length: 120 }),
+  executiveApprovedAt: timestamp("executive_approved_at"),
   travelOrderFileId: int("travel_order_file_id").references(() => files.id, { onDelete: "set null" }),
   borrowedAgreementFileId: int("borrowed_agreement_file_id").references(() => files.id, { onDelete: "set null" }),
   borrowedOrcrFileId: int("borrowed_orcr_file_id").references(() => files.id, { onDelete: "set null" }),
+  borrowedDriverLicenseFileId: int("borrowed_driver_license_file_id").references(() => files.id, { onDelete: "set null" }),
   estimatedFuelLiters: varchar("estimated_fuel_liters", { length: 20 }).default("0.0"),
   fuelType: varchar("fuel_type", { length: 50 }).default("Diesel"),
   isWalkIn: boolean("is_walk_in").notNull().default(false),
   isEmergency: boolean("is_emergency").notNull().default(false),
   status: mysqlEnum("status", [
+    "draft",
+    "pending_office_head",
+    "pending_executive",
     "pending_dispatch",
     "approved",
     "dispatched",
@@ -69,50 +85,69 @@ export const tripRequests = mysqlTable("trip_requests", {
   updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
 });
 
-export const tripTickets = mysqlTable("trip_tickets", {
-  id: int("id").autoincrement().primaryKey(),
-  tripTicketNumber: varchar("trip_ticket_number", { length: 50 }).notNull().unique(),
-  tripRequestId: int("trip_request_id")
-    .notNull()
-    .references(() => tripRequests.id, { onDelete: "cascade" }),
-  vehicleId: int("vehicle_id").references(() => vehicles.id, { onDelete: "set null" }),
-  driverId: int("driver_id").references(() => users.id, { onDelete: "set null" }),
-  relayDriverId: int("relay_driver_id").references(() => users.id, { onDelete: "set null" }),
-  travelOrderNo: varchar("travel_order_no", { length: 100 }),
-  destination: varchar("destination", { length: 255 }).notNull(),
-  purpose: text("purpose").notNull(),
-  departureDateTime: timestamp("departure_date_time"),
-  returnDateTime: timestamp("return_date_time"),
-  passengerCount: int("passenger_count").notNull().default(1),
-  passengerNames: text("passenger_names"),
-  status: mysqlEnum("status", [
-    "scheduled",
-    "in_transit",
-    "completed_awaiting_liquidation",
-    "liquidated_closed",
-    "cancelled_pre_issuance",
-    "voided_post_issuance",
-  ])
-    .notNull()
-    .default("scheduled"),
-  cancellationReason: text("cancellation_reason"),
-  cancelledAt: timestamp("cancelled_at"),
-  tripTicketFileId: int("trip_ticket_file_id").references(() => files.id, { onDelete: "set null" }),
-  risFileId: int("ris_file_id").references(() => files.id, { onDelete: "set null" }),
-  disbursementVoucherNo: varchar("disbursement_voucher_no", { length: 100 }),
-  disbursementVoucherFileId: int("disbursement_voucher_file_id").references(() => files.id, { onDelete: "set null" }),
-  utilizationReportNo: varchar("utilization_report_no", { length: 100 }),
-  utilizationReportFileId: int("utilization_report_file_id").references(() => files.id, { onDelete: "set null" }),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
-});
+export const tripTickets = mysqlTable(
+  "trip_tickets",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    officeId: int("office_id").references(() => offices.id, { onDelete: "set null" }),
+    ticketYear: int("ticket_year").notNull().default(2026),
+    tripTicketNumber: varchar("trip_ticket_number", { length: 50 }).notNull(),
+    tripRequestId: int("trip_request_id")
+      .notNull()
+      .references(() => tripRequests.id, { onDelete: "cascade" }),
+    continuationOfTicketId: int("continuation_of_ticket_id"),
+    isEmergency: boolean("is_emergency").notNull().default(false),
+    emergencyOverdueAt: timestamp("emergency_overdue_at"),
+    signedCopyReceivedAt: timestamp("signed_copy_received_at"),
+    physicalTicketFileId: int("physical_ticket_file_id").references(() => files.id, { onDelete: "set null" }),
+    vehicleId: int("vehicle_id").references(() => vehicles.id, { onDelete: "set null" }),
+    driverId: int("driver_id").references(() => users.id, { onDelete: "set null" }),
+    relayDriverId: int("relay_driver_id").references(() => users.id, { onDelete: "set null" }),
+    travelOrderNo: varchar("travel_order_no", { length: 100 }),
+    destination: varchar("destination", { length: 255 }).notNull(),
+    purpose: text("purpose").notNull(),
+    departureDateTime: timestamp("departure_date_time"),
+    returnDateTime: timestamp("return_date_time"),
+    passengerCount: int("passenger_count").notNull().default(1),
+    passengerNames: text("passenger_names"),
+    status: mysqlEnum("status", [
+      "scheduled",
+      "in_transit",
+      "completed_awaiting_liquidation",
+      "liquidated_closed",
+      "cancelled_pre_issuance",
+      "voided_post_issuance",
+    ])
+      .notNull()
+      .default("scheduled"),
+    cancellationReason: text("cancellation_reason"),
+    cancelledAt: timestamp("cancelled_at"),
+    tripTicketFileId: int("trip_ticket_file_id").references(() => files.id, { onDelete: "set null" }),
+    risFileId: int("ris_file_id").references(() => files.id, { onDelete: "set null" }),
+    disbursementVoucherNo: varchar("disbursement_voucher_no", { length: 100 }),
+    disbursementVoucherFileId: int("disbursement_voucher_file_id").references(() => files.id, { onDelete: "set null" }),
+    utilizationReportNo: varchar("utilization_report_no", { length: 100 }),
+    utilizationReportFileId: int("utilization_report_file_id").references(() => files.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex("uq_trip_ticket_office_year_num").on(
+      table.officeId,
+      table.tripTicketNumber,
+      table.ticketYear
+    ),
+  ]
+);
 
 export const risIssuances = mysqlTable("ris_issuances", {
   id: int("id").autoincrement().primaryKey(),
+  risSequenceNo: int("ris_sequence_no").unique(),
   risNumber: varchar("ris_number", { length: 50 }).notNull().unique(),
   tripTicketId: int("trip_ticket_id")
     .notNull()
     .references(() => tripTickets.id, { onDelete: "cascade" }),
+  issuedByUserId: int("issued_by_user_id").references(() => users.id, { onDelete: "set null" }),
   fuelType: varchar("fuel_type", { length: 50 }).notNull().default("Diesel"),
   allocatedLiters: varchar("allocated_liters", { length: 20 }).notNull(),
   depotSource: varchar("depot_source", { length: 100 }).notNull().default("Motorpool Fuel Depot"),
@@ -139,6 +174,12 @@ export const tripLiquidations = mysqlTable("trip_liquidations", {
   remarks: text("remarks"),
   hasOdometerOverride: boolean("has_odometer_override").default(false),
   odometerDiscrepancyRemarks: text("odometer_discrepancy_remarks"),
+  fuelVariancePercent: varchar("fuel_variance_percent", { length: 20 }),
+  driverRatingOverall: int("driver_rating_overall"),
+  driverRatingPunctuality: int("driver_rating_punctuality"),
+  driverRatingSafety: int("driver_rating_safety"),
+  driverRatingProfessionalism: int("driver_rating_professionalism"),
+  driverRatingRemarks: text("driver_rating_remarks"),
   liquidatedBy: varchar("liquidated_by", { length: 150 }),
   liquidatedAt: timestamp("liquidated_at").defaultNow().notNull(),
 });
@@ -156,4 +197,39 @@ export const itineraryStops = mysqlTable("itinerary_stops", {
   arrivalTime: varchar("arrival_time", { length: 20 }),
   kmsTravelled: int("kms_travelled").notNull().default(0),
   purpose: text("purpose"),
+});
+
+export const tripRequestActivityLogs = mysqlTable("trip_request_activity_logs", {
+  id: int("id").autoincrement().primaryKey(),
+  tripRequestId: int("trip_request_id")
+    .notNull()
+    .references(() => tripRequests.id, { onDelete: "cascade" }),
+  actionType: varchar("action_type", { length: 50 }).notNull(),
+  actorName: varchar("actor_name", { length: 150 }).notNull(),
+  actorRole: varchar("actor_role", { length: 50 }).notNull(),
+  summary: varchar("summary", { length: 255 }).notNull(),
+  detailsJson: text("details_json"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const driverFieldLogs = mysqlTable("driver_field_logs", {
+  id: int("id").autoincrement().primaryKey(),
+  tripTicketId: int("trip_ticket_id")
+    .notNull()
+    .unique()
+    .references(() => tripTickets.id, { onDelete: "cascade" }),
+  driverId: int("driver_id").references(() => users.id, { onDelete: "set null" }),
+  departureOdometer: int("departure_odometer").notNull().default(0),
+  arrivalOdometer: int("arrival_odometer"),
+  odometerDamaged: boolean("odometer_damaged").notNull().default(false),
+  estimatedDistanceKm: int("estimated_distance_km"),
+  odometerPhotoId: int("odometer_photo_id").references(() => files.id, { onDelete: "set null" }),
+  fuelConsumedLiters: varchar("fuel_consumed_liters", { length: 20 }),
+  fuelReceiptNo: varchar("fuel_receipt_no", { length: 100 }),
+  fuelReceiptFileId: int("fuel_receipt_file_id").references(() => files.id, { onDelete: "set null" }),
+  passengerSignoffsJson: text("passenger_signoffs_json"),
+  notes: text("notes"),
+  submittedAt: timestamp("submitted_at"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
 });

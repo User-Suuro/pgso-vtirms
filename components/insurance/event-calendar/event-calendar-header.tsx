@@ -1,56 +1,69 @@
 "use client";
 
-import { Calendar, GridFour } from "@phosphor-icons/react/dist/ssr";
+import Link from "next/link";
+import { Calendar, GridFour, Plus } from "@phosphor-icons/react/dist/ssr";
 
-export type EventCalendarPageViewMode = "matrix" | "calendar";
+export type EventCalendarPageViewMode = "calendar" | "matrix";
 
 interface EventCalendarHeaderProps {
   viewMode: EventCalendarPageViewMode;
   onViewModeChange: (mode: EventCalendarPageViewMode) => void;
+  renewalHref?: string;
 }
 
 export function EventCalendarHeader({
   viewMode,
   onViewModeChange,
+  renewalHref = "/vehicles",
 }: EventCalendarHeaderProps) {
   return (
-    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-1">
-      <div className="space-y-1">
+    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-1">
+      <div className="space-y-1 min-w-0">
         <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
-          Registration & Insurance Validity Schedules
+          Registration &amp; Insurance Validity Schedules
         </h1>
-        <p className="text-xs sm:text-sm text-muted-foreground max-w-2xl">
-          LTO renewal cycles organized by plate ending digits (1–0). Click any row to expand the specific vehicles due for renewal.
+        <p className="text-xs sm:text-sm text-muted-foreground truncate">
+          Track LTO plate-ending renewal cycles and GSIS policy expirations.
         </p>
       </div>
 
-      {/* View Switcher Controls */}
-      <div className="flex items-center gap-1 border border-border rounded-lg p-1 bg-muted/20 self-start sm:self-auto shrink-0">
-        <button
-          type="button"
-          onClick={() => onViewModeChange("matrix")}
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
-            viewMode === "matrix"
-              ? "bg-background text-foreground shadow-xs border border-border/80"
-              : "text-muted-foreground hover:text-foreground"
-          }`}
-        >
-          <GridFour className="size-3.5" />
-          <span>Validity Matrix</span>
-        </button>
+      {/* View Switcher & Process Renewal Controls */}
+      <div className="flex items-center flex-wrap gap-2.5 self-start lg:self-auto shrink-0">
+        <div className="flex items-center gap-1 p-1 rounded-xl bg-muted border border-border shadow-2xs">
+          <button
+            type="button"
+            onClick={() => onViewModeChange("calendar")}
+            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs transition-all cursor-pointer whitespace-nowrap ${
+              viewMode === "calendar"
+                ? "bg-card text-foreground font-bold shadow-xs"
+                : "text-muted-foreground hover:text-foreground font-semibold"
+            }`}
+          >
+            <Calendar className={`size-3.5 ${viewMode === "calendar" ? "text-primary" : ""}`} />
+            <span>Event Calendar</span>
+          </button>
 
-        <button
-          type="button"
-          onClick={() => onViewModeChange("calendar")}
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
-            viewMode === "calendar"
-              ? "bg-background text-foreground shadow-xs border border-border/80"
-              : "text-muted-foreground hover:text-foreground"
-          }`}
+          <button
+            type="button"
+            onClick={() => onViewModeChange("matrix")}
+            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs transition-all cursor-pointer whitespace-nowrap ${
+              viewMode === "matrix"
+                ? "bg-card text-foreground font-bold shadow-xs"
+                : "text-muted-foreground hover:text-foreground font-semibold"
+            }`}
+          >
+            <GridFour className={`size-3.5 ${viewMode === "matrix" ? "text-primary" : ""}`} />
+            <span>Validity Matrix</span>
+          </button>
+        </div>
+
+        <Link
+          href={renewalHref}
+          className="h-9 px-4 text-xs font-semibold rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 inline-flex items-center gap-1.5 shadow-xs transition-colors whitespace-nowrap"
         >
-          <Calendar className="size-3.5" />
-          <span>Event Calendar</span>
-        </button>
+          <Plus className="size-3.5" />
+          <span>Process Renewal</span>
+        </Link>
       </div>
     </div>
   );

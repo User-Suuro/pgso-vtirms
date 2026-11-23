@@ -1,16 +1,24 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
-import { MagnifyingGlass, Bell, SignOut } from "@phosphor-icons/react/dist/ssr";
-import { Input } from "@/components/ui/input";
+import { MagnifyingGlass, Bell } from "@phosphor-icons/react/dist/ssr";
+import {
+  useReadNotificationIds,
+  useRecentSearches,
+} from "@/lib/user-preferences";
 import { LogoutConfirmationModal } from "@/components/shared/logout-confirmation-modal";
+import { UserProfileMenu } from "@/components/layout/user-profile-menu";
+import { NotificationDrawer } from "@/components/layout/notification-drawer";
+import { GlobalSearchModal } from "@/components/layout/global-search-modal";
 import type { TopHeaderUser } from "@/types/dashboard.types";
+import type { AppNotificationItem } from "@/types/notification.types";
 
 export type { TopHeaderUser };
 
 interface TopHeaderProps {
   user?: TopHeaderUser;
+  notifications?: AppNotificationItem[];
   notificationCount?: number;
   searchPlaceholder?: string;
   onSearchChange?: (query: string) => void;
@@ -23,18 +31,47 @@ const DEFAULT_ADMIN_USER: TopHeaderUser = {
   avatarText: "AD",
 };
 
-const DEFAULT_NOTIFICATION_COUNT = 0;
-const DEFAULT_SEARCH_PLACEHOLDER = "Search tickets, vehicles, drivers...";
+const EMPTY_NOTIFICATIONS: AppNotificationItem[] = [];
+const DEFAULT_SEARCH_PLACEHOLDER = "Search tickets, RIS, vehicles, drivers...";
 
 export function TopHeader({
   user = DEFAULT_ADMIN_USER,
-  notificationCount = DEFAULT_NOTIFICATION_COUNT,
+  notifications = EMPTY_NOTIFICATIONS,
+  notificationCount,
   searchPlaceholder = DEFAULT_SEARCH_PLACEHOLDER,
   onSearchChange,
   className = "",
 }: TopHeaderProps) {
   const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
-  const avatarInitials = user.avatarText || user.name.slice(0, 2).toUpperCase();
+  const [isNotifOpen, setIsNotifOpen] = useState(false);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+
+  const isDriverRole = user.roleKey === "driver";
+  const userStorageKey = user.employeeId || user.email || user.name;
+  const [readIds, markAsRead] = useReadNotificationIds(userStorageKey);
+  const { recentSearches, addRecentSearch, removeRecentSearch } =
+    useRecentSearches(userStorageKey);
+
+  useEffect(() => {
+    if (isDriverRole) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setIsSearchOpen(true);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isDriverRole]);
+
+  const unreadCount = useMemo(() => {
+    if (notifications.length === 0 && typeof notificationCount === "number") {
+      return notificationCount;
+    }
+    const readSet = new Set(readIds);
+    return notifications.filter((item) => !readSet.has(item.id)).length;
+  }, [notifications, readIds, notificationCount]);
 
   return (
     <header
@@ -56,56 +93,76 @@ export function TopHeader({
         </span>
       </div>
 
-      <div className="flex-1 max-w-xs sm:max-w-xl mx-1 sm:mx-4 md:mx-8">
-        <div className="relative flex items-center">
-          <MagnifyingGlass className="absolute left-3 size-4 text-muted-foreground pointer-events-none z-10" />
-          <Input
-            type="search"
-            placeholder={searchPlaceholder}
-            onChange={(e) => onSearchChange?.(e.target.value)}
-            className="h-10 pl-9 pr-3 sm:pr-4 rounded-full bg-card text-foreground placeholder:text-muted-foreground text-xs sm:text-sm border-transparent focus-visible:ring-primary/40 shadow-xs w-full"
-          />
+      {!isDriverRole && (
+        <div className="flex-1 min-w-0 max-w-xs sm:max-w-xl mx-1 sm:mx-4 md:mx-8">
+          <button
+            type="button"
+            onClick={() => setIsSearchOpen(true)}
+            aria-label="Open global search"
+            className="relative flex items-center h-10 pl-9 pr-3 sm:pr-4 rounded-full bg-card text-xs sm:text-sm shadow-xs w-full text-left cursor-pointer hover:bg-card/95 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-foreground"
+          >
+            <MagnifyingGlass className="absolute left-3 size-4 text-muted-foreground pointer-events-none" />
+            <span
+              className={`truncate ${
+                searchQuery ? "text-foreground font-medium" : "text-muted-foreground"
+              }`}
+            >
+              {searchQuery || searchPlaceholder}
+            </span>
+          </button>
         </div>
-      </div>
+      )}
 
-      <div className="flex items-center gap-1 sm:gap-3 shrink-0">
+      <div className="flex items-center gap-1 sm:gap-2 shrink-0">
         <button
           type="button"
-          aria-label="Notifications"
-          className="relative size-10 flex items-center justify-center text-primary-foreground/90 hover:text-primary-foreground transition-all duration-150 ease-out cursor-pointer shrink-0 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-foreground rounded-lg"
+          onClick={() => setIsNotifOpen(true)}
+          aria-label="Open notifications"
+          className="relative size-10 flex items-center justify-center text-primary-foreground/90 hover:text-primary-foreground hover:bg-primary-foreground/10 transition-all duration-150 ease-out cursor-pointer shrink-0 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-foreground rounded-lg"
         >
           <Bell className="size-5" />
-          {notificationCount > 0 && (
-            <span className="absolute top-1 right-1 size-4 bg-primary-foreground text-primary text-xs font-bold font-mono tabular-nums rounded-full flex items-center justify-center shadow-xs">
-              {notificationCount}
+          {unreadCount > 0 && (
+            <span className="absolute top-1 right-1 min-w-4 h-4 px-1 bg-primary-foreground text-primary text-[11px] font-bold font-mono tabular-nums rounded-full flex items-center justify-center shadow-xs">
+              {unreadCount > 9 ? "9+" : unreadCount}
             </span>
           )}
         </button>
 
-        <div className="flex items-center gap-2 pl-2 border-l border-primary-foreground/20">
-          <div className="size-8 rounded-full bg-primary-foreground text-primary font-bold text-xs flex items-center justify-center shadow-xs">
-            {avatarInitials}
-          </div>
-          <div className="text-left hidden sm:block">
-            <p className="text-xs font-bold text-primary-foreground leading-tight">
-              {user.name}
-            </p>
-            <p className="text-xs text-primary-foreground/80 leading-tight">
-              {user.role}
-            </p>
-          </div>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => setIsLogoutModalOpen(true)}
-          aria-label="Sign out"
-          title="Sign out of PGSO-VTIRMS"
-          className="relative size-10 flex items-center justify-center text-primary-foreground/80 hover:text-primary-foreground hover:bg-primary-foreground/10 transition-all duration-150 ease-out cursor-pointer shrink-0 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-foreground rounded-lg"
-        >
-          <SignOut className="size-4" />
-        </button>
+        <UserProfileMenu
+          user={user}
+          onRequestLogout={() => setIsLogoutModalOpen(true)}
+        />
       </div>
+
+      {!isDriverRole && (
+        <GlobalSearchModal
+          open={isSearchOpen}
+          onOpenChange={setIsSearchOpen}
+          query={searchQuery}
+          onQueryChange={(next) => {
+            setSearchQuery(next);
+            onSearchChange?.(next);
+          }}
+          userKey={userStorageKey}
+          roleKey={user.roleKey}
+          recentSearches={recentSearches}
+          onSelectRecent={(term) => {
+            setSearchQuery(term);
+            onSearchChange?.(term);
+          }}
+          onRemoveRecent={removeRecentSearch}
+          onCommitSearch={addRecentSearch}
+          searchPlaceholder={searchPlaceholder}
+        />
+      )}
+
+      <NotificationDrawer
+        open={isNotifOpen}
+        onOpenChange={setIsNotifOpen}
+        notifications={notifications}
+        readIds={readIds}
+        onMarkRead={markAsRead}
+      />
 
       <LogoutConfirmationModal
         open={isLogoutModalOpen}
