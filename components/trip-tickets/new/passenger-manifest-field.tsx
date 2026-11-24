@@ -28,6 +28,13 @@ export function PassengerManifestField({
       .filter(Boolean);
   });
   const [prevValue, setPrevValue] = useState(value);
+  const resolvedExternalCount = passengerCount ?? Math.max(1, passengers.length);
+  const [countInputText, setCountInputText] = useState<string>(() =>
+    String(resolvedExternalCount)
+  );
+  const [prevExternalCount, setPrevExternalCount] = useState<number>(
+    resolvedExternalCount
+  );
 
   // Sync internal state if external value changes (e.g. form reset) without cascading render effects
   if (prevValue !== value) {
@@ -39,6 +46,11 @@ export function PassengerManifestField({
           .filter(Boolean)
       : [];
     setPassengers(parsed);
+  }
+
+  if (prevExternalCount !== resolvedExternalCount) {
+    setPrevExternalCount(resolvedExternalCount);
+    setCountInputText(String(resolvedExternalCount));
   }
 
   const addPassenger = (nameToAdd: string) => {
@@ -54,20 +66,25 @@ export function PassengerManifestField({
     if (newItems.length === 0) return;
 
     const updated = [...passengers, ...newItems];
+    const nextCount = Math.max(1, updated.length);
     setPassengers(updated);
     setInputValue("");
-    onChange(updated.join(", "), Math.max(1, updated.length));
+    setCountInputText(String(nextCount));
+    onChange(updated.join(", "), nextCount);
   };
 
   const removePassenger = (indexToRemove: number) => {
     const updated = passengers.filter((_, idx) => idx !== indexToRemove);
+    const nextCount = updated.length > 0 ? updated.length : 1;
     setPassengers(updated);
-    onChange(updated.join(", "), Math.max(1, updated.length));
+    setCountInputText(String(nextCount));
+    onChange(updated.join(", "), nextCount);
   };
 
   const clearAll = () => {
     setPassengers([]);
     setInputValue("");
+    setCountInputText("1");
     onChange("", 1);
   };
 
@@ -93,12 +110,29 @@ export function PassengerManifestField({
               min={1}
               max={60}
               disabled={disabled}
-              value={passengerCount ?? Math.max(1, passengers.length)}
+              value={countInputText}
               onChange={(e) => {
-                const n = Math.max(1, Math.min(60, parseInt(e.target.value || "1", 10) || 1));
-                onChange(passengers.join(", "), n);
+                const raw = e.target.value;
+                setCountInputText(raw);
+                const parsedNum = parseInt(raw, 10);
+                if (!Number.isNaN(parsedNum) && parsedNum >= 1) {
+                  const clamped = Math.min(60, parsedNum);
+                  setPrevExternalCount(clamped);
+                  onChange(passengers.join(", "), clamped);
+                }
               }}
-              className="w-16 h-7 px-2 text-xs font-mono font-bold text-center"
+              onBlur={() => {
+                const parsedNum = parseInt(countInputText, 10);
+                const fallback = Math.max(1, passengers.length);
+                const valid =
+                  !Number.isNaN(parsedNum) && parsedNum >= 1
+                    ? Math.min(60, parsedNum)
+                    : fallback;
+                setCountInputText(String(valid));
+                setPrevExternalCount(valid);
+                onChange(passengers.join(", "), valid);
+              }}
+              className="w-16 h-8 px-2 text-xs font-mono font-bold text-center"
               aria-label="Total authorized passengers"
             />
           </div>

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useSingleFormError } from "@/hooks/use-single-form-error";
 import { Warning, XCircle } from "@phosphor-icons/react/dist/ssr";
 import { toast } from "@/lib/toast";
 import { Button } from "@/components/ui/button";
@@ -69,6 +70,7 @@ export function RoCancelRequestModal({
       signedLetterFileId: null,
     },
   });
+  useSingleFormError(form);
 
   const scopeValue = useWatch({ control: form.control, name: "scope" });
 

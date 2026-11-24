@@ -8,9 +8,12 @@ import {
   Car,
   CheckCircle,
   ClipboardText,
+  Clock,
   GasPump,
+  Lock,
   MapPin,
   Users,
+  WarningCircle,
 } from "@phosphor-icons/react/dist/ssr";
 import { DriverPwaBridge } from "@/components/driver/driver-pwa-bridge";
 import type { DriverPortalData, DriverPortalTrip } from "@/types/driver-portal.types";
@@ -82,9 +85,58 @@ export function DriverTripDetailsView({
               {trip.officeShort} &bull; {trip.destination}
             </h1>
             <p className="text-muted-foreground font-mono mt-1">
-              {trip.travelOrderNo} &bull; {trip.departureDateLabel} ({trip.departureTimeLabel})
+              {trip.travelOrderNo} &bull; {trip.departureDateLabel}
+              {trip.returnDateLabel && trip.returnDateLabel !== trip.departureDateLabel
+                ? ` – ${trip.returnDateLabel}`
+                : ""}
             </p>
           </div>
+
+          <div className="grid grid-cols-2 gap-3 p-3 rounded-lg border border-border bg-muted/20">
+            <div>
+              <span className="text-[11px] text-muted-foreground flex items-center gap-1">
+                <Clock className="size-3.5 text-primary" />
+                <span>Authorized Start Time</span>
+              </span>
+              <span className="font-mono font-bold text-foreground text-sm block mt-0.5">
+                {trip.startTimeLabel}
+              </span>
+            </div>
+            <div>
+              <span className="text-[11px] text-muted-foreground block">
+                Expected Return Time
+              </span>
+              <span className="font-mono font-bold text-foreground text-sm block mt-0.5">
+                {trip.returnTimeLabel}
+              </span>
+            </div>
+          </div>
+
+          {trip.scheduleFlag &&
+            trip.scheduleFlag !== "none" &&
+            trip.status === "scheduled" && (
+              <div
+                className={`p-3 rounded-xl border text-xs flex items-start gap-2 ${
+                  trip.scheduleFlag === "after_hours_locked" ||
+                  trip.scheduleFlag === "lapsed_locked"
+                    ? "border-amber-500/40 bg-amber-500/10 text-amber-900 dark:text-amber-200"
+                    : "border-primary/25 bg-primary/5 text-foreground"
+                }`}
+              >
+                <WarningCircle className="size-4 text-amber-600 shrink-0 mt-0.5" />
+                <div className="space-y-1">
+                  <p className="font-bold">
+                    {trip.scheduleFlagLabel || "Dispatch Schedule Notice"}
+                  </p>
+                  {trip.scheduleFlagReason && (
+                    <p className="text-[11px] leading-relaxed opacity-90">
+                      {trip.scheduleFlagReason}
+                    </p>
+                  )}
+                </div>
+              </div>
+            )}
+
           <p className="text-foreground leading-relaxed pt-1 border-t border-border">
             {trip.purpose}
           </p>
@@ -204,17 +256,23 @@ export function DriverTripDetailsView({
       )}
 
       {/* Actions */}
-      <div className="space-y-2.5 pt-1">
-        {!isLockedClosed && (
-          <Link
-            href={`/driver/trips/${encodeURIComponent(trip.tripTicketNumber)}/log`}
-            className="w-full h-11 px-4 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-2 shadow-xs transition-colors"
-          >
-            <ClipboardText className="size-4" />
-            <span>Proceed to Field Trip Log &amp; Stops</span>
-            <ArrowRight className="size-4" />
-          </Link>
-        )}
+      <div className="space-y-2 pt-1">
+        {!isLockedClosed &&
+          (trip.status === "scheduled" && trip.isStartLocked ? (
+            <div className="w-full h-11 px-4 rounded-lg border border-amber-500/40 bg-amber-500/10 text-amber-900 dark:text-amber-200 font-bold text-xs inline-flex items-center justify-center gap-2">
+              <Lock className="size-4 shrink-0" />
+              <span>Field Trip Log Locked — PGSO TTP Reschedule Required</span>
+            </div>
+          ) : (
+            <Link
+              href={`/driver/trips/${encodeURIComponent(trip.tripTicketNumber)}/log`}
+              className="w-full h-11 px-4 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-2 shadow-xs transition-colors"
+            >
+              <ClipboardText className="size-4" />
+              <span>Proceed to Field Trip Log &amp; Stops</span>
+              <ArrowRight className="size-4" />
+            </Link>
+          ))}
 
         <Link
           href="/driver"

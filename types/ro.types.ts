@@ -134,10 +134,14 @@ export interface RoNewRequestOptions {
   officeHeadName: string;
   nextSequenceNumber: number;
   yearShort: string;
+  todayIso?: string;
   dieselRate: number;
   gasolineRate: number;
   officeVehicles: RoVehicleOption[];
   officeDrivers: RoDriverOption[];
+  availablePoolVehiclesCount?: number;
+  availablePoolDriversCount?: number;
+  maxConvoyUnitsCap?: number;
 }
 
 export interface RoSubmittedBatchSummary {
@@ -379,6 +383,10 @@ export interface RoRequestDetailViewData extends RoRequestRecord {
   estimatedCostPeso: number;
   passengerNames: string | null;
   approvingAuthorityTitle: string | null;
+  officeHeadApproverName?: string | null;
+  officeHeadApproverRole?: string | null;
+  executiveApproverName?: string | null;
+  ttpDispatchedByName?: string | null;
   officeHeadApprovedAtLabel: string | null;
   executiveApprovedAtLabel: string | null;
   dispatchedAtLabel: string | null;

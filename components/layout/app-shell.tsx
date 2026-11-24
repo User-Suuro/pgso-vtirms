@@ -1,8 +1,10 @@
+import bcrypt from "bcryptjs";
 import { and, eq, gte, lte, or } from "drizzle-orm";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { TopHeader } from "@/components/layout/top-header";
 import { Navbar } from "@/components/layout/navbar";
+import { DefaultPasswordBanner } from "@/components/layout/default-password-banner";
 import { AppShellMain } from "@/components/layout/app-shell-main";
 import { getNotificationsForSession } from "@/actions/notification.actions";
 import {
@@ -16,6 +18,24 @@ import type { AuthSessionUser } from "@/lib/auth";
 interface AppShellProps {
   session: AuthSessionUser;
   children: React.ReactNode;
+}
+
+const defaultPasswordCheckCache = new Map<string, boolean>();
+
+async function checkIsDefaultPassword(passwordHash?: string | null): Promise<boolean> {
+  if (!passwordHash) return false;
+  const cached = defaultPasswordCheckCache.get(passwordHash);
+  if (cached !== undefined) return cached;
+  try {
+    const matches = await bcrypt.compare("password123", passwordHash);
+    if (defaultPasswordCheckCache.size > 500) {
+      defaultPasswordCheckCache.clear();
+    }
+    defaultPasswordCheckCache.set(passwordHash, matches);
+    return matches;
+  } catch {
+    return false;
+  }
 }
 
 export async function AppShell({ session, children }: AppShellProps) {
@@ -98,6 +118,7 @@ export async function AppShell({ session, children }: AppShellProps) {
     }
   }
 
+  const isUsingDefaultPassword = await checkIsDefaultPassword(dbUser?.passwordHash);
   const displayFullName = dbUser?.fullName || session.fullName;
   const currentUser: TopHeaderUser = {
     name: displayFullName,
@@ -112,6 +133,7 @@ export async function AppShell({ session, children }: AppShellProps) {
     isOfficeHead: effectiveIsPermHead,
     isActingOic: effectiveIsActingOic,
     isDriver: Boolean(dbUser?.isDriver || session.isDriver),
+    isUsingDefaultPassword,
   };
 
   const notifications = await getNotificationsForSession({
@@ -136,6 +158,7 @@ export async function AppShell({ session, children }: AppShellProps) {
         />
         <Navbar links={navLinks} />
       </div>
+      <DefaultPasswordBanner user={currentUser} />
       <AppShellMain>{children}</AppShellMain>
     </div>
   );

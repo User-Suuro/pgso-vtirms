@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useSingleFormError } from "@/hooks/use-single-form-error";
 import { Key, CheckCircle } from "@phosphor-icons/react/dist/ssr";
 import {
   Dialog,
@@ -54,6 +55,7 @@ export function ForgotPasswordDialog({
       remarks: "",
     },
   });
+  useSingleFormError(form);
 
   const { isSubmitting } = form.formState;
 

@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { getSession } from "@/lib/auth";
+import { getRememberedLoginIdentifier, getSession } from "@/lib/auth";
 import { checkDatabaseConnection } from "@/lib/db-health";
 import { LoginForm } from "@/components/login/login-form";
 import { SetupAdminForm } from "@/components/login/setup-admin-form";
@@ -32,13 +32,20 @@ export default async function Home() {
     }
   }
 
-  const hasSuperAdmin = await hasSuperAdminAction();
+  const [hasSuperAdmin, rememberedUsername] = await Promise.all([
+    hasSuperAdminAction(),
+    getRememberedLoginIdentifier(),
+  ]);
 
   return (
     <main className="min-h-screen bg-background flex flex-col">
       <div className="h-1.5 w-full bg-primary shrink-0" aria-hidden="true" />
       <div className="flex-1 flex flex-col items-center justify-center p-4 sm:p-6">
-        {hasSuperAdmin ? <LoginForm /> : <SetupAdminForm />}
+        {hasSuperAdmin ? (
+          <LoginForm initialRememberedUsername={rememberedUsername} />
+        ) : (
+          <SetupAdminForm />
+        )}
         <p className="mt-6 text-[11px] text-muted-foreground text-center">
           Provincial Government of Camarines Norte · Fleet Dispatch &amp; Compliance Portal
         </p>

@@ -11,7 +11,15 @@ import {
   walkInRequestSchema,
   type WalkInRequestInput,
 } from "@/schemas/trip-ticket.schema";
-import { parseTripDateTime } from "./trip-ticket.helpers";
+import {
+  DEFAULT_MAX_CONVOY_VEHICLES,
+  MAX_CONVOY_VEHICLES_LIMIT,
+  MIN_CONVOY_VEHICLES_LIMIT,
+} from "@/types/settings.types";
+import {
+  allocateNextRisSequence,
+  parseTripDateTime,
+} from "./trip-ticket.helpers";
 
 /**
  * Releases all draft requests under the same Travel Order once the RO returns to My Requests,
@@ -196,6 +204,27 @@ export async function createWalkInRequestAction(input: WalkInRequestInput) {
         },
       ];
 
+  const [maxConvoySetting] = await db
+    .select({ value: schema.systemSettings.value })
+    .from(schema.systemSettings)
+    .where(eq(schema.systemSettings.settingKey, "max_convoy_vehicles"));
+  const parsedMaxConvoy = maxConvoySetting?.value
+    ? parseInt(maxConvoySetting.value, 10)
+    : NaN;
+  const maxConvoyVehicles = Number.isFinite(parsedMaxConvoy)
+    ? Math.min(
+        MAX_CONVOY_VEHICLES_LIMIT,
+        Math.max(MIN_CONVOY_VEHICLES_LIMIT, parsedMaxConvoy)
+      )
+    : DEFAULT_MAX_CONVOY_VEHICLES;
+
+  if (unitList.length > maxConvoyVehicles) {
+    return {
+      success: false as const,
+      error: `Convoy limit exceeded: PGSO settings permit up to ${maxConvoyVehicles} vehicle unit${maxConvoyVehicles === 1 ? "" : "s"} per Travel Order.`,
+    };
+  }
+
   const requestNumbers: string[] = [];
   const tripTicketNumbers: string[] = [];
   const risNumbers: string[] = [];
@@ -300,11 +329,7 @@ export async function createWalkInRequestAction(input: WalkInRequestInput) {
       tripTicketNumbers.push(ttNumber);
 
       if (ttId) {
-        const [counterSetting] = await db
-          .select()
-          .from(schema.systemSettings)
-          .where(eq(schema.systemSettings.settingKey, "next_ris_counter"));
-        const nextSeq = counterSetting ? parseInt(counterSetting.value, 10) || 3206 : 3206;
+        const nextSeq = await allocateNextRisSequence();
         const risNumber = `RIS-${ttNumber.replace("TT-", "")}`;
         await db.insert(schema.risIssuances).values({
           risSequenceNo: nextSeq,
@@ -317,12 +342,6 @@ export async function createWalkInRequestAction(input: WalkInRequestInput) {
           netIssuedLiters: fuelLiters,
         });
         risNumbers.push(`#${nextSeq}`);
-        if (counterSetting) {
-          await db
-            .update(schema.systemSettings)
-            .set({ value: String(nextSeq + 1) })
-            .where(eq(schema.systemSettings.settingKey, "next_ris_counter"));
-        }
       }
     }
   }

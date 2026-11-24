@@ -242,6 +242,29 @@ export async function updateSignatureStampAction(input: { fileId: number | null 
     return { success: false as const, error: "Invalid signature stamp file." };
   }
 
+  if (parsed.data.fileId) {
+    const [fileRow] = await db
+      .select()
+      .from(schema.files)
+      .where(eq(schema.files.id, parsed.data.fileId));
+    if (!fileRow) {
+      return { success: false as const, error: "Uploaded signature file not found." };
+    }
+    const mime = (fileRow.mimeType || "").toLowerCase();
+    const extOk = /\.(png|jpe?g|webp)$/i.test(fileRow.originalFilename || "");
+    const mimeOk =
+      mime === "image/png" ||
+      mime === "image/jpeg" ||
+      mime === "image/jpg" ||
+      mime === "image/webp";
+    if (!mimeOk || !extOk) {
+      return {
+        success: false as const,
+        error: "Signature stamp must be a PNG, JPG, or WEBP image (PDF files are not supported).",
+      };
+    }
+  }
+
   await db
     .update(schema.users)
     .set({ signatureImageId: parsed.data.fileId })

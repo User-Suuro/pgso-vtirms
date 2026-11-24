@@ -32,6 +32,7 @@ import {
 } from "@/components/ui/select";
 import { DestinationSearchField } from "@/components/trip-tickets/new/destination-search-field";
 import { WalkinFileUploadBox } from "@/components/trip-tickets/new/walkin-file-upload-box";
+import { TimeInputField } from "@/components/shared/time-input-field";
 import type { UploadedScanMeta } from "@/components/trip-tickets/new/walkin-wizard-types";
 import type { RoNewRequestInput } from "@/schemas/ro-request.schema";
 
@@ -135,7 +136,44 @@ const MUNICIPALITY_PRESETS: Record<
     lat: 14.1122,
     lon: 122.9553,
   },
+  "Naga City": {
+    destination: "Bicol Medical Center / Centro, Naga City, Camarines Sur",
+    km: 98.0,
+    mins: 140,
+    fuel: 24.5,
+    lat: 13.6218,
+    lon: 123.1814,
+  },
+  "Legazpi City": {
+    destination: "Regional Government Center, Rawis, Legazpi City, Albay",
+    km: 194.0,
+    mins: 255,
+    fuel: 48.5,
+    lat: 13.1554,
+    lon: 123.7438,
+  },
+  "Metro Manila": {
+    destination: "National Government Center, Quezon City / Metro Manila",
+    km: 342.0,
+    mins: 450,
+    fuel: 85.0,
+    lat: 14.6507,
+    lon: 121.0503,
+  },
 };
+
+const DEPARTURE_TIME_PRESETS = [
+  { time: "06:00", label: "6:00 AM" },
+  { time: "07:30", label: "7:30 AM" },
+  { time: "08:00", label: "8:00 AM" },
+  { time: "13:00", label: "1:00 PM" },
+];
+
+const RETURN_TIME_PRESETS = [
+  { time: "12:00", label: "12:00 PM" },
+  { time: "17:00", label: "5:00 PM" },
+  { time: "19:00", label: "7:00 PM" },
+];
 
 interface Step1TravelOrderProps {
   toScan: UploadedScanMeta | null;
@@ -176,7 +214,7 @@ export function Step1TravelOrder({
     const preset = MUNICIPALITY_PRESETS[key];
     if (!preset) return;
     clearErrors("destination");
-    setValue("destination", preset.destination.slice(0, 100), {
+    setValue("destination", preset.destination.slice(0, 200), {
       shouldValidate: false,
       shouldTouch: true,
     });
@@ -525,7 +563,7 @@ export function Step1TravelOrder({
                     error={Boolean(fieldState.error)}
                     onChange={(val) => {
                       if (!isSameToLocked) {
-                        field.onChange(val.slice(0, 100));
+                        field.onChange(val.slice(0, 200));
                         clearErrors("destination");
                       }
                     }}
@@ -621,12 +659,12 @@ export function Step1TravelOrder({
 
         {/* Row 5: Authorized Departure & Arrival Dates/Times */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-border">
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <label className="block text-xs font-bold text-foreground">
-              Authorized Date of Departure &amp; Time{" "}
+              Authorized Date of Departure &amp; Start Time{" "}
               <span className="text-destructive">*</span>
             </label>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 items-start">
               <FormField
                 control={control}
                 name="departureDate"
@@ -642,10 +680,20 @@ export function Step1TravelOrder({
               <FormField
                 control={control}
                 name="departureTime"
-                render={({ field }) => (
+                render={({ field, fieldState }) => (
                   <FormItem>
                     <FormControl>
-                      <Input {...field} type="time" disabled={isSameToLocked} className="h-10 text-xs" />
+                      <TimeInputField
+                        value={field.value}
+                        disabled={isSameToLocked}
+                        error={Boolean(fieldState.error)}
+                        ariaLabel="Authorized departure start time"
+                        presets={DEPARTURE_TIME_PRESETS}
+                        onChange={(nextTime) => {
+                          field.onChange(nextTime);
+                          clearErrors(["departureTime", "returnTime"]);
+                        }}
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -654,12 +702,12 @@ export function Step1TravelOrder({
             </div>
           </div>
 
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <label className="block text-xs font-bold text-foreground">
-              Authorized Date of Arrival &amp; Expected Return{" "}
+              Authorized Date of Arrival &amp; Expected Return Time{" "}
               <span className="text-destructive">*</span>
             </label>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 items-start">
               <FormField
                 control={control}
                 name="returnDate"
@@ -675,10 +723,20 @@ export function Step1TravelOrder({
               <FormField
                 control={control}
                 name="returnTime"
-                render={({ field }) => (
+                render={({ field, fieldState }) => (
                   <FormItem>
                     <FormControl>
-                      <Input {...field} type="time" disabled={isSameToLocked} className="h-10 text-xs" />
+                      <TimeInputField
+                        value={field.value}
+                        disabled={isSameToLocked}
+                        error={Boolean(fieldState.error)}
+                        ariaLabel="Authorized expected return time"
+                        presets={RETURN_TIME_PRESETS}
+                        onChange={(nextTime) => {
+                          field.onChange(nextTime);
+                          clearErrors("returnTime");
+                        }}
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>

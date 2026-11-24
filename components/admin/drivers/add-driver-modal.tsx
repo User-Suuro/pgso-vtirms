@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useForm, type FieldErrors } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useSingleFormError } from "@/hooks/use-single-form-error";
 import { CircleNotch, Plus, UserCheck } from "@phosphor-icons/react/dist/ssr";
 import {
   Dialog,
@@ -59,6 +60,7 @@ export function AddDriverModal({
     },
     mode: "onTouched",
   });
+  useSingleFormError(form);
 
   function onInvalid(errors: FieldErrors<DriverFormData>) {
     const errorKeys = Object.keys(errors) as (keyof DriverFormData)[];

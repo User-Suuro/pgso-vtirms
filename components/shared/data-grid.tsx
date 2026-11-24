@@ -86,6 +86,8 @@ export interface DataGridProps<TData> {
   hideToolbar?: boolean;
   borderless?: boolean;
   preferenceKey?: string;
+  defaultSortColumn?: string;
+  defaultSortDirection?: "asc" | "desc";
 }
 
 type SortDirection = "asc" | "desc" | null;
@@ -127,6 +129,8 @@ export function DataGrid<TData>({
   hideToolbar = false,
   borderless = false,
   preferenceKey,
+  defaultSortColumn,
+  defaultSortDirection,
 }: DataGridProps<TData>) {
   const effectivePageSizeOptions = React.useMemo(() => {
     return pageSizeOptions && pageSizeOptions.length > 0
@@ -141,8 +145,12 @@ export function DataGrid<TData>({
     pageSize,
     effectivePageSizeOptions
   );
-  const [sortColumn, setSortColumn] = React.useState<string | null>(null);
-  const [sortDirection, setSortDirection] = React.useState<SortDirection>(null);
+  const [sortColumn, setSortColumn] = React.useState<string | null>(
+    defaultSortColumn ?? null
+  );
+  const [sortDirection, setSortDirection] = React.useState<SortDirection>(
+    defaultSortColumn ? (defaultSortDirection ?? "desc") : null
+  );
   const [actionModalItem, setActionModalItem] = React.useState<TData | null>(null);
 
   const hasRowActions = Boolean(rowActions);

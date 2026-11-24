@@ -53,7 +53,7 @@ export const walkInRequestSchema = z.object({
   destination: z
     .string()
     .min(3, { message: "Enter destination or official travel route" })
-    .max(100, { message: "Keep destination concise (maximum 100 characters)" }),
+    .max(200, { message: "Keep destination concise (maximum 200 characters)" }),
   departureDate: z.string().min(1, { message: "Enter departure date" }),
   departureTime: z.string().min(1, { message: "Enter departure time" }),
   returnDate: z.string().min(1, { message: "Enter expected return date" }),
@@ -264,3 +264,33 @@ export const updateNecessaryDocumentsSchema = z.object({
 });
 
 export type UpdateNecessaryDocumentsInput = z.infer<typeof updateNecessaryDocumentsSchema>;
+
+export const rescheduleTripTicketSchema = z
+  .object({
+    tripTicketId: z.number({ message: "Trip Ticket ID is required." }).int().positive(),
+    departureDate: z.string().min(1, { message: "Select new departure date." }),
+    departureTime: z.string().min(1, { message: "Enter new departure start time." }),
+    returnDate: z.string().min(1, { message: "Select new return date." }),
+    returnTime: z.string().min(1, { message: "Enter new expected return time." }),
+  })
+  .superRefine((data, ctx) => {
+    if (data.returnDate < data.departureDate) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["returnDate"],
+        message: "Return date cannot be earlier than departure date.",
+      });
+    } else if (
+      data.returnDate === data.departureDate &&
+      data.returnTime <= data.departureTime
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["returnTime"],
+        message: "Return time must be later than departure time for same-day travel.",
+      });
+    }
+  });
+
+export type RescheduleTripTicketInput = z.infer<typeof rescheduleTripTicketSchema>;
+

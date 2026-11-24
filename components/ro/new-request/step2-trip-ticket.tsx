@@ -78,6 +78,20 @@ const BORROWED_VEHICLE_TYPES = [
   "Emergency / Tactical Patrol",
 ];
 
+function inferVehicleSeatCapacity(vehicleType?: string | null): number {
+  const t = (vehicleType || "").toLowerCase();
+  if (t.includes("15") || t.includes("van") || t.includes("hiace") || t.includes("commuter")) {
+    return 15;
+  }
+  if (t.includes("mpv") || t.includes("innova") || t.includes("suv") || t.includes("7")) {
+    return 7;
+  }
+  if (t.includes("truck") || t.includes("stake")) {
+    return 3;
+  }
+  return 5;
+}
+
 export function Step2TripTicket({
   options,
   isSameToLocked,
@@ -111,8 +125,30 @@ export function Step2TripTicket({
     options.nextSequenceNumber
   ).padStart(4, "0")}`;
 
-  const defaultVehicleId = options.officeVehicles[0]?.id ?? 0;
   const defaultDriverId = options.officeDrivers[0]?.id ?? 0;
+
+  const maxCap = options.maxConvoyUnitsCap ?? 5;
+  const availPoolVehicles = options.availablePoolVehiclesCount ?? maxCap;
+  const availPoolDrivers = options.availablePoolDriversCount ?? maxCap;
+  const eligibleOfficeDriversCount = options.officeDrivers.filter(
+    (d) => !d.isLicenseExpired
+  ).length;
+
+  const maxPoolUnits = Math.max(
+    1,
+    Math.min(
+      maxCap,
+      poolProvision === "vehicle"
+        ? Math.min(availPoolVehicles, Math.max(1, eligibleOfficeDriversCount))
+        : poolProvision === "driver"
+          ? Math.min(availPoolDrivers, Math.max(1, options.officeVehicles.length))
+          : Math.min(availPoolVehicles, availPoolDrivers)
+    )
+  );
+  const maxOwnUnits = Math.max(
+    1,
+    Math.min(maxCap, options.officeVehicles.length)
+  );
 
   const unitCountForSeats =
     vehicleSource === "own"
@@ -120,6 +156,74 @@ export function Step2TripTicket({
       : vehicleSource === "pool"
         ? poolUnits.length
         : borrowedUnits.length;
+
+  const seatBadgeInfo = (() => {
+    const paxCount = officials.length;
+    const paxWord = paxCount === 1 ? "Official" : "Officials";
+    if (unitCountForSeats > 1) {
+      return {
+        tone: "primary" as const,
+        label: `Convoy Active (${unitCountForSeats} Units • ${paxCount} ${paxWord})`,
+      };
+    }
+    if (vehicleSource === "own") {
+      const selectedVeh = options.officeVehicles.find(
+        (v) => v.id === ownUnits[0]?.vehicleId && (ownUnits[0]?.vehicleId ?? 0) > 0
+      );
+      if (!selectedVeh) {
+        return {
+          tone: "neutral" as const,
+          label: `${paxCount} ${paxWord} Listed • Select Vehicle`,
+        };
+      }
+      const cap = inferVehicleSeatCapacity(selectedVeh.vehicleType);
+      return {
+        tone: paxCount <= cap ? ("emerald" as const) : ("destructive" as const),
+        label: `${paxCount} of ${cap} Seats Occupied`,
+      };
+    }
+    if (vehicleSource === "pool") {
+      if (poolProvision === "driver") {
+        const selectedVeh = options.officeVehicles.find(
+          (v) => v.id === poolUnits[0]?.vehicleId && (poolUnits[0]?.vehicleId ?? 0) > 0
+        );
+        if (!selectedVeh) {
+          return {
+            tone: "neutral" as const,
+            label: `${paxCount} ${paxWord} Listed • Select Vehicle`,
+          };
+        }
+        const cap = inferVehicleSeatCapacity(selectedVeh.vehicleType);
+        return {
+          tone: paxCount <= cap ? ("emerald" as const) : ("destructive" as const),
+          label: `${paxCount} of ${cap} Seats Occupied`,
+        };
+      }
+      const reqSeats = poolUnits[0]?.seaterCount;
+      if (!reqSeats || reqSeats <= 0) {
+        return {
+          tone: "neutral" as const,
+          label: `${paxCount} ${paxWord} Listed • Enter Seating Capacity`,
+        };
+      }
+      return {
+        tone: paxCount <= reqSeats ? ("primary" as const) : ("destructive" as const),
+        label: `${paxCount} ${paxWord} • Requesting ${reqSeats}-Seater Pool Unit`,
+      };
+    }
+    const borrowedPlate = borrowedUnits[0]?.plateNo?.trim();
+    if (!borrowedPlate) {
+      return {
+        tone: "neutral" as const,
+        label: `${paxCount} ${paxWord} Listed • Enter Borrowed Vehicle`,
+      };
+    }
+    const cap = inferVehicleSeatCapacity(borrowedUnits[0]?.vehicleType);
+    return {
+      tone: paxCount <= cap ? ("emerald" as const) : ("destructive" as const),
+      label: `${paxCount} of ${cap} Seats Occupied`,
+    };
+  })();
 
   const toggleRelief = (key: string) =>
     setReliefOpen((prev) => ({ ...prev, [key]: !prev[key] }));
@@ -187,27 +291,27 @@ export function Step2TripTicket({
             </label>
             <span
               className={`px-2.5 py-1 rounded-md text-[11px] font-bold inline-flex items-center gap-1.5 shrink-0 border ${
-                unitCountForSeats > 1
+                seatBadgeInfo.tone === "primary"
                   ? "bg-primary/10 text-primary border-primary/20"
-                  : officials.length <= 5
+                  : seatBadgeInfo.tone === "emerald"
                     ? "bg-emerald-500/10 text-emerald-700 border-emerald-500/20"
-                    : "bg-destructive/10 text-destructive border-destructive/20"
+                    : seatBadgeInfo.tone === "destructive"
+                      ? "bg-destructive/10 text-destructive border-destructive/20"
+                      : "bg-muted text-muted-foreground border-border"
               }`}
             >
               <span
                 className={`size-1.5 rounded-full ${
-                  unitCountForSeats > 1
+                  seatBadgeInfo.tone === "primary"
                     ? "bg-primary"
-                    : officials.length <= 5
+                    : seatBadgeInfo.tone === "emerald"
                       ? "bg-emerald-500"
-                      : "bg-destructive"
+                      : seatBadgeInfo.tone === "destructive"
+                        ? "bg-destructive"
+                        : "bg-muted-foreground"
                 }`}
               />
-              <span>
-                {unitCountForSeats > 1
-                  ? `Convoy Active (${unitCountForSeats} Units)`
-                  : `${officials.length} of 5 Seats Occupied`}
-              </span>
+              <span>{seatBadgeInfo.label}</span>
             </span>
           </div>
 
@@ -686,14 +790,14 @@ export function Step2TripTicket({
                   );
                 })}
 
-                {ownArray.fields.length < 3 && (
+                {ownArray.fields.length < maxOwnUnits && (
                   <Button
                     type="button"
                     variant="outline"
                     size="sm"
                     onClick={() =>
                       ownArray.append({
-                        vehicleId: defaultVehicleId,
+                        vehicleId: 0,
                         driverId: defaultDriverId,
                         relayDriverId: null,
                         fuelLiters: "40",
@@ -702,11 +806,7 @@ export function Step2TripTicket({
                     className="h-9 border-dashed border-primary/50 bg-primary/5 hover:bg-primary/10 text-primary text-xs font-bold gap-2 cursor-pointer"
                   >
                     <Plus className="size-4" />
-                    <span>
-                      {ownArray.fields.length === 1
-                        ? "Add Vehicle"
-                        : "Add 3rd Vehicle Unit"}
-                    </span>
+                    <span>Add Office Vehicle Unit ({ownArray.fields.length}/{maxOwnUnits})</span>
                   </Button>
                 )}
               </>
@@ -717,10 +817,15 @@ export function Step2TripTicket({
         {/* DETAIL B: PGSO Central Pool */}
         {vehicleSource === "pool" && (
           <div className="p-4 sm:p-5 rounded-xl border border-border bg-muted/20 space-y-4">
-            <div className="p-3 rounded-lg bg-card border border-border text-foreground text-xs flex items-start gap-2">
-              <Info className="size-4 text-primary shrink-0 mt-0.5" />
-              <span>
-                <strong>Central Pool Dispatch Protocol:</strong> The PGSO Motorpool Dispatcher evaluates provincial fleet inventory to match your requested seating capacity, preferred vehicle type, and road terrain profile.
+            <div className="p-3 rounded-lg bg-card border border-border text-foreground text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div className="flex items-start gap-2">
+                <Info className="size-4 text-primary shrink-0 mt-0.5" />
+                <span>
+                  <strong>Central Pool Dispatch Protocol:</strong> PGSO Motorpool allocates compliant pool units and standby chauffeurs matching your seating capacity and terrain (up to {maxPoolUnits} convoy unit{maxPoolUnits === 1 ? "" : "s"} per Travel Order, max {maxCap}).
+                </span>
+              </div>
+              <span className="px-2.5 py-1 rounded-md bg-primary/10 text-primary border border-primary/20 font-mono text-[11px] font-bold shrink-0 self-start sm:self-center">
+                Pool Ready: {availPoolVehicles} Veh • {availPoolDrivers} Drv
               </span>
             </div>
 
@@ -916,11 +1021,28 @@ export function Step2TripTicket({
                               <Input
                                 type="number"
                                 min={1}
-                                max={40}
-                                value={field.value ?? 8}
-                                onChange={(e) =>
-                                  field.onChange(parseInt(e.target.value, 10) || 1)
+                                max={60}
+                                value={
+                                  field.value === undefined ||
+                                  field.value === null ||
+                                  Number.isNaN(field.value)
+                                    ? ""
+                                    : String(field.value)
                                 }
+                                onChange={(e) => {
+                                  const raw = e.target.value.trim();
+                                  if (raw === "") {
+                                    field.onChange(undefined);
+                                    return;
+                                  }
+                                  const parsedNum = parseInt(raw, 10);
+                                  if (!Number.isNaN(parsedNum)) {
+                                    field.onChange(Math.min(60, Math.max(0, parsedNum)));
+                                    clearErrors(`poolUnits.${idx}.seaterCount`);
+                                  }
+                                }}
+                                onBlur={field.onBlur}
+                                placeholder="e.g. 8"
                                 className="h-10 text-xs font-semibold"
                               />
                             </FormControl>
@@ -1039,7 +1161,7 @@ export function Step2TripTicket({
               </div>
             ))}
 
-            {poolArray.fields.length < 2 && (
+            {poolArray.fields.length < maxPoolUnits && (
               <Button
                 type="button"
                 variant="outline"
@@ -1049,7 +1171,7 @@ export function Step2TripTicket({
                     seaterCount: 6,
                     preferredVehicleType: POOL_VEHICLE_TYPES[1],
                     cargoSpecs: "",
-                    vehicleId: defaultVehicleId || null,
+                    vehicleId: null,
                     driverId: defaultDriverId || null,
                     fuelLiters: "40",
                   })
@@ -1057,7 +1179,9 @@ export function Step2TripTicket({
                 className="h-9 border-dashed border-primary/50 bg-primary/5 hover:bg-primary/10 text-primary text-xs font-bold gap-2 cursor-pointer"
               >
                 <Plus className="size-4" />
-                <span>Add Vehicle</span>
+                <span>
+                  Add PGSO Pool Unit ({poolArray.fields.length}/{maxPoolUnits})
+                </span>
               </Button>
             )}
           </div>
@@ -1382,7 +1506,7 @@ export function Step2TripTicket({
               );
             })}
 
-            {borrowedArray.fields.length < 2 && (
+            {borrowedArray.fields.length < maxCap && (
               <Button
                 type="button"
                 variant="outline"
@@ -1403,44 +1527,48 @@ export function Step2TripTicket({
                 className="h-9 border-dashed border-primary/50 bg-primary/5 hover:bg-primary/10 text-primary text-xs font-bold gap-2 cursor-pointer"
               >
                 <Plus className="size-4" />
-                <span>Add Vehicle (Additional Borrowed Unit)</span>
+                <span>
+                  Add Borrowed Vehicle Unit ({borrowedArray.fields.length}/{maxCap})
+                </span>
               </Button>
             )}
           </div>
         )}
 
         {/* Mixed Request / Convoy Explainer Banner */}
-        <div className="rounded-xl border border-primary/25 bg-primary/5 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
-          <div className="flex items-start sm:items-center gap-3.5">
-            <div className="size-10 rounded-xl bg-primary/15 text-primary flex items-center justify-center shrink-0">
-              <Car className="size-5" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <h4 className="text-xs sm:text-sm font-bold text-foreground">
-                  Need a mixed request / convoy?
-                </h4>
-                <span className="text-[10px] font-mono font-bold text-primary bg-primary/10 px-2 py-0.5 rounded border border-primary/20">
-                  Unified TO
-                </span>
+        {maxCap > 1 && (
+          <div className="rounded-xl border border-primary/25 bg-primary/5 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
+            <div className="flex items-start sm:items-center gap-3.5">
+              <div className="size-10 rounded-xl bg-primary/15 text-primary flex items-center justify-center shrink-0">
+                <Car className="size-5" />
               </div>
-              <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">
-                Planning to request one vehicle from your office and another from PGSO Central Pool (or borrowed), both authorized under this same Travel Order?
-              </p>
+              <div>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h4 className="text-xs sm:text-sm font-bold text-foreground">
+                    Need a mixed request / convoy?
+                  </h4>
+                  <span className="text-[10px] font-mono font-bold text-primary bg-primary/10 px-2 py-0.5 rounded border border-primary/20">
+                    Unified TO • Max {maxCap} Units
+                  </span>
+                </div>
+                <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">
+                  Planning to request one vehicle from your office and another from PGSO Central Pool (or borrowed), both authorized under this same Travel Order?
+                </p>
+              </div>
             </div>
-          </div>
 
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => setIsConvoyGuideOpen(true)}
-            title="View Mixed Request Procedure"
-            className="size-9 p-0 border-primary/25 text-primary hover:bg-primary hover:text-primary-foreground shrink-0 self-end sm:self-center cursor-pointer"
-          >
-            <Info className="size-5" />
-          </Button>
-        </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setIsConvoyGuideOpen(true)}
+              title="View Mixed Request Procedure"
+              className="size-9 p-0 border-primary/25 text-primary hover:bg-primary hover:text-primary-foreground shrink-0 self-end sm:self-center cursor-pointer"
+            >
+              <Info className="size-5" />
+            </Button>
+          </div>
+        )}
       </div>
 
       {/* Step 2 Bottom Bar */}

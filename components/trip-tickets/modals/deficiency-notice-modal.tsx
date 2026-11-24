@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useSingleFormError } from "@/hooks/use-single-form-error";
 import { toast } from "@/lib/toast";
 import { Check, PaperPlaneRight, WarningCircle } from "@phosphor-icons/react/dist/ssr";
 import {
@@ -57,6 +58,7 @@ export function DeficiencyNoticeModal({
       feedbackRemarks: "",
     },
   });
+  useSingleFormError(form);
 
   if (!request) return null;
 

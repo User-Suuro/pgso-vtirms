@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useForm, type FieldErrors } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useSingleFormError } from "@/hooks/use-single-form-error";
 import { Power, CircleNotch, Calendar, FileText, CheckCircle, Clock, Warning } from "@phosphor-icons/react/dist/ssr";
 import {
   Dialog,
@@ -61,6 +62,7 @@ export function UpdateDutyModal({
       : undefined,
     mode: "onTouched",
   });
+  useSingleFormError(form);
 
   const selectedStatus = form.watch("dutyStatus");
 

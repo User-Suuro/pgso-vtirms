@@ -371,15 +371,24 @@ export async function getTripTicketsAction(): Promise<TripTicketsPageData> {
 
 /**
  * Retrieves dropdown options (offices, pool vehicles, qualified drivers)
- * needed for the dedicated New Trip Ticket creation page.
+ * needed for Walk-In and TTP Request Review / Dispatch pages.
+ * Automatically filters out vehicles and drivers already assigned to sibling
+ * convoy units or overlapping scheduled / in-transit dispatches.
  */
-export async function getCreateTripTicketOptionsAction(): Promise<CreateTripTicketOptions> {
+export async function getCreateTripTicketOptionsAction(scheduleFilter?: {
+  departureDate?: string;
+  returnDate?: string;
+  travelOrderNo?: string | null;
+  excludeRequestId?: number;
+  currentVehicleId?: number | null;
+  currentDriverId?: number | null;
+}): Promise<CreateTripTicketOptions> {
   const dbStatus = await checkDatabaseConnection();
   if (!dbStatus.isConnected) {
     throw new Error("Database connection unavailable");
   }
 
-  const [officesRaw, vehiclesRaw, driversRaw] = await Promise.all([
+  const [officesRaw, vehiclesRaw, driversRaw, activeTickets] = await Promise.all([
     db
       .select({
         id: schema.offices.id,
@@ -399,31 +408,106 @@ export async function getCreateTripTicketOptionsAction(): Promise<CreateTripTick
           eq(schema.users.isActive, true)
         )
       ),
+
+    db
+      .select({
+        tt: schema.tripTickets,
+        req: schema.tripRequests,
+      })
+      .from(schema.tripTickets)
+      .innerJoin(
+        schema.tripRequests,
+        eq(schema.tripTickets.tripRequestId, schema.tripRequests.id)
+      )
+      .where(inArray(schema.tripTickets.status, ["in_transit", "scheduled"])),
   ]);
 
-  const vehicles: AvailableVehicleOption[] = vehiclesRaw.map((v) => ({
-    id: v.id,
-    plateNo: v.plateNo,
-    brand: v.brand,
-    model: v.model,
-    yearModel: v.yearModel,
-    vehicleType: v.vehicleType,
-    fuelType: v.fuelType,
-    status: v.status,
-    assignedOffice: v.assignedOffice,
-    odometerKm: v.odometerKm,
-    fuelBalanceLiters: v.fuelBalanceLiters,
-  }));
+  const todayIso = toISODateOnly(new Date());
+  const targetStart = scheduleFilter?.departureDate || todayIso;
+  const targetEnd = scheduleFilter?.returnDate || targetStart;
+  const cleanTargetTo = (scheduleFilter?.travelOrderNo || "").trim().toLowerCase();
 
-  const drivers: AvailableDriverOption[] = driversRaw.map((d) => ({
-    id: d.id,
-    fullName: d.fullName,
-    employeeId: d.employeeId,
-    dutyStatus: d.dutyStatus,
-    licenseNo: d.licenseNo,
-    licenseExpiry: d.licenseExpiry ? String(d.licenseExpiry) : null,
-    employmentType: d.employmentType,
-  }));
+  const busyVehicleIds = new Set<number>();
+  const busyDriverIds = new Set<number>();
+
+  for (const { tt, req } of activeTickets) {
+    if (
+      scheduleFilter?.excludeRequestId &&
+      tt.tripRequestId === scheduleFilter.excludeRequestId
+    ) {
+      continue;
+    }
+
+    const otherStart = toISODateOnly(tt.departureDateTime || req.departureDate);
+    const otherEnd = toISODateOnly(tt.returnDateTime || req.returnDate) || otherStart;
+    const otherTo = (tt.travelOrderNo || req.travelOrderNo || "")
+      .trim()
+      .toLowerCase();
+
+    const isSameConvoyTo =
+      Boolean(cleanTargetTo) &&
+      cleanTargetTo !== "follow-up to due" &&
+      cleanTargetTo !== "emergency-dispatch-pending" &&
+      otherTo === cleanTargetTo;
+
+    const overlapsSchedule = scheduleFilter
+      ? Boolean(otherStart && otherStart <= targetEnd && otherEnd >= targetStart)
+      : tt.status === "in_transit" &&
+        Boolean(otherStart && otherStart <= todayIso && otherEnd >= todayIso);
+
+    if (isSameConvoyTo || overlapsSchedule) {
+      if (tt.vehicleId) busyVehicleIds.add(tt.vehicleId);
+      if (tt.driverId) busyDriverIds.add(tt.driverId);
+      if (tt.relayDriverId) busyDriverIds.add(tt.relayDriverId);
+    }
+  }
+
+  const compliantStatuses = new Set([
+    "compliant_active",
+    "exempt_active",
+    "expiring_soon",
+  ]);
+
+  const vehicles: AvailableVehicleOption[] = vehiclesRaw
+    .filter((v) => {
+      if (scheduleFilter?.currentVehicleId && v.id === scheduleFilter.currentVehicleId) {
+        return true;
+      }
+      return compliantStatuses.has(v.status) && !busyVehicleIds.has(v.id);
+    })
+    .map((v) => ({
+      id: v.id,
+      plateNo: v.plateNo,
+      brand: v.brand,
+      model: v.model,
+      yearModel: v.yearModel,
+      vehicleType: v.vehicleType,
+      fuelType: v.fuelType,
+      status: v.status,
+      assignedOffice: v.assignedOffice,
+      odometerKm: v.odometerKm,
+      fuelBalanceLiters: v.fuelBalanceLiters,
+    }));
+
+  const drivers: AvailableDriverOption[] = driversRaw
+    .filter((d) => {
+      if (scheduleFilter?.currentDriverId && d.id === scheduleFilter.currentDriverId) {
+        return true;
+      }
+      if (d.dutyStatus === "on_leave") return false;
+      const expIso = d.licenseExpiry ? toISODateOnly(d.licenseExpiry) : "";
+      if (expIso && expIso < todayIso) return false;
+      return !busyDriverIds.has(d.id);
+    })
+    .map((d) => ({
+      id: d.id,
+      fullName: d.fullName,
+      employeeId: d.employeeId,
+      dutyStatus: d.dutyStatus,
+      licenseNo: d.licenseNo,
+      licenseExpiry: d.licenseExpiry ? String(d.licenseExpiry) : null,
+      employmentType: d.employmentType,
+    }));
 
   return {
     offices: officesRaw,

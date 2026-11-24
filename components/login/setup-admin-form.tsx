@@ -5,6 +5,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useForm, type FieldErrors } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useSingleFormError } from "@/hooks/use-single-form-error";
 import { Eye, EyeSlash, ShieldCheck, WarningCircle } from "@phosphor-icons/react/dist/ssr";
 
 import { Card, CardContent } from "@/components/ui/card";
@@ -61,6 +62,7 @@ export function SetupAdminForm() {
       confirmPassword: "",
     },
   });
+  useSingleFormError(form);
 
   const { isSubmitting } = form.formState;
 

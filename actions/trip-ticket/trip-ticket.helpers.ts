@@ -1,6 +1,8 @@
-import { eq, inArray } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
+import { getEncryptedFileUrl } from "@/lib/file-security";
+import { DEFAULT_NEXT_RIS_COUNTER } from "@/types/settings.types";
 import type { ConvoyUnitSummary } from "@/types/trip-ticket.types";
 
 export function toISODateOnly(val: unknown): string {
@@ -55,8 +57,56 @@ export async function getFileMeta(fileId: number | null | undefined) {
   return {
     id: f.id,
     filename: f.originalFilename,
-    url: `/api/files/${f.id}`,
+    url: getEncryptedFileUrl(f.id, { scope: "trip_ticket_doc" }),
   };
+}
+
+/**
+ * Allocates the next unique RIS sequence number using both system_settings and
+ * the maximum existing ris_sequence_no, then persists next_ris_counter.
+ */
+export async function allocateNextRisSequence(): Promise<number> {
+  const [counterSetting] = await db
+    .select()
+    .from(schema.systemSettings)
+    .where(eq(schema.systemSettings.settingKey, "next_ris_counter"));
+
+  const [maxRow] = await db
+    .select({
+      maxSeq: sql<number | null>`MAX(CASE WHEN ${schema.risIssuances.risSequenceNo} < 1000000 THEN ${schema.risIssuances.risSequenceNo} ELSE NULL END)`,
+    })
+    .from(schema.risIssuances);
+
+  const fromSetting = counterSetting
+    ? parseInt(counterSetting.value, 10) || DEFAULT_NEXT_RIS_COUNTER
+    : DEFAULT_NEXT_RIS_COUNTER;
+  const fromDbMax = (Number(maxRow?.maxSeq) || 0) + 1;
+  let nextSeq = Math.max(fromSetting, fromDbMax, DEFAULT_NEXT_RIS_COUNTER);
+
+  while (true) {
+    const [collision] = await db
+      .select({ id: schema.risIssuances.id })
+      .from(schema.risIssuances)
+      .where(eq(schema.risIssuances.risSequenceNo, nextSeq));
+    if (!collision) break;
+    nextSeq += 1;
+  }
+
+  const nextCounterValue = String(nextSeq + 1);
+  if (counterSetting) {
+    await db
+      .update(schema.systemSettings)
+      .set({ value: nextCounterValue })
+      .where(eq(schema.systemSettings.settingKey, "next_ris_counter"));
+  } else {
+    await db.insert(schema.systemSettings).values({
+      settingKey: "next_ris_counter",
+      value: nextCounterValue,
+      description: "Next sequential Requisition & Issue Slip (RIS) control number",
+    });
+  }
+
+  return nextSeq;
 }
 
 /**

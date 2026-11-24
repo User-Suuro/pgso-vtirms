@@ -23,6 +23,7 @@ import type { RoSubmittedBatchSummary } from "@/types/ro.types";
 interface RoSubmittedScreenProps {
   summary: RoSubmittedBatchSummary;
   batchCount: number;
+  maxConvoyUnitsCap?: number;
   isFinalizing: boolean;
   onRequestWithSameTo: () => void;
   onBackToMyRequests: () => void;
@@ -31,11 +32,13 @@ interface RoSubmittedScreenProps {
 export function RoSubmittedScreen({
   summary,
   batchCount,
+  maxConvoyUnitsCap = 5,
   isFinalizing,
   onRequestWithSameTo,
   onBackToMyRequests,
 }: RoSubmittedScreenProps) {
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
+  const isConvoyCapReached = batchCount >= maxConvoyUnitsCap;
 
   return (
     <div className="space-y-4 max-w-lg mx-auto py-2 sm:py-6">
@@ -193,17 +196,27 @@ export function RoSubmittedScreen({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <Button
-              type="button"
-              variant="outline"
-              disabled={isFinalizing}
-              onClick={onRequestWithSameTo}
-              className="h-10 text-xs font-bold gap-2 cursor-pointer"
-            >
-              <Plus className="size-4 text-primary" />
-              <span>Request with Same TO</span>
-            </Button>
+          <div
+            className={`grid grid-cols-1 ${
+              maxConvoyUnitsCap > 1 ? "sm:grid-cols-2" : ""
+            } gap-3`}
+          >
+            {maxConvoyUnitsCap > 1 && (
+              <Button
+                type="button"
+                variant="outline"
+                disabled={isFinalizing || isConvoyCapReached}
+                onClick={onRequestWithSameTo}
+                className="h-10 text-xs font-bold gap-2 cursor-pointer"
+              >
+                <Plus className="size-4 text-primary" />
+                <span>
+                  {isConvoyCapReached
+                    ? `Convoy Cap Reached (${batchCount}/${maxConvoyUnitsCap})`
+                    : `Request with Same TO (${batchCount}/${maxConvoyUnitsCap})`}
+                </span>
+              </Button>
+            )}
 
             <Button
               type="button"

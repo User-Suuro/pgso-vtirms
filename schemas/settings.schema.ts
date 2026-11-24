@@ -1,4 +1,8 @@
 import { z } from "zod";
+import {
+  MAX_CONVOY_VEHICLES_LIMIT,
+  MIN_CONVOY_VEHICLES_LIMIT,
+} from "@/types/settings.types";
 
 const fuelPriceSchema = (label: string) =>
   z
@@ -33,6 +37,20 @@ export const systemSettingsSchema = z.object({
     .int("Enter a whole number of days")
     .min(1, "Inactivity threshold must be at least 1 day")
     .max(365, "Inactivity threshold cannot exceed 365 days"),
+  maxConvoyVehicles: z
+    .number({
+      message: "Maximum convoy vehicles must be a valid number",
+    })
+    .int("Enter a whole number of vehicles")
+    .min(
+      MIN_CONVOY_VEHICLES_LIMIT,
+      `Convoy vehicle limit must be at least ${MIN_CONVOY_VEHICLES_LIMIT} unit`
+    )
+    .max(
+      MAX_CONVOY_VEHICLES_LIMIT,
+      `Convoy vehicle limit cannot exceed ${MAX_CONVOY_VEHICLES_LIMIT} units per Travel Order`
+    )
+    .optional(),
   fuelPriceDiesel: fuelPriceSchema("Diesel").optional(),
   fuelPriceGasoline: fuelPriceSchema("Gasoline").optional(),
 });

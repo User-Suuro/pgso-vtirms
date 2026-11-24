@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormProvider, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useSingleFormError } from "@/hooks/use-single-form-error";
 import { CaretRight, Check, ListBullets, Warning } from "@phosphor-icons/react/dist/ssr";
 import { toast } from "@/lib/toast";
 import { Form } from "@/components/ui/form";
@@ -81,14 +82,14 @@ export function RoNewRequestWizard({
   const preselectedVeh = initialVehicleId
     ? options.officeVehicles.find((v) => v.id === initialVehicleId)
     : undefined;
-  const defaultVehicleId = preselectedVeh?.id ?? options.officeVehicles[0]?.id ?? 0;
+  const defaultVehicleId = preselectedVeh?.id ?? 0;
 
-  const todayIso = new Date().toISOString().slice(0, 10);
+  const todayIso = options.todayIso || editPayload?.values.departureDate || "2026-01-01";
 
   const form = useForm<RoNewRequestInput>({
     resolver: zodResolver(roNewRequestSchema),
-    mode: "onSubmit",
-    reValidateMode: "onSubmit",
+    mode: "onTouched",
+    reValidateMode: "onChange",
     defaultValues: editPayload?.values ?? {
       isEmergency: false,
       urgentReason: "",
@@ -129,7 +130,7 @@ export function RoNewRequestWizard({
           seaterCount: 8,
           preferredVehicleType: "Passenger Van (12-15 Seaters • HiAce)",
           cargoSpecs: "",
-          vehicleId: preselectedVeh?.id ?? options.officeVehicles[0]?.id ?? null,
+          vehicleId: preselectedVeh?.id ?? null,
           driverId: options.officeDrivers[0]?.id ?? null,
           fuelLiters: "40",
         },
@@ -153,6 +154,7 @@ export function RoNewRequestWizard({
       approvalMode: "paper",
     },
   });
+  useSingleFormError(form);
 
   useEffect(() => {
     activeDraftToRef.current = draftTravelOrderNo;
@@ -374,9 +376,13 @@ export function RoNewRequestWizard({
       if (editPayload) {
         const res = await resubmitRoFullRequestAction(editPayload.requestId, values);
         if (!res.success) {
-          toast.error("Resubmission Failed", {
-            description: res.error || "Please review all required fields.",
-          });
+          if (res.error && res.error.toLowerCase().includes("travel order")) {
+            focusAndShowSingleError("travelOrderNo", res.error, 1);
+          } else {
+            toast.error("Resubmission Failed", {
+              description: res.error || "Please review all required fields.",
+            });
+          }
           return;
         }
         toast.success(
@@ -392,9 +398,13 @@ export function RoNewRequestWizard({
 
       const res = await submitRoRequestAction(values);
       if (!res.success || !res.summary) {
-        toast.error("Submission Failed", {
-          description: res.error || "Please review all required fields.",
-        });
+        if (res.error && res.error.toLowerCase().includes("travel order")) {
+          focusAndShowSingleError("travelOrderNo", res.error, 1);
+        } else {
+          toast.error("Submission Failed", {
+            description: res.error || "Please review all required fields.",
+          });
+        }
         return;
       }
 
@@ -453,6 +463,7 @@ export function RoNewRequestWizard({
       <RoSubmittedScreen
         summary={submittedSummary}
         batchCount={batchRequestNumbers.length}
+        maxConvoyUnitsCap={options.maxConvoyUnitsCap ?? 5}
         isFinalizing={isFinalizing}
         onRequestWithSameTo={handleRequestWithSameTo}
         onBackToMyRequests={handleBackToMyRequests}
@@ -525,6 +536,7 @@ export function RoNewRequestWizard({
               <button
                 key={step.id}
                 type="button"
+                suppressHydrationWarning
                 onClick={() => {
                   if (editPayload || step.id < currentStep) {
                     setCurrentStep(step.id);

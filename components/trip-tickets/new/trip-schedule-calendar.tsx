@@ -10,8 +10,8 @@ import {
   ArrowRight,
 } from "@phosphor-icons/react/dist/ssr";
 import { Button } from "@/components/ui/button";
-import { TimePicker } from "@/components/ui/time-picker";
 import { Badge } from "@/components/ui/badge";
+import { TimeInputField } from "@/components/shared/time-input-field";
 import { cn } from "cn";
 
 interface TripScheduleCalendarProps {
@@ -455,36 +455,16 @@ export function TripScheduleCalendar({
               </Badge>
             </div>
 
-            <div className="grid grid-cols-3 gap-1.5">
-              {[
+            <TimeInputField
+              value={departureTime}
+              onChange={onDepartureTimeChange}
+              ariaLabel="Authorized departure start time"
+              presets={[
                 { time: "06:00", label: "06:00 AM (Early)" },
                 { time: "08:00", label: "08:00 AM (Standard)" },
                 { time: "13:00", label: "01:00 PM (Afternoon)" },
-              ].map(({ time, label }) => (
-                <button
-                  key={time}
-                  type="button"
-                  onClick={() => onDepartureTimeChange(time)}
-                  className={cn(
-                    "text-[10px] py-1 px-1.5 rounded-md border font-medium text-center transition-colors cursor-pointer",
-                    departureTime === time
-                      ? "bg-primary text-primary-foreground border-primary font-bold shadow-2xs"
-                      : "bg-background border-border text-muted-foreground hover:text-foreground hover:bg-muted/50"
-                  )}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-
-            <div>
-              <TimePicker
-                value={departureTime}
-                onChange={onDepartureTimeChange}
-                placeholder="Pick departure time"
-                className="h-9 text-xs bg-background"
-              />
-            </div>
+              ]}
+            />
           </div>
 
           {/* Divider */}
@@ -502,36 +482,16 @@ export function TripScheduleCalendar({
               </Badge>
             </div>
 
-            <div className="grid grid-cols-3 gap-1.5">
-              {[
+            <TimeInputField
+              value={returnTime}
+              onChange={onReturnTimeChange}
+              ariaLabel="Authorized expected return time"
+              presets={[
                 { time: "12:00", label: "12:00 PM (Noon)" },
                 { time: "17:00", label: "05:00 PM (Office Close)" },
                 { time: "20:00", label: "08:00 PM (Evening)" },
-              ].map(({ time, label }) => (
-                <button
-                  key={time}
-                  type="button"
-                  onClick={() => onReturnTimeChange(time)}
-                  className={cn(
-                    "text-[10px] py-1 px-1.5 rounded-md border font-medium text-center transition-colors cursor-pointer",
-                    returnTime === time
-                      ? "bg-primary text-primary-foreground border-primary font-bold shadow-2xs"
-                      : "bg-background border-border text-muted-foreground hover:text-foreground hover:bg-muted/50"
-                  )}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-
-            <div>
-              <TimePicker
-                value={returnTime}
-                onChange={onReturnTimeChange}
-                placeholder="Pick return time"
-                className="h-9 text-xs bg-background"
-              />
-            </div>
+              ]}
+            />
           </div>
 
           {/* Visual Route Timeline Summary Card */}

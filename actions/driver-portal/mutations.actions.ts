@@ -6,12 +6,17 @@ import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { getSession } from "@/lib/auth";
 import { logTripRequestActivity } from "@/lib/trip-request-activity";
+import { formatDate } from "@/lib/format-date";
 import {
   startDriverTripSchema,
   submitDriverFieldLogSchema,
   type SubmitDriverFieldLogInput,
 } from "@/schemas/driver-portal.schema";
-import { parsePassengerList } from "./driver-portal.helpers";
+import {
+  evaluateDriverScheduleWindow,
+  parsePassengerList,
+  toIsoDateOnly,
+} from "./driver-portal.helpers";
 
 export async function startDriverTripAction(input: { tripTicketId: number }) {
   const session = await getSession();
@@ -42,6 +47,35 @@ export async function startDriverTripAction(input: { tripTicketId: number }) {
   }
 
   if (tt.status === "scheduled") {
+    const [req] = await db
+      .select()
+      .from(schema.tripRequests)
+      .where(eq(schema.tripRequests.id, tt.tripRequestId));
+
+    if (req) {
+      const depIso = toIsoDateOnly(req.departureDate);
+      const retIso = toIsoDateOnly(req.returnDate) || depIso;
+      const scheduleEval = evaluateDriverScheduleWindow({
+        status: "scheduled",
+        isEmergency: Boolean(tt.isEmergency || req.isEmergency),
+        departureDateIso: depIso,
+        returnDateIso: retIso,
+        departureDateLabel: formatDate(req.departureDate),
+        returnDateLabel: formatDate(req.returnDate),
+        departureTimeRaw: req.departureTime,
+        returnTimeRaw: req.returnTime,
+      });
+
+      if (scheduleEval.isStartLocked) {
+        return {
+          success: false as const,
+          error:
+            scheduleEval.scheduleFlagReason ||
+            "Dispatch window is currently locked. Coordinate with PGSO TTP to reschedule.",
+        };
+      }
+    }
+
     await db
       .update(schema.tripTickets)
       .set({ status: "in_transit" })

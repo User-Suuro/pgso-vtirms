@@ -3,6 +3,7 @@ import { cookies, headers } from "next/headers";
 import crypto from "crypto";
 
 const SESSION_COOKIE_NAME = "vtirms_session";
+const REMEMBER_USER_COOKIE_NAME = "vtirms_remember_user";
 const SESSION_SECRET =
   process.env.SESSION_SECRET || "pgso-vtirms-secure-session-key-camarines-norte-2026";
 
@@ -59,18 +60,47 @@ async function isHttpsRequest(): Promise<boolean> {
   return forwardedProto.includes("https") || origin.startsWith("https://");
 }
 
-export async function createSession(user: AuthSessionUser): Promise<void> {
+export async function createSession(
+  user: AuthSessionUser,
+  options?: { rememberMe?: boolean; rememberedIdentifier?: string }
+): Promise<void> {
   const token = signSession(user);
   const cookieStore = await cookies();
   const useSecureCookie = await isHttpsRequest();
+  const rememberMe = Boolean(options?.rememberMe);
 
   cookieStore.set(SESSION_COOKIE_NAME, token, {
     httpOnly: true,
     secure: useSecureCookie,
     sameSite: "lax",
     path: "/",
-    maxAge: 60 * 60 * 24 * 7, // 7 days
+    ...(rememberMe ? { maxAge: 60 * 60 * 24 * 30 } : {}),
   });
+
+  if (rememberMe && options?.rememberedIdentifier?.trim()) {
+    cookieStore.set(REMEMBER_USER_COOKIE_NAME, options.rememberedIdentifier.trim(), {
+      httpOnly: true,
+      secure: useSecureCookie,
+      sameSite: "lax",
+      path: "/",
+      maxAge: 60 * 60 * 24 * 30,
+    });
+  } else if (options && !rememberMe) {
+    cookieStore.set(REMEMBER_USER_COOKIE_NAME, "", {
+      httpOnly: true,
+      secure: useSecureCookie,
+      sameSite: "lax",
+      path: "/",
+      expires: new Date(0),
+      maxAge: 0,
+    });
+    cookieStore.delete(REMEMBER_USER_COOKIE_NAME);
+  }
+}
+
+export async function getRememberedLoginIdentifier(): Promise<string> {
+  const cookieStore = await cookies();
+  return cookieStore.get(REMEMBER_USER_COOKIE_NAME)?.value?.trim() || "";
 }
 
 export async function getSession(): Promise<AuthSessionUser | null> {

@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { eq, or } from "drizzle-orm";
+import { and, eq, or } from "drizzle-orm";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { formatDate } from "@/lib/format-date";
@@ -68,17 +68,27 @@ export async function endorseRoOfficeHeadAction(input: { requestId: number }) {
 
   const nextStatus =
     req.approvalMode === "paper" ? "pending_dispatch" : "pending_executive";
+  const approvedAt = new Date();
+  const cleanTo = (req.travelOrderNo || "").trim();
 
   await db
     .update(schema.tripRequests)
     .set({
       officeHeadApprovedById: session.id,
-      officeHeadApprovedAt: new Date(),
+      officeHeadApprovedAt: approvedAt,
       status: nextStatus,
       deficiencyReason: null,
       deficiencyRemarks: null,
     })
-    .where(eq(schema.tripRequests.id, req.id));
+    .where(
+      cleanTo
+        ? and(
+            eq(schema.tripRequests.travelOrderNo, cleanTo),
+            eq(schema.tripRequests.requestingOffice, req.requestingOffice),
+            eq(schema.tripRequests.status, "pending_office_head")
+          )
+        : eq(schema.tripRequests.id, req.id)
+    );
 
   revalidatePath("/dashboard");
   revalidatePath("/ro/approvals");

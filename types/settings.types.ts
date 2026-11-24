@@ -2,6 +2,7 @@ export interface SystemSettings {
   renewalWindowMonths: number;
   expiringThresholdDays: number;
   userInactivityThresholdDays?: number;
+  maxConvoyVehicles?: number;
   fuelPriceDiesel?: string;
   fuelPriceGasoline?: string;
   fuelPriceUpdatedAt?: string;
@@ -15,6 +16,9 @@ export interface SystemSettings {
 export const DEFAULT_RENEWAL_WINDOW_MONTHS = 3;
 export const DEFAULT_EXPIRING_THRESHOLD_DAYS = 30;
 export const DEFAULT_USER_INACTIVITY_THRESHOLD_DAYS = 7;
+export const DEFAULT_MAX_CONVOY_VEHICLES = 5;
+export const MIN_CONVOY_VEHICLES_LIMIT = 1;
+export const MAX_CONVOY_VEHICLES_LIMIT = 15;
 export const DEFAULT_FUEL_PRICE_DIESEL = "68.50";
 export const DEFAULT_FUEL_PRICE_GASOLINE = "66.20";
 export const DEFAULT_NEXT_RIS_COUNTER = 3206;

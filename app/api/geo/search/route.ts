@@ -83,7 +83,7 @@ async function searchNominatim(query: string): Promise<GeoLocationResult[]> {
     const searchQuery = query.toLowerCase().includes("philippines") ? query : `${query}, Philippines`;
     const nominatimUrl = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(
       searchQuery
-    )}&format=json&addressdetails=1&limit=6&countrycodes=ph`;
+    )}&format=json&addressdetails=1&limit=12&countrycodes=ph`;
 
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 3500);
@@ -133,7 +133,7 @@ async function searchPhoton(query: string): Promise<GeoLocationResult[]> {
     // Geographic bias centered on Camarines Norte: 14.1166° N, 122.9553° E
     const photonUrl = `https://photon.komoot.io/api/?q=${encodeURIComponent(
       query
-    )}&lat=14.1166&lon=122.9553&limit=6&lang=en`;
+    )}&lat=14.1166&lon=122.9553&limit=12&lang=en`;
 
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 3500);
@@ -318,14 +318,13 @@ export async function GET(request: NextRequest) {
   // 2. Query Local Database first (Preloaded + Previously Cached Locations)
   let dbResults: GeoLocationResult[] = [];
   try {
-    dbResults = await searchDatabaseLocations(query, 8);
+    dbResults = await searchDatabaseLocations(query, query ? 12 : 16);
   } catch (err) {
     console.warn("Database geo search warning:", err);
   }
 
-  // If query is empty or database has sufficient authoritative results, return immediately!
-  // Saves external API calls, works 100% offline, and costs 0 tokens.
-  if (!query || dbResults.length >= 4) {
+  // If query is empty (focus state) or 1 char, return curated provincial & regional destinations immediately
+  if (!query || query.length < 2 || dbResults.length >= 12) {
     searchCache.set(queryLower, { timestamp: Date.now(), data: dbResults, source: "database" });
     return NextResponse.json({
       success: true,
@@ -336,7 +335,7 @@ export async function GET(request: NextRequest) {
     });
   }
 
-  // 3. Cascading Multi-Provider External Fallback Engine
+  // 3. Cascading Multi-Provider External Fallback Engine (merges with local DB results)
   const forceProvider = searchParams.get("forceProvider")?.toLowerCase();
   let externalResults: GeoLocationResult[] = [];
   let successfulProvider = "database";
@@ -351,23 +350,21 @@ export async function GET(request: NextRequest) {
     externalResults = await searchNominatim(query);
     successfulProvider = "nominatim";
   } else {
-    // Tier 1: OpenStreetMap Nominatim
-    if (externalResults.length === 0) {
-      externalResults = await searchNominatim(query);
-      if (externalResults.length > 0) {
-        successfulProvider = "nominatim";
-      }
+    // Tier 1 + 2 in parallel for broader Philippinebarangay, landmark, and street coverage
+    const [nominatimHits, photonHits] = await Promise.all([
+      searchNominatim(query),
+      searchPhoton(query),
+    ]);
+    externalResults = [...photonHits, ...nominatimHits];
+    if (photonHits.length > 0 && nominatimHits.length > 0) {
+      successfulProvider = "nominatim+photon";
+    } else if (nominatimHits.length > 0) {
+      successfulProvider = "nominatim";
+    } else if (photonHits.length > 0) {
+      successfulProvider = "photon";
     }
 
-    // Tier 2: Photon by Komoot (Free OpenStreetMap geocoder fallback with coordinate bias)
-    if (externalResults.length === 0) {
-      externalResults = await searchPhoton(query);
-      if (externalResults.length > 0) {
-        successfulProvider = "photon";
-      }
-    }
-
-    // Tier 3: Open-Meteo Geocoding (Free high-speed global geocoding API fallback)
+    // Tier 3: Open-Meteo Geocoding fallback
     if (externalResults.length === 0) {
       externalResults = await searchOpenMeteo(query);
       if (externalResults.length > 0) {
@@ -403,15 +400,18 @@ export async function GET(request: NextRequest) {
 
   // Merge & deduplicate results (database items take precedence over external results)
   const combinedMap = new Map<string, GeoLocationResult>();
-  dbResults.forEach((r) => combinedMap.set(r.name.toLowerCase().trim(), r));
+  dbResults.forEach((r) => {
+    const key = `${r.name.toLowerCase().trim()}::${(r.municipality || "").toLowerCase().trim()}`;
+    combinedMap.set(key, r);
+  });
   externalResults.forEach((r) => {
-    const key = r.name.toLowerCase().trim();
+    const key = `${r.name.toLowerCase().trim()}::${(r.municipality || "").toLowerCase().trim()}`;
     if (!combinedMap.has(key)) {
       combinedMap.set(key, r);
     }
   });
 
-  const finalResults = Array.from(combinedMap.values()).slice(0, 8);
+  const finalResults = Array.from(combinedMap.values()).slice(0, 16);
   const finalSource = dbResults.length > 0 && externalResults.length > 0 ? "hybrid" : successfulProvider;
 
   // Store in memory cache

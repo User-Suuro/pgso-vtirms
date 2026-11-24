@@ -48,6 +48,7 @@ import type {
 interface CreateTripTicketFormProps {
   options: CreateTripTicketOptions;
   nextRisCounter?: number;
+  maxConvoyVehicles?: number;
   fuelPriceDiesel?: string;
   fuelPriceGasoline?: string;
 }
@@ -105,9 +106,11 @@ function getTodayIso(): string {
 export function CreateTripTicketForm({
   options,
   nextRisCounter = 3206,
+  maxConvoyVehicles = 5,
   fuelPriceDiesel = "68.50",
   fuelPriceGasoline = "66.20",
 }: CreateTripTicketFormProps) {
+  const effectiveMaxConvoy = Math.max(1, maxConvoyVehicles);
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [counterMode, setCounterMode] = useState<WalkInCounterMode>("with-to");
   const [approvalMode, setApprovalMode] = useState<"paper" | "digital">("paper");
@@ -141,6 +144,7 @@ export function CreateTripTicketForm({
   const [passengerCount, setPassengerCount] = useState(1);
   const [passengerNames, setPassengerNames] = useState("");
   const [toScan, setToScan] = useState<UploadedScanMeta | null>(null);
+  const [step1Errors, setStep1Errors] = useState<Record<string, string>>({});
 
   // Step 2 & 3 units
   const [units, setUnits] = useState<WalkInUnitDraft[]>(() => [
@@ -251,34 +255,57 @@ export function CreateTripTicketForm({
 
   const validateStep = (targetStep: 1 | 2 | 3 | 4): boolean => {
     if (targetStep > 1) {
+      const nextErrors: Record<string, string> = {};
       if (officeId <= 0) {
         toast.error("Select Requesting Office");
         return false;
       }
       if (counterMode === "civilian" && !civilianOrgName.trim()) {
-        toast.error("Enter Beneficiary Organization / Barangay");
-        return false;
+        nextErrors.civilianOrgName = "Enter Beneficiary Organization / Barangay.";
       }
-      if (!requesterName.trim()) {
-        toast.error("Enter Head of Party / Requesting Official");
-        return false;
+      if (!requesterName.trim() || requesterName.trim().length < 2) {
+        nextErrors.requesterName = "Enter Head of Party / Requesting Official (min 2 characters).";
       }
-      if (counterMode === "with-to" && !travelOrderNo.trim()) {
-        toast.error(
-          "Enter Travel Order Reference No. (or switch to Urgent / Skip TO First)"
-        );
-        return false;
+      const cleanTo = travelOrderNo.trim();
+      if (counterMode === "with-to") {
+        if (!cleanTo || cleanTo.length < 4) {
+          nextErrors.travelOrderNo =
+            "Enter a valid Travel Order No. (minimum 4 characters, e.g. TO-2026-0435).";
+        } else if (cleanTo.length > 60 || !/^[A-Za-z0-9][A-Za-z0-9\-/_.\s]{2,59}$/.test(cleanTo)) {
+          nextErrors.travelOrderNo =
+            "Travel Order No. may only contain letters, numbers, hyphens, or slashes.";
+        }
+      } else if (counterMode === "civilian" && cleanTo && (cleanTo.length < 4 || cleanTo.length > 60)) {
+        nextErrors.travelOrderNo = "Enter a valid GO Endorsement Memo No. (4 to 60 characters).";
       }
-      if (counterMode === "urgent-no-to" && !urgentReason.trim()) {
-        toast.error("Enter Urgent Dispatch Reason");
-        return false;
+      if (counterMode === "urgent-no-to" && (!urgentReason.trim() || urgentReason.trim().length < 5)) {
+        nextErrors.urgentReason = "Enter Urgent Dispatch Reason (minimum 5 characters).";
       }
-      if (!destination.trim() || destination.trim().length > 100) {
-        toast.error("Enter a concise destination (3 to 100 characters)");
-        return false;
+      if (!destination.trim() || destination.trim().length < 3 || destination.trim().length > 200) {
+        nextErrors.destination = "Enter destination route (3 to 200 characters).";
       }
       if (!purpose.trim() || purpose.trim().length < 5) {
-        toast.error("Enter specific mission purpose (minimum 5 characters)");
+        nextErrors.purpose = "Enter specific mission purpose (minimum 5 characters).";
+      }
+      if (departureDate && returnDate && returnDate < departureDate) {
+        nextErrors.schedule = "Return date cannot be earlier than departure date.";
+      } else if (
+        departureDate &&
+        returnDate &&
+        departureDate === returnDate &&
+        departureTime &&
+        returnTime &&
+        returnTime <= departureTime
+      ) {
+        nextErrors.schedule = "Return time must be later than departure time for same-day travel.";
+      }
+
+      const firstErrKey = Object.keys(nextErrors)[0];
+      setStep1Errors(firstErrKey ? { [firstErrKey]: nextErrors[firstErrKey] } : {});
+      if (firstErrKey) {
+        toast.error(nextErrors[firstErrKey]);
+        const el = document.getElementById(`walkin-field-${firstErrKey}`);
+        el?.focus();
         return false;
       }
     }
@@ -302,8 +329,10 @@ export function CreateTripTicketForm({
   };
 
   const handleAddUnit = () => {
-    if (units.length >= 3) {
-      toast.info("Maximum of 3 convoy units per counter batch");
+    if (units.length >= effectiveMaxConvoy) {
+      toast.info(
+        `Maximum of ${effectiveMaxConvoy} convoy unit${effectiveMaxConvoy === 1 ? "" : "s"} per Travel Order under current PGSO settings`
+      );
       return;
     }
     setUnits((prev) => [...prev, createEmptyUnit(baselineLiters, "pool")]);
@@ -723,8 +752,13 @@ export function CreateTripTicketForm({
             {/* Auth Doc Fields */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {counterMode !== "urgent-no-to" && (
-                <div>
-                  <label className="block text-xs font-bold text-foreground mb-1.5">
+                <div className="space-y-1">
+                  <label
+                    htmlFor="walkin-field-travelOrderNo"
+                    className={`block text-xs font-bold mb-1 ${
+                      step1Errors.travelOrderNo ? "text-destructive" : "text-foreground"
+                    }`}
+                  >
                     {counterMode === "civilian"
                       ? "GO Endorsement Memo No."
                       : "Travel Order No."}{" "}
@@ -733,11 +767,48 @@ export function CreateTripTicketForm({
                     )}
                   </label>
                   <Input
+                    id="walkin-field-travelOrderNo"
                     value={travelOrderNo}
-                    onChange={(e) => setTravelOrderNo(e.target.value)}
+                    aria-invalid={Boolean(step1Errors.travelOrderNo)}
+                    onChange={(e) => {
+                      setTravelOrderNo(e.target.value);
+                      if (step1Errors.travelOrderNo) {
+                        setStep1Errors((prev) => ({ ...prev, travelOrderNo: "" }));
+                      }
+                    }}
+                    onBlur={() => {
+                      if (counterMode === "with-to") {
+                        const clean = travelOrderNo.trim();
+                        if (!clean || clean.length < 4) {
+                          setStep1Errors((prev) => ({
+                            ...prev,
+                            travelOrderNo:
+                              "Enter a valid Travel Order No. (min 4 characters, e.g. TO-2026-0435).",
+                          }));
+                        } else if (
+                          clean.length > 60 ||
+                          !/^[A-Za-z0-9][A-Za-z0-9\-/_.\s]{2,59}$/.test(clean)
+                        ) {
+                          setStep1Errors((prev) => ({
+                            ...prev,
+                            travelOrderNo:
+                              "Travel Order No. may only contain letters, numbers, hyphens, or slashes.",
+                          }));
+                        }
+                      }
+                    }}
                     placeholder="TO-2026-0435"
-                    className="h-9 text-xs font-mono font-bold"
+                    className={`h-9 text-xs font-mono font-bold ${
+                      step1Errors.travelOrderNo
+                        ? "border-destructive focus-visible:ring-destructive"
+                        : ""
+                    }`}
                   />
+                  {step1Errors.travelOrderNo && (
+                    <p className="text-xs text-destructive font-medium">
+                      {step1Errors.travelOrderNo}
+                    </p>
+                  )}
                 </div>
               )}
 
@@ -829,10 +900,16 @@ export function CreateTripTicketForm({
             </div>
 
             {/* Destination + GIS Matrix */}
-            <div className="pt-3 border-t border-border/70">
+            <div className="pt-3 border-t border-border/70 space-y-1">
               <DestinationSearchField
                 value={destination}
-                onChange={setDestination}
+                error={Boolean(step1Errors.destination)}
+                onChange={(val) => {
+                  setDestination(val);
+                  if (step1Errors.destination) {
+                    setStep1Errors((prev) => ({ ...prev, destination: "" }));
+                  }
+                }}
                 onCoordinatesChange={(lat, lon) => setRouteCoords({ lat, lon })}
                 onDistanceCalculated={(info) =>
                   setDistanceKm(info.roundTripKm || info.distanceKm)
@@ -844,34 +921,87 @@ export function CreateTripTicketForm({
                   );
                 }}
               />
+              {step1Errors.destination && (
+                <p className="text-xs text-destructive font-medium">
+                  {step1Errors.destination}
+                </p>
+              )}
             </div>
 
             {/* Purpose */}
-            <div>
-              <label className="block text-xs font-bold text-foreground mb-1.5">
+            <div className="space-y-1">
+              <label
+                htmlFor="walkin-field-purpose"
+                className={`block text-xs font-bold mb-1 ${
+                  step1Errors.purpose ? "text-destructive" : "text-foreground"
+                }`}
+              >
                 Authorized Purpose of Travel{" "}
                 <span className="text-destructive">*</span>
               </label>
               <Textarea
+                id="walkin-field-purpose"
                 rows={2}
                 value={purpose}
-                onChange={(e) => setPurpose(e.target.value)}
+                aria-invalid={Boolean(step1Errors.purpose)}
+                onChange={(e) => {
+                  setPurpose(e.target.value);
+                  if (step1Errors.purpose) {
+                    setStep1Errors((prev) => ({ ...prev, purpose: "" }));
+                  }
+                }}
                 placeholder="State official business purpose as written on the Travel Order..."
-                className="text-xs"
+                className={`text-xs ${
+                  step1Errors.purpose
+                    ? "border-destructive focus-visible:ring-destructive"
+                    : ""
+                }`}
               />
+              {step1Errors.purpose && (
+                <p className="text-xs text-destructive font-medium">
+                  {step1Errors.purpose}
+                </p>
+              )}
             </div>
 
             {/* Schedule Calendar & Auto Weekend Detection */}
-            <TripScheduleCalendar
-              departureDate={departureDate}
-              departureTime={departureTime}
-              returnDate={returnDate}
-              returnTime={returnTime}
-              onDepartureDateChange={setDepartureDate}
-              onDepartureTimeChange={setDepartureTime}
-              onReturnDateChange={setReturnDate}
-              onReturnTimeChange={setReturnTime}
-            />
+            <div className="space-y-1">
+              <TripScheduleCalendar
+                departureDate={departureDate}
+                departureTime={departureTime}
+                returnDate={returnDate}
+                returnTime={returnTime}
+                onDepartureDateChange={(d) => {
+                  setDepartureDate(d);
+                  if (step1Errors.schedule) {
+                    setStep1Errors((prev) => ({ ...prev, schedule: "" }));
+                  }
+                }}
+                onDepartureTimeChange={(t) => {
+                  setDepartureTime(t);
+                  if (step1Errors.schedule) {
+                    setStep1Errors((prev) => ({ ...prev, schedule: "" }));
+                  }
+                }}
+                onReturnDateChange={(d) => {
+                  setReturnDate(d);
+                  if (step1Errors.schedule) {
+                    setStep1Errors((prev) => ({ ...prev, schedule: "" }));
+                  }
+                }}
+                onReturnTimeChange={(t) => {
+                  setReturnTime(t);
+                  if (step1Errors.schedule) {
+                    setStep1Errors((prev) => ({ ...prev, schedule: "" }));
+                  }
+                }}
+              />
+              {step1Errors.schedule && (
+                <p className="text-xs text-destructive font-medium">
+                  {step1Errors.schedule}
+                </p>
+              )}
+            </div>
 
             {isWeekendOrBackdated && (
               <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2.5">
@@ -1035,26 +1165,50 @@ export function CreateTripTicketForm({
 
             {/* Convoy Units */}
             <div className="space-y-5">
-              {units.map((unit, idx) => (
-                <WalkinConvoyUnitCard
-                  key={unit.uid}
-                  unit={unit}
-                  index={idx}
-                  unitCode={`${officeShort}-${yearShort}-${String(idx + 1).padStart(4, "0")}`}
-                  officeShort={officeShort}
-                  isCivilian={counterMode === "civilian"}
-                  offices={options.offices}
-                  vehicles={options.vehicles}
-                  drivers={options.drivers}
-                  onChange={(patch) => handleUpdateUnit(unit.uid, patch)}
-                  onRemove={
-                    units.length > 1 ? () => handleRemoveUnit(unit.uid) : undefined
-                  }
-                />
-              ))}
+              {units.map((unit, idx) => {
+                const siblingVehicleIds = new Set(
+                  units
+                    .filter((other) => other.uid !== unit.uid && other.assignedVehicleId)
+                    .map((other) => other.assignedVehicleId as number)
+                );
+                const siblingDriverIds = new Set(
+                  units
+                    .filter((other) => other.uid !== unit.uid)
+                    .flatMap((other) => [other.assignedDriverId, other.relayDriverId])
+                    .filter((id): id is number => typeof id === "number" && id > 0)
+                );
+                const unitVehicles = options.vehicles.filter(
+                  (v) =>
+                    v.id === unit.assignedVehicleId || !siblingVehicleIds.has(v.id)
+                );
+                const unitDrivers = options.drivers.filter(
+                  (d) =>
+                    d.id === unit.assignedDriverId ||
+                    d.id === unit.relayDriverId ||
+                    !siblingDriverIds.has(d.id)
+                );
+
+                return (
+                  <WalkinConvoyUnitCard
+                    key={unit.uid}
+                    unit={unit}
+                    index={idx}
+                    unitCode={`${officeShort}-${yearShort}-${String(idx + 1).padStart(4, "0")}`}
+                    officeShort={officeShort}
+                    isCivilian={counterMode === "civilian"}
+                    offices={options.offices}
+                    vehicles={unitVehicles}
+                    drivers={unitDrivers}
+                    onChange={(patch) => handleUpdateUnit(unit.uid, patch)}
+                    onRemove={
+                      units.length > 1 ? () => handleRemoveUnit(unit.uid) : undefined
+                    }
+                  />
+                );
+              })}
             </div>
 
-            {units.length < 3 && (
+            {units.length < effectiveMaxConvoy && (
               <div className="rounded-xl border border-primary/20 bg-primary/5 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
                 <div className="flex items-start sm:items-center gap-3.5">
                   <div className="size-10 rounded-xl bg-primary/15 text-primary flex items-center justify-center shrink-0">
@@ -1066,11 +1220,11 @@ export function CreateTripTicketForm({
                         Multi-Vehicle Convoy under Same Authorization
                       </h4>
                       <span className="text-[10px] font-mono font-bold text-primary bg-primary/10 px-2 py-0.5 rounded border border-primary/20">
-                        {units.length} {units.length === 1 ? "Unit" : "Units"}
+                        {units.length} of {effectiveMaxConvoy} Units
                       </span>
                     </div>
                     <p className="text-xs text-muted-foreground mt-0.5">
-                      Add a companion unit (up to 3 units). Each gets its own sequential TT # and RIS #.
+                      Add a companion unit (up to {effectiveMaxConvoy} units per Travel Order). Each gets its own sequential TT # and RIS #.
                     </p>
                   </div>
                 </div>

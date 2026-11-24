@@ -23,6 +23,7 @@ export interface TopHeaderUser {
   isOfficeHead?: boolean;
   isActingOic?: boolean;
   isDriver?: boolean;
+  isUsingDefaultPassword?: boolean;
 }
 
 export interface KpiItem {

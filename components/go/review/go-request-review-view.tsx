@@ -15,6 +15,7 @@ import {
 } from "@phosphor-icons/react/dist/ssr";
 import { Button } from "@/components/ui/button";
 import { ApprovalTimelineCard } from "@/components/shared/approval-timeline-card";
+import { DocumentPreviewModal } from "@/components/shared/document-preview-modal";
 import { ReadinessPills } from "@/components/shared/readiness-pills";
 import {
   GoApproveSignModal,
@@ -37,6 +38,11 @@ export function GoRequestReviewView({
 }: GoRequestReviewViewProps) {
   const [approveOpen, setApproveOpen] = useState(false);
   const [returnOpen, setReturnOpen] = useState(false);
+  const [previewDoc, setPreviewDoc] = useState<{
+    title: string;
+    url: string;
+    subtitle?: string;
+  } | null>(null);
 
   const isPending = data.bucket === "pending";
   const isSigned = data.bucket === "signed";
@@ -384,26 +390,36 @@ export function GoRequestReviewView({
                 </p>
 
                 {data.goEndorsementMemoFileUrl && (
-                  <a
-                    href={data.goEndorsementMemoFileUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="w-full h-9 px-3 rounded-lg border border-primary/25 bg-primary/5 hover:bg-primary/10 text-primary font-semibold text-xs flex items-center justify-between gap-2 transition-colors"
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setPreviewDoc({
+                        title: "GO Endorsement Memo",
+                        url: data.goEndorsementMemoFileUrl as string,
+                        subtitle: data.identifier,
+                      })
+                    }
+                    className="w-full h-9 px-3 rounded-lg border border-primary/25 bg-primary/5 hover:bg-primary/10 text-primary font-semibold text-xs flex items-center justify-between gap-2 transition-colors cursor-pointer"
                   >
                     <span className="inline-flex items-center gap-2 truncate">
                       <Eye className="size-4 shrink-0" />
                       <span>View GO Endorsement Memo</span>
                     </span>
                     <FileText className="size-4 shrink-0" />
-                  </a>
+                  </button>
                 )}
 
                 {data.travelOrderFileUrl ? (
-                  <a
-                    href={data.travelOrderFileUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="w-full h-9 px-3 rounded-lg border border-primary/25 bg-primary/5 hover:bg-primary/10 text-primary font-semibold text-xs flex items-center justify-between gap-2 transition-colors"
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setPreviewDoc({
+                        title: "Official Travel Order (TO)",
+                        url: data.travelOrderFileUrl as string,
+                        subtitle: `${data.travelOrderNo} • ${data.identifier}`,
+                      })
+                    }
+                    className="w-full h-9 px-3 rounded-lg border border-primary/25 bg-primary/5 hover:bg-primary/10 text-primary font-semibold text-xs flex items-center justify-between gap-2 transition-colors cursor-pointer"
                   >
                     <span className="inline-flex items-center gap-2 truncate">
                       <Eye className="size-4 shrink-0" />
@@ -412,7 +428,7 @@ export function GoRequestReviewView({
                     <span className="font-mono text-[11px] shrink-0">
                       {data.travelOrderNo}
                     </span>
-                  </a>
+                  </button>
                 ) : data.isEmergency ? (
                   <div className="px-3 py-2 rounded-lg border border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-300 text-[11px] leading-snug">
                     Emergency trip — TO scan due next working day.
@@ -426,18 +442,23 @@ export function GoRequestReviewView({
                 )}
 
                 {secondaryAttachments.map((att) => (
-                  <a
+                  <button
                     key={att.url}
-                    href={att.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="h-9 px-3 rounded-lg border border-border bg-muted/20 hover:bg-muted/40 flex items-center justify-between gap-2 transition-colors"
+                    type="button"
+                    onClick={() =>
+                      setPreviewDoc({
+                        title: att.label,
+                        url: att.url,
+                        subtitle: data.identifier,
+                      })
+                    }
+                    className="w-full h-9 px-3 rounded-lg border border-border bg-muted/20 hover:bg-muted/40 flex items-center justify-between gap-2 transition-colors cursor-pointer text-left"
                   >
                     <span className="font-medium text-foreground truncate">
                       {att.label}
                     </span>
                     <FileText className="size-4 text-primary shrink-0" />
-                  </a>
+                  </button>
                 ))}
 
                 {isDispatchedOrIssued && data.tripTicketNumber ? (
@@ -491,6 +512,16 @@ export function GoRequestReviewView({
         item={data}
         open={returnOpen}
         onOpenChange={setReturnOpen}
+      />
+
+      <DocumentPreviewModal
+        open={Boolean(previewDoc)}
+        onOpenChange={(open) => {
+          if (!open) setPreviewDoc(null);
+        }}
+        title={previewDoc?.title || "Document Preview"}
+        subtitle={previewDoc?.subtitle}
+        url={previewDoc?.url || null}
       />
     </div>
   );

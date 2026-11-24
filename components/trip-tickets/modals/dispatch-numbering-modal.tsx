@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useSingleFormError } from "@/hooks/use-single-form-error";
 import { toast } from "@/lib/toast";
 import {
   Car,
@@ -88,6 +89,7 @@ export function DispatchNumberingModal({
       remarks: "",
     },
   });
+  useSingleFormError(form);
 
   // Keep form updated when request changes
   useEffect(() => {

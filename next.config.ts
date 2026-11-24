@@ -6,6 +6,8 @@ const nextConfig: NextConfig = {
   allowedDevOrigins: [
     "godwin-1.porpoise-hadar.ts.net",
     "**.ts.net",
+    "127.0.0.1",
+    "localhost",
     "192.168.*.*",
     "10.*.*.*",
     "172.16.*.*",

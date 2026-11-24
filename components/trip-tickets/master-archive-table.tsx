@@ -36,6 +36,7 @@ export function MasterArchiveTable({
         id: "tripTicketNumber",
         header: "Trip Ticket #",
         sortValue: (r) => r.tripTicketNumber,
+        sortable: true,
         className: "w-[28%] sm:w-[20%]",
         cell: (r) => (
           <div className="space-y-0.5">
@@ -57,7 +58,9 @@ export function MasterArchiveTable({
       {
         id: "officeAndPurpose",
         header: "Office, Route & Dates",
-        sortValue: (r) => r.requestingOffice,
+        sortValue: (r) =>
+          new Date(r.liquidatedAt || r.createdAt || 0).getTime() || 0,
+        sortable: true,
         className: "w-[42%] sm:w-[36%]",
         cell: (r) => (
           <div className="space-y-0.5 min-w-0">
@@ -192,6 +195,8 @@ export function MasterArchiveTable({
       rowActionTitle={(r) => `Archive Record #${r.tripTicketNumber}`}
       rowActionSubtitle={(r) => `${r.plateNo} — ${r.requestingOffice}`}
       emptyMessage="No historical trip ticket records found in the archive."
+      defaultSortColumn="officeAndPurpose"
+      defaultSortDirection="desc"
       pageSize={8}
       pageSizeOptions={[8, 16, 24]}
     />

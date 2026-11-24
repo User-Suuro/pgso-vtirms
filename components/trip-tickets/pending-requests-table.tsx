@@ -109,6 +109,7 @@ export function PendingRequestsTable({
         id: "officeAndDestination",
         header: "Office & Destination",
         sortValue: (r) => r.requestingOffice,
+        sortable: true,
         className: "w-[50%] sm:w-[32%] md:w-[28%]",
         cell: (r) => (
           <div className="space-y-0.5 min-w-0">
@@ -136,7 +137,8 @@ export function PendingRequestsTable({
       {
         id: "dateRequested",
         header: "Date Requested",
-        sortValue: (r) => r.createdAt || r.departureDate,
+        sortValue: (r) =>
+          new Date(r.createdAt || r.departureDate || 0).getTime() || 0,
         sortable: true,
         className: "hidden md:table-cell md:w-[22%]",
         headerClassName: "hidden md:table-cell",
@@ -177,6 +179,8 @@ export function PendingRequestsTable({
       {
         id: "complianceCheck",
         header: "Status",
+        sortValue: (r) => r.status,
+        sortable: true,
         className: "w-[25%] sm:w-[20%] md:w-[13%]",
         cell: (r) => {
           if (r.status === "deficiency_flagged") {
@@ -343,6 +347,8 @@ export function PendingRequestsTable({
         rowActionTitle={(r) => `Request #${r.requestNumber} Actions`}
         rowActionSubtitle={(r) => `${r.requestingOffice} — ${r.destination}`}
         emptyMessage="No online travel requests pending approval from departmental requesters."
+        defaultSortColumn="dateRequested"
+        defaultSortDirection="desc"
         pageSize={8}
         pageSizeOptions={[8, 16, 24]}
       />

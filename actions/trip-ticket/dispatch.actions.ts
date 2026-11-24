@@ -10,9 +10,15 @@ import { formatDate } from "@/lib/format-date";
 import { logTripRequestActivity } from "@/lib/trip-request-activity";
 import {
   dispatchTripTicketSchema,
+  rescheduleTripTicketSchema,
   type DispatchTripTicketInput,
+  type RescheduleTripTicketInput,
 } from "@/schemas/trip-ticket.schema";
-import { parseTripDateTime, toISODateOnly } from "./trip-ticket.helpers";
+import {
+  allocateNextRisSequence,
+  parseTripDateTime,
+  toISODateOnly,
+} from "./trip-ticket.helpers";
 
 /**
  * Issues official trip ticket and authorizes fuel release for an incoming request.
@@ -75,14 +81,29 @@ export async function dispatchTripTicketAction(input: DispatchTripTicketInput) {
     };
   }
 
-  // Check unique trip ticket number
+  // Check unique trip ticket number (allow resuming if a prior dispatch created the TT without an RIS)
   const [existingTt] = await db
     .select()
     .from(schema.tripTickets)
     .where(eq(schema.tripTickets.tripTicketNumber, data.tripTicketNumber));
 
   if (existingTt) {
-    return { success: false, error: `Trip Ticket number ${data.tripTicketNumber} already exists.` };
+    if (existingTt.tripRequestId !== data.requestId) {
+      return {
+        success: false,
+        error: `Trip Ticket number ${data.tripTicketNumber} already exists.`,
+      };
+    }
+    const [existingRis] = await db
+      .select()
+      .from(schema.risIssuances)
+      .where(eq(schema.risIssuances.tripTicketId, existingTt.id));
+    if (existingRis) {
+      return {
+        success: false,
+        error: `RIS ${existingRis.risNumber} has already been issued for ${data.tripTicketNumber}.`,
+      };
+    }
   }
 
   const isExternalBorrowed =
@@ -150,41 +171,145 @@ export async function dispatchTripTicketAction(input: DispatchTripTicketInput) {
     }
   }
 
+  if (selectedDriverId && data.relayDriverId && selectedDriverId === data.relayDriverId) {
+    return {
+      success: false,
+      error: "Primary driver and relief co-driver cannot be the same person.",
+    };
+  }
+
+  // Enforce Convoy & Overlapping Schedule Availability Lock for both Vehicle and Driver
+  if (selectedVehicleId || selectedDriverId || data.relayDriverId) {
+    const reqStartIso = toISODateOnly(request.departureDate);
+    const reqEndIso = toISODateOnly(request.returnDate) || reqStartIso;
+    const cleanToLower = travelOrderNo.toLowerCase();
+
+    const activeTicketRows = await db
+      .select({
+        tt: schema.tripTickets,
+        req: schema.tripRequests,
+        veh: schema.vehicles,
+        drv: schema.users,
+      })
+      .from(schema.tripTickets)
+      .innerJoin(
+        schema.tripRequests,
+        eq(schema.tripTickets.tripRequestId, schema.tripRequests.id)
+      )
+      .leftJoin(schema.vehicles, eq(schema.tripTickets.vehicleId, schema.vehicles.id))
+      .leftJoin(schema.users, eq(schema.tripTickets.driverId, schema.users.id))
+      .where(inArray(schema.tripTickets.status, ["in_transit", "scheduled"]));
+
+    for (const other of activeTicketRows) {
+      if (existingTt && other.tt.id === existingTt.id) continue;
+      if (other.tt.tripRequestId === data.requestId) continue;
+
+      const otherStart = toISODateOnly(
+        other.tt.departureDateTime || other.req.departureDate
+      );
+      const otherEnd =
+        toISODateOnly(other.tt.returnDateTime || other.req.returnDate) || otherStart;
+      const otherTo = (other.tt.travelOrderNo || other.req.travelOrderNo || "")
+        .trim()
+        .toLowerCase();
+
+      const sameConvoyTo =
+        Boolean(cleanToLower) &&
+        cleanToLower !== "follow-up to due" &&
+        cleanToLower !== "emergency-dispatch-pending" &&
+        otherTo === cleanToLower;
+      const overlapsDates = Boolean(
+        reqStartIso &&
+          otherStart &&
+          otherStart <= reqEndIso &&
+          otherEnd >= reqStartIso
+      );
+
+      if (!sameConvoyTo && !overlapsDates) continue;
+
+      if (selectedVehicleId && other.tt.vehicleId === selectedVehicleId) {
+        return {
+          success: false,
+          error: `Vehicle Availability Conflict: ${other.veh?.plateNo || "Selected vehicle"} is already assigned to ${other.tt.tripTicketNumber}. Select another vehicle.`,
+        };
+      }
+
+      if (
+        selectedDriverId &&
+        (other.tt.driverId === selectedDriverId ||
+          other.tt.relayDriverId === selectedDriverId)
+      ) {
+        return {
+          success: false,
+          error: `Driver Availability Conflict: ${other.drv?.fullName || "Selected driver"} is already assigned to ${other.tt.tripTicketNumber}. Select another driver.`,
+        };
+      }
+
+      if (
+        data.relayDriverId &&
+        (other.tt.driverId === data.relayDriverId ||
+          other.tt.relayDriverId === data.relayDriverId)
+      ) {
+        return {
+          success: false,
+          error: `Relief Driver Conflict: Selected co-driver is already assigned to ${other.tt.tripTicketNumber}.`,
+        };
+      }
+    }
+  }
+
   // Calculate net fuel from RO's approved request estimate (read-only for PGSO)
   const allocatedStr = request.estimatedFuelLiters || data.allocatedLiters || "0.0";
   const deductionStr = data.tankDeductionLiters || "0.0";
   const allocated = parseFloat(allocatedStr) || 0;
   const deduction = parseFloat(deductionStr) || 0;
   const netLiters = Math.max(0, allocated - deduction).toFixed(1);
+  const initialTicketStatus = request.isEmergency ? "in_transit" : "scheduled";
 
-  // Insert trip ticket
-  const [ttResult] = await db.insert(schema.tripTickets).values({
-    officeId: request.officeId || null,
-    ticketYear: new Date().getFullYear(),
-    tripTicketNumber: data.tripTicketNumber,
-    tripRequestId: data.requestId,
-    isEmergency: Boolean(request.isEmergency),
-    vehicleId: selectedVehicleId,
-    driverId: selectedDriverId,
-    relayDriverId: data.relayDriverId || null,
-    travelOrderNo: travelOrderNo || (request.isEmergency ? "EMERGENCY-DISPATCH-PENDING" : null),
-    destination: request.destination,
-    purpose: request.purpose,
-    departureDateTime: parseTripDateTime(request.departureDate, request.departureTime, "08:00"),
-    returnDateTime: parseTripDateTime(request.returnDate, request.returnTime, "17:00"),
-    passengerCount: request.passengerCount,
-    passengerNames: request.passengerNames,
-    status: "in_transit",
-  });
+  // Insert or update trip ticket
+  let ttId: number;
+  if (existingTt) {
+    await db
+      .update(schema.tripTickets)
+      .set({
+        vehicleId: selectedVehicleId,
+        driverId: selectedDriverId,
+        relayDriverId: data.relayDriverId || null,
+        travelOrderNo: travelOrderNo || (request.isEmergency ? "EMERGENCY-DISPATCH-PENDING" : null),
+        destination: request.destination,
+        purpose: request.purpose,
+        departureDateTime: parseTripDateTime(request.departureDate, request.departureTime, "08:00"),
+        returnDateTime: parseTripDateTime(request.returnDate, request.returnTime, "17:00"),
+        passengerCount: request.passengerCount,
+        passengerNames: request.passengerNames,
+        status: initialTicketStatus,
+      })
+      .where(eq(schema.tripTickets.id, existingTt.id));
+    ttId = existingTt.id;
+  } else {
+    const [ttResult] = await db.insert(schema.tripTickets).values({
+      officeId: request.officeId || null,
+      ticketYear: new Date().getFullYear(),
+      tripTicketNumber: data.tripTicketNumber,
+      tripRequestId: data.requestId,
+      isEmergency: Boolean(request.isEmergency),
+      vehicleId: selectedVehicleId,
+      driverId: selectedDriverId,
+      relayDriverId: data.relayDriverId || null,
+      travelOrderNo: travelOrderNo || (request.isEmergency ? "EMERGENCY-DISPATCH-PENDING" : null),
+      destination: request.destination,
+      purpose: request.purpose,
+      departureDateTime: parseTripDateTime(request.departureDate, request.departureTime, "08:00"),
+      returnDateTime: parseTripDateTime(request.returnDate, request.returnTime, "17:00"),
+      passengerCount: request.passengerCount,
+      passengerNames: request.passengerNames,
+      status: initialTicketStatus,
+    });
+    ttId = (ttResult as unknown as { insertId: number }).insertId;
+  }
 
-  const ttId = (ttResult as unknown as { insertId: number }).insertId;
-
-  // Sequential RIS sequence number from settings
-  const [counterSetting] = await db
-    .select()
-    .from(schema.systemSettings)
-    .where(eq(schema.systemSettings.settingKey, "next_ris_counter"));
-  const nextSeq = counterSetting ? parseInt(counterSetting.value, 10) || 3206 : 3206;
+  // Allocate unique sequential RIS control number and persist next_ris_counter
+  const nextSeq = await allocateNextRisSequence();
 
   // Insert RIS issuance mapped directly from trip ticket number
   const risNumber = `RIS-${data.tripTicketNumber.replace("TT-", "")}`;
@@ -200,13 +325,6 @@ export async function dispatchTripTicketAction(input: DispatchTripTicketInput) {
     netIssuedLiters: netLiters,
     remarks: data.remarks || null,
   });
-
-  if (counterSetting) {
-    await db
-      .update(schema.systemSettings)
-      .set({ value: String(nextSeq + 1) })
-      .where(eq(schema.systemSettings.settingKey, "next_ris_counter"));
-  }
 
   // Link any initial itinerary stops for this request to the new trip ticket ID
   await db
@@ -234,8 +352,8 @@ export async function dispatchTripTicketAction(input: DispatchTripTicketInput) {
     });
   }
 
-  // Update driver duty status when dispatched
-  if (selectedDriverId) {
+  // Update driver duty status immediately only when starting in_transit right away (emergency)
+  if (selectedDriverId && initialTicketStatus === "in_transit") {
     await db
       .update(schema.users)
       .set({ dutyStatus: "on_duty" })
@@ -268,6 +386,8 @@ export async function dispatchTripTicketAction(input: DispatchTripTicketInput) {
   });
 
   revalidatePath("/trip-tickets");
+  revalidatePath(`/trip-tickets/${encodeURIComponent(data.tripTicketNumber)}`);
+  revalidatePath(`/trip-tickets/dispatch/${encodeURIComponent(request.requestNumber)}`);
   revalidatePath("/dashboard");
   revalidatePath("/ro/requests");
   revalidatePath("/ro/approvals");
@@ -389,3 +509,82 @@ export async function getRequestForDispatchAction(identifier: string) {
     })),
   };
 }
+
+/**
+ * Reschedules the authorized travel dates and times for a scheduled Trip Ticket
+ * (e.g. when a same-day dispatch lapses past 5:00 PM Capitol office hours).
+ */
+export async function rescheduleTripTicketAction(input: RescheduleTripTicketInput) {
+  const session = await getSession();
+  if (!session || (session.role !== "ttp" && session.role !== "admin")) {
+    return {
+      success: false as const,
+      error: "Unauthorized. Only PGSO Trip Ticket Officers or Admins can reschedule dispatches.",
+    };
+  }
+
+  const parsed = rescheduleTripTicketSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      success: false as const,
+      error: parsed.error.issues[0]?.message || "Check rescheduled date and time values.",
+    };
+  }
+
+  const data = parsed.data;
+  const [tt] = await db
+    .select()
+    .from(schema.tripTickets)
+    .where(eq(schema.tripTickets.id, data.tripTicketId));
+
+  if (!tt) {
+    return { success: false as const, error: "Trip Ticket not found." };
+  }
+
+  if (tt.status !== "scheduled" && tt.status !== "in_transit") {
+    return {
+      success: false as const,
+      error: "Only scheduled or active Trip Tickets can be rescheduled.",
+    };
+  }
+
+  await db
+    .update(schema.tripTickets)
+    .set({
+      departureDateTime: parseTripDateTime(data.departureDate, data.departureTime, "08:00"),
+      returnDateTime: parseTripDateTime(data.returnDate, data.returnTime, "17:00"),
+    })
+    .where(eq(schema.tripTickets.id, tt.id));
+
+  await db
+    .update(schema.tripRequests)
+    .set({
+      departureDate: new Date(data.departureDate),
+      departureTime: data.departureTime,
+      returnDate: new Date(data.returnDate),
+      returnTime: data.returnTime,
+    })
+    .where(eq(schema.tripRequests.id, tt.tripRequestId));
+
+  await logTripRequestActivity({
+    tripRequestId: tt.tripRequestId,
+    actionType: "updated",
+    actorName: session.fullName,
+    actorRole: "PGSO TTP",
+    summary: "Dispatch Schedule Rescheduled",
+    note: `Rescheduled ${tt.tripTicketNumber} to ${formatDate(data.departureDate)} (${data.departureTime} – ${data.returnTime})`,
+  });
+
+  revalidatePath("/trip-tickets");
+  revalidatePath(`/trip-tickets/${encodeURIComponent(tt.tripTicketNumber)}`);
+  revalidatePath("/driver");
+  revalidatePath(`/driver/trips/${encodeURIComponent(tt.tripTicketNumber)}`);
+  revalidatePath("/ro/requests");
+  revalidatePath("/dispatch");
+
+  return {
+    success: true as const,
+    message: `${tt.tripTicketNumber} rescheduled to ${formatDate(data.departureDate)} (${data.departureTime} – ${data.returnTime}).`,
+  };
+}
+

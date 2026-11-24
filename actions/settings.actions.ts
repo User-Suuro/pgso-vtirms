@@ -13,6 +13,9 @@ import {
   DEFAULT_RENEWAL_WINDOW_MONTHS,
   DEFAULT_EXPIRING_THRESHOLD_DAYS,
   DEFAULT_USER_INACTIVITY_THRESHOLD_DAYS,
+  DEFAULT_MAX_CONVOY_VEHICLES,
+  MIN_CONVOY_VEHICLES_LIMIT,
+  MAX_CONVOY_VEHICLES_LIMIT,
   DEFAULT_FUEL_PRICE_DIESEL,
   DEFAULT_FUEL_PRICE_GASOLINE,
   DEFAULT_NEXT_RIS_COUNTER,
@@ -59,6 +62,7 @@ export async function getSystemSettingsAction(): Promise<SystemSettings> {
     const renewalMonthsStr = map.get("renewal_window_months");
     const expiringDaysStr = map.get("expiring_threshold_days");
     const inactivityDaysStr = map.get("user_inactivity_threshold_days");
+    const maxConvoyStr = map.get("max_convoy_vehicles");
     const dieselStr = map.get("fuel_price_diesel");
     const gasolineStr = map.get("fuel_price_gasoline");
     const fuelUpdatedStr = map.get("fuel_price_updated_at");
@@ -78,6 +82,14 @@ export async function getSystemSettingsAction(): Promise<SystemSettings> {
       ? parseInt(inactivityDaysStr, 10) || DEFAULT_USER_INACTIVITY_THRESHOLD_DAYS
       : DEFAULT_USER_INACTIVITY_THRESHOLD_DAYS;
 
+    const parsedMaxConvoy = maxConvoyStr ? parseInt(maxConvoyStr, 10) : NaN;
+    const maxConvoyVehicles = Number.isFinite(parsedMaxConvoy)
+      ? Math.min(
+          MAX_CONVOY_VEHICLES_LIMIT,
+          Math.max(MIN_CONVOY_VEHICLES_LIMIT, parsedMaxConvoy)
+        )
+      : DEFAULT_MAX_CONVOY_VEHICLES;
+
     const lastUpdatedRow = rows.reduce(
       (latest, curr) => (!latest || curr.updatedAt > latest.updatedAt ? curr : latest),
       rows[0]
@@ -87,6 +99,7 @@ export async function getSystemSettingsAction(): Promise<SystemSettings> {
       renewalWindowMonths,
       expiringThresholdDays,
       userInactivityThresholdDays,
+      maxConvoyVehicles,
       fuelPriceDiesel: dieselStr || DEFAULT_FUEL_PRICE_DIESEL,
       fuelPriceGasoline: gasolineStr || DEFAULT_FUEL_PRICE_GASOLINE,
       fuelPriceUpdatedAt: fuelUpdatedStr || undefined,
@@ -105,6 +118,7 @@ export async function getSystemSettingsAction(): Promise<SystemSettings> {
       renewalWindowMonths: DEFAULT_RENEWAL_WINDOW_MONTHS,
       expiringThresholdDays: DEFAULT_EXPIRING_THRESHOLD_DAYS,
       userInactivityThresholdDays: DEFAULT_USER_INACTIVITY_THRESHOLD_DAYS,
+      maxConvoyVehicles: DEFAULT_MAX_CONVOY_VEHICLES,
       fuelPriceDiesel: DEFAULT_FUEL_PRICE_DIESEL,
       fuelPriceGasoline: DEFAULT_FUEL_PRICE_GASOLINE,
       nextRisCounter: DEFAULT_NEXT_RIS_COUNTER,
@@ -139,6 +153,7 @@ export async function updateSystemSettingsAction(
     renewalWindowMonths,
     expiringThresholdDays,
     userInactivityThresholdDays = DEFAULT_USER_INACTIVITY_THRESHOLD_DAYS,
+    maxConvoyVehicles,
     fuelPriceDiesel,
     fuelPriceGasoline,
   } = parsed.data;
@@ -158,6 +173,17 @@ export async function updateSystemSettingsAction(
       "user_inactivity_threshold_days",
       String(userInactivityThresholdDays),
       "Days without login before user account is automatically marked inactive"
+    );
+
+    const resolvedMaxConvoy =
+      typeof maxConvoyVehicles === "number"
+        ? maxConvoyVehicles
+        : (await getSystemSettingsAction()).maxConvoyVehicles ?? DEFAULT_MAX_CONVOY_VEHICLES;
+
+    await upsertSystemSetting(
+      "max_convoy_vehicles",
+      String(resolvedMaxConvoy),
+      "Maximum number of convoy vehicle units permitted under a single Travel Order"
     );
 
     const formattedDiesel = fuelPriceDiesel ? Number(fuelPriceDiesel).toFixed(2) : undefined;
@@ -189,6 +215,8 @@ export async function updateSystemSettingsAction(
     revalidatePath("/dashboard");
     revalidatePath("/insurance-dashboard");
     revalidatePath("/trip-tickets");
+    revalidatePath("/trip-tickets/new");
+    revalidatePath("/ro/requests/new");
     revalidatePath("/liquidation");
 
     return {
@@ -197,6 +225,7 @@ export async function updateSystemSettingsAction(
         renewalWindowMonths,
         expiringThresholdDays,
         userInactivityThresholdDays,
+        maxConvoyVehicles: resolvedMaxConvoy,
         fuelPriceDiesel: formattedDiesel ?? DEFAULT_FUEL_PRICE_DIESEL,
         fuelPriceGasoline: formattedGasoline ?? DEFAULT_FUEL_PRICE_GASOLINE,
         fuelPriceUpdatedAt,
@@ -285,5 +314,6 @@ export async function resetSystemSettingsAction(): Promise<SettingsActionResult>
     renewalWindowMonths: DEFAULT_RENEWAL_WINDOW_MONTHS,
     expiringThresholdDays: DEFAULT_EXPIRING_THRESHOLD_DAYS,
     userInactivityThresholdDays: DEFAULT_USER_INACTIVITY_THRESHOLD_DAYS,
+    maxConvoyVehicles: DEFAULT_MAX_CONVOY_VEHICLES,
   });
 }

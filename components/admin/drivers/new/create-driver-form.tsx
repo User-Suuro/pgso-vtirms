@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useSingleFormError } from "@/hooks/use-single-form-error";
 import {
   ArrowLeft,
   UserCheck,
@@ -104,6 +105,7 @@ export function CreateDriverForm({
     mode: "onSubmit",
     reValidateMode: "onChange",
   });
+  useSingleFormError(form);
 
   const selectedDutyStatus = useWatch({ control: form.control, name: "dutyStatus" });
   const watchedOffice = useWatch({ control: form.control, name: "capitolOffice" });

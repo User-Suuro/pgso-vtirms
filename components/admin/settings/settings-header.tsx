@@ -34,7 +34,7 @@ export function SettingsHeader() {
               </div>
 
               <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-                Manage Tuesday Daet fuel rates, LTO/GSIS renewal windows, account inactivity rules, and operational thresholds.
+                Manage Tuesday Daet fuel rates, LTO/GSIS renewal windows, convoy vehicle limits per Travel Order, and account inactivity rules.
               </p>
             </div>
           </div>

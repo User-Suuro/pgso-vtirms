@@ -47,9 +47,21 @@ export interface DriverPortalTrip {
   destination: string;
   purpose: string;
   departureDateIso: string;
+  returnDateIso?: string;
   departureDateLabel: string;
   departureTimeLabel: string;
+  startTimeLabel: string;
+  returnTimeLabel: string;
   returnDateLabel: string;
+  isStartLocked?: boolean;
+  scheduleFlag?:
+    | "none"
+    | "upcoming_future"
+    | "after_hours_locked"
+    | "lapsed_locked"
+    | "after_hours_emergency";
+  scheduleFlagLabel?: string | null;
+  scheduleFlagReason?: string | null;
   status:
     | "scheduled"
     | "in_transit"

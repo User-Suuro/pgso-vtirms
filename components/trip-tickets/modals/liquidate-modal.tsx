@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useSingleFormError } from "@/hooks/use-single-form-error";
 import { toast } from "@/lib/toast";
 import {
   Speedometer,
@@ -100,6 +101,7 @@ export function LiquidateModal({
       odometerDiscrepancyRemarks: "",
     },
   });
+  useSingleFormError(form);
 
   const { fields, append, remove } = useFieldArray({
     control: form.control,

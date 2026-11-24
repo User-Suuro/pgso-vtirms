@@ -10,6 +10,7 @@ export {
 export {
   dispatchTripTicketAction,
   getRequestForDispatchAction,
+  rescheduleTripTicketAction,
 } from "./trip-ticket/dispatch.actions";
 export {
   returnRequestDeficiencyAction,

@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useSingleFormError } from "@/hooks/use-single-form-error";
 import { UserPlus } from "@phosphor-icons/react/dist/ssr";
 
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
@@ -57,6 +58,7 @@ export function UserProvisioningForm({
     reValidateMode: "onChange",
     defaultValues: INITIAL_FORM_VALUES,
   });
+  useSingleFormError(form);
 
   const { isSubmitting } = form.formState;
 

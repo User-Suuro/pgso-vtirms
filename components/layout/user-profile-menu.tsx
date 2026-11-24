@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   Car,
   Gear,
+  Key,
   SignOut,
   SlidersHorizontal,
   UserCircle,
@@ -14,7 +15,10 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { ProfileContactModal } from "@/components/layout/profile-contact-modal";
+import {
+  ProfileContactModal,
+  type ProfileModalTab,
+} from "@/components/layout/profile-contact-modal";
 import { UserPreferencesModal } from "@/components/layout/user-preferences-modal";
 import { startRouteProgress } from "@/components/layout/progressive-loading-bar";
 import type { TopHeaderUser } from "@/types/dashboard.types";
@@ -44,6 +48,8 @@ export function UserProfileMenu({
 }: UserProfileMenuProps) {
   const [popoverOpen, setPopoverOpen] = useState(false);
   const [profileModalOpen, setProfileModalOpen] = useState(false);
+  const [profileModalTab, setProfileModalTab] =
+    useState<ProfileModalTab>("contact");
   const [preferencesModalOpen, setPreferencesModalOpen] = useState(false);
 
   const avatarInitials = user.avatarText || user.name.slice(0, 2).toUpperCase();
@@ -95,6 +101,7 @@ export function UserProfileMenu({
         <PopoverTrigger asChild>
           <button
             type="button"
+            suppressHydrationWarning
             aria-label="Open profile menu"
             className="flex items-center gap-2 px-2 py-1 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-foreground min-h-10"
           >
@@ -160,12 +167,33 @@ export function UserProfileMenu({
               type="button"
               onClick={() => {
                 setPopoverOpen(false);
+                setProfileModalTab("contact");
                 setProfileModalOpen(true);
               }}
               className="w-full h-10 px-4 flex items-center gap-3 text-xs font-semibold text-foreground hover:bg-muted transition-colors cursor-pointer text-left"
             >
               <UserCircle className="size-4 text-muted-foreground shrink-0" />
               <span>Profile &amp; Contact</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setPopoverOpen(false);
+                setProfileModalTab("password");
+                setProfileModalOpen(true);
+              }}
+              className="w-full h-10 px-4 flex items-center justify-between gap-3 text-xs font-semibold text-foreground hover:bg-muted transition-colors cursor-pointer text-left"
+            >
+              <span className="flex items-center gap-3">
+                <Key className="size-4 text-muted-foreground shrink-0" />
+                <span>Change Password</span>
+              </span>
+              {user.isUsingDefaultPassword && (
+                <span className="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 text-[10px] font-bold">
+                  Default
+                </span>
+              )}
             </button>
 
             {user.isDriver && (
@@ -224,6 +252,7 @@ export function UserProfileMenu({
         user={user}
         open={profileModalOpen}
         onOpenChange={setProfileModalOpen}
+        defaultTab={profileModalTab}
       />
 
       <UserPreferencesModal

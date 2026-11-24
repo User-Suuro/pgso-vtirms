@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useSingleFormError } from "@/hooks/use-single-form-error";
 import {
   ArrowLeft,
   Calendar,
@@ -81,6 +82,7 @@ export function RoOicDelegationView({ data }: RoOicDelegationViewProps) {
       reason: "",
     },
   });
+  useSingleFormError(form);
 
   const watchedUserId = useWatch({ control: form.control, name: "oicUserId" });
   const watchedStart = useWatch({ control: form.control, name: "startDate" });
@@ -494,8 +496,9 @@ export function RoOicDelegationView({ data }: RoOicDelegationViewProps) {
 
             <WalkinFileUploadBox
               compact
-              label="Upload Signature Stamp (PNG / JPG)"
-              placeholder="Attach transparent e-signature image"
+              imageOnly
+              label="Upload Signature Stamp (PNG, JPG, WEBP)"
+              placeholder="Attach transparent e-signature image (PNG/JPG/WEBP only)"
               value={stampUpload}
               onUploaded={(meta) => {
                 setStampUpload(meta);

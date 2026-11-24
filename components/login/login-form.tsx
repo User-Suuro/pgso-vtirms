@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import Image from "next/image";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useSingleFormError } from "@/hooks/use-single-form-error";
 import { Eye, EyeSlash, WarningCircle } from "@phosphor-icons/react/dist/ssr";
 
 import { Card, CardContent } from "@/components/ui/card";
@@ -30,7 +31,11 @@ import {
   completeRouteProgress,
 } from "@/components/layout/progressive-loading-bar";
 
-export function LoginForm() {
+interface LoginFormProps {
+  initialRememberedUsername?: string;
+}
+
+export function LoginForm({ initialRememberedUsername = "" }: LoginFormProps) {
   const [showPassword, setShowPassword] = useState(false);
   const [isForgotOpen, setIsForgotOpen] = useState(false);
   const [forgotDefaultId, setForgotDefaultId] = useState("");
@@ -39,16 +44,21 @@ export function LoginForm() {
   const remembered = useRememberedCredentials();
   const [userToggledRemember, setUserToggledRemember] = useState<boolean | null>(null);
 
-  const rememberMe = userToggledRemember ?? remembered.rememberMe;
+  const effectiveRememberedUsername =
+    remembered.username || initialRememberedUsername;
+  const hasServerOrLocalRemember =
+    remembered.rememberMe || Boolean(initialRememberedUsername);
+  const rememberMe = userToggledRemember ?? hasServerOrLocalRemember;
 
   const form = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
     mode: "onTouched",
     defaultValues: {
-      username: "",
+      username: initialRememberedUsername,
       password: "",
     },
   });
+  useSingleFormError(form);
 
   // Ensure route progress and bfcache navigation are cleanly handled
   useEffect(() => {
@@ -76,12 +86,20 @@ export function LoginForm() {
     return () => clearTimeout(timer);
   }, [isRedirecting]);
 
-  // Restore remembered username in form fields safely
+  // Restore remembered username in form fields safely without overwriting user edits
   useEffect(() => {
-    if (remembered.rememberMe && remembered.username) {
-      form.setValue("username", remembered.username);
+    if (
+      hasServerOrLocalRemember &&
+      effectiveRememberedUsername &&
+      !form.getFieldState("username").isDirty &&
+      !form.getValues("username")
+    ) {
+      form.setValue("username", effectiveRememberedUsername, {
+        shouldDirty: false,
+        shouldValidate: false,
+      });
     }
-  }, [form, remembered.rememberMe, remembered.username]);
+  }, [form, hasServerOrLocalRemember, effectiveRememberedUsername]);
 
   const { isSubmitting } = form.formState;
 
@@ -93,7 +111,7 @@ export function LoginForm() {
     });
 
     try {
-      const result = await loginAction(data);
+      const result = await loginAction(data, { rememberMe });
 
       if (!result.success) {
         toast.dismiss(toastId);
@@ -235,9 +253,21 @@ export function LoginForm() {
                     <Input
                       {...field}
                       type="text"
+                      inputMode="email"
+                      autoCapitalize="none"
+                      autoCorrect="off"
+                      spellCheck={false}
                       maxLength={120}
                       autoComplete="username"
                       placeholder="e.g. admin or EMP-ADMIN-0001"
+                      onKeyDown={(e) => {
+                        if (e.key === " ") {
+                          e.preventDefault();
+                        }
+                      }}
+                      onChange={(e) => {
+                        field.onChange(e.target.value.replace(/\s+/g, ""));
+                      }}
                       className="h-10 px-3 text-xs sm:text-sm bg-card border-input placeholder:text-muted-foreground/70 rounded-lg focus-visible:ring-primary/30"
                     />
                   </FormControl>
@@ -291,7 +321,18 @@ export function LoginForm() {
                 <input
                   type="checkbox"
                   checked={rememberMe}
-                  onChange={(e) => setUserToggledRemember(e.target.checked)}
+                  onChange={(e) => {
+                    const nextChecked = e.target.checked;
+                    setUserToggledRemember(nextChecked);
+                    if (!nextChecked) {
+                      saveRememberedCredentials("", false);
+                    } else {
+                      const currentUsername = form.getValues("username").trim();
+                      if (currentUsername) {
+                        saveRememberedCredentials(currentUsername, true);
+                      }
+                    }
+                  }}
                   className="size-4 rounded border-input bg-card text-primary accent-primary focus:ring-primary/30 cursor-pointer"
                 />
                 <span className="text-xs text-muted-foreground font-medium hover:text-foreground transition-colors">

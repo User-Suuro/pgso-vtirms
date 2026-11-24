@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useSingleFormError } from "@/hooks/use-single-form-error";
 import { Check, CheckCircle, Warning, XCircle } from "@phosphor-icons/react/dist/ssr";
 import { toast } from "@/lib/toast";
 import { DEFICIENCY_ISSUE_OPTIONS } from "@/lib/deficiency-issues";
@@ -197,6 +198,7 @@ export function GoReturnRequestModal({
       reason: "",
     },
   });
+  useSingleFormError(form);
 
   const reasonCategoryRaw = useWatch({
     control: form.control,
@@ -433,8 +435,9 @@ export function GoSignatureStampModal({
 
           <WalkinFileUploadBox
             compact
-            label="Upload Transparent Signature Stamp (PNG / JPG)"
-            placeholder="Attach digital e-signature image or use default text stamp"
+            imageOnly
+            label="Upload Transparent Signature Stamp (PNG, JPG, WEBP)"
+            placeholder="Attach digital e-signature image (PNG/JPG/WEBP only)"
             value={uploadedScan}
             onUploaded={(meta) => setUploadedScan(meta)}
             onClear={() => setUploadedScan(null)}

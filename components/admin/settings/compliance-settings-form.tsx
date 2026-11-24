@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useForm, useWatch, type FieldErrors } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useSingleFormError } from "@/hooks/use-single-form-error";
 import {
   CheckCircle,
   ArrowCounterClockwise,
@@ -10,6 +11,7 @@ import {
   Warning,
   Info,
   Calendar,
+  Car,
   Clock,
   CalendarCheck,
   GasPump,
@@ -47,6 +49,9 @@ import {
   DEFAULT_RENEWAL_WINDOW_MONTHS,
   DEFAULT_EXPIRING_THRESHOLD_DAYS,
   DEFAULT_USER_INACTIVITY_THRESHOLD_DAYS,
+  DEFAULT_MAX_CONVOY_VEHICLES,
+  MIN_CONVOY_VEHICLES_LIMIT,
+  MAX_CONVOY_VEHICLES_LIMIT,
   DEFAULT_FUEL_PRICE_DIESEL,
   DEFAULT_FUEL_PRICE_GASOLINE,
 } from "@/types/settings.types";
@@ -83,6 +88,15 @@ const INACTIVITY_DAY_PRESETS = [
   { days: 60, label: "60 Days (2 Months)" },
 ];
 
+const CONVOY_VEHICLE_PRESETS = [
+  { units: 1, label: "1 Unit (Single Vehicle Only)" },
+  { units: 2, label: "2 Units" },
+  { units: 3, label: "3 Units (Small Convoy)" },
+  { units: 5, label: "5 Units (Default)", isDefault: true },
+  { units: 8, label: "8 Units (Extended Mission)" },
+  { units: 10, label: "10 Units (Major Operations)" },
+];
+
 export function ComplianceSettingsForm({
   initialSettings,
   onSettingsUpdated,
@@ -93,6 +107,8 @@ export function ComplianceSettingsForm({
 
   const defaultDiesel = initialSettings.fuelPriceDiesel ?? DEFAULT_FUEL_PRICE_DIESEL;
   const defaultGasoline = initialSettings.fuelPriceGasoline ?? DEFAULT_FUEL_PRICE_GASOLINE;
+  const defaultMaxConvoy =
+    initialSettings.maxConvoyVehicles ?? DEFAULT_MAX_CONVOY_VEHICLES;
 
   const form = useForm<SystemSettingsFormData>({
     resolver: zodResolver(systemSettingsSchema),
@@ -103,11 +119,13 @@ export function ComplianceSettingsForm({
         initialSettings.expiringThresholdDays ?? DEFAULT_EXPIRING_THRESHOLD_DAYS,
       userInactivityThresholdDays:
         initialSettings.userInactivityThresholdDays ?? DEFAULT_USER_INACTIVITY_THRESHOLD_DAYS,
+      maxConvoyVehicles: defaultMaxConvoy,
       fuelPriceDiesel: defaultDiesel,
       fuelPriceGasoline: defaultGasoline,
     },
     mode: "onTouched",
   });
+  useSingleFormError(form);
 
   const watchedMonths =
     useWatch({ control: form.control, name: "renewalWindowMonths" }) ??
@@ -118,6 +136,9 @@ export function ComplianceSettingsForm({
   const watchedInactivityDays =
     useWatch({ control: form.control, name: "userInactivityThresholdDays" }) ??
     DEFAULT_USER_INACTIVITY_THRESHOLD_DAYS;
+  const watchedMaxConvoy =
+    useWatch({ control: form.control, name: "maxConvoyVehicles" }) ??
+    defaultMaxConvoy;
   const watchedDiesel =
     useWatch({ control: form.control, name: "fuelPriceDiesel" }) ?? defaultDiesel;
   const watchedGasoline =
@@ -155,7 +176,7 @@ export function ComplianceSettingsForm({
 
       toast.dismiss(toastId);
       toast.success("Settings Saved Successfully", {
-        description: `Renewal eligibility window set to ${data.renewalWindowMonths} month(s) (${data.renewalWindowMonths * 30} days).`,
+        description: `Renewal window: ${data.renewalWindowMonths} mo • Max convoy limit: ${data.maxConvoyVehicles ?? DEFAULT_MAX_CONVOY_VEHICLES} vehicle(s) per TO.`,
       });
 
       if (result.settings && onSettingsUpdated) {
@@ -198,10 +219,13 @@ export function ComplianceSettingsForm({
       form.setValue("userInactivityThresholdDays", DEFAULT_USER_INACTIVITY_THRESHOLD_DAYS, {
         shouldValidate: true,
       });
+      form.setValue("maxConvoyVehicles", DEFAULT_MAX_CONVOY_VEHICLES, {
+        shouldValidate: true,
+      });
 
       toast.dismiss(toastId);
       toast.success("Reset to Defaults", {
-        description: "Settings restored: 3 months renewal window, 30 days expiry threshold, 7 days (1 week) user inactivity.",
+        description: "Settings restored: 3 months renewal window, 30 days expiry threshold, 5 max convoy vehicles per TO, 7 days user inactivity.",
       });
 
       if (result.settings && onSettingsUpdated) {
@@ -223,6 +247,7 @@ export function ComplianceSettingsForm({
     watchedMonths !== initialSettings.renewalWindowMonths ||
     watchedDays !== initialSettings.expiringThresholdDays ||
     watchedInactivityDays !== initialSettings.userInactivityThresholdDays ||
+    watchedMaxConvoy !== defaultMaxConvoy ||
     watchedDiesel !== defaultDiesel ||
     watchedGasoline !== defaultGasoline;
 
@@ -658,6 +683,138 @@ export function ComplianceSettingsForm({
               />
             </div>
 
+            {/* Setting 4: Convoy Dispatch Vehicle Limit (Per Travel Order) */}
+            <div className="p-4 sm:p-6 rounded-xl border border-border bg-card space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="size-8 rounded-lg bg-muted text-muted-foreground flex items-center justify-center border border-border shrink-0">
+                    <Car className="size-4" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm sm:text-base font-bold text-foreground">
+                      Convoy Dispatch Vehicle Limit (Per Travel Order)
+                    </h3>
+                    <p className="text-xs text-muted-foreground">
+                      Maximum vehicle units (and paired drivers) permitted under a single Travel Order across Requesting Office and TTP Counter requests
+                    </p>
+                  </div>
+                </div>
+
+                <span
+                  className={
+                    Number(watchedMaxConvoy) === DEFAULT_MAX_CONVOY_VEHICLES
+                      ? "text-xs font-semibold text-emerald-700 dark:text-emerald-400 self-start sm:self-auto shrink-0"
+                      : "text-xs font-semibold text-primary self-start sm:self-auto shrink-0"
+                  }
+                >
+                  {Number(watchedMaxConvoy) === DEFAULT_MAX_CONVOY_VEHICLES
+                    ? `● ${DEFAULT_MAX_CONVOY_VEHICLES} Units Default Active`
+                    : Number(watchedMaxConvoy) === 1
+                      ? "● Single-Unit Only (Convoy Disabled)"
+                      : `● ${watchedMaxConvoy} Units per TO`}
+                </span>
+              </div>
+
+              <FormField
+                control={form.control}
+                name="maxConvoyVehicles"
+                render={({ field }) => (
+                  <FormItem className="space-y-3">
+                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                      <FormControl>
+                        <div className="w-full sm:w-44">
+                          <Input
+                            name={field.name}
+                            type="number"
+                            min={MIN_CONVOY_VEHICLES_LIMIT}
+                            max={MAX_CONVOY_VEHICLES_LIMIT}
+                            step={1}
+                            placeholder={String(DEFAULT_MAX_CONVOY_VEHICLES)}
+                            value={
+                              field.value === undefined || field.value === 0
+                                ? ""
+                                : field.value
+                            }
+                            onChange={(e) => {
+                              const raw = e.target.value.trim();
+                              if (raw === "") {
+                                field.onChange(0);
+                                return;
+                              }
+                              const parsed = parseInt(raw, 10);
+                              field.onChange(Number.isNaN(parsed) ? 0 : parsed);
+                            }}
+                            onBlur={field.onBlur}
+                            className="h-10 text-sm font-bold font-mono text-center bg-background"
+                          />
+                        </div>
+                      </FormControl>
+                      <span className="text-xs font-semibold text-muted-foreground self-center">
+                        Vehicle unit(s) maximum per Travel Order ({MIN_CONVOY_VEHICLES_LIMIT}–{MAX_CONVOY_VEHICLES_LIMIT})
+                      </span>
+                    </div>
+
+                    <div className="space-y-2 pt-1">
+                      <span className="text-[11px] font-semibold text-muted-foreground block">
+                        Quick Preset Convoy Caps:
+                      </span>
+                      <div className="flex flex-wrap gap-2">
+                        {CONVOY_VEHICLE_PRESETS.map((preset) => {
+                          const isSelected = Number(watchedMaxConvoy) === preset.units;
+                          return (
+                            <button
+                              key={preset.units}
+                              type="button"
+                              onClick={() => {
+                                form.setValue("maxConvoyVehicles", preset.units, {
+                                  shouldValidate: true,
+                                  shouldTouch: true,
+                                });
+                              }}
+                              className={`px-3 py-2 rounded-lg text-xs font-semibold border transition-all cursor-pointer flex items-center gap-2 ${
+                                isSelected
+                                  ? "bg-primary text-primary-foreground border-primary shadow-xs ring-1 ring-primary/40 font-bold"
+                                  : "bg-card text-foreground border-border hover:bg-muted"
+                              }`}
+                            >
+                              <span>{preset.label}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <div className="p-4 rounded-xl border border-border/80 bg-muted/20 flex items-start gap-3 text-xs leading-relaxed">
+                <Info className="size-4 text-primary shrink-0 mt-0.5" />
+                <div className="text-muted-foreground">
+                  <strong className="text-foreground font-semibold">Active Enforcement Preview: </strong>
+                  {Number(watchedMaxConvoy) <= 1 ? (
+                    <>
+                      Multi-vehicle convoy requests are <strong>disabled</strong>. Each Travel Order is restricted to a{" "}
+                      <strong className="text-foreground">single vehicle unit (1 unit max)</strong> across Requesting Offices and TTP Walk-In encoding.
+                    </>
+                  ) : (
+                    <>
+                      A Travel Order can authorize up to{" "}
+                      <strong className="text-foreground">
+                        {watchedMaxConvoy} vehicle units
+                      </strong>{" "}
+                      (including cumulative <em>&ldquo;Request with Same TO&rdquo;</em> entries). For PGSO Central Pool requests, the wizard dynamically caps selectable units at{" "}
+                      <strong className="text-foreground">
+                        min({watchedMaxConvoy}, live available pool vehicles, live standby drivers)
+                      </strong>{" "}
+                      so offices never exceed real-time motorpool capacity.
+                    </>
+                  )}
+                </div>
+              </div>
+            </div>
+
             {/* Actions Bar */}
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-2 border-t border-border">
               <Button
@@ -710,7 +867,7 @@ export function ComplianceSettingsForm({
           onOpenChange={setIsResetModalOpen}
           variant="destructive"
           title="Reset Compliance Policies?"
-          description="Restores Renewal Advance Window to 3 Months, Expiring Soon Alert to 30 Days, and User Account Inactivity Threshold to 7 Days (1 Week)."
+          description="Restores Renewal Advance Window to 3 Months, Expiring Soon Alert to 30 Days, Convoy Vehicle Limit to 5 Units per Travel Order, and User Account Inactivity Threshold to 7 Days (1 Week)."
           confirmText="Confirm Reset"
           cancelText="Cancel"
           isLoading={isResetting}

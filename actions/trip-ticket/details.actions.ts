@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { checkDatabaseConnection } from "@/lib/db-health";
+import { getEncryptedFileUrl } from "@/lib/file-security";
 import { getTripRequestActivityLogs } from "@/lib/trip-request-activity";
 import type {
   TripTicketDetailRecord,
@@ -259,8 +260,12 @@ export async function getTripTicketByNumberAction(
           estimatedDistanceKm: flog.estimatedDistanceKm ?? null,
           fuelConsumedLiters: flog.fuelConsumedLiters || null,
           fuelReceiptNo: flog.fuelReceiptNo || null,
-          odometerPhotoUrl: flog.odometerPhotoId ? `/api/files/${flog.odometerPhotoId}` : null,
-          fuelReceiptUrl: flog.fuelReceiptFileId ? `/api/files/${flog.fuelReceiptFileId}` : null,
+          odometerPhotoUrl: flog.odometerPhotoId
+            ? getEncryptedFileUrl(flog.odometerPhotoId, { scope: "trip_ticket_doc" })
+            : null,
+          fuelReceiptUrl: flog.fuelReceiptFileId
+            ? getEncryptedFileUrl(flog.fuelReceiptFileId, { scope: "trip_ticket_doc" })
+            : null,
           notes: flog.notes || null,
           submittedAt: flog.submittedAt ? new Date(flog.submittedAt).toISOString() : null,
           passengerSignoffs: (() => {

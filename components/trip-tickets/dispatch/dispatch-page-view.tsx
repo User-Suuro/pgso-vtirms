@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useSingleFormError } from "@/hooks/use-single-form-error";
 import { toast } from "@/lib/toast";
 import {
   ArrowLeft,
@@ -168,6 +169,7 @@ export function DispatchPageView({ request, vehicles, drivers }: DispatchPageVie
       remarks: "",
     },
   });
+  useSingleFormError(form);
 
   const deficiencyForm = useForm<DeficiencyNoticeInput>({
     resolver: zodResolver(deficiencyNoticeSchema),
@@ -178,6 +180,7 @@ export function DispatchPageView({ request, vehicles, drivers }: DispatchPageVie
       feedbackRemarks: "",
     },
   });
+  useSingleFormError(deficiencyForm);
 
   const travelOrderNoValue = form.watch("travelOrderNo");
   const hasTravelOrder = Boolean(travelOrderNoValue && travelOrderNoValue.trim().length > 0);

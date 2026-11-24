@@ -66,10 +66,12 @@ export async function getRoRequestDetailByIdentifierAction(
             tt: schema.tripTickets,
             veh: schema.vehicles,
             liq: schema.tripLiquidations,
+            ris: schema.risIssuances,
           })
           .from(schema.tripTickets)
           .leftJoin(schema.vehicles, eq(schema.tripTickets.vehicleId, schema.vehicles.id))
           .leftJoin(schema.tripLiquidations, eq(schema.tripLiquidations.tripTicketId, schema.tripTickets.id))
+          .leftJoin(schema.risIssuances, eq(schema.risIssuances.tripTicketId, schema.tripTickets.id))
           .where(eq(schema.tripTickets.id, match.tripTicketId))
           .then((r) => r[0] || null)
       : Promise.resolve(null),
@@ -85,7 +87,17 @@ export async function getRoRequestDetailByIdentifierAction(
   const targetDriverId = linkedTt?.tt.driverId || req.requestedDriverId || null;
   const veh = linkedTt?.veh || fallbackVeh || null;
 
-  const [drv, regRows, insRows] = await Promise.all([
+  const approverIds = Array.from(
+    new Set(
+      [
+        req.officeHeadApprovedById,
+        req.executiveApprovedById,
+        linkedTt?.ris?.issuedByUserId,
+      ].filter((id): id is number => typeof id === "number" && id > 0)
+    )
+  );
+
+  const [drv, regRows, insRows, approverRows, activityLogs] = await Promise.all([
     targetDriverId
       ? db
           .select()
@@ -107,7 +119,49 @@ export async function getRoRequestDetailByIdentifierAction(
           .where(eq(schema.insurances.vehicleId, veh.id))
           .orderBy(desc(schema.insurances.expiryDate), desc(schema.insurances.id))
       : Promise.resolve([]),
+    approverIds.length > 0
+      ? db.select().from(schema.users).where(inArray(schema.users.id, approverIds))
+      : Promise.resolve([]),
+    getTripRequestActivityLogs(req.id),
   ]);
+
+  const approverMap = new Map(approverRows.map((u) => [u.id, u]));
+  const headUser = req.officeHeadApprovedById
+    ? approverMap.get(req.officeHeadApprovedById) || null
+    : null;
+  const execUser = req.executiveApprovedById
+    ? approverMap.get(req.executiveApprovedById) || null
+    : null;
+  const ttpUser = linkedTt?.ris?.issuedByUserId
+    ? approverMap.get(linkedTt.ris.issuedByUserId) || null
+    : null;
+
+  const endorsedLog = activityLogs.find((l) => l.actionType === "endorsed");
+  const execLog = activityLogs.find((l) => l.actionType === "executive_approved");
+  const dispatchedLog = activityLogs.find((l) => l.actionType === "dispatched");
+
+  const officeHeadApproverName =
+    headUser?.fullName ||
+    endorsedLog?.actorName ||
+    (req.officeHeadApprovedAt && req.approvalMode === "paper"
+      ? "Verified Wet-Ink Department Signatory"
+      : null);
+  const officeHeadApproverRole = headUser
+    ? headUser.isOfficeHead
+      ? "Office Head"
+      : "Acting OIC"
+    : endorsedLog?.actorRole || (req.officeHeadApprovedAt ? "Office Head" : null);
+
+  const executiveApproverName =
+    execUser?.fullName ||
+    execLog?.actorName ||
+    (req.executiveApprovedAt ? req.executiveApprovedByTitle : null) ||
+    null;
+
+  const ttpDispatchedByName =
+    ttpUser?.fullName ||
+    dispatchedLog?.actorName ||
+    (linkedTt?.tt ? "PGSO Trip Ticket Officer" : null);
 
   const dieselRateStr =
     settingsRows.find((s) => s.settingKey === "fuel_price_diesel")?.value || "68.50";
@@ -149,7 +203,7 @@ export async function getRoRequestDetailByIdentifierAction(
     {
       label: "Office Head Sign-Off",
       detail: req.officeHeadApprovedAt
-        ? `Endorsed on ${formatDate(req.officeHeadApprovedAt)}`
+        ? `Endorsed${officeHeadApproverName ? ` by ${officeHeadApproverName}` : ""} on ${formatDate(req.officeHeadApprovedAt)}`
         : req.status === "deficiency_flagged" &&
             (req.deficiencyReason || "").toLowerCase().includes("head")
           ? `Returned by Head: ${req.deficiencyRemarks || "Correction needed"}`
@@ -166,9 +220,9 @@ export async function getRoRequestDetailByIdentifierAction(
     {
       label: "PGSO TTP / Executive Sign-Off",
       detail: linkedTt?.tt
-        ? `Issued ${linkedTt.tt.tripTicketNumber}`
+        ? `Issued ${linkedTt.tt.tripTicketNumber}${ttpDispatchedByName ? ` by ${ttpDispatchedByName}` : ""}`
         : req.executiveApprovedAt
-          ? `Executive Signed (${formatDate(req.executiveApprovedAt)}) → Ready for PGSO TTP`
+          ? `Signed${executiveApproverName ? ` by ${executiveApproverName}` : ""} (${formatDate(req.executiveApprovedAt)}) → Ready for PGSO TTP`
           : req.status === "deficiency_flagged"
             ? req.deficiencyRemarks || "Returned for correction"
             : req.status === "pending_executive"
@@ -222,6 +276,10 @@ export async function getRoRequestDetailByIdentifierAction(
     estimatedCostPeso: match.fuelLiters * dieselRate,
     passengerNames: req.passengerNames || null,
     approvingAuthorityTitle: req.executiveApprovedByTitle || null,
+    officeHeadApproverName,
+    officeHeadApproverRole,
+    executiveApproverName,
+    ttpDispatchedByName,
     officeHeadApprovedAtLabel: req.officeHeadApprovedAt
       ? formatDate(req.officeHeadApprovedAt)
       : null,
@@ -241,7 +299,7 @@ export async function getRoRequestDetailByIdentifierAction(
     travelOrderFileUrl: toUrl,
     attachments,
     timeline,
-    activityLogs: await getTripRequestActivityLogs(req.id),
+    activityLogs,
   };
 }
 

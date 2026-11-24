@@ -257,27 +257,135 @@ export const AUTHORITATIVE_PRELOADED_LOCATIONS: Array<{
     longitude: "121.0503",
     locationType: "government",
   },
+  {
+    name: "Camarines Norte State College (CNSC) Main Campus, Daet",
+    fullAddress: "F. Pimentel Avenue, Barangay II, Daet, Camarines Norte",
+    municipality: "Daet",
+    province: "Camarines Norte",
+    latitude: "14.1155",
+    longitude: "122.9559",
+    locationType: "education",
+  },
+  {
+    name: "Daet Central Terminal & Public Market",
+    fullAddress: "Camambugan / Central Market District, Daet, Camarines Norte",
+    municipality: "Daet",
+    province: "Camarines Norte",
+    latitude: "14.1098",
+    longitude: "122.9512",
+    locationType: "transport",
+  },
+  {
+    name: "Calaguas Gateway Port (Minaogan), Vinzons",
+    fullAddress: "Barangay Minaogan Fish & Passenger Port, Vinzons, Camarines Norte",
+    municipality: "Vinzons",
+    province: "Camarines Norte",
+    latitude: "14.1912",
+    longitude: "122.9195",
+    locationType: "port",
+  },
+  {
+    name: "Tulay na Lupa Reservoir & Watershed, Labo",
+    fullAddress: "Barangay Tulay na Lupa, Labo, Camarines Norte",
+    municipality: "Labo",
+    province: "Camarines Norte",
+    latitude: "14.1294",
+    longitude: "122.7895",
+    locationType: "landmark",
+  },
+  {
+    name: "Sipocot Municipal Hall, Camarines Sur",
+    fullAddress: "Maharlika Highway, Sipocot, Camarines Sur",
+    municipality: "Sipocot",
+    province: "Camarines Sur",
+    latitude: "13.7712",
+    longitude: "122.9765",
+    locationType: "government",
+  },
+  {
+    name: "Naga City Hall & Centro District",
+    fullAddress: "J. Miranda Avenue, Concepcion Pequeña, Naga City, Camarines Sur",
+    municipality: "Naga City",
+    province: "Camarines Sur",
+    latitude: "13.6245",
+    longitude: "123.1872",
+    locationType: "government",
+  },
+  {
+    name: "Naga Airport, Pili, Camarines Sur",
+    fullAddress: "Naga Airport Complex, San Jose, Pili, Camarines Sur",
+    municipality: "Pili",
+    province: "Camarines Sur",
+    latitude: "13.5849",
+    longitude: "123.2704",
+    locationType: "airport",
+  },
+  {
+    name: "Bicol International Airport (BIA), Daraga, Albay",
+    fullAddress: "Bicol International Airport, Alobo, Daraga, Albay",
+    municipality: "Daraga",
+    province: "Albay",
+    latitude: "13.1122",
+    longitude: "123.6768",
+    locationType: "airport",
+  },
+  {
+    name: "Iriga City Hall, Camarines Sur",
+    fullAddress: "San Nicolas, Iriga City, Camarines Sur",
+    municipality: "Iriga City",
+    province: "Camarines Sur",
+    latitude: "13.4215",
+    longitude: "123.4119",
+    locationType: "government",
+  },
+  {
+    name: "Sorsogon Provincial Capitol, Sorsogon City",
+    fullAddress: "Capitol Compound, Burabod, Sorsogon City, Sorsogon",
+    municipality: "Sorsogon City",
+    province: "Sorsogon",
+    latitude: "12.9742",
+    longitude: "124.0058",
+    locationType: "government",
+  },
+  {
+    name: "Lucena City Provincial Capitol, Quezon",
+    fullAddress: "Quezon Provincial Capitol Compound, Lucena City, Quezon",
+    municipality: "Lucena City",
+    province: "Quezon",
+    latitude: "13.9314",
+    longitude: "121.6172",
+    locationType: "government",
+  },
+  {
+    name: "GSIS Head Office & Financial Center, Pasay City",
+    fullAddress: "Financial Center, Roxas Boulevard, Pasay City, Metro Manila",
+    municipality: "Pasay City",
+    province: "Metro Manila",
+    latitude: "14.5471",
+    longitude: "120.9882",
+    locationType: "government",
+  },
 ];
 
 let isPreloadInitialized = false;
 
 /**
  * Ensures authoritative provincial landmarks exist in the database.
- * Executes automatically upon first geo-search to eliminate API access.
+ * Syncs any newly added preset locations without duplicating existing entries.
  */
 export async function ensurePreloadedLocations(): Promise<void> {
   if (isPreloadInitialized) return;
 
   try {
-    const existing = await db
-      .select({ count: sql<number>`count(*)` })
+    const existingRows = await db
+      .select({ normalizedName: geoLocations.normalizedName })
       .from(geoLocations);
 
-    const count = Number(existing[0]?.count) || 0;
+    const existingSet = new Set(existingRows.map((r) => r.normalizedName));
 
-    if (count === 0) {
-      for (const loc of AUTHORITATIVE_PRELOADED_LOCATIONS) {
-        const norm = loc.name.toLowerCase().trim();
+    for (const loc of AUTHORITATIVE_PRELOADED_LOCATIONS) {
+      const norm = loc.name.toLowerCase().trim();
+      if (!existingSet.has(norm)) {
         await db.insert(geoLocations).values({
           name: loc.name,
           normalizedName: norm,
@@ -290,6 +398,7 @@ export async function ensurePreloadedLocations(): Promise<void> {
           isPreloaded: true,
           searchCount: 10,
         });
+        existingSet.add(norm);
       }
     }
     isPreloadInitialized = true;
@@ -304,7 +413,7 @@ export async function ensurePreloadedLocations(): Promise<void> {
  */
 export async function searchDatabaseLocations(
   query: string,
-  limit: number = 8
+  limit: number = 15
 ): Promise<GeoLocationItem[]> {
   await ensurePreloadedLocations();
 

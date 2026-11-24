@@ -6,6 +6,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { useForm, useWatch, type FieldErrors } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useSingleFormError } from "@/hooks/use-single-form-error";
 import { toast } from "@/lib/toast";
 import { Warning, Upload, FileText, Image as ImageIcon, CircleNotch, X, UserCheck, CheckCircle } from "@phosphor-icons/react/dist/ssr";
 import {
@@ -82,6 +83,7 @@ export function FileIncidentForm({
       noTravelOrderReason: "Parked in Provincial Compound / Garage",
     },
   });
+  useSingleFormError(form);
 
   function handleDamageImageChange(file: File | null) {
     setDamageImage(file);

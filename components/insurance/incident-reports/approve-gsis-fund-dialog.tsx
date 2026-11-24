@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useForm, type FieldErrors } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useSingleFormError } from "@/hooks/use-single-form-error";
 import { toast } from "@/lib/toast";
 import { ShieldCheck, Receipt, Wrench, CircleNotch, X } from "@phosphor-icons/react/dist/ssr";
 import {
@@ -71,6 +72,7 @@ export function ApproveGsisFundDialog({
       gsisRemarks: "GSIS insurance claim audited and approved. Repair funds released.",
     },
   });
+  useSingleFormError(form);
 
   function onInvalid(errors: FieldErrors<ApproveGsisFundInput>) {
     const errorKeys = Object.keys(errors) as (keyof ApproveGsisFundInput)[];

@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { and, eq, gte, lte, or } from "drizzle-orm";
+import { and, eq, gte, inArray, lte, or } from "drizzle-orm";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { getSession } from "@/lib/auth";
@@ -13,6 +13,11 @@ import {
   roNewRequestSchema,
   type RoNewRequestInput,
 } from "@/schemas/ro-request.schema";
+import {
+  DEFAULT_MAX_CONVOY_VEHICLES,
+  MAX_CONVOY_VEHICLES_LIMIT,
+  MIN_CONVOY_VEHICLES_LIMIT,
+} from "@/types/settings.types";
 import type {
   RoDriverOption,
   RoNewRequestOptions,
@@ -177,6 +182,82 @@ export async function getRoNewRequestOptionsAction(): Promise<RoNewRequestOption
     parseFloat(
       settingsRows.find((s) => s.settingKey === "fuel_price_gasoline")?.value || "66.20"
     ) || 66.2;
+  const rawMaxConvoy = parseInt(
+    settingsRows.find((s) => s.settingKey === "max_convoy_vehicles")?.value || "",
+    10
+  );
+  const maxConvoyUnitsCap = Number.isFinite(rawMaxConvoy)
+    ? Math.min(
+        MAX_CONVOY_VEHICLES_LIMIT,
+        Math.max(MIN_CONVOY_VEHICLES_LIMIT, rawMaxConvoy)
+      )
+    : DEFAULT_MAX_CONVOY_VEHICLES;
+
+  // Live PGSO Central Pool vehicle & standby driver availability (capped at 5 units per TO)
+  const activeTickets = await db
+    .select({
+      vehicleId: schema.tripTickets.vehicleId,
+      driverId: schema.tripTickets.driverId,
+      relayDriverId: schema.tripTickets.relayDriverId,
+      departureDateTime: schema.tripTickets.departureDateTime,
+      returnDateTime: schema.tripTickets.returnDateTime,
+    })
+    .from(schema.tripTickets)
+    .where(inArray(schema.tripTickets.status, ["in_transit", "scheduled"]));
+
+  const busyTodayVehicleIds = new Set<number>();
+  const busyTodayDriverIds = new Set<number>();
+  for (const t of activeTickets) {
+    const depIso = t.departureDateTime ? toIsoDateOnly(t.departureDateTime) : todayStr;
+    const retIso = t.returnDateTime ? toIsoDateOnly(t.returnDateTime) : depIso;
+    if (depIso <= todayStr && retIso >= todayStr) {
+      if (t.vehicleId) busyTodayVehicleIds.add(t.vehicleId);
+      if (t.driverId) busyTodayDriverIds.add(t.driverId);
+      if (t.relayDriverId) busyTodayDriverIds.add(t.relayDriverId);
+    }
+  }
+
+  const isPgsoAssigned = (officeStr: string) => {
+    const lower = (officeStr || "").toLowerCase();
+    return (
+      lower.includes("pgso") ||
+      lower.includes("general services") ||
+      lower.includes("motorpool")
+    );
+  };
+
+  const compliantPoolVehicles = allVehicles.filter(
+    (v) =>
+      isPgsoAssigned(v.assignedOffice) &&
+      (v.status === "compliant_active" ||
+        v.status === "exempt_active" ||
+        v.status === "expiring_soon") &&
+      !busyTodayVehicleIds.has(v.id)
+  );
+  const compliantFleetFallback = allVehicles.filter(
+    (v) =>
+      (v.status === "compliant_active" ||
+        v.status === "exempt_active" ||
+        v.status === "expiring_soon") &&
+      !busyTodayVehicleIds.has(v.id)
+  );
+
+  const poolDrivers = availableDrivers.filter((d) => {
+    const expIso = d.licenseExpiry ? toIsoDateOnly(d.licenseExpiry) : "";
+    const expired = Boolean(expIso && expIso < todayStr);
+    return !expired && isPgsoAssigned(d.capitolOffice) && !busyTodayDriverIds.has(d.id);
+  });
+  const allEligibleDriversFallback = availableDrivers.filter((d) => {
+    const expIso = d.licenseExpiry ? toIsoDateOnly(d.licenseExpiry) : "";
+    return !(expIso && expIso < todayStr) && !busyTodayDriverIds.has(d.id);
+  });
+
+  const availablePoolVehiclesCount =
+    compliantPoolVehicles.length > 0
+      ? compliantPoolVehicles.length
+      : compliantFleetFallback.length;
+  const availablePoolDriversCount =
+    poolDrivers.length > 0 ? poolDrivers.length : allEligibleDriversFallback.length;
 
   return {
     officeId,
@@ -187,11 +268,15 @@ export async function getRoNewRequestOptionsAction(): Promise<RoNewRequestOption
     isOfficeHead,
     officeHeadName,
     nextSequenceNumber: existingReqs.length + 1,
-    yearShort: String(new Date().getFullYear()).slice(-2),
+    yearShort: todayStr.slice(2, 4),
+    todayIso: todayStr,
     dieselRate,
     gasolineRate,
     officeVehicles,
     officeDrivers,
+    availablePoolVehiclesCount,
+    availablePoolDriversCount,
+    maxConvoyUnitsCap,
   };
 }
 

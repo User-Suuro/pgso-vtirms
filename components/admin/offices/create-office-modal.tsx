@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useSingleFormError } from "@/hooks/use-single-form-error";
 import { Buildings, Plus } from "@phosphor-icons/react/dist/ssr";
 import { FileUpload } from "@/components/shared/file-upload";
 
@@ -53,6 +54,7 @@ export function CreateOfficeModal({
       description: "",
     },
   });
+  useSingleFormError(form);
 
   const { isSubmitting } = form.formState;
 

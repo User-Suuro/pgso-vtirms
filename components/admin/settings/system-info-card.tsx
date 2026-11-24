@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/card";
 import {
   type SystemSettings,
+  DEFAULT_MAX_CONVOY_VEHICLES,
   DEFAULT_NEXT_RIS_COUNTER,
   DEFAULT_LIQUIDATION_VARIANCE_PERCENT,
   DEFAULT_EMERGENCY_GRACE_DAYS,
@@ -33,6 +34,7 @@ export function SystemInfoCard({ settings }: SystemInfoCardProps) {
   const nextRisCounter = settings.nextRisCounter ?? DEFAULT_NEXT_RIS_COUNTER;
   const variancePct = settings.liquidationVariancePercent ?? DEFAULT_LIQUIDATION_VARIANCE_PERCENT;
   const emergencyGraceDays = settings.emergencyGraceDays ?? DEFAULT_EMERGENCY_GRACE_DAYS;
+  const maxConvoyVehicles = settings.maxConvoyVehicles ?? DEFAULT_MAX_CONVOY_VEHICLES;
 
   return (
     <Card className="border-border bg-card shadow-xs rounded-xl overflow-hidden p-0">
@@ -54,26 +56,38 @@ export function SystemInfoCard({ settings }: SystemInfoCardProps) {
 
       <CardContent className="px-4 sm:px-6 pt-6 pb-6 space-y-5 text-xs">
         {/* PGSO Dispatch & COA Policy Baseline */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <div className="p-3.5 rounded-xl border border-border bg-muted/20 space-y-1">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+          <div className="p-4 rounded-xl border border-border bg-muted/20 space-y-1">
             <p className="text-muted-foreground font-medium">Next RIS Sequence</p>
             <p className="font-bold text-foreground font-mono">#{nextRisCounter}</p>
             <p className="text-[11px] text-muted-foreground">Auto-stamped by PGSO only</p>
           </div>
 
-          <div className="p-3.5 rounded-xl border border-border bg-muted/20 space-y-1">
+          <div className="p-4 rounded-xl border border-border bg-muted/20 space-y-1">
+            <p className="text-muted-foreground font-medium">Convoy Vehicle Cap</p>
+            <p className="font-bold text-foreground font-mono">
+              {maxConvoyVehicles} {maxConvoyVehicles === 1 ? "Unit" : "Units"} / TO
+            </p>
+            <p className="text-[11px] text-muted-foreground">
+              {maxConvoyVehicles === 1
+                ? "Single-unit policy active"
+                : "Bounded by live motorpool"}
+            </p>
+          </div>
+
+          <div className="p-4 rounded-xl border border-border bg-muted/20 space-y-1">
             <p className="text-muted-foreground font-medium">Liquidation Variance</p>
             <p className="font-bold text-foreground font-mono">±{variancePct}%</p>
             <p className="text-[11px] text-muted-foreground">COA itinerary leg audit threshold</p>
           </div>
 
-          <div className="p-3.5 rounded-xl border border-border bg-muted/20 space-y-1">
+          <div className="p-4 rounded-xl border border-border bg-muted/20 space-y-1">
             <p className="text-muted-foreground font-medium">Emergency TO Grace</p>
             <p className="font-bold text-foreground font-mono">{emergencyGraceDays} Working Day</p>
             <p className="text-[11px] text-muted-foreground">Locks close-out without signed TO</p>
           </div>
 
-          <div className="p-3.5 rounded-xl border border-border bg-muted/20 space-y-1">
+          <div className="p-4 rounded-xl border border-border bg-muted/20 space-y-1 col-span-2 sm:col-span-1">
             <p className="text-muted-foreground font-medium">Civilian Lending</p>
             <p className="font-bold text-emerald-700 dark:text-emerald-400">● GO Endorsement</p>
             <p className="text-[11px] text-muted-foreground">Governor/PA approval required</p>

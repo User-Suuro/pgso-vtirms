@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useSingleFormError } from "@/hooks/use-single-form-error";
 import { toast } from "@/lib/toast";
 import {
   ArrowLeft,
@@ -131,6 +132,7 @@ export function LiquidatePageView({
       driverRatingRemarks: "",
     },
   });
+  useSingleFormError(form);
 
   const { fields, append, remove } = useFieldArray({
     control: form.control,

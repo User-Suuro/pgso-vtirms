@@ -7,6 +7,7 @@ import { checkDatabaseConnection } from "@/lib/db-health";
 import { formatDate } from "@/lib/format-date";
 import { getOfficeShortcut } from "@/lib/format-office";
 import type { RoNewRequestInput } from "@/schemas/ro-request.schema";
+import { DEFAULT_MAX_CONVOY_VEHICLES } from "@/types/settings.types";
 import type {
   RoNewRequestOptions,
   RoQueueItem,
@@ -175,6 +176,21 @@ export async function validateRoRequestGuards(
   data: RoNewRequestInput,
   excludeRequestId?: number
 ): Promise<string | null> {
+  const maxCap = Math.max(
+    1,
+    options.maxConvoyUnitsCap ?? DEFAULT_MAX_CONVOY_VEHICLES
+  );
+  const requestedUnitsCount =
+    data.vehicleSource === "own"
+      ? data.ownUnits.length
+      : data.vehicleSource === "pool"
+        ? data.poolUnits.length
+        : data.borrowedUnits.length;
+
+  if (requestedUnitsCount > maxCap) {
+    return `Convoy limit exceeded: PGSO policy permits up to ${maxCap} vehicle unit${maxCap === 1 ? "" : "s"} per Travel Order.`;
+  }
+
   const holdStatuses = new Set(["unserviceable", "under_repair", "condemned", "inactive"]);
   if (data.vehicleSource === "own") {
     for (const unit of data.ownUnits) {
@@ -230,6 +246,45 @@ export async function validateRoRequestGuards(
     const drv = options.officeDrivers.find((d) => d.id === drvId);
     if (drv?.isLicenseExpired) {
       return `Driver ${drv.fullName}'s license is expired (${drv.licenseExpiryLabel}) and cannot be assigned.`;
+    }
+  }
+
+  const cleanToNo = (data.travelOrderNo || "").trim();
+  if (!data.isEmergency && cleanToNo && cleanToNo !== "FOLLOW-UP TO DUE") {
+    const matchingToReqs = await db
+      .select({
+        id: schema.tripRequests.id,
+        officeId: schema.tripRequests.officeId,
+        requestingOffice: schema.tripRequests.requestingOffice,
+        status: schema.tripRequests.status,
+      })
+      .from(schema.tripRequests)
+      .where(eq(schema.tripRequests.travelOrderNo, cleanToNo));
+
+    const conflictingOtherOffice = matchingToReqs.find((r) => {
+      if (excludeRequestId && r.id === excludeRequestId) return false;
+      if (r.status === "cancelled") return false;
+      const sameOffice =
+        (options.officeId && r.officeId === options.officeId) ||
+        r.requestingOffice.toLowerCase() === options.officeName.toLowerCase();
+      return !sameOffice;
+    });
+
+    if (conflictingOtherOffice) {
+      return `Travel Order "${cleanToNo}" is already registered under ${conflictingOtherOffice.requestingOffice}. Verify the Travel Order number.`;
+    }
+
+    const existingSameOfficeUnits = matchingToReqs.filter((r) => {
+      if (excludeRequestId && r.id === excludeRequestId) return false;
+      if (r.status === "cancelled") return false;
+      return (
+        (options.officeId && r.officeId === options.officeId) ||
+        r.requestingOffice.toLowerCase() === options.officeName.toLowerCase()
+      );
+    }).length;
+
+    if (existingSameOfficeUnits + requestedUnitsCount > maxCap) {
+      return `Travel Order "${cleanToNo}" already has ${existingSameOfficeUnits} unit${existingSameOfficeUnits === 1 ? "" : "s"} requested. Adding ${requestedUnitsCount} more exceeds the PGSO policy limit of ${maxCap} vehicle unit${maxCap === 1 ? "" : "s"} per Travel Order.`;
     }
   }
 

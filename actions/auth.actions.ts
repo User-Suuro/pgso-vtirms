@@ -10,7 +10,9 @@ import * as schema from "@/db/schema";
 import { revalidatePath } from "next/cache";
 import { loginSchema, type LoginFormData } from "@/schemas/login.schema";
 import {
+  changeOwnPasswordSchema,
   updateOwnContactSchema,
+  type ChangeOwnPasswordInput,
   type UpdateOwnContactInput,
 } from "@/schemas/profile.schema";
 import { createSession, deleteSession, getSession, type AuthSessionUser } from "@/lib/auth";
@@ -22,7 +24,10 @@ export interface LoginResult {
   user?: AuthSessionUser;
 }
 
-export async function loginAction(data: LoginFormData): Promise<LoginResult> {
+export async function loginAction(
+  data: LoginFormData,
+  options?: { rememberMe?: boolean }
+): Promise<LoginResult> {
   const parseResult = loginSchema.safeParse(data);
   if (!parseResult.success) {
     const issue = parseResult.error.issues[0];
@@ -96,7 +101,10 @@ export async function loginAction(data: LoginFormData): Promise<LoginResult> {
       .set({ lastActiveAt: new Date() })
       .where(eq(schema.users.id, user.id));
 
-    await createSession(sessionUser);
+    await createSession(sessionUser, {
+      rememberMe: Boolean(options?.rememberMe),
+      rememberedIdentifier: username.trim(),
+    });
 
     return {
       success: true,
@@ -289,4 +297,81 @@ export async function updateOwnContactAction(input: UpdateOwnContactInput) {
     };
   }
 }
+
+export async function changeOwnPasswordAction(input: ChangeOwnPasswordInput): Promise<{
+  success: boolean;
+  message?: string;
+  error?: string;
+  fieldError?: {
+    field: keyof ChangeOwnPasswordInput;
+    message: string;
+  };
+}> {
+  const session = await getSession();
+  if (!session) {
+    return { success: false, error: "Unauthorized session. Please sign in again." };
+  }
+
+  const parsed = changeOwnPasswordSchema.safeParse(input);
+  if (!parsed.success) {
+    const firstIssue = parsed.error.issues[0];
+    const field = (firstIssue?.path[0] as keyof ChangeOwnPasswordInput) || "newPassword";
+    return {
+      success: false,
+      error: firstIssue?.message || "Check your password fields and try again.",
+      fieldError: {
+        field,
+        message: firstIssue?.message || "Invalid password input.",
+      },
+    };
+  }
+
+  try {
+    const user = await db.query.users.findFirst({
+      where: (users, { eq: eqOp }) => eqOp(users.id, session.id),
+    });
+
+    if (!user) {
+      return { success: false, error: "Account record could not be found." };
+    }
+
+    const matchesCurrent = await bcrypt.compare(
+      parsed.data.currentPassword,
+      user.passwordHash
+    );
+    if (!matchesCurrent) {
+      return {
+        success: false,
+        error: "Your current password is incorrect.",
+        fieldError: {
+          field: "currentPassword",
+          message: "Incorrect current password. Check capital letters and try again.",
+        },
+      };
+    }
+
+    const nextHash = await bcrypt.hash(parsed.data.newPassword, 10);
+    await db
+      .update(schema.users)
+      .set({
+        passwordHash: nextHash,
+        updatedAt: new Date(),
+      })
+      .where(eq(schema.users.id, session.id));
+
+    revalidatePath("/", "layout");
+
+    return {
+      success: true,
+      message: "Your account password has been updated.",
+    };
+  } catch (error) {
+    console.error("Failed to update own password:", error);
+    return {
+      success: false,
+      error: "Unable to update your password right now. Please try again.",
+    };
+  }
+}
+
 

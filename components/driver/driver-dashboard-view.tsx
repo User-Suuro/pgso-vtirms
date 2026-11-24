@@ -10,8 +10,10 @@ import {
   CheckCircle,
   ClipboardText,
   Clock,
+  Lock,
   Play,
   Users,
+  WarningCircle,
 } from "@phosphor-icons/react/dist/ssr";
 import { toast } from "@/lib/toast";
 import { Button } from "@/components/ui/button";
@@ -97,6 +99,15 @@ export function DriverDashboardView({
     );
 
   const handleStartTrip = async (trip: DriverPortalTrip) => {
+    if (trip.isStartLocked) {
+      toast.error("Dispatch Window Locked", {
+        description:
+          trip.scheduleFlagReason ||
+          "Coordinate with PGSO TTP to reschedule the travel date before starting.",
+      });
+      return;
+    }
+
     if (!isOnline) {
       enqueueOfflineDriverAction(userId, {
         id: `start-${trip.tripTicketId}`,
@@ -217,56 +228,106 @@ export function DriverDashboardView({
               </p>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
-              <div className="p-3 rounded-lg border border-border bg-muted/20 flex items-center gap-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div className="p-3 rounded-lg border border-border bg-muted/20 flex items-center gap-3">
                 <Car className="size-4 text-primary shrink-0" />
                 <div className="min-w-0">
-                  <p className="text-[11px] text-muted-foreground">Assigned Vehicle</p>
+                  <p className="text-[11px] text-muted-foreground">Assigned Vehicle &amp; Fuel</p>
                   <p className="font-semibold text-foreground truncate">
                     {activeTrip.vehicleLabel}
+                  </p>
+                  <p className="text-[11px] font-mono text-emerald-700 dark:text-emerald-300">
+                    {activeTrip.allocatedFuelLabel}
                   </p>
                 </div>
               </div>
 
-              <div className="p-3 rounded-lg border border-border bg-muted/20 flex items-center gap-2.5">
-                <CalendarBlank className="size-4 text-primary shrink-0" />
+              <div className="p-3 rounded-lg border border-border bg-muted/20 flex items-center gap-3">
+                <Clock className="size-4 text-primary shrink-0" />
                 <div className="min-w-0">
-                  <p className="text-[11px] text-muted-foreground">Schedule &amp; Fuel</p>
+                  <p className="text-[11px] text-muted-foreground">
+                    Authorized Start &amp; Return Time
+                  </p>
                   <p className="font-semibold text-foreground font-mono truncate">
-                    {activeTrip.departureDateLabel} &bull; {activeTrip.allocatedFuelLabel}
+                    Start: {activeTrip.startTimeLabel} &bull; End: {activeTrip.returnTimeLabel}
+                  </p>
+                  <p className="text-[11px] text-muted-foreground font-mono truncate">
+                    {activeTrip.departureDateLabel}
+                    {activeTrip.returnDateLabel &&
+                    activeTrip.returnDateLabel !== activeTrip.departureDateLabel
+                      ? ` – ${activeTrip.returnDateLabel}`
+                      : ""}
                   </p>
                 </div>
               </div>
             </div>
 
-            <div className="space-y-2.5 pt-1">
+            {activeTrip.scheduleFlag &&
+              activeTrip.scheduleFlag !== "none" &&
+              !activeIsStarted && (
+                <div
+                  className={`p-3 rounded-xl border text-xs flex items-start gap-2 ${
+                    activeTrip.scheduleFlag === "after_hours_locked" ||
+                    activeTrip.scheduleFlag === "lapsed_locked"
+                      ? "border-amber-500/40 bg-amber-500/10 text-amber-900 dark:text-amber-200"
+                      : "border-primary/25 bg-primary/5 text-foreground"
+                  }`}
+                >
+                  <WarningCircle className="size-4 text-amber-600 shrink-0 mt-0.5" />
+                  <div className="space-y-1">
+                    <p className="font-bold">
+                      {activeTrip.scheduleFlagLabel || "Dispatch Schedule Notice"}
+                    </p>
+                    {activeTrip.scheduleFlagReason && (
+                      <p className="text-[11px] leading-relaxed opacity-90">
+                        {activeTrip.scheduleFlagReason}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              )}
+
+            <div className="space-y-2 pt-1">
               {!activeIsStarted && !activeIsQueuedCompleted && (
                 <Button
                   type="button"
-                  disabled={startingId === activeTrip.tripTicketId}
+                  disabled={
+                    Boolean(activeTrip.isStartLocked) ||
+                    startingId === activeTrip.tripTicketId
+                  }
                   onClick={() => void handleStartTrip(activeTrip)}
                   className="w-full h-11 text-xs sm:text-sm font-bold gap-2 cursor-pointer"
                 >
-                  <Play className="size-4" />
+                  {activeTrip.isStartLocked ? (
+                    <Lock className="size-4" />
+                  ) : (
+                    <Play className="size-4" />
+                  )}
                   <span>
                     {startingId === activeTrip.tripTicketId
                       ? "Starting Trip..."
-                      : "Start Trip Now"}
+                      : activeTrip.isStartLocked
+                        ? activeTrip.scheduleFlag === "upcoming_future"
+                          ? `Scheduled for ${activeTrip.departureDateLabel} (${activeTrip.startTimeLabel})`
+                          : "Start Locked — PGSO TTP Reschedule Required"
+                        : `Start Trip Now (${activeTrip.startTimeLabel})`}
                   </span>
                 </Button>
               )}
 
-              <Link
-                href={`/driver/trips/${encodeURIComponent(activeTrip.tripTicketNumber)}/log`}
-                className={`w-full h-11 px-4 rounded-lg font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-2 transition-colors ${
-                  activeIsStarted || activeIsQueuedCompleted
-                    ? "bg-primary text-primary-foreground hover:bg-primary/90 shadow-xs"
-                    : "border border-primary/30 bg-primary/5 text-primary hover:bg-primary/10"
-                }`}
-              >
-                <ClipboardText className="size-4" />
-                <span>Log Stops, Odometer, Fuel &amp; Signatures</span>
-              </Link>
+              {(activeIsStarted || activeIsQueuedCompleted || !activeTrip.isStartLocked) && (
+                <Link
+                  href={`/driver/trips/${encodeURIComponent(activeTrip.tripTicketNumber)}/log`}
+                  className={`w-full h-11 px-4 rounded-lg font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-2 transition-colors ${
+                    activeIsStarted || activeIsQueuedCompleted
+                      ? "bg-primary text-primary-foreground hover:bg-primary/90 shadow-xs"
+                      : "border border-primary/30 bg-primary/5 text-primary hover:bg-primary/10"
+                  }`}
+                >
+                  <ClipboardText className="size-4" />
+                  <span>Log Stops, Odometer, Fuel &amp; Signatures</span>
+                </Link>
+              )}
 
               <Link
                 href={`/driver/trips/${encodeURIComponent(activeTrip.tripTicketNumber)}`}
@@ -348,7 +409,7 @@ export function DriverDashboardView({
                 <div className="min-w-0 space-y-1">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="text-xs font-mono font-bold text-primary">
-                      {trip.departureDateLabel}
+                      {trip.departureDateLabel} &bull; {trip.startTimeLabel}
                     </span>
                     <span className="text-xs font-semibold text-foreground truncate">
                       &bull; {trip.destination}

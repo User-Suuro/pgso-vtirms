@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { FileArrowUp, Eye, X, SpinnerGap } from "@phosphor-icons/react/dist/ssr";
 import { toast } from "@/lib/toast";
 import { Button } from "@/components/ui/button";
+import { DocumentPreviewModal } from "@/components/shared/document-preview-modal";
 import { uploadTripTicketSupportingFileAction } from "@/actions/trip-ticket.actions";
 import type { UploadedScanMeta } from "@/components/trip-tickets/new/walkin-wizard-types";
 
@@ -15,7 +16,12 @@ interface WalkinFileUploadBoxProps {
   onUploaded: (meta: UploadedScanMeta) => void;
   onClear?: () => void;
   compact?: boolean;
+  accept?: string;
+  imageOnly?: boolean;
 }
+
+const IMAGE_STAMP_ACCEPT = ".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp";
+const DEFAULT_SCAN_ACCEPT = ".pdf,.jpg,.jpeg,.png,.webp";
 
 export function WalkinFileUploadBox({
   label,
@@ -25,14 +31,36 @@ export function WalkinFileUploadBox({
   onUploaded,
   onClear,
   compact = false,
+  accept,
+  imageOnly = false,
 }: WalkinFileUploadBoxProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [isUploading, setIsUploading] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
+
+  const effectiveAccept = accept || (imageOnly ? IMAGE_STAMP_ACCEPT : DEFAULT_SCAN_ACCEPT);
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
+
+    if (imageOnly) {
+      const lowerName = file.name.toLowerCase();
+      const validExt = /\.(png|jpe?g|webp)$/.test(lowerName);
+      const validMime =
+        file.type === "image/png" ||
+        file.type === "image/jpeg" ||
+        file.type === "image/jpg" ||
+        file.type === "image/webp";
+      if (!validExt || !validMime) {
+        toast.error("Image File Required", {
+          description:
+            "Signature stamps only accept PNG, JPG, or WEBP image files (PDF files are not supported).",
+        });
+        return;
+      }
+    }
 
     try {
       setIsUploading(true);
@@ -87,22 +115,21 @@ export function WalkinFileUploadBox({
       <input
         ref={inputRef}
         type="file"
-        accept=".pdf,.jpg,.jpeg,.png,.webp"
+        accept={effectiveAccept}
         onChange={handleFileChange}
         className="hidden"
       />
 
-      <div className="flex items-center gap-1.5 shrink-0">
+      <div className="flex items-center gap-2 shrink-0">
         {value?.url && (
-          <a
-            href={value.url}
-            target="_blank"
-            rel="noreferrer"
-            className="h-8 px-2.5 rounded-lg border border-border bg-card hover:bg-muted text-[11px] font-semibold inline-flex items-center gap-1 text-primary"
+          <button
+            type="button"
+            onClick={() => setPreviewOpen(true)}
+            className="h-8 px-3 rounded-lg border border-border bg-card hover:bg-muted text-[11px] font-semibold inline-flex items-center gap-1 text-primary cursor-pointer"
           >
-            <Eye className="size-3.5" />
+            <Eye className="size-4" />
             <span>View</span>
-          </a>
+          </button>
         )}
         <Button
           type="button"
@@ -128,10 +155,20 @@ export function WalkinFileUploadBox({
             title="Remove uploaded scan"
             className="h-8 px-2 text-muted-foreground hover:text-destructive cursor-pointer"
           >
-            <X className="size-3.5" />
+            <X className="size-4" />
           </Button>
         )}
       </div>
+
+      {value?.url && (
+        <DocumentPreviewModal
+          open={previewOpen}
+          onOpenChange={setPreviewOpen}
+          title={label}
+          url={value.url}
+          fileName={value.filename}
+        />
+      )}
     </div>
   );
 }

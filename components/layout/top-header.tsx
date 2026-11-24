@@ -97,6 +97,7 @@ export function TopHeader({
         <div className="flex-1 min-w-0 max-w-xs sm:max-w-xl mx-1 sm:mx-4 md:mx-8">
           <button
             type="button"
+            suppressHydrationWarning
             onClick={() => setIsSearchOpen(true)}
             aria-label="Open global search"
             className="relative flex items-center h-10 pl-9 pr-3 sm:pr-4 rounded-full bg-card text-xs sm:text-sm shadow-xs w-full text-left cursor-pointer hover:bg-card/95 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-foreground"
@@ -116,6 +117,7 @@ export function TopHeader({
       <div className="flex items-center gap-1 sm:gap-2 shrink-0">
         <button
           type="button"
+          suppressHydrationWarning
           onClick={() => setIsNotifOpen(true)}
           aria-label="Open notifications"
           className="relative size-10 flex items-center justify-center text-primary-foreground/90 hover:text-primary-foreground hover:bg-primary-foreground/10 transition-all duration-150 ease-out cursor-pointer shrink-0 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-foreground rounded-lg"

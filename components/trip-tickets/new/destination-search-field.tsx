@@ -44,15 +44,20 @@ interface DestinationSearchFieldProps {
 }
 
 const POPULAR_DESTINATIONS = [
-  { name: "Capalonga RHU", municipality: "Capalonga", lat: 14.331, lon: 122.4925 },
-  { name: "CNPH Hospital", municipality: "Labo", lat: 14.1524, lon: 122.8285 },
-  { name: "Jose Panganiban Port", municipality: "Jose Panganiban", lat: 14.2982, lon: 122.6953 },
-  { name: "Paracale Municipal Hall", municipality: "Paracale", lat: 14.2801, lon: 122.7884 },
-  { name: "Basud Poblacion", municipality: "Basud", lat: 14.0622, lon: 122.9628 },
-  { name: "Mercedes Fish Port", municipality: "Mercedes", lat: 14.1084, lon: 123.0125 },
-  { name: "Santa Elena Poblacion", municipality: "Santa Elena", lat: 14.1732, lon: 122.3912 },
-  { name: "Vinzons Municipal Hall", municipality: "Vinzons", lat: 14.1804, lon: 122.9082 },
-  { name: "Bicol Medical Center (BMC)", municipality: "Naga City", lat: 13.6218, lon: 123.1814 },
+  { name: "Provincial Capitol Compound, Daet", municipality: "Daet", lat: 14.1166, lon: 122.9553 },
+  { name: "Basud Poblacion & Municipal Hall", municipality: "Basud", lat: 14.0622, lon: 122.9628 },
+  { name: "Capalonga Municipal Hall & RHU", municipality: "Capalonga", lat: 14.331, lon: 122.4925 },
+  { name: "Jose Panganiban Port & Poblacion", municipality: "Jose Panganiban", lat: 14.2982, lon: 122.6953 },
+  { name: "Labo Municipal Hall & District Hospital", municipality: "Labo", lat: 14.1568, lon: 122.8306 },
+  { name: "Mercedes Fish Port & Municipal Hall", municipality: "Mercedes", lat: 14.1084, lon: 123.0125 },
+  { name: "Paracale Municipal Hall & Poblacion", municipality: "Paracale", lat: 14.2801, lon: 122.7884 },
+  { name: "San Lorenzo Ruiz Municipal Hall", municipality: "San Lorenzo Ruiz", lat: 14.0754, lon: 122.8712 },
+  { name: "San Vicente Municipal Hall", municipality: "San Vicente", lat: 14.1075, lon: 122.8681 },
+  { name: "Santa Elena Poblacion & Boundary", municipality: "Santa Elena", lat: 14.1732, lon: 122.3912 },
+  { name: "Talisay Municipal Hall", municipality: "Talisay", lat: 14.1378, lon: 122.9234 },
+  { name: "Vinzons Municipal Hall & Port", municipality: "Vinzons", lat: 14.1804, lon: 122.9082 },
+  { name: "Bicol Medical Center (BMC), Naga City", municipality: "Naga City", lat: 13.6218, lon: 123.1814 },
+  { name: "Regional Gov't Center, Legazpi City", municipality: "Legazpi City", lat: 13.1554, lon: 123.7438 },
 ];
 
 export function DestinationSearchField({
@@ -150,8 +155,12 @@ export function DestinationSearchField({
     }
   };
 
-  const handleSelectLocation = (loc: { name: string; lat?: number; lon?: number }) => {
-    const chosenName = loc.name.slice(0, 100);
+  const handleSelectLocation = (loc: { name: string; fullAddress?: string; municipality?: string; lat?: number; lon?: number }) => {
+    const label =
+      loc.municipality && !loc.name.toLowerCase().includes(loc.municipality.toLowerCase())
+        ? `${loc.name}, ${loc.municipality}`
+        : loc.name;
+    const chosenName = label.slice(0, 200);
     setInputValue(chosenName);
     onChange(chosenName);
     setIsOpen(false);
@@ -189,18 +198,20 @@ export function DestinationSearchField({
       <div className="relative">
         <div className="relative">
           <Input
+            name="destination"
             value={inputValue}
-            maxLength={100}
+            maxLength={200}
+            aria-invalid={error}
             onChange={(e) => {
-              const nextVal = e.target.value.slice(0, 100);
+              const nextVal = e.target.value.slice(0, 200);
               setInputValue(nextVal);
               onChange(nextVal);
               setIsOpen(true);
             }}
             onFocus={() => setIsOpen(true)}
-            placeholder="Search destination, municipality, or facility (max 100 chars)..."
+            placeholder="Search destination (municipality, barangay, city, hospital, or landmark)..."
             className={cn(
-              "text-xs h-9 pl-9 pr-9 bg-background",
+              "text-xs h-10 pl-9 pr-9 bg-background",
               error && "border-destructive focus-visible:ring-destructive"
             )}
           />
@@ -241,7 +252,7 @@ export function DestinationSearchField({
               )}
             </div>
 
-            <div className="max-h-60 overflow-y-auto p-1.5 space-y-1">
+            <div className="max-h-72 overflow-y-auto p-1.5 space-y-1">
               {results.length > 0 ? (
                 results.map((loc) => (
                   <button
@@ -317,8 +328,8 @@ export function DestinationSearchField({
       </div>
 
       <div className="flex items-center justify-between text-[11px] text-muted-foreground">
-        <span>Keep route label concise so Trip Ticket and Dispatch views fit cleanly.</span>
-        <span className="font-mono">{inputValue.length}/100</span>
+        <span>Search across all Camarines Norte barangays, Bicol cities, or type a custom multi-stop route.</span>
+        <span className="font-mono">{inputValue.length}/200</span>
       </div>
 
       {/* Interactive Camarines Norte GIS Route Vector Map (always visible in TO Details) */}

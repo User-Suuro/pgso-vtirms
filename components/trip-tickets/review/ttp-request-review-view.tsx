@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
+  CalendarBlank,
   CaretRight,
   Car,
   Check,
@@ -21,6 +22,7 @@ import {
 import { toast } from "@/lib/toast";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   Dialog,
   DialogContent,
@@ -36,10 +38,13 @@ import { FollowUpToCard } from "@/components/trip-tickets/shared/follow-up-to-ca
 import { DeficiencyNoticeModal } from "@/components/trip-tickets/modals/deficiency-notice-modal";
 import { RejectRequestModal } from "@/components/trip-tickets/modals/reject-request-modal";
 import { ConfirmationModal } from "@/components/shared/confirmation-modal";
+import { DocumentPreviewModal } from "@/components/shared/document-preview-modal";
+import { TimeInputField } from "@/components/shared/time-input-field";
 import {
   completeTripAction,
   cancelTripTicketAction,
   dispatchTripTicketAction,
+  rescheduleTripTicketAction,
 } from "@/actions/trip-ticket.actions";
 import { startRouteProgress } from "@/components/layout/progressive-loading-bar";
 import { formatDate, formatTime } from "@/lib/format-date";
@@ -60,7 +65,15 @@ interface TtpRequestReviewViewProps {
   fuelPriceGasoline: string;
 }
 
-type DocFocusType = "to" | "tt" | "ris" | "borrowed" | null;
+type DocFocusType =
+  | "to"
+  | "tt"
+  | "ris"
+  | "memo"
+  | "borrowed"
+  | "borrowed_orcr"
+  | "borrowed_lic"
+  | null;
 
 export function TtpRequestReviewView({
   record,
@@ -139,6 +152,18 @@ export function TtpRequestReviewView({
   const [isDeficiencyOpen, setIsDeficiencyOpen] = useState(false);
   const [isRejectPoolOpen, setIsRejectPoolOpen] = useState(false);
   const [isCancelConfirmOpen, setIsCancelConfirmOpen] = useState(false);
+  const [isRescheduleOpen, setIsRescheduleOpen] = useState(false);
+  const [rescheduleDepDate, setRescheduleDepDate] = useState(record.departureDate);
+  const [rescheduleDepTime, setRescheduleDepTime] = useState(
+    record.departureTime || "08:00"
+  );
+  const [rescheduleRetDate, setRescheduleRetDate] = useState(
+    record.returnDate || record.departureDate
+  );
+  const [rescheduleRetTime, setRescheduleRetTime] = useState(
+    record.returnTime || "17:00"
+  );
+  const [rescheduleError, setRescheduleError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const isPoolRequest =
@@ -304,43 +329,53 @@ export function TtpRequestReviewView({
         fileName: record.documents.risFileName,
         url: record.documents.risFileUrl,
       },
-      {
-        key: "to" as const,
-        label: "GO Endorsement Memo",
-        refNo: record.travelOrderNo || "Public Lending",
-        fileName: record.documents.goEndorsementMemoFileName,
-        url: record.documents.goEndorsementMemoFileUrl,
-      },
-      {
-        key: "borrowed" as const,
-        label: "Borrowed Vehicle Consent / Agreement",
-        refNo: record.borrowedDetails?.lendingOffice || "N/A",
-        fileName: record.documents.borrowedAgreementFileName,
-        url: record.documents.borrowedAgreementFileUrl,
-      },
-      {
-        key: "borrowed" as const,
-        label: "External Vehicle LTO OR/CR",
-        refNo: record.borrowedDetails?.plateNo || "N/A",
-        fileName: record.documents.borrowedOrcrFileName,
-        url: record.documents.borrowedOrcrFileUrl,
-      },
-      {
-        key: "borrowed" as const,
-        label: "External Driver License Scan",
-        refNo: record.borrowedDetails?.driverName || "N/A",
-        fileName: record.documents.borrowedDriverLicenseFileName,
-        url: record.documents.borrowedDriverLicenseFileUrl,
-      },
+      ...(record.documents.goEndorsementMemoFileUrl
+        ? [
+            {
+              key: "memo" as const,
+              label: "GO Endorsement Memo",
+              refNo: record.travelOrderNo || "Public Lending",
+              fileName: record.documents.goEndorsementMemoFileName,
+              url: record.documents.goEndorsementMemoFileUrl,
+            },
+          ]
+        : []),
+      ...(record.documents.borrowedAgreementFileUrl
+        ? [
+            {
+              key: "borrowed" as const,
+              label: "Borrowed Consent / MOA",
+              refNo: record.borrowedDetails?.lendingOffice || "N/A",
+              fileName: record.documents.borrowedAgreementFileName,
+              url: record.documents.borrowedAgreementFileUrl,
+            },
+          ]
+        : []),
+      ...(record.documents.borrowedOrcrFileUrl
+        ? [
+            {
+              key: "borrowed_orcr" as const,
+              label: "External LTO OR/CR",
+              refNo: record.borrowedDetails?.plateNo || "N/A",
+              fileName: record.documents.borrowedOrcrFileName,
+              url: record.documents.borrowedOrcrFileUrl,
+            },
+          ]
+        : []),
+      ...(record.documents.borrowedDriverLicenseFileUrl
+        ? [
+            {
+              key: "borrowed_lic" as const,
+              label: "External Driver License",
+              refNo: record.borrowedDetails?.driverName || "N/A",
+              fileName: record.documents.borrowedDriverLicenseFileName,
+              url: record.documents.borrowedDriverLicenseFileUrl,
+            },
+          ]
+        : []),
     ];
-
-    if (scanFocus) {
-      return [...items].sort((a, b) =>
-        a.key === scanFocus ? -1 : b.key === scanFocus ? 1 : 0
-      );
-    }
     return items;
-  }, [record, tripTicketNumber, nextRisCounter, scanFocus]);
+  }, [record, tripTicketNumber, nextRisCounter]);
 
   const requestAdapter: TripRequestWithDetails = useMemo(
     () => ({
@@ -420,6 +455,47 @@ export function TtpRequestReviewView({
     }
   };
 
+  const handleRescheduleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setRescheduleError(null);
+    if (!record.isTripTicket) return;
+
+    if (rescheduleRetDate < rescheduleDepDate) {
+      setRescheduleError("Return date cannot be earlier than departure date.");
+      return;
+    }
+    if (
+      rescheduleRetDate === rescheduleDepDate &&
+      rescheduleRetTime <= rescheduleDepTime
+    ) {
+      setRescheduleError(
+        "Return time must be later than departure time for same-day travel."
+      );
+      return;
+    }
+
+    try {
+      setIsSubmitting(true);
+      const res = await rescheduleTripTicketAction({
+        tripTicketId: record.id,
+        departureDate: rescheduleDepDate,
+        departureTime: rescheduleDepTime,
+        returnDate: rescheduleRetDate,
+        returnTime: rescheduleRetTime,
+      });
+      if (!res.success) {
+        setRescheduleError(res.error || "Unable to reschedule Trip Ticket.");
+        toast.error("Reschedule Failed", { description: res.error });
+        return;
+      }
+      toast.success("Schedule Updated", { description: res.message });
+      setIsRescheduleOpen(false);
+      router.refresh();
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   const handleMarkReturned = async () => {
     if (!record.isTripTicket) return;
     try {
@@ -483,12 +559,18 @@ export function TtpRequestReviewView({
           cls: "bg-primary/10 text-primary border-primary/25",
           dot: "bg-primary",
         }
-        : record.isTripTicket
+        : record.ticketStatus === "scheduled"
           ? {
-            label: "Dispatched / In Transit",
+            label: "Dispatched • Scheduled",
             cls: "bg-emerald-500/10 text-emerald-700 border-emerald-500/30",
             dot: "bg-emerald-600",
           }
+          : record.isTripTicket
+            ? {
+              label: "Dispatched / In Transit",
+              cls: "bg-emerald-500/10 text-emerald-700 border-emerald-500/30",
+              dot: "bg-emerald-600",
+            }
           : record.requestStatus === "deficiency_flagged"
             ? {
               label: "Returned with Deficiency",
@@ -745,16 +827,41 @@ export function TtpRequestReviewView({
                   </p>
                 </div>
               </div>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setScanFocus("to")}
-                className="h-9 px-3.5 text-xs font-semibold gap-1.5 cursor-pointer shrink-0"
-              >
-                <Eye className="size-4 text-muted-foreground" />
-                <span>View Uploaded TO</span>
-              </Button>
+              <div className="flex items-center gap-2 shrink-0">
+                {record.isTripTicket &&
+                  (record.ticketStatus === "scheduled" ||
+                    record.ticketStatus === "in_transit") && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        setRescheduleDepDate(record.departureDate);
+                        setRescheduleDepTime(record.departureTime || "08:00");
+                        setRescheduleRetDate(
+                          record.returnDate || record.departureDate
+                        );
+                        setRescheduleRetTime(record.returnTime || "17:00");
+                        setRescheduleError(null);
+                        setIsRescheduleOpen(true);
+                      }}
+                      className="h-9 px-3 text-xs font-semibold gap-2 cursor-pointer"
+                    >
+                      <CalendarBlank className="size-4 text-primary" />
+                      <span>Reschedule Date</span>
+                    </Button>
+                  )}
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setScanFocus("to")}
+                  className="h-9 px-3.5 text-xs font-semibold gap-1.5 cursor-pointer shrink-0"
+                >
+                  <Eye className="size-4 text-muted-foreground" />
+                  <span>View Uploaded TO</span>
+                </Button>
+              </div>
             </div>
 
             <div className="p-5 sm:p-6 space-y-5">
@@ -954,16 +1061,19 @@ export function TtpRequestReviewView({
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
                         {[
                           {
+                            key: "borrowed" as const,
                             label: "Lending Consent / Memo",
                             name: record.documents.borrowedAgreementFileName,
                             url: record.documents.borrowedAgreementFileUrl,
                           },
                           {
+                            key: "borrowed_orcr" as const,
                             label: "External LTO OR/CR",
                             name: record.documents.borrowedOrcrFileName,
                             url: record.documents.borrowedOrcrFileUrl,
                           },
                           {
+                            key: "borrowed_lic" as const,
                             label: "External Driver License",
                             name: record.documents.borrowedDriverLicenseFileName,
                             url: record.documents.borrowedDriverLicenseFileUrl,
@@ -982,14 +1092,13 @@ export function TtpRequestReviewView({
                               </p>
                             </div>
                             {doc.url ? (
-                              <a
-                                href={doc.url}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="px-2 py-1 rounded bg-primary/10 text-primary text-[10px] font-bold hover:bg-primary/20 shrink-0"
+                              <button
+                                type="button"
+                                onClick={() => setScanFocus(doc.key)}
+                                className="px-2 py-1 rounded bg-primary/10 text-primary text-[10px] font-bold hover:bg-primary/20 shrink-0 cursor-pointer"
                               >
-                                Open
-                              </a>
+                                Preview
+                              </button>
                             ) : (
                               <span className="text-[10px] text-amber-700 dark:text-amber-400 font-medium shrink-0">
                                 Missing
@@ -1040,7 +1149,10 @@ export function TtpRequestReviewView({
                             PGSO Decision: Add Relief / Co-Driver?
                           </label>
                           <DriverComboboxField
-                            drivers={drivers}
+                            drivers={drivers.filter(
+                              (d) =>
+                                d.id === relayDriverId || d.id !== selectedDriverId
+                            )}
                             value={relayDriverId}
                             onChange={(dId) => setRelayDriverId(dId)}
                             onClear={() => setRelayDriverId(undefined)}
@@ -1749,71 +1861,120 @@ export function TtpRequestReviewView({
         </aside>
       </div>
 
-      {/* Uploaded Document Preview Modal (TO / TT / RIS) */}
-      <Dialog
+      {/* Uploaded Document Preview Modal (TO / TT / RIS / Borrowed) */}
+      <DocumentPreviewModal
         open={Boolean(scanFocus)}
-        onOpenChange={(open) => !open && setScanFocus(null)}
-      >
-        <DialogContent className="sm:max-w-lg">
+        onOpenChange={(open) => {
+          if (!open) setScanFocus(null);
+        }}
+        title="Official Travel Order & Supporting Scans"
+        subtitle={`${record.tripTicketNumber || record.businessIdentifier} (${record.travelOrderNo || "TO Pending"})`}
+        documents={uploadedDocs}
+        activeKey={scanFocus || "to"}
+        onSelectKey={(k) => setScanFocus(k as DocFocusType)}
+      />
+
+      {/* Reschedule Dispatch Window Modal */}
+      <Dialog open={isRescheduleOpen} onOpenChange={setIsRescheduleOpen}>
+        <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="text-base font-bold">
-              {scanFocus === "to"
-                ? "Uploaded Travel Order (TO)"
-                : scanFocus === "tt"
-                  ? "Uploaded Trip Ticket (TT)"
-                  : scanFocus === "borrowed"
-                    ? "Borrowed / External Vehicle & Driver Scans"
-                    : "Uploaded Fuel Requisition (RIS)"}
+            <DialogTitle className="text-base font-bold flex items-center gap-2">
+              <CalendarBlank className="size-5 text-primary" />
+              <span>Reschedule Dispatch Window</span>
             </DialogTitle>
             <DialogDescription className="text-xs">
-              Supporting compliance scans for{" "}
-              {record.tripTicketNumber || record.businessIdentifier} (
-              {record.travelOrderNo || "TO Pending"})
+              Update the authorized departure and return schedule for{" "}
+              <span className="font-mono font-bold text-foreground">
+                {record.tripTicketNumber || record.businessIdentifier}
+              </span>{" "}
+              (unlocks driver start when a prior date lapsed past 5:00 PM).
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-2 py-2 text-xs">
-            {uploadedDocs.map((doc) => (
-              <div
-                key={doc.label}
-                className={`p-3 rounded-lg border flex items-center justify-between gap-3 ${doc.key === scanFocus
-                  ? "border-primary/40 bg-primary/5"
-                  : "border-border bg-muted/20"
-                  }`}
-              >
-                <div className="min-w-0">
-                  <p className="font-bold text-foreground">{doc.label}</p>
-                  <p className="text-[11px] text-muted-foreground font-mono truncate">
-                    {doc.fileName || doc.refNo}
-                  </p>
-                </div>
-                {doc.url ? (
-                  <a
-                    href={doc.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="h-8 px-3 rounded-md bg-primary text-primary-foreground text-xs font-semibold inline-flex items-center shrink-0"
-                  >
-                    Open File
-                  </a>
-                ) : (
-                  <span className="text-[11px] text-muted-foreground shrink-0">
-                    No scan uploaded
-                  </span>
-                )}
+
+          <form onSubmit={handleRescheduleSubmit} className="space-y-4 text-xs">
+            {rescheduleError && (
+              <div className="p-3 rounded-lg border border-destructive/30 bg-destructive/10 text-destructive font-medium">
+                {rescheduleError}
               </div>
-            ))}
-          </div>
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => setScanFocus(null)}
-              className="text-xs font-semibold cursor-pointer"
-            >
-              Close
-            </Button>
-          </DialogFooter>
+            )}
+
+            <div className="space-y-2">
+              <label className="block font-bold text-foreground">
+                New Departure Date &amp; Start Time{" "}
+                <span className="text-destructive">*</span>
+              </label>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 items-start">
+                <Input
+                  type="date"
+                  value={rescheduleDepDate}
+                  onChange={(e) => {
+                    const next = e.target.value;
+                    setRescheduleDepDate(next);
+                    if (rescheduleRetDate < next) {
+                      setRescheduleRetDate(next);
+                    }
+                    setRescheduleError(null);
+                  }}
+                  className="h-10 text-xs"
+                />
+                <TimeInputField
+                  value={rescheduleDepTime}
+                  onChange={(t) => {
+                    setRescheduleDepTime(t);
+                    setRescheduleError(null);
+                  }}
+                  ariaLabel="New departure start time"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <label className="block font-bold text-foreground">
+                New Return Date &amp; Expected Return Time{" "}
+                <span className="text-destructive">*</span>
+              </label>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 items-start">
+                <Input
+                  type="date"
+                  value={rescheduleRetDate}
+                  onChange={(e) => {
+                    setRescheduleRetDate(e.target.value);
+                    setRescheduleError(null);
+                  }}
+                  className="h-10 text-xs"
+                />
+                <TimeInputField
+                  value={rescheduleRetTime}
+                  onChange={(t) => {
+                    setRescheduleRetTime(t);
+                    setRescheduleError(null);
+                  }}
+                  ariaLabel="New expected return time"
+                />
+              </div>
+            </div>
+
+            <DialogFooter className="gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={isSubmitting}
+                onClick={() => setIsRescheduleOpen(false)}
+                className="text-xs font-semibold cursor-pointer"
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                size="sm"
+                disabled={isSubmitting}
+                className="text-xs font-bold cursor-pointer"
+              >
+                {isSubmitting ? "Saving..." : "Save New Schedule"}
+              </Button>
+            </DialogFooter>
+          </form>
         </DialogContent>
       </Dialog>
 

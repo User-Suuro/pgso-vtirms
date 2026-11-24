@@ -15,6 +15,7 @@ import type {
   DriverStopRecord,
 } from "@/types/driver-portal.types";
 import {
+  evaluateDriverScheduleWindow,
   mapTicketStatusBadge,
   parsePassengerList,
   parseSignoffsJson,
@@ -160,6 +161,23 @@ export async function getDriverPortalDataAction(): Promise<DriverPortalData | nu
       ratingCount += 1;
     }
 
+    const depIso = toIsoDateOnly(req.departureDate);
+    const retIso = toIsoDateOnly(req.returnDate) || depIso;
+    const depDateLabel = formatDate(req.departureDate);
+    const retDateLabel = formatDate(req.returnDate);
+    const isEmergencyFlag = Boolean(tt.isEmergency || req.isEmergency);
+
+    const scheduleEval = evaluateDriverScheduleWindow({
+      status,
+      isEmergency: isEmergencyFlag,
+      departureDateIso: depIso,
+      returnDateIso: retIso,
+      departureDateLabel: depDateLabel,
+      returnDateLabel: retDateLabel,
+      departureTimeRaw: req.departureTime,
+      returnTimeRaw: req.returnTime,
+    });
+
     return {
       tripTicketId: tt.id,
       tripRequestId: req.id,
@@ -170,14 +188,29 @@ export async function getDriverPortalDataAction(): Promise<DriverPortalData | nu
       officeShort: getOfficeShortcut(req.requestingOffice),
       destination: tt.destination || req.destination,
       purpose: tt.purpose || req.purpose,
-      departureDateIso: toIsoDateOnly(req.departureDate),
-      departureDateLabel: formatDate(req.departureDate),
-      departureTimeLabel: `${req.departureTime || "07:30"} - ${req.returnTime || "17:00"}`,
-      returnDateLabel: formatDate(req.returnDate),
+      departureDateIso: depIso,
+      returnDateIso: retIso,
+      departureDateLabel: depDateLabel,
+      departureTimeLabel: scheduleEval.departureTimeLabel,
+      startTimeLabel: scheduleEval.startTimeLabel,
+      returnTimeLabel: scheduleEval.returnTimeLabel,
+      returnDateLabel: retDateLabel,
+      isStartLocked: scheduleEval.isStartLocked,
+      scheduleFlag: scheduleEval.scheduleFlag,
+      scheduleFlagLabel: scheduleEval.scheduleFlagLabel,
+      scheduleFlagReason: scheduleEval.scheduleFlagReason,
       status,
-      statusLabel: badge.label,
-      statusTone: badge.tone,
-      isEmergency: Boolean(tt.isEmergency || req.isEmergency),
+      statusLabel:
+        scheduleEval.scheduleFlag === "after_hours_locked" ||
+        scheduleEval.scheduleFlag === "lapsed_locked"
+          ? "Schedule Lapsed"
+          : badge.label,
+      statusTone:
+        scheduleEval.scheduleFlag === "after_hours_locked" ||
+        scheduleEval.scheduleFlag === "lapsed_locked"
+          ? "amber"
+          : badge.tone,
+      isEmergency: isEmergencyFlag,
       isRelayDriver: tt.relayDriverId === session.id && tt.driverId !== session.id,
       vehicleId: veh?.id || null,
       vehicleLabel: veh

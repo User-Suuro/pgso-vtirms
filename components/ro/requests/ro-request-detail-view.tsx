@@ -20,6 +20,7 @@ import {
 } from "@phosphor-icons/react/dist/ssr";
 import { Button } from "@/components/ui/button";
 import { ApprovalTimelineCard } from "@/components/shared/approval-timeline-card";
+import { DocumentPreviewModal } from "@/components/shared/document-preview-modal";
 import { ReadinessPills } from "@/components/shared/readiness-pills";
 import {
   RoHeadApproveModal,
@@ -38,6 +39,11 @@ export function RoRequestDetailView({ data }: RoRequestDetailViewProps) {
   const [approveOpen, setApproveOpen] = useState(false);
   const [returnOpen, setReturnOpen] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
+  const [previewDoc, setPreviewDoc] = useState<{
+    title: string;
+    url: string;
+    subtitle?: string;
+  } | null>(null);
 
   const canHeadDecide =
     data.isOfficeHead && data.requestStatus === "pending_office_head";
@@ -267,6 +273,89 @@ export function RoRequestDetailView({ data }: RoRequestDetailViewProps) {
                 )}
               </div>
             </div>
+            {/* Official Approval & Sign-Off Chain */}
+            <div className="px-4 sm:px-6 py-5 border-t border-border bg-muted/15 space-y-3 text-xs">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                Approval &amp; Sign-Off Chain
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="p-3 rounded-lg border border-border bg-card space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] text-muted-foreground font-medium">
+                      1. Department Endorsement
+                    </span>
+                    <span
+                      className={`size-2 rounded-full ${
+                        data.officeHeadApprovedAtLabel
+                          ? "bg-emerald-500"
+                          : "bg-amber-500"
+                      }`}
+                    />
+                  </div>
+                  <p className="font-semibold text-foreground truncate">
+                    {data.officeHeadApproverName ||
+                      (data.approvalMode === "paper"
+                        ? "Paper Packet Routing"
+                        : "Pending Office Head / OIC")}
+                  </p>
+                  <p className="text-[11px] text-muted-foreground truncate">
+                    {data.officeHeadApprovedAtLabel
+                      ? `${data.officeHeadApproverRole || "Office Head"} • ${data.officeHeadApprovedAtLabel}`
+                      : "Awaiting endorsement"}
+                  </p>
+                </div>
+
+                <div className="p-3 rounded-lg border border-border bg-card space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] text-muted-foreground font-medium">
+                      2. Executive Sign-Off
+                    </span>
+                    <span
+                      className={`size-2 rounded-full ${
+                        data.executiveApprovedAtLabel || Boolean(data.tripTicketNumber)
+                          ? "bg-emerald-500"
+                          : "bg-amber-500"
+                      }`}
+                    />
+                  </div>
+                  <p className="font-semibold text-foreground truncate">
+                    {data.executiveApproverName ||
+                      data.approvingAuthorityTitle ||
+                      "Governor / Prov. Admin"}
+                  </p>
+                  <p className="text-[11px] text-muted-foreground truncate">
+                    {data.executiveApprovedAtLabel
+                      ? `Signed • ${data.executiveApprovedAtLabel}`
+                      : data.approvalMode === "paper" && data.tripTicketNumber
+                        ? "Verified on physical TO/RIS"
+                        : "Awaiting executive approval"}
+                  </p>
+                </div>
+
+                <div className="p-3 rounded-lg border border-border bg-card space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] text-muted-foreground font-medium">
+                      3. PGSO Dispatch &amp; RIS
+                    </span>
+                    <span
+                      className={`size-2 rounded-full ${
+                        data.dispatchedAtLabel || Boolean(data.risNumber)
+                          ? "bg-emerald-500"
+                          : "bg-muted-foreground/40"
+                      }`}
+                    />
+                  </div>
+                  <p className="font-semibold text-foreground truncate">
+                    {data.ttpDispatchedByName || "Pending PGSO TTP Officer"}
+                  </p>
+                  <p className="text-[11px] text-muted-foreground truncate">
+                    {data.dispatchedAtLabel
+                      ? `${data.risNumber || "RIS Issued"} • ${data.dispatchedAtLabel}`
+                      : "Awaiting RIS numbering"}
+                  </p>
+                </div>
+              </div>
+            </div>
           </section>
 
           {/* Fuel & Compliance Summary */}
@@ -382,11 +471,16 @@ export function RoRequestDetailView({ data }: RoRequestDetailViewProps) {
                 </p>
 
                 {data.travelOrderFileUrl ? (
-                  <a
-                    href={data.travelOrderFileUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="w-full h-9 px-3 rounded-lg border border-primary/25 bg-primary/5 hover:bg-primary/10 text-primary font-semibold text-xs flex items-center justify-between gap-2 transition-colors"
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setPreviewDoc({
+                        title: "Official Travel Order (TO)",
+                        url: data.travelOrderFileUrl as string,
+                        subtitle: `${data.travelOrderNo} • ${data.identifier}`,
+                      })
+                    }
+                    className="w-full h-9 px-3 rounded-lg border border-primary/25 bg-primary/5 hover:bg-primary/10 text-primary font-semibold text-xs flex items-center justify-between gap-2 transition-colors cursor-pointer"
                   >
                     <span className="inline-flex items-center gap-2 truncate">
                       <Eye className="size-4 shrink-0" />
@@ -395,7 +489,7 @@ export function RoRequestDetailView({ data }: RoRequestDetailViewProps) {
                     <span className="font-mono text-[11px] shrink-0">
                       {data.travelOrderNo}
                     </span>
-                  </a>
+                  </button>
                 ) : data.isEmergency ? (
                   <div className="px-3 py-2 rounded-lg border border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-300 text-[11px] leading-snug">
                     Emergency trip — TO scan due next working day.
@@ -409,18 +503,23 @@ export function RoRequestDetailView({ data }: RoRequestDetailViewProps) {
                 {data.attachments
                   .filter((att) => att.url !== data.travelOrderFileUrl)
                   .map((att) => (
-                    <a
+                    <button
                       key={att.url}
-                      href={att.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="h-9 px-3 rounded-lg border border-border bg-muted/20 hover:bg-muted/40 flex items-center justify-between gap-2 transition-colors"
+                      type="button"
+                      onClick={() =>
+                        setPreviewDoc({
+                          title: att.label,
+                          url: att.url,
+                          subtitle: data.identifier,
+                        })
+                      }
+                      className="w-full h-9 px-3 rounded-lg border border-border bg-muted/20 hover:bg-muted/40 flex items-center justify-between gap-2 transition-colors cursor-pointer text-left"
                     >
                       <span className="font-medium text-foreground truncate">
                         {att.label}
                       </span>
                       <FileText className="size-4 text-primary shrink-0" />
-                    </a>
+                    </button>
                   ))}
 
                 {data.canPrint && data.tripTicketNumber ? (
@@ -534,6 +633,16 @@ export function RoRequestDetailView({ data }: RoRequestDetailViewProps) {
         request={data}
         open={cancelOpen}
         onOpenChange={setCancelOpen}
+      />
+
+      <DocumentPreviewModal
+        open={Boolean(previewDoc)}
+        onOpenChange={(open) => {
+          if (!open) setPreviewDoc(null);
+        }}
+        title={previewDoc?.title || "Document Preview"}
+        subtitle={previewDoc?.subtitle}
+        url={previewDoc?.url || null}
       />
     </div>
   );

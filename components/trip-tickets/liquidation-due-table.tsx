@@ -37,6 +37,7 @@ export function LiquidationDueTable({
         id: "tripTicketNumber",
         header: "Trip Ticket #",
         sortValue: (r) => r.tripTicketNumber,
+        sortable: true,
         className: "w-[28%] sm:w-[18%]",
         cell: (r) => (
           <div className="space-y-0.5">
@@ -52,7 +53,9 @@ export function LiquidationDueTable({
       {
         id: "officeAndRoute",
         header: "Office, Route & Dates",
-        sortValue: (r) => r.requestingOffice,
+        sortValue: (r) =>
+          new Date(r.returnDateTime || r.departureDateTime || 0).getTime() || 0,
+        sortable: true,
         className: "w-[42%] sm:w-[36%]",
         cell: (r) => (
           <div className="space-y-0.5 min-w-0">
@@ -172,6 +175,8 @@ export function LiquidationDueTable({
       rowActionTitle={(r) => `Trip Ticket #${r.tripTicketNumber} Liquidation`}
       rowActionSubtitle={(r) => `${r.plateNo} — ${r.requestingOffice}`}
       emptyMessage="No trips currently awaiting post-trip liquidation audit."
+      defaultSortColumn="officeAndRoute"
+      defaultSortDirection="desc"
       pageSize={8}
       pageSizeOptions={[8, 16, 24]}
     />

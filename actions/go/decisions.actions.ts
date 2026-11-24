@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { getSession } from "@/lib/auth";
@@ -65,17 +65,28 @@ export async function approveGoExecutiveAction(input: ApproveGoExecutiveInput) {
       capitolOffice: dbUser?.capitolOffice || session.capitolOffice,
     });
 
+  const signedAt = new Date();
+  const cleanTo = (req.travelOrderNo || "").trim();
+
   await db
     .update(schema.tripRequests)
     .set({
       executiveApprovedById: session.id,
       executiveApprovedByTitle: signerTitle,
-      executiveApprovedAt: new Date(),
+      executiveApprovedAt: signedAt,
       status: "pending_dispatch",
       deficiencyReason: null,
       deficiencyRemarks: null,
     })
-    .where(eq(schema.tripRequests.id, req.id));
+    .where(
+      cleanTo
+        ? and(
+            eq(schema.tripRequests.travelOrderNo, cleanTo),
+            eq(schema.tripRequests.requestingOffice, req.requestingOffice),
+            inArray(schema.tripRequests.status, ["pending_executive", "pending_office_head"])
+          )
+        : eq(schema.tripRequests.id, req.id)
+    );
 
   await logTripRequestActivity({
     tripRequestId: req.id,

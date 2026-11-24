@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useSingleFormError } from "@/hooks/use-single-form-error";
 import { Check, CheckCircle, XCircle } from "@phosphor-icons/react/dist/ssr";
 import { toast } from "@/lib/toast";
 import { DEFICIENCY_ISSUE_OPTIONS } from "@/lib/deficiency-issues";
@@ -191,6 +192,7 @@ export function RoHeadReturnModal({
       reason: "",
     },
   });
+  useSingleFormError(form);
 
   const reasonCategoryRaw = useWatch({
     control: form.control,

@@ -41,6 +41,7 @@ export default async function NewTripTicketPage() {
       <CreateTripTicketForm
         options={options}
         nextRisCounter={settings.nextRisCounter ?? 3206}
+        maxConvoyVehicles={settings.maxConvoyVehicles ?? 5}
         fuelPriceDiesel={settings.fuelPriceDiesel || "68.50"}
         fuelPriceGasoline={settings.fuelPriceGasoline || "66.20"}
       />

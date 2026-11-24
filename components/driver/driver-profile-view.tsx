@@ -6,6 +6,7 @@ import {
   ArrowLeft,
   Car,
   IdentificationCard,
+  Key,
   Phone,
   SignOut,
   SlidersHorizontal,
@@ -14,7 +15,10 @@ import {
 } from "@phosphor-icons/react/dist/ssr";
 import { Button } from "@/components/ui/button";
 import { DriverPwaBridge } from "@/components/driver/driver-pwa-bridge";
-import { ProfileContactModal } from "@/components/layout/profile-contact-modal";
+import {
+  ProfileContactModal,
+  type ProfileModalTab,
+} from "@/components/layout/profile-contact-modal";
 import { UserPreferencesModal } from "@/components/layout/user-preferences-modal";
 import { LogoutConfirmationModal } from "@/components/shared/logout-confirmation-modal";
 import type { DriverPortalData } from "@/types/driver-portal.types";
@@ -34,6 +38,8 @@ export function DriverProfileView({
 }: DriverProfileViewProps) {
   const { profile } = initialData;
   const [contactModalOpen, setContactModalOpen] = useState(false);
+  const [contactModalTab, setContactModalTab] =
+    useState<ProfileModalTab>("contact");
   const [preferencesModalOpen, setPreferencesModalOpen] = useState(false);
   const [logoutModalOpen, setLogoutModalOpen] = useState(false);
 
@@ -220,11 +226,27 @@ export function DriverProfileView({
           <Button
             type="button"
             variant="outline"
-            onClick={() => setContactModalOpen(true)}
+            onClick={() => {
+              setContactModalTab("contact");
+              setContactModalOpen(true);
+            }}
             className="w-full h-11 px-4 justify-start gap-3 text-xs font-semibold cursor-pointer"
           >
             <Phone className="size-4 text-muted-foreground shrink-0" />
             <span>Profile &amp; Contact Number</span>
+          </Button>
+
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => {
+              setContactModalTab("password");
+              setContactModalOpen(true);
+            }}
+            className="w-full h-11 px-4 justify-start gap-3 text-xs font-semibold cursor-pointer"
+          >
+            <Key className="size-4 text-muted-foreground shrink-0" />
+            <span>Change Account Password</span>
           </Button>
 
           <Button
@@ -261,6 +283,7 @@ export function DriverProfileView({
         user={profileModalUser}
         open={contactModalOpen}
         onOpenChange={setContactModalOpen}
+        defaultTab={contactModalTab}
       />
 
       <UserPreferencesModal

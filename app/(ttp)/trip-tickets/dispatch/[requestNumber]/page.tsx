@@ -52,15 +52,22 @@ export default async function DispatchTripTicketPage({
     notFound();
   }
 
-  const [record, options, settings] = await Promise.all([
-    getTripTicketByNumberAction(decodedId),
-    getCreateTripTicketOptionsAction(),
-    getSystemSettingsAction(),
-  ]);
-
+  const record = await getTripTicketByNumberAction(decodedId);
   if (!record) {
     notFound();
   }
+
+  const [options, settings] = await Promise.all([
+    getCreateTripTicketOptionsAction({
+      departureDate: record.departureDate,
+      returnDate: record.returnDate,
+      travelOrderNo: record.travelOrderNo,
+      excludeRequestId: record.tripRequestId ?? undefined,
+      currentVehicleId: record.vehicle?.id ?? null,
+      currentDriverId: record.driver?.id ?? null,
+    }),
+    getSystemSettingsAction(),
+  ]);
 
   return (
     <TtpRequestReviewView

@@ -58,7 +58,7 @@ export const roNewRequestSchema = z
       .string()
       .trim()
       .min(3, { message: "Enter official destination (minimum 3 characters)" })
-      .max(100, { message: "Keep destination concise (maximum 100 characters)" }),
+      .max(200, { message: "Keep destination concise (maximum 200 characters)" }),
     destinationLat: z.number().optional(),
     destinationLon: z.number().optional(),
     distanceKm: z.number().optional(),
@@ -92,11 +92,25 @@ export const roNewRequestSchema = z
         });
       }
     } else {
-      if (!data.travelOrderNo || data.travelOrderNo.trim().length < 3) {
+      const cleanTo = (data.travelOrderNo || "").trim();
+      if (!cleanTo || cleanTo.length < 4 || cleanTo === "FOLLOW-UP TO DUE") {
         ctx.addIssue({
           code: "custom",
           path: ["travelOrderNo"],
-          message: "Enter official Travel Order number (e.g. TO-2026-0418)",
+          message: "Enter a valid Travel Order number (minimum 4 characters, e.g. TO-2026-0418).",
+        });
+      } else if (cleanTo.length > 60) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["travelOrderNo"],
+          message: "Travel Order number cannot exceed 60 characters.",
+        });
+      } else if (!/^[A-Za-z0-9][A-Za-z0-9\-/_.\s]{2,59}$/.test(cleanTo)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["travelOrderNo"],
+          message:
+            "Travel Order number may only contain letters, numbers, hyphens, or slashes (e.g. TO-2026-0418).",
         });
       }
       if (!data.travelOrderDateIssued || data.travelOrderDateIssued.trim().length < 1) {
@@ -131,6 +145,19 @@ export const roNewRequestSchema = z
         code: "custom",
         path: ["returnDate"],
         message: "Expected return date cannot be earlier than departure date",
+      });
+    } else if (
+      data.departureDate &&
+      data.returnDate &&
+      data.departureDate === data.returnDate &&
+      data.departureTime &&
+      data.returnTime &&
+      data.returnTime <= data.departureTime
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["returnTime"],
+        message: "Expected return time must be later than departure time for same-day travel.",
       });
     }
 

@@ -130,6 +130,7 @@ export function ActiveDispatchesTable({
         id: "tripTicketNumber",
         header: "Trip Ticket #",
         sortValue: (d) => d.tripTicketNumber,
+        sortable: true,
         className: "w-[26%] sm:w-[16%] md:w-[14%]",
         cell: (d) => (
           <div className="space-y-0.5">
@@ -203,7 +204,10 @@ export function ActiveDispatchesTable({
       {
         id: "returnDate",
         header: "Date of Return",
-        sortValue: (d) => d.returnDateTime || d.departureDateTime || "",
+        sortValue: (d) =>
+          new Date(
+            d.returnDateTime || d.departureDateTime || d.createdAt || 0
+          ).getTime() || 0,
         sortable: true,
         className: "w-[30%] sm:w-[22%] md:w-[18%]",
         cell: (d) => {
@@ -417,6 +421,8 @@ export function ActiveDispatchesTable({
           return `${d.plateNo} (${d.driverName}) — ${d.requestingOffice}${overdueNote}`;
         }}
         emptyMessage="No active vehicles currently dispatched on official travel."
+        defaultSortColumn="returnDate"
+        defaultSortDirection="asc"
         pageSize={8}
         pageSizeOptions={[8, 16, 24]}
       />

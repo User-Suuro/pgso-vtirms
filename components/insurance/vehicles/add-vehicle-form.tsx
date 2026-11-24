@@ -7,6 +7,7 @@ import { OfficeCombobox } from "@/components/shared/office-combobox";
 import { BrandCombobox } from "@/components/shared/brand-combobox";
 import { useForm, type FieldErrors } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useSingleFormError } from "@/hooks/use-single-form-error";
 import { Car, FileText, Buildings, Gauge, Camera, CircleNotch, CheckCircle } from "@phosphor-icons/react/dist/ssr";
 
 import { Button } from "@/components/ui/button";
@@ -126,6 +127,7 @@ export function AddVehicleForm({ offices, existingBrands = [] }: AddVehicleFormP
       dateAcquired: new Date().toISOString().split("T")[0],
     },
   });
+  useSingleFormError(form);
 
   const { isSubmitting } = form.formState;
 
