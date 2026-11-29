@@ -1,12 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import { useForm, useWatch, type FieldErrors } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useSingleFormError } from "@/hooks/use-single-form-error";
+import { useUnsavedChangesGuard } from "@/hooks/use-unsaved-changes-guard";
+import { DiscardLeaveDialog } from "@/components/shared/discard-leave-dialog";
+import { ConfirmationModal } from "@/components/shared/confirmation-modal";
 import { toast } from "@/lib/toast";
 import { Warning, Upload, FileText, Image as ImageIcon, CircleNotch, X, UserCheck, CheckCircle } from "@phosphor-icons/react/dist/ssr";
 import {
@@ -58,6 +61,8 @@ export function FileIncidentForm({
 }: FileIncidentFormProps) {
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [pendingIncidentValues, setPendingIncidentValues] =
+    useState<FileIncidentInput | null>(null);
   const [reportFile, setReportFile] = useState<File | null>(null);
   const [damageImage, setDamageImage] = useState<File | null>(null);
   const [damageImage2, setDamageImage2] = useState<File | null>(null);
@@ -84,6 +89,32 @@ export function FileIncidentForm({
     },
   });
   useSingleFormError(form);
+
+  const resetIncidentForm = useCallback(() => {
+    form.reset();
+    setReportFile(null);
+    setDamageImage(null);
+    setDamageImage2(null);
+    setDamageImagePreview(null);
+    setDamageImage2Preview(null);
+    setFileError(null);
+  }, [form]);
+
+  const hasUnsavedChanges =
+    form.formState.isDirty ||
+    Boolean(reportFile || damageImage || damageImage2);
+
+  const {
+    discardDialogOpen,
+    setDiscardDialogOpen,
+    cancelLeave,
+    allowNextNavigation,
+    confirmDiscardAndLeave,
+  } = useUnsavedChangesGuard({
+    hasUnsavedChanges,
+    onDiscard: resetIncidentForm,
+    currentPath: "/incident-reports/new",
+  });
 
   function handleDamageImageChange(file: File | null) {
     setDamageImage(file);
@@ -117,7 +148,7 @@ export function FileIncidentForm({
     }
   }
 
-  async function onSubmit(values: FileIncidentInput) {
+  function onSubmit(values: FileIncidentInput) {
     if (!reportFile) {
       setFileError("Incident Report / Police Blotter document is required.");
       toast.warning("Missing Document", {
@@ -133,6 +164,12 @@ export function FileIncidentForm({
       return;
     }
     setFileError(null);
+    setPendingIncidentValues(values);
+  }
+
+  async function executeConfirmedIncidentSubmit() {
+    if (!pendingIncidentValues || !reportFile || !damageImage) return;
+    const values = pendingIncidentValues;
     setIsSubmitting(true);
 
     const toastId = toast.loading("Filing incident report...", {
@@ -159,12 +196,14 @@ export function FileIncidentForm({
       if (damageImage2) formData.append("damageImage2", damageImage2);
 
       const res = await fileIncidentReportAction(formData);
+      setPendingIncidentValues(null);
 
       if (res.success) {
         toast.dismiss(toastId);
         toast.success("Incident Report Filed Successfully", {
           description: `Incident report ${res.incidentNumber} filed successfully. Status marked as For GSIS Approval / Auditing.`,
         });
+        allowNextNavigation();
         router.push("/incident-reports");
       } else {
         toast.dismiss(toastId);
@@ -173,6 +212,7 @@ export function FileIncidentForm({
         });
       }
     } catch (err: unknown) {
+      setPendingIncidentValues(null);
       toast.dismiss(toastId);
       toast.error("Submission Error", {
         description: err instanceof Error ? err.message : "An unexpected server or network error occurred.",
@@ -699,6 +739,27 @@ export function FileIncidentForm({
           </Button>
         </div>
       </form>
+
+      <DiscardLeaveDialog
+        open={discardDialogOpen}
+        onOpenChange={setDiscardDialogOpen}
+        description="You have unsaved incident report details in this form. If you leave now, all entered fields and uploaded documents or photos will be cleared."
+        onCancel={cancelLeave}
+        onConfirmLeave={() => confirmDiscardAndLeave("/incident-reports")}
+      />
+
+      <ConfirmationModal
+        isOpen={pendingIncidentValues !== null}
+        onOpenChange={(open) => {
+          if (!open && !isSubmitting) setPendingIncidentValues(null);
+        }}
+        title="Submit Vehicle Incident Report?"
+        description={`File this ${pendingIncidentValues?.severity || ""} incident report for ${selectedVehicle?.plateNo || "selected vehicle"} at ${pendingIncidentValues?.location || "recorded location"} and forward it for GSIS insurance auditing?`}
+        confirmText="Confirm & File Report"
+        variant="warning"
+        isLoading={isSubmitting}
+        onConfirm={executeConfirmedIncidentSubmit}
+      />
     </Form>
   );
 }

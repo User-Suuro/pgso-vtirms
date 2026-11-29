@@ -322,6 +322,14 @@ export function VehicleManagementView({
               startRouteProgress();
               router.push(`/vehicles/${encodeURIComponent(v.chassisNo)}`);
             }}
+            onEditVehicle={
+              !isReadOnly
+                ? (v) => {
+                    startRouteProgress();
+                    router.push(`/vehicles/${encodeURIComponent(v.chassisNo)}/edit`);
+                  }
+                : undefined
+            }
             onRenewVehicle={(v) => {
               startRouteProgress();
               router.push(`/vehicles/${encodeURIComponent(v.chassisNo)}/renewal`);

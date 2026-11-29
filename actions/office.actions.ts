@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
+import { getSession } from "@/lib/auth";
 import { checkDatabaseConnection } from "@/lib/db-health";
 import * as schema from "@/db/schema";
 import { officeSchema, type OfficeFormData } from "@/schemas/office.schema";
@@ -151,6 +152,14 @@ import { getEncryptedFileUrl } from "@/lib/file-security";
 export async function createOfficeAction(
   input: OfficeFormData | FormData
 ): Promise<OfficeActionResult> {
+  const session = await getSession();
+  if (!session || session.role !== "admin") {
+    return {
+      success: false,
+      error: "Unauthorized: Administrator privileges are required to register offices.",
+    };
+  }
+
   let rawData: OfficeFormData;
   let logoFile: File | null = null;
 
@@ -274,6 +283,14 @@ const deleteOfficeSchema = z.object({
 export async function deleteOfficeAction(
   officeId: number
 ): Promise<{ success: boolean; error?: string }> {
+  const session = await getSession();
+  if (!session || session.role !== "admin") {
+    return {
+      success: false,
+      error: "Unauthorized: Administrator privileges are required to delete offices.",
+    };
+  }
+
   const parseResult = deleteOfficeSchema.safeParse({ officeId });
   if (!parseResult.success) {
     return {
@@ -283,14 +300,37 @@ export async function deleteOfficeAction(
   }
 
   try {
-    const userCount = await db.query.users.findMany({
-      where: (users, { eq }) => eq(users.officeId, officeId),
-    });
+    const [userCount, vehicleCount, requestCount] = await Promise.all([
+      db.query.users.findMany({
+        where: (users, { eq }) => eq(users.officeId, officeId),
+        columns: { id: true },
+      }),
+      db.query.vehicles.findMany({
+        where: (vehicles, { eq }) => eq(vehicles.officeId, officeId),
+        columns: { id: true },
+      }),
+      db.query.tripRequests.findMany({
+        where: (reqs, { eq }) => eq(reqs.officeId, officeId),
+        columns: { id: true },
+      }),
+    ]);
 
     if (userCount.length > 0) {
       return {
         success: false,
-        error: `Cannot delete requester office with ${userCount.length} active registered requester(s). Please reassign them first.`,
+        error: `Cannot delete requester office with ${userCount.length} active registered user(s). Please reassign them first.`,
+      };
+    }
+    if (vehicleCount.length > 0) {
+      return {
+        success: false,
+        error: `Cannot delete requester office with ${vehicleCount.length} assigned vehicle(s). Please reassign them first.`,
+      };
+    }
+    if (requestCount.length > 0) {
+      return {
+        success: false,
+        error: `Cannot delete requester office with ${requestCount.length} linked trip request(s) in audit history.`,
       };
     }
 

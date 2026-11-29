@@ -23,8 +23,11 @@ export function VehicleRenewalLockedCard({
   const renewalThresholdDays = renewalWindowMonths * 30;
   const reg = vehicle.latestRegistration;
   const ins = vehicle.latestInsurance;
+  const isExemptLto = vehicle.ownershipType === "donated" || vehicle.status === "exempt_active";
 
-  const ltoExpiryFormatted = reg?.expiryDate
+  const ltoExpiryFormatted = isExemptLto
+    ? "Perpetual (Donated Exempt)"
+    : reg?.expiryDate
     ? new Date(reg.expiryDate).toLocaleDateString("en-US", {
         year: "numeric",
         month: "long",
@@ -114,7 +117,9 @@ export function VehicleRenewalLockedCard({
               <div className="flex justify-between py-1 pt-2">
                 <span>Validity Remaining:</span>
                 <span className="font-mono font-bold text-emerald-600 dark:text-emerald-400">
-                  {ltoDaysRemaining ?? "Valid"} Days Left (&gt; {renewalWindowMonths} month{renewalWindowMonths === 1 ? "" : "s"})
+                  {isExemptLto
+                    ? "Perpetual Deed (Exempt)"
+                    : `${ltoDaysRemaining ?? "Valid"} Days Left (> ${renewalWindowMonths} month${renewalWindowMonths === 1 ? "" : "s"})`}
                 </span>
               </div>
             </div>

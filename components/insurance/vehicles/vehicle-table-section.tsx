@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import Image from "next/image";
-import { Car, Truck, Eye, SealCheck } from "@phosphor-icons/react/dist/ssr";
+import { Car, Truck, Eye, SealCheck, PencilSimple } from "@phosphor-icons/react/dist/ssr";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -15,6 +15,7 @@ import type { VehicleOperationalStatus, VehicleWithDetails } from "@/types/vehic
 interface VehicleTableSectionProps {
   vehicles: VehicleWithDetails[];
   onViewProfile: (vehicle: VehicleWithDetails) => void;
+  onEditVehicle?: (vehicle: VehicleWithDetails) => void;
   onRenewVehicle: (vehicle: VehicleWithDetails) => void;
   isLoading?: boolean;
   isReadOnly?: boolean;
@@ -163,6 +164,7 @@ function getCategoryBadge(type: string) {
 export function VehicleTableSection({
   vehicles,
   onViewProfile,
+  onEditVehicle,
   onRenewVehicle,
   isLoading = false,
   isReadOnly = false,
@@ -449,6 +451,16 @@ export function VehicleTableSection({
       },
     ];
 
+    if (!isReadOnly && onEditVehicle) {
+      actions.push({
+        id: "edit-vehicle",
+        label: "Edit Vehicle Info",
+        description: "Update plate, chassis, engine, specs, office assignment, photos, or OR/CR and GSIS details.",
+        icon: PencilSimple,
+        onClick: (v) => onEditVehicle(v),
+      });
+    }
+
     if (!isReadOnly && canRenew) {
       actions.push({
         id: "renew-vehicle",
@@ -460,7 +472,7 @@ export function VehicleTableSection({
     }
 
     return actions;
-  }, [onViewProfile, onRenewVehicle, isReadOnly, canRenew]);
+  }, [onViewProfile, onEditVehicle, onRenewVehicle, isReadOnly, canRenew]);
 
   return (
     <DataGrid<VehicleWithDetails>

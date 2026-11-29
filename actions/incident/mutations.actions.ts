@@ -112,6 +112,18 @@ export async function fileIncidentReportAction(
     const incidentNumber = `INC-${currentYear}-${nextSeq}`;
 
     const driverNameString = data.driverNames.join(", ");
+    const metadataNotes = [
+      data.travelOrderMode === "with_travel_order" && data.travelOrderNo?.trim()
+        ? `Travel Order: ${data.travelOrderNo.trim()}`
+        : data.noTravelOrderReason?.trim()
+          ? `No Travel Order Reason: ${data.noTravelOrderReason.trim()}`
+          : null,
+      data.estimatedCost?.trim() ? `Est. Damage Cost: ₱${data.estimatedCost.trim()}` : null,
+    ].filter(Boolean);
+    const fullDescription =
+      metadataNotes.length > 0
+        ? `${data.description}\n\n[${metadataNotes.join(" • ")}]`
+        : data.description;
 
     await db.insert(schema.incidentReports).values({
       incidentNumber,
@@ -124,12 +136,19 @@ export async function fileIncidentReportAction(
       location: data.location,
       incidentType: data.incidentType,
       severity: data.severity,
-      description: data.description,
+      description: fullDescription,
       status: "for_gsis_approval",
       reportFileId,
       damageImageId,
       damageImage2Id,
     });
+
+    if (data.severity === "moderate" || data.severity === "severe") {
+      await db
+        .update(schema.vehicles)
+        .set({ status: "under_repair" })
+        .where(eq(schema.vehicles.id, data.vehicleId));
+    }
 
     revalidatePath("/incident-reports");
     revalidatePath("/vehicles");
@@ -160,6 +179,14 @@ export async function approveGsisFundAction(
   error?: string;
 }> {
   try {
+    const session = await getSession();
+    if (!session || (session.role !== "admin" && session.role !== "irp")) {
+      return {
+        success: false,
+        error: "Unauthorized: Only IRP Personnel or Administrators can approve GSIS repair funds.",
+      };
+    }
+
     const rawData = {
       incidentId: Number(formData.get("incidentId")),
       gsisApprovalDate: formData.get("gsisApprovalDate"),
@@ -247,6 +274,14 @@ export async function completeVehicleRepairAction(
   error?: string;
 }> {
   try {
+    const session = await getSession();
+    if (!session || (session.role !== "admin" && session.role !== "irp")) {
+      return {
+        success: false,
+        error: "Unauthorized: Only IRP Personnel or Administrators can approve GSIS repair funds.",
+      };
+    }
+
     const rawData = {
       incidentId: Number(formData.get("incidentId")),
       repairedDate: formData.get("repairedDate"),
@@ -328,10 +363,22 @@ export async function completeVehicleRepairAction(
           orderBy: (ins, { desc }) => [desc(ins.id)],
         });
         const isExempt = vehicle.status === "exempt_active" || vehicle.ownershipType === "donated";
-        const regComplete = isExempt || (latestReg?.documentStatus === "complete" && latestReg?.status === "valid");
-        const insComplete = latestIns?.documentStatus === "complete" && latestIns?.status === "valid";
+        const now = new Date();
+        const regValid =
+          isExempt ||
+          (latestReg?.documentStatus === "complete" &&
+            (latestReg?.status === "valid" || latestReg?.status === "exempt_perpetual") &&
+            (!latestReg?.expiryDate || new Date(latestReg.expiryDate) > now));
+        const insValid =
+          latestIns?.documentStatus === "complete" &&
+          (latestIns?.status === "valid" || latestIns?.status === "one_time_initial") &&
+          (!latestIns?.expiryDate || new Date(latestIns.expiryDate) > now);
 
-        const newStatus = isExempt ? "exempt_active" : (regComplete && insComplete ? "compliant_active" : "expiring_soon");
+        const newStatus = isExempt
+          ? "exempt_active"
+          : regValid && insValid
+            ? "compliant_active"
+            : "expiring_soon";
 
         await db
           .update(schema.vehicles)

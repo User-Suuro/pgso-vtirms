@@ -4,6 +4,8 @@ import { connection } from "next/server";
 import { getSession } from "@/lib/auth";
 import { checkDatabaseConnection } from "@/lib/db-health";
 import { getTripTicketByNumberAction } from "@/actions/trip-ticket.actions";
+import { getSystemSettingsAction } from "@/actions/settings.actions";
+import { isSinglePassLiquidation } from "@/lib/trip-liquidation-mode";
 import { LiquidatePageView } from "@/components/trip-tickets/liquidate/liquidate-page-view";
 
 export async function generateMetadata({
@@ -38,7 +40,7 @@ export default async function LiquidateTripTicketPage({
   if (!session) {
     redirect("/");
   }
-  if (session.role !== "ttp") {
+  if (session.role !== "ttp" && session.role !== "admin") {
     redirect("/unauthorized");
   }
 
@@ -48,15 +50,37 @@ export default async function LiquidateTripTicketPage({
     notFound();
   }
 
-  const record = await getTripTicketByNumberAction(decodedId);
+  const [record, settings] = await Promise.all([
+    getTripTicketByNumberAction(decodedId),
+    getSystemSettingsAction(),
+  ]);
   if (!record) {
     notFound();
   }
 
-  // If already liquidated and closed, redirect to the official detail record view
-  if (record.ticketStatus === "liquidated_closed" && record.liquidation) {
+  // If already liquidated and closed, or not yet marked completed, redirect to detail record view
+  if (
+    (record.ticketStatus === "liquidated_closed" && record.liquidation) ||
+    record.ticketStatus === "scheduled" ||
+    record.ticketStatus === "in_transit"
+  ) {
     redirect(`/trip-tickets/${encodeURIComponent(record.tripTicketNumber || record.businessIdentifier)}`);
   }
 
-  return <LiquidatePageView record={record} />;
+  // Other offices: PGSO audits only after the office's RO submits the initial liquidation
+  if (
+    session.role === "ttp" &&
+    !record.liquidation &&
+    !isSinglePassLiquidation(record)
+  ) {
+    redirect(`/trip-tickets/${encodeURIComponent(record.tripTicketNumber || record.businessIdentifier)}`);
+  }
+
+  return (
+    <LiquidatePageView
+      record={record}
+      fuelPriceDiesel={settings.fuelPriceDiesel || "68.50"}
+      fuelPriceGasoline={settings.fuelPriceGasoline || "66.20"}
+    />
+  );
 }

@@ -165,8 +165,8 @@ export function DriverStopModal({
             />
           </div>
 
-          <div className="grid grid-cols-3 gap-2">
-            <div className="space-y-1.5">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+            <div className="space-y-2">
               <label htmlFor="stop-dep" className="block text-xs font-bold text-foreground">
                 Departure
               </label>
@@ -178,7 +178,7 @@ export function DriverStopModal({
                 className="h-10 text-xs font-mono"
               />
             </div>
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <label htmlFor="stop-arr" className="block text-xs font-bold text-foreground">
                 Arrival
               </label>
@@ -190,7 +190,7 @@ export function DriverStopModal({
                 className="h-10 text-xs font-mono"
               />
             </div>
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <label htmlFor="stop-km" className="block text-xs font-bold text-foreground">
                 Leg (km)
               </label>

@@ -28,36 +28,45 @@ export function InsuranceDashboardView({
   const totalUnits = isDemoScale ? 120 : vehicles.length;
   const validRegCount = isDemoScale
     ? 104
-    : vehicles.filter(
-        (v) =>
-          v.latestRegistration?.status === "valid" ||
-          v.latestRegistration?.status === "exempt_perpetual"
-      ).length;
+    : vehicles.filter((v) => {
+        const reg = v.expiringRegistration || v.latestRegistration;
+        return (
+          v.ownershipType === "donated" ||
+          v.status === "exempt_active" ||
+          (reg?.documentStatus !== "pending_documents" &&
+            (reg?.status === "valid" || reg?.status === "exempt_perpetual"))
+        );
+      }).length;
   const expiringRegCount = isDemoScale
     ? 11
-    : vehicles.filter(
-        (v) =>
-          v.latestRegistration?.status === "expiring_soon" ||
-          (v.latestRegistration?.daysRemaining !== undefined &&
-            v.latestRegistration.daysRemaining <= 60 &&
-            v.latestRegistration.daysRemaining >= 0)
-      ).length;
+    : vehicles.filter((v) => {
+        const reg = v.expiringRegistration || v.latestRegistration;
+        if (v.ownershipType === "donated" || v.status === "exempt_active") return false;
+        return (
+          v.latestRegistration?.documentStatus === "pending_documents" ||
+          reg?.status === "expiring_soon" ||
+          (reg?.daysRemaining !== undefined &&
+            reg.daysRemaining <= 60 &&
+            reg.daysRemaining > 0)
+        );
+      }).length;
   const expiredRegCount = isDemoScale
     ? 5
-    : vehicles.filter(
-        (v) =>
-          v.latestRegistration?.status === "expired" ||
-          (v.latestRegistration?.daysRemaining !== undefined &&
-            v.latestRegistration.daysRemaining < 0)
-      ).length;
+    : vehicles.filter((v) => {
+        const reg = v.expiringRegistration || v.latestRegistration;
+        if (v.ownershipType === "donated" || v.status === "exempt_active") return false;
+        return (
+          reg?.status === "expired" ||
+          (reg?.daysRemaining !== undefined && reg.daysRemaining <= 0)
+        );
+      }).length;
 
   const activeInsuranceCount = isDemoScale
     ? 112
-    : vehicles.filter(
-        (v) =>
-          v.latestInsurance?.status === "valid" ||
-          v.latestInsurance?.status === "one_time_initial"
-      ).length;
+    : vehicles.filter((v) => {
+        const ins = v.expiringInsurance || v.latestInsurance;
+        return ins?.status === "valid" || ins?.status === "one_time_initial";
+      }).length;
   const donatedCount = isDemoScale
     ? 6
     : vehicles.filter((v) => v.ownershipType === "donated").length;
@@ -69,31 +78,57 @@ export function InsuranceDashboardView({
   const complianceVehicles = useMemo(() => {
     return vehicles
       .filter((v) => {
-        const reg = v.latestRegistration;
-        const ins = v.latestInsurance;
+        const latestReg = v.latestRegistration;
+        const latestIns = v.latestInsurance;
+        const reg = v.expiringRegistration || latestReg;
+        const ins = v.expiringInsurance || latestIns;
+        const isExempt = v.ownershipType === "donated" || v.status === "exempt_active";
+
+        const isRegPending = !isExempt && latestReg?.documentStatus === "pending_documents";
+        const isInsPending = latestIns?.documentStatus === "pending_documents";
         const isRegOverdue =
-          reg?.status === "expired" ||
-          (reg?.daysRemaining !== undefined && reg.daysRemaining < 0);
+          !isExempt &&
+          (reg?.status === "expired" ||
+            (reg?.daysRemaining !== undefined && reg.daysRemaining <= 0));
         const isRegExpiring =
-          reg?.status === "expiring_soon" ||
-          (reg?.daysRemaining !== undefined && reg.daysRemaining <= 60);
+          !isExempt &&
+          (reg?.status === "expiring_soon" ||
+            (reg?.daysRemaining !== undefined && reg.daysRemaining <= 60));
         const isInsOverdue =
           ins?.status === "expired" ||
-          (ins?.daysRemaining !== undefined && ins.daysRemaining < 0);
+          (ins?.daysRemaining !== undefined && ins.daysRemaining <= 0);
+        const isInsExpiring =
+          ins?.status === "expiring_soon" ||
+          (ins?.daysRemaining !== undefined && ins.daysRemaining <= 60);
         const isRepair = v.status === "under_repair";
-        const isMissingDocs = !reg || !ins;
+        const isMissingDocs = (!isExempt && !reg) || !ins;
 
-        return isRegOverdue || isRegExpiring || isInsOverdue || isRepair || isMissingDocs;
+        return (
+          isRegPending ||
+          isInsPending ||
+          isRegOverdue ||
+          isRegExpiring ||
+          isInsOverdue ||
+          isInsExpiring ||
+          isRepair ||
+          isMissingDocs
+        );
       })
       .sort((a, b) => {
+        const regA = a.expiringRegistration || a.latestRegistration;
+        const regB = b.expiringRegistration || b.latestRegistration;
+        const insA = a.expiringInsurance || a.latestInsurance;
+        const insB = b.expiringInsurance || b.latestInsurance;
         const aExpired =
-          a.latestRegistration?.status === "expired" ||
-          (a.latestRegistration?.daysRemaining !== undefined &&
-            a.latestRegistration.daysRemaining < 0);
+          regA?.status === "expired" ||
+          insA?.status === "expired" ||
+          (regA?.daysRemaining !== undefined && regA.daysRemaining <= 0) ||
+          (insA?.daysRemaining !== undefined && insA.daysRemaining <= 0);
         const bExpired =
-          b.latestRegistration?.status === "expired" ||
-          (b.latestRegistration?.daysRemaining !== undefined &&
-            b.latestRegistration.daysRemaining < 0);
+          regB?.status === "expired" ||
+          insB?.status === "expired" ||
+          (regB?.daysRemaining !== undefined && regB.daysRemaining <= 0) ||
+          (insB?.daysRemaining !== undefined && insB.daysRemaining <= 0);
         if (aExpired && !bExpired) return -1;
         if (!aExpired && bExpired) return 1;
         return 0;

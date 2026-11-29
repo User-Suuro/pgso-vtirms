@@ -1,10 +1,11 @@
 "use server";
 
-import { and, desc, eq, inArray, or } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, ne, or } from "drizzle-orm";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { formatDate } from "@/lib/format-date";
 import { getOfficeShortcut } from "@/lib/format-office";
+import { getEncryptedFileUrl } from "@/lib/file-security";
 import type {
   RoFleetBookingRecord,
   RoFleetDriverRecord,
@@ -33,7 +34,16 @@ export async function getRoFleetPageDataAction(): Promise<RoMyFleetPageData> {
     db
       .select()
       .from(schema.users)
-      .where(or(eq(schema.users.role, "driver"), eq(schema.users.isDriver, true))),
+      .where(
+        or(
+          eq(schema.users.role, "driver"),
+          and(
+            eq(schema.users.isDriver, true),
+            isNotNull(schema.users.licenseNo),
+            ne(schema.users.licenseNo, "")
+          )
+        )
+      ),
     db
       .select({
         req: schema.tripRequests,
@@ -67,9 +77,9 @@ export async function getRoFleetPageDataAction(): Promise<RoMyFleetPageData> {
   );
   const reqIds = nonDraftReqs.map((r) => r.req.id);
 
-  const ttRows =
+  const [ttRows, activeFleetTickets] = await Promise.all([
     reqIds.length > 0
-      ? await db
+      ? db
           .select({
             tt: schema.tripTickets,
             veh: schema.vehicles,
@@ -81,7 +91,14 @@ export async function getRoFleetPageDataAction(): Promise<RoMyFleetPageData> {
           .leftJoin(schema.users, eq(schema.tripTickets.driverId, schema.users.id))
           .leftJoin(schema.tripLiquidations, eq(schema.tripLiquidations.tripTicketId, schema.tripTickets.id))
           .where(inArray(schema.tripTickets.tripRequestId, reqIds))
-      : [];
+      : Promise.resolve([]),
+    db
+      .select({
+        tt: schema.tripTickets,
+      })
+      .from(schema.tripTickets)
+      .where(inArray(schema.tripTickets.status, ["in_transit", "scheduled"])),
+  ]);
 
   const ttByReqId = new Map<number, (typeof ttRows)[number]>();
   for (const row of ttRows) {
@@ -89,21 +106,23 @@ export async function getRoFleetPageDataAction(): Promise<RoMyFleetPageData> {
   }
 
   const latestRegByVeh = new Map<number, schema.Registration>();
-  for (const reg of allRegs) {
-    latestRegByVeh.set(reg.vehicleId, reg);
+  for (const reg of [...allRegs].sort((a, b) => b.id - a.id)) {
+    const curr = latestRegByVeh.get(reg.vehicleId);
+    if (!curr || (curr.documentStatus === "pending_documents" && reg.documentStatus === "complete")) {
+      latestRegByVeh.set(reg.vehicleId, reg);
+    }
   }
 
   const latestInsByVeh = new Map<number, schema.Insurance>();
-  for (const ins of allInsurances) {
-    latestInsByVeh.set(ins.vehicleId, ins);
+  for (const ins of [...allInsurances].sort((a, b) => b.id - a.id)) {
+    const curr = latestInsByVeh.get(ins.vehicleId);
+    if (!curr || (curr.documentStatus === "pending_documents" && ins.documentStatus === "complete")) {
+      latestInsByVeh.set(ins.vehicleId, ins);
+    }
   }
 
   const vehicles: RoFleetVehicleRecord[] = officeVehiclesRaw.map((v) => {
-    const activeMission = ttRows.find(
-      (r) =>
-        r.tt.vehicleId === v.id &&
-        (r.tt.status === "in_transit" || r.tt.status === "scheduled")
-    );
+    const activeMission = activeFleetTickets.find((r) => r.tt.vehicleId === v.id);
     const totalTripsCount = ttRows.filter((r) => r.tt.vehicleId === v.id).length;
     const reg = latestRegByVeh.get(v.id);
     const ins = latestInsByVeh.get(v.id);
@@ -185,12 +204,12 @@ export async function getRoFleetPageDataAction(): Promise<RoMyFleetPageData> {
   const vehicleById = new Map(allVehicles.map((v) => [v.id, v]));
 
   const drivers: RoFleetDriverRecord[] = officeDriversRaw.map((d) => {
-    const activeMission = ttRows.find(
-      (r) =>
-        r.tt.driverId === d.id &&
-        (r.tt.status === "in_transit" || r.tt.status === "scheduled")
+    const activeMission = activeFleetTickets.find(
+      (r) => r.tt.driverId === d.id || r.tt.relayDriverId === d.id
     );
-    const driverTrips = ttRows.filter((r) => r.tt.driverId === d.id);
+    const driverTrips = ttRows.filter(
+      (r) => r.tt.driverId === d.id || r.tt.relayDriverId === d.id
+    );
     const ratings = driverTrips
       .map((r) => r.liq?.driverRatingOverall)
       .filter((val): val is number => typeof val === "number" && val > 0);
@@ -220,6 +239,7 @@ export async function getRoFleetPageDataAction(): Promise<RoMyFleetPageData> {
       id: d.id,
       fullName: d.fullName,
       employeeId: d.employeeId,
+      avatarUrl: getEncryptedFileUrl(d.avatarImageId, { scope: "user_avatar" }),
       employmentType: d.employmentType || "Regular / Plantilla",
       dutyStatus: d.dutyStatus,
       dutyLabel,
@@ -257,7 +277,8 @@ export async function getRoFleetPageDataAction(): Promise<RoMyFleetPageData> {
       const statusMeta = mapQueueStatus(
         req.status,
         linked?.tt.status || null,
-        Boolean(req.isEmergency)
+        Boolean(req.isEmergency),
+        Boolean(linked?.liq)
       );
 
       return {

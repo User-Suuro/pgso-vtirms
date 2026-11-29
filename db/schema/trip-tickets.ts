@@ -150,7 +150,7 @@ export const risIssuances = mysqlTable("ris_issuances", {
   issuedByUserId: int("issued_by_user_id").references(() => users.id, { onDelete: "set null" }),
   fuelType: varchar("fuel_type", { length: 50 }).notNull().default("Diesel"),
   allocatedLiters: varchar("allocated_liters", { length: 20 }).notNull(),
-  depotSource: varchar("depot_source", { length: 100 }).notNull().default("Motorpool Fuel Depot"),
+  depotSource: varchar("depot_source", { length: 100 }).notNull().default("Partner Gas Station"),
   tankDeductionLiters: varchar("tank_deduction_liters", { length: 20 }).default("0.0"),
   netIssuedLiters: varchar("net_issued_liters", { length: 20 }).notNull(),
   issuedAt: timestamp("issued_at").defaultNow().notNull(),
@@ -180,6 +180,7 @@ export const tripLiquidations = mysqlTable("trip_liquidations", {
   driverRatingSafety: int("driver_rating_safety"),
   driverRatingProfessionalism: int("driver_rating_professionalism"),
   driverRatingRemarks: text("driver_rating_remarks"),
+  boardedPassengersJson: text("boarded_passengers_json"),
   liquidatedBy: varchar("liquidated_by", { length: 150 }),
   liquidatedAt: timestamp("liquidated_at").defaultNow().notNull(),
 });
@@ -191,6 +192,7 @@ export const itineraryStops = mysqlTable("itinerary_stops", {
   tripRequestId: int("trip_request_id")
     .references(() => tripRequests.id, { onDelete: "cascade" }),
   orderIndex: int("order_index").notNull().default(1),
+  tripDate: varchar("trip_date", { length: 20 }),
   fromPlace: varchar("from_place", { length: 255 }).notNull(),
   toPlace: varchar("to_place", { length: 255 }).notNull(),
   departureTime: varchar("departure_time", { length: 20 }),

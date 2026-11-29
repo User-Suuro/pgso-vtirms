@@ -88,17 +88,20 @@ export function RoRequestStatusPill({
   }[tone];
 
   return (
-    <div className={`space-y-0.5 ${alignRight ? "text-right" : ""}`}>
-      <div className={alignRight ? "inline-flex justify-end w-full" : "inline-flex"}>
+    <div className={`space-y-0.5 min-w-0 ${alignRight ? "text-right" : ""}`}>
+      <div className={alignRight ? "flex justify-end w-full" : "inline-flex max-w-full"}>
         <span
-          className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border whitespace-nowrap ${pillCls}`}
+          title={label}
+          className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border whitespace-nowrap max-w-full ${pillCls}`}
         >
           <span className={`size-1.5 rounded-full shrink-0 ${dotCls}`} />
-          <span>{label}</span>
+          <span className="truncate">{label}</span>
         </span>
       </div>
       {subtext && (
-        <div className="text-[11px] text-muted-foreground truncate">{subtext}</div>
+        <div className="text-[11px] text-muted-foreground truncate" title={subtext}>
+          {subtext}
+        </div>
       )}
     </div>
   );

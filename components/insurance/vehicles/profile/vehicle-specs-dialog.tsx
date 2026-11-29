@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { openPrintSummaryTab } from "@/lib/export-print";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import type { VehicleWithDetails } from "@/types/vehicle.types";
@@ -53,7 +54,49 @@ export function VehicleSpecsDialog({
   if (!isOpen) return null;
 
   function handlePrint() {
-    window.print();
+    const opened = openPrintSummaryTab({
+      title: `Vehicle Specifications — ${vehicle.plateNo}`,
+      subtitle: `${vehicle.brand} ${vehicle.model} (${vehicle.yearModel || "Current Model"})`,
+      metrics: [
+        { label: "Assigned Station", value: officeShortcut },
+        { label: "Odometer", value: formattedOdometer },
+        { label: "Fuel Balance", value: balanceDisplay },
+        {
+          label: "Compliance Status",
+          value: isCompliant ? "Active / Compliant" : isUnderRepair ? "Under Repair" : "Needs Attention",
+        },
+      ],
+      sections: [
+        {
+          heading: "Vehicle Identification & Assignment",
+          rows: [
+            { label: "Plate Number", value: vehicle.plateNo },
+            { label: "Make / Model", value: `${vehicle.brand} ${vehicle.model}` },
+            { label: "Vehicle Class", value: vehicle.vehicleType || "Official Utility" },
+            { label: "Ownership", value: ownershipLabel },
+            { label: "Assigned Office", value: vehicle.assignedOffice || "PGSO Motorpool" },
+            { label: "Chassis No.", value: vehicle.chassisNo || "—" },
+            { label: "Engine No.", value: vehicle.engineNo || "—" },
+          ],
+        },
+        {
+          heading: "Technical & Compliance Summary",
+          rows: [
+            { label: "Fuel Specification", value: fuelDisplay },
+            { label: "Odometer Reading", value: formattedOdometer },
+            { label: "LTO Expiry", value: formatDate(vehicle.latestRegistration?.expiryDate) },
+            { label: "GSIS Expiry", value: formatDate(vehicle.latestInsurance?.expiryDate) },
+          ],
+        },
+      ],
+      referenceLabel: "Asset Registry Plate",
+      referenceCode: vehicle.plateNo,
+    });
+    if (!opened) {
+      toast.info("Pop-ups Blocked", {
+        description: "Allow pop-ups for this site to open the printable specification sheet in a new tab.",
+      });
+    }
   }
 
   function handleCopy(text: string, label: string) {
@@ -72,15 +115,11 @@ export function VehicleSpecsDialog({
     ? `${vehicle.odometerKm.toLocaleString()} km`
     : "0 km";
 
-  const fuelDisplay = vehicle.fuelType
-    ? vehicle.fuelType.toLowerCase().includes("euro")
-      ? vehicle.fuelType
-      : `${vehicle.fuelType} (Euro 4)`
-    : "Diesel (Euro 4)";
+  const fuelDisplay = vehicle.fuelType || "Diesel";
 
   const balanceDisplay = vehicle.fuelBalanceLiters
-    ? `${vehicle.fuelBalanceLiters} Liters ${vehicle.fuelType || "Diesel"}`
-    : `0.0 Liters ${vehicle.fuelType || "Diesel"}`;
+    ? `${vehicle.fuelBalanceLiters}L`
+    : "0L";
 
   const ownershipLabel =
     vehicle.ownershipType === "pgcn_owned"
@@ -346,12 +385,12 @@ export function VehicleSpecsDialog({
               </div>
             </div>
 
-            {/* 3. Operational Telemetry & Odometer Specs */}
+            {/* 3. Odometer, Fuel & Record History */}
             <div className="space-y-2">
               <div className="flex items-center gap-2">
                 <Gauge className="size-4 text-primary" />
                 <h5 className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
-                  Operational Telemetry & Fuel Specifications
+                  Odometer, Fuel &amp; Record History
                 </h5>
               </div>
 
@@ -367,7 +406,7 @@ export function VehicleSpecsDialog({
 
                 <div>
                   <span className="text-muted-foreground font-medium block">
-                    Fuel Classification:
+                    Fuel Type:
                   </span>
                   <p className="font-bold text-foreground mt-0.5">
                     {fuelDisplay}
@@ -385,7 +424,7 @@ export function VehicleSpecsDialog({
 
                 <div>
                   <span className="text-muted-foreground font-medium block">
-                    Record Enrolled:
+                    Date Enrolled:
                   </span>
                   <p className="font-medium text-foreground mt-0.5">
                     {formatDate(vehicle.createdAt)}
@@ -394,19 +433,10 @@ export function VehicleSpecsDialog({
 
                 <div>
                   <span className="text-muted-foreground font-medium block">
-                    Last Telemetry Sync:
+                    Last Updated:
                   </span>
                   <p className="font-medium text-foreground mt-0.5">
                     {formatDate(vehicle.updatedAt)}
-                  </p>
-                </div>
-
-                <div>
-                  <span className="text-muted-foreground font-medium block">
-                    Telemetry Source:
-                  </span>
-                  <p className="font-medium text-foreground mt-0.5">
-                    PGSO Fleet Trip Ticket Verification
                   </p>
                 </div>
               </div>

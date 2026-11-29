@@ -18,28 +18,44 @@ interface VehicleLtoRecordCardProps {
 
 export function VehicleLtoRecordCard({ vehicle, onViewScan }: VehicleLtoRecordCardProps) {
   const reg = vehicle.latestRegistration;
-  const isPending = reg?.documentStatus === "pending_documents";
+  const isExempt = vehicle.ownershipType === "donated" || vehicle.status === "exempt_active";
+  const isPending = !isExempt && reg?.documentStatus === "pending_documents";
   const activeRecord = isPending ? (vehicle.expiringRegistration || reg) : reg;
 
-  // Format expiry date cleanly (e.g. "October 18, 2026")
-  let formattedExpiry = "None recorded";
-  if (activeRecord?.expiryDate) {
-    const parsed = new Date(activeRecord.expiryDate);
-    if (!isNaN(parsed.getTime())) {
-      formattedExpiry = parsed.toLocaleDateString("en-US", {
-        month: "long",
-        day: "numeric",
-        year: "numeric",
-      });
-    } else {
-      formattedExpiry = activeRecord.expiryDate;
-    }
+  function formatRecordDate(val: string | null | undefined): string {
+    if (!val) return "None recorded";
+    const parsed = new Date(val);
+    if (isNaN(parsed.getTime())) return val;
+    return parsed.toLocaleDateString("en-US", {
+      month: "long",
+      day: "numeric",
+      year: "numeric",
+    });
   }
 
+  const formattedRegistered = formatRecordDate(activeRecord?.dateRegistered);
+  const formattedExpiry = isExempt ? "Perpetual (Exempt)" : formatRecordDate(activeRecord?.expiryDate);
+  const formattedLtoFee = (() => {
+    const raw = activeRecord?.ltoAmount;
+    if (!raw || raw === "0" || raw === "0.00") return "—";
+    const num = parseFloat(String(raw).replace(/[^0-9.-]/g, ""));
+    if (isNaN(num) || num === 0) return "—";
+    return `PHP ${num.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  })();
+
   const deadline = formatDeadlineDuration(activeRecord?.expiryDate, activeRecord?.daysRemaining);
-  const isExpired = deadline.isExpired || activeRecord?.status === "expired";
-  const isDueSoon = deadline.isDueSoon || activeRecord?.status === "expiring_soon";
-  const canRenew = isPending || isExpired || isDueSoon || !activeRecord;
+  const isExpired = !isExempt && (deadline.isExpired || activeRecord?.status === "expired");
+  const isDueSoon = !isExempt && (deadline.isDueSoon || activeRecord?.status === "expiring_soon");
+  const canRenew = !isExempt && (isPending || isExpired || isDueSoon || !activeRecord);
+
+  const ltoInProgressAttached = isPending
+    ? [
+        reg?.voucherFileId && reg?.obrFileId ? "DV & OBR" : null,
+        reg?.emissionFileId ? "Emission" : null,
+        reg?.receiptFileId ? "LTO OR" : null,
+        reg?.crFileId ? "CR" : null,
+      ].filter((item): item is string => Boolean(item))
+    : [];
 
   const orNumber = activeRecord?.registrationOrNo || "None recorded";
   const crNumber = activeRecord?.crNo || "None recorded";
@@ -66,7 +82,11 @@ export function VehicleLtoRecordCard({ vehicle, onViewScan }: VehicleLtoRecordCa
 
         {/* Status Badge & Urgency Duration */}
         <div className="flex items-center gap-1.5 flex-wrap justify-end">
-          {isPending ? (
+          {isExempt ? (
+            <Badge className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20 text-xs font-semibold px-2 py-0.5">
+              Perpetual Exempt
+            </Badge>
+          ) : isPending ? (
             <Badge className="bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20 text-xs font-semibold px-2 py-0.5">
               Pending Documents
             </Badge>
@@ -104,9 +124,23 @@ export function VehicleLtoRecordCard({ vehicle, onViewScan }: VehicleLtoRecordCa
           </div>
 
           <div className="flex items-center justify-between py-2">
+            <span className="text-muted-foreground font-medium">MV File #:</span>
+            <span className="font-mono font-bold text-foreground">
+              {activeRecord?.mvFileNo || "None recorded"}
+            </span>
+          </div>
+
+          <div className="flex items-center justify-between py-2">
             <span className="text-muted-foreground font-medium">Emission OR #:</span>
             <span className="font-mono font-bold text-foreground">
               {activeRecord?.emissionOrNo || "None recorded"}
+            </span>
+          </div>
+
+          <div className="flex items-center justify-between py-2">
+            <span className="text-muted-foreground font-medium">Date Registered:</span>
+            <span className="font-semibold text-foreground">
+              {formattedRegistered}
             </span>
           </div>
 
@@ -134,9 +168,27 @@ export function VehicleLtoRecordCard({ vehicle, onViewScan }: VehicleLtoRecordCa
           </div>
 
           <div className="flex items-center justify-between py-2">
+            <span className="text-muted-foreground font-medium">LTO Fee Amount:</span>
+            <span className="font-mono font-bold text-foreground">{formattedLtoFee}</span>
+          </div>
+
+          <div className="flex items-center justify-between py-2">
             <span className="text-muted-foreground font-medium">LTO District Office:</span>
             <span className="font-bold text-foreground">{districtOffice}</span>
           </div>
+
+          {isPending && (
+            <div className="py-2">
+              <div className="p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/20 text-[11px] text-amber-900 dark:text-amber-200 space-y-1">
+                <p className="font-semibold">
+                  Renewal Draft: {ltoInProgressAttached.length > 0 ? ltoInProgressAttached.join(", ") + " attached" : "Started"}
+                </p>
+                {reg?.remarks && (
+                  <p className="text-muted-foreground line-clamp-2">{reg.remarks}</p>
+                )}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Action Buttons */}

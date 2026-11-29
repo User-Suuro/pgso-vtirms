@@ -86,6 +86,7 @@ export async function getTripTicketByNumberAction(
       tripTicketId: s.tripTicketId || tt.id,
       tripRequestId: s.tripRequestId || tt.tripRequestId || undefined,
       orderIndex: s.orderIndex,
+      tripDate: s.tripDate || undefined,
       fromPlace: s.fromPlace,
       toPlace: s.toPlace,
       departureTime: s.departureTime || undefined,
@@ -111,6 +112,7 @@ export async function getTripTicketByNumberAction(
       goMemoFile,
       risFile,
       ttFile,
+      physicalTtFile,
       dvFile,
       utilFile,
       agreementFile,
@@ -119,11 +121,15 @@ export async function getTripTicketByNumberAction(
       convoyUnits,
       activityLogs,
       headSigner,
+      execSigner,
+      issuerSigner,
+      flogFuelReceiptFile,
     ] = await Promise.all([
       getFileMeta(req.travelOrderFileId),
       getFileMeta(req.goEndorsementMemoFileId),
       getFileMeta(tt.risFileId),
       getFileMeta(tt.tripTicketFileId),
+      getFileMeta(tt.physicalTicketFileId),
       getFileMeta(tt.disbursementVoucherFileId || req.disbursementVoucherFileId),
       getFileMeta(tt.utilizationReportFileId),
       getFileMeta(req.borrowedAgreementFileId),
@@ -133,11 +139,36 @@ export async function getTripTicketByNumberAction(
       req?.id ? getTripRequestActivityLogs(req.id) : Promise.resolve([]),
       req?.officeHeadApprovedById
         ? db
-          .select({ fullName: schema.users.fullName })
+          .select({
+            fullName: schema.users.fullName,
+            isOfficeHead: schema.users.isOfficeHead,
+            signatureImageId: schema.users.signatureImageId,
+          })
           .from(schema.users)
           .where(eq(schema.users.id, req.officeHeadApprovedById))
           .then((r) => r[0] || null)
         : Promise.resolve(null),
+      req?.executiveApprovedById
+        ? db
+          .select({
+            fullName: schema.users.fullName,
+            signatureImageId: schema.users.signatureImageId,
+          })
+          .from(schema.users)
+          .where(eq(schema.users.id, req.executiveApprovedById))
+          .then((r) => r[0] || null)
+        : Promise.resolve(null),
+      ris?.issuedByUserId
+        ? db
+          .select({
+            fullName: schema.users.fullName,
+            signatureImageId: schema.users.signatureImageId,
+          })
+          .from(schema.users)
+          .where(eq(schema.users.id, ris.issuedByUserId))
+          .then((r) => r[0] || null)
+        : Promise.resolve(null),
+      getFileMeta(flog?.fuelReceiptFileId),
     ]);
 
     return {
@@ -150,8 +181,8 @@ export async function getTripTicketByNumberAction(
       requestType: req.requestType,
       requestingOffice: req.requestingOffice,
       requesterName: req.requesterName,
-      purpose: req.purpose,
-      destination: req.destination,
+      purpose: tt.purpose || req.purpose,
+      destination: tt.destination || req.destination,
       departureDate: toISODateOnly(req.departureDate),
       departureTime: req.departureTime,
       returnDate: toISODateOnly(req.returnDate),
@@ -164,9 +195,19 @@ export async function getTripTicketByNumberAction(
       approvalMode: req.approvalMode,
       isCivilianLending: Boolean(req.isCivilianLending),
       officeHeadApprovedAt: req.officeHeadApprovedAt ? new Date(req.officeHeadApprovedAt).toISOString() : null,
-      officeHeadSignerName: headSigner?.fullName || null,
+      officeHeadSignerName: headSigner
+        ? headSigner.isOfficeHead
+          ? headSigner.fullName
+          : `${headSigner.fullName} (Acting Head)`
+        : null,
+      officeHeadSignatureUrl: headSigner?.signatureImageId
+        ? getEncryptedFileUrl(headSigner.signatureImageId, { scope: "trip_ticket_doc" })
+        : null,
       executiveApprovedAt: req.executiveApprovedAt ? new Date(req.executiveApprovedAt).toISOString() : null,
       executiveApprovedByTitle: req.executiveApprovedByTitle || null,
+      executiveSignatureUrl: execSigner?.signatureImageId
+        ? getEncryptedFileUrl(execSigner.signatureImageId, { scope: "trip_ticket_doc" })
+        : null,
       isWalkIn: Boolean(req.isWalkIn),
       isEmergency: Boolean(req.isEmergency),
       travelOrderNo: tt.travelOrderNo || req.travelOrderNo,
@@ -225,6 +266,10 @@ export async function getTripTicketByNumberAction(
           tankDeductionLiters: ris.tankDeductionLiters || "0.0",
           netIssuedLiters: ris.netIssuedLiters,
           issuedAt: ris.issuedAt ? new Date(ris.issuedAt).toISOString() : "",
+          issuedByName: issuerSigner?.fullName || null,
+          issuedBySignatureUrl: issuerSigner?.signatureImageId
+            ? getEncryptedFileUrl(issuerSigner.signatureImageId, { scope: "trip_ticket_doc" })
+            : null,
           remarks: ris.remarks,
         }
         : null,
@@ -249,6 +294,17 @@ export async function getTripTicketByNumberAction(
           driverRatingSafety: liq.driverRatingSafety ?? null,
           driverRatingProfessionalism: liq.driverRatingProfessionalism ?? null,
           driverRatingRemarks: liq.driverRatingRemarks || null,
+          boardedPassengers: (() => {
+            if (!liq.boardedPassengersJson) return null;
+            try {
+              const parsed = JSON.parse(liq.boardedPassengersJson);
+              return Array.isArray(parsed)
+                ? parsed.filter((x): x is string => typeof x === "string")
+                : null;
+            } catch {
+              return null;
+            }
+          })(),
         }
         : null,
       itineraryStops,
@@ -260,12 +316,12 @@ export async function getTripTicketByNumberAction(
           estimatedDistanceKm: flog.estimatedDistanceKm ?? null,
           fuelConsumedLiters: flog.fuelConsumedLiters || null,
           fuelReceiptNo: flog.fuelReceiptNo || null,
+          fuelReceiptFileId: flog.fuelReceiptFileId ?? null,
+          fuelReceiptFileName: flogFuelReceiptFile.filename,
           odometerPhotoUrl: flog.odometerPhotoId
             ? getEncryptedFileUrl(flog.odometerPhotoId, { scope: "trip_ticket_doc" })
             : null,
-          fuelReceiptUrl: flog.fuelReceiptFileId
-            ? getEncryptedFileUrl(flog.fuelReceiptFileId, { scope: "trip_ticket_doc" })
-            : null,
+          fuelReceiptUrl: flogFuelReceiptFile.url,
           notes: flog.notes || null,
           submittedAt: flog.submittedAt ? new Date(flog.submittedAt).toISOString() : null,
           passengerSignoffs: (() => {
@@ -297,6 +353,10 @@ export async function getTripTicketByNumberAction(
         tripTicketFileId: ttFile.id,
         tripTicketFileName: ttFile.filename,
         tripTicketFileUrl: ttFile.url,
+
+        physicalTicketFileId: physicalTtFile.id,
+        physicalTicketFileName: physicalTtFile.filename,
+        physicalTicketFileUrl: physicalTtFile.url,
 
         disbursementVoucherNo: tt.disbursementVoucherNo || req.disbursementVoucherNo || null,
         disbursementVoucherFileId: dvFile.id,
@@ -382,6 +442,7 @@ export async function getTripTicketByNumberAction(
       tripTicketId: s.tripTicketId || associatedTt?.id || undefined,
       tripRequestId: s.tripRequestId || req.id,
       orderIndex: s.orderIndex,
+      tripDate: s.tripDate || undefined,
       fromPlace: s.fromPlace,
       toPlace: s.toPlace,
       departureTime: s.departureTime || undefined,
@@ -411,10 +472,12 @@ export async function getTripTicketByNumberAction(
       driverLicenseFile,
       risFile,
       ttFile,
+      physicalTtFile,
       utilFile,
       convoyUnits,
       activityLogs,
       headSigner,
+      execSigner,
     ] = await Promise.all([
       getFileMeta(req.travelOrderFileId),
       getFileMeta(req.goEndorsementMemoFileId),
@@ -424,14 +487,29 @@ export async function getTripTicketByNumberAction(
       getFileMeta(req.borrowedDriverLicenseFileId),
       getFileMeta(associatedTt?.risFileId),
       getFileMeta(associatedTt?.tripTicketFileId),
+      getFileMeta(associatedTt?.physicalTicketFileId),
       getFileMeta(associatedTt?.utilizationReportFileId),
       getConvoyUnitsForTravelOrder(req.travelOrderNo || associatedTt?.travelOrderNo, req.id),
       getTripRequestActivityLogs(req.id),
       req.officeHeadApprovedById
         ? db
-          .select({ fullName: schema.users.fullName })
+          .select({
+            fullName: schema.users.fullName,
+            isOfficeHead: schema.users.isOfficeHead,
+            signatureImageId: schema.users.signatureImageId,
+          })
           .from(schema.users)
           .where(eq(schema.users.id, req.officeHeadApprovedById))
+          .then((r) => r[0] || null)
+        : Promise.resolve(null),
+      req.executiveApprovedById
+        ? db
+          .select({
+            fullName: schema.users.fullName,
+            signatureImageId: schema.users.signatureImageId,
+          })
+          .from(schema.users)
+          .where(eq(schema.users.id, req.executiveApprovedById))
           .then((r) => r[0] || null)
         : Promise.resolve(null),
     ]);
@@ -446,8 +524,8 @@ export async function getTripTicketByNumberAction(
       requestType: req.requestType,
       requestingOffice: req.requestingOffice,
       requesterName: req.requesterName,
-      purpose: req.purpose,
-      destination: req.destination,
+      purpose: associatedTt?.purpose || req.purpose,
+      destination: associatedTt?.destination || req.destination,
       departureDate: toISODateOnly(req.departureDate),
       departureTime: req.departureTime,
       returnDate: toISODateOnly(req.returnDate),
@@ -460,12 +538,25 @@ export async function getTripTicketByNumberAction(
       approvalMode: req.approvalMode,
       isCivilianLending: Boolean(req.isCivilianLending),
       officeHeadApprovedAt: req.officeHeadApprovedAt ? new Date(req.officeHeadApprovedAt).toISOString() : null,
-      officeHeadSignerName: headSigner?.fullName || null,
+      officeHeadSignerName: headSigner
+        ? headSigner.isOfficeHead
+          ? headSigner.fullName
+          : `${headSigner.fullName} (Acting Head)`
+        : null,
+      officeHeadSignatureUrl: headSigner?.signatureImageId
+        ? getEncryptedFileUrl(headSigner.signatureImageId, { scope: "trip_ticket_doc" })
+        : null,
       executiveApprovedAt: req.executiveApprovedAt ? new Date(req.executiveApprovedAt).toISOString() : null,
       executiveApprovedByTitle: req.executiveApprovedByTitle || null,
+      executiveSignatureUrl: execSigner?.signatureImageId
+        ? getEncryptedFileUrl(execSigner.signatureImageId, { scope: "trip_ticket_doc" })
+        : null,
       isWalkIn: Boolean(req.isWalkIn),
       isEmergency: Boolean(req.isEmergency),
       travelOrderNo: req.travelOrderNo || associatedTt?.travelOrderNo,
+      signedCopyReceivedAt: associatedTt?.signedCopyReceivedAt
+        ? new Date(associatedTt.signedCopyReceivedAt).toISOString()
+        : null,
       requestStatus: req.status,
       ticketStatus: associatedTt?.status || null,
       cancellationReason: associatedTt?.cancellationReason,
@@ -538,6 +629,10 @@ export async function getTripTicketByNumberAction(
         tripTicketFileId: ttFile.id,
         tripTicketFileName: ttFile.filename,
         tripTicketFileUrl: ttFile.url,
+
+        physicalTicketFileId: physicalTtFile.id,
+        physicalTicketFileName: physicalTtFile.filename,
+        physicalTicketFileUrl: physicalTtFile.url,
 
         disbursementVoucherNo: req.disbursementVoucherNo || associatedTt?.disbursementVoucherNo || null,
         disbursementVoucherFileId: dvFile.id,

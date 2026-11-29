@@ -50,23 +50,66 @@ const HOUR_SLOTS = [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17];
 
 function toISODate(val: string | null | undefined): string {
   if (!val) return "";
-  const match = val.match(/\d{4}-\d{2}-\d{2}/);
+  const trimmed = val.trim();
+  // Full ISO datetime timestamps from API/DB are UTC-encoded; resolve date in Asia/Manila
+  if (trimmed.includes("T") || trimmed.endsWith("Z")) {
+    const dt = new Date(trimmed);
+    if (!isNaN(dt.getTime())) {
+      const parts = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Asia/Manila",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+      }).formatToParts(dt);
+      const map: Record<string, string> = {};
+      for (const p of parts) map[p.type] = p.value;
+      if (map.year && map.month && map.day) {
+        return `${map.year}-${map.month}-${map.day}`;
+      }
+    }
+  }
+  const match = trimmed.match(/\d{4}-\d{2}-\d{2}/);
   if (match) return match[0];
-  const d = new Date(val);
+  const d = new Date(trimmed);
   if (isNaN(d.getTime())) return "";
   return d.toISOString().split("T")[0];
 }
 
 function parseHour(val: string | null | undefined, fallback: number): number {
   if (!val) return fallback;
-  const timeMatch = val.match(/(\d{1,2}):(\d{2})/);
+  const trimmed = val.trim();
+  // Parse ISO timestamps in Asia/Manila before checking plain HH:MM strings
+  if (trimmed.includes("T") || trimmed.endsWith("Z")) {
+    const dt = new Date(trimmed);
+    if (!isNaN(dt.getTime())) {
+      const parts = new Intl.DateTimeFormat("en-US", {
+        timeZone: "Asia/Manila",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false,
+      }).formatToParts(dt);
+      const hrRaw = parseInt(
+        parts.find((p) => p.type === "hour")?.value || "",
+        10
+      );
+      if (!isNaN(hrRaw)) {
+        const hr = hrRaw === 24 ? 0 : hrRaw;
+        return Math.max(6, Math.min(18, hr));
+      }
+    }
+  }
+  const ampmMatch = trimmed.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+  if (ampmMatch) {
+    let h = parseInt(ampmMatch[1], 10);
+    const period = ampmMatch[3].toUpperCase();
+    if (period === "PM" && h < 12) h += 12;
+    if (period === "AM" && h === 12) h = 0;
+    return Math.max(6, Math.min(18, h));
+  }
+  const timeMatch = trimmed.match(/(\d{1,2}):(\d{2})/);
   if (timeMatch) {
     const h = parseInt(timeMatch[1], 10);
     if (!isNaN(h)) return Math.max(6, Math.min(18, h));
-  }
-  const d = new Date(val);
-  if (!isNaN(d.getTime())) {
-    return Math.max(6, Math.min(18, d.getHours()));
   }
   return fallback;
 }

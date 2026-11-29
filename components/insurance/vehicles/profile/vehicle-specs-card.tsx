@@ -16,15 +16,22 @@ export function VehicleSpecsCard({ vehicle, onViewDetails }: VehicleSpecsCardPro
     ? `${vehicle.odometerKm.toLocaleString()} km`
     : "0 km";
 
-  const fuelDisplay = vehicle.fuelType
-    ? vehicle.fuelType.toLowerCase().includes("euro")
-      ? vehicle.fuelType
-      : `${vehicle.fuelType} (Euro 4)`
-    : "Diesel (Euro 4)";
+  const fuelDisplay = vehicle.fuelType || "Diesel";
 
   const balanceDisplay = vehicle.fuelBalanceLiters
-    ? `${vehicle.fuelBalanceLiters} Liters ${vehicle.fuelType || "Diesel"}`
-    : `0.0 Liters ${vehicle.fuelType || "Diesel"}`;
+    ? `${vehicle.fuelBalanceLiters}L`
+    : "0L";
+
+  const formattedAcquired = (() => {
+    if (!vehicle.dateAcquired) return "—";
+    const parsed = new Date(vehicle.dateAcquired);
+    if (isNaN(parsed.getTime())) return vehicle.dateAcquired;
+    return parsed.toLocaleDateString("en-US", {
+      month: "long",
+      day: "numeric",
+      year: "numeric",
+    });
+  })();
 
   return (
     <Card className="border-border bg-card shadow-xs overflow-hidden flex flex-col h-full">
@@ -47,36 +54,57 @@ export function VehicleSpecsCard({ vehicle, onViewDetails }: VehicleSpecsCardPro
       {/* Card Body: Specification Rows */}
       <CardContent className="p-4 sm:p-6 flex-1 flex flex-col justify-between text-xs divide-y divide-border/60">
         <div className="space-y-0 divide-y divide-border/60">
-          <div className="flex items-center justify-between py-2 first:pt-0">
+          <div className="flex items-center justify-between py-2 first:pt-0 gap-2">
+            <span className="text-muted-foreground font-medium">Category / Type:</span>
+            <span className="font-bold text-foreground text-right">
+              {vehicle.vehicleType || "Service Vehicle"}
+            </span>
+          </div>
+
+          <div className="flex items-center justify-between py-2 gap-2">
+            <span className="text-muted-foreground font-medium">Exterior Color:</span>
+            <span className="font-bold text-foreground text-right">
+              {vehicle.color || "—"}
+            </span>
+          </div>
+
+          <div className="flex items-center justify-between py-2 gap-2">
             <span className="text-muted-foreground font-medium">Engine Number:</span>
-            <span className="font-mono font-bold text-foreground">
-              {vehicle.engineNo || "2GD-FTV-839102"}
+            <span className="font-mono font-bold text-foreground text-right">
+              {vehicle.engineNo || "—"}
             </span>
           </div>
 
-          <div className="flex items-center justify-between py-2">
+          <div className="flex items-center justify-between py-2 gap-2">
             <span className="text-muted-foreground font-medium">Chassis / VIN:</span>
-            <span className="font-mono font-bold text-foreground">
-              {vehicle.chassisNo || "MR0BA3CD109283"}
+            <span className="font-mono font-bold text-foreground text-right">
+              {vehicle.chassisNo || "—"}
             </span>
           </div>
 
-          <div className="flex items-center justify-between py-2">
+          <div className="flex items-center justify-between py-2 gap-2">
             <span className="text-muted-foreground font-medium">Fuel Classification:</span>
-            <span className="font-bold text-foreground">{fuelDisplay}</span>
+            <span className="font-bold text-foreground text-right">{fuelDisplay}</span>
           </div>
 
-          <div className="flex items-center justify-between py-2">
+          <div className="flex items-center justify-between py-2 gap-2">
             <span className="text-muted-foreground font-medium">Current Odometer:</span>
-            <span className="font-bold font-mono text-foreground text-sm">
+            <span className="font-bold font-mono text-foreground text-sm text-right">
               {formattedOdometer}
             </span>
           </div>
 
-          <div className="flex items-center justify-between py-2">
-            <span className="text-muted-foreground font-medium">Persistent Balance:</span>
-            <span className="font-bold font-mono text-foreground">
+          <div className="flex items-center justify-between py-2 gap-2">
+            <span className="text-muted-foreground font-medium">Fuel Balance:</span>
+            <span className="font-bold font-mono text-foreground text-right">
               {balanceDisplay}
+            </span>
+          </div>
+
+          <div className="flex items-center justify-between py-2 gap-2">
+            <span className="text-muted-foreground font-medium">Date Acquired:</span>
+            <span className="font-semibold text-foreground text-right">
+              {formattedAcquired}
             </span>
           </div>
         </div>

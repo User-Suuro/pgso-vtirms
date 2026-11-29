@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { Calendar, GridFour, Plus } from "@phosphor-icons/react/dist/ssr";
+import { Calendar, FileText, GridFour, Plus } from "@phosphor-icons/react/dist/ssr";
 
-export type EventCalendarPageViewMode = "calendar" | "matrix";
+export type EventCalendarPageViewMode = "calendar" | "matrix" | "transmittal";
 
 interface EventCalendarHeaderProps {
   viewMode: EventCalendarPageViewMode;
@@ -54,6 +54,19 @@ export function EventCalendarHeader({
           >
             <GridFour className={`size-3.5 ${viewMode === "matrix" ? "text-primary" : ""}`} />
             <span>Validity Matrix</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onViewModeChange("transmittal")}
+            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs transition-all cursor-pointer whitespace-nowrap ${
+              viewMode === "transmittal"
+                ? "bg-card text-foreground font-bold shadow-xs"
+                : "text-muted-foreground hover:text-foreground font-semibold"
+            }`}
+          >
+            <FileText className={`size-3.5 ${viewMode === "transmittal" ? "text-primary" : ""}`} />
+            <span>GSIS Transmittal</span>
           </button>
         </div>
 

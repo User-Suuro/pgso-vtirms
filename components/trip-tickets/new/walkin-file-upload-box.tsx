@@ -5,6 +5,7 @@ import { FileArrowUp, Eye, X, SpinnerGap } from "@phosphor-icons/react/dist/ssr"
 import { toast } from "@/lib/toast";
 import { Button } from "@/components/ui/button";
 import { DocumentPreviewModal } from "@/components/shared/document-preview-modal";
+import { SignatureCropDialog } from "@/components/shared/signature-crop-dialog";
 import { uploadTripTicketSupportingFileAction } from "@/actions/trip-ticket.actions";
 import type { UploadedScanMeta } from "@/components/trip-tickets/new/walkin-wizard-types";
 
@@ -16,6 +17,7 @@ interface WalkinFileUploadBoxProps {
   onUploaded: (meta: UploadedScanMeta) => void;
   onClear?: () => void;
   compact?: boolean;
+  uploadButtonLabel?: string;
   accept?: string;
   imageOnly?: boolean;
 }
@@ -31,14 +33,55 @@ export function WalkinFileUploadBox({
   onUploaded,
   onClear,
   compact = false,
+  uploadButtonLabel,
   accept,
   imageOnly = false,
 }: WalkinFileUploadBoxProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
+  const [pendingSignatureFile, setPendingSignatureFile] = useState<File | null>(null);
+  const [cropDialogOpen, setCropDialogOpen] = useState(false);
 
   const effectiveAccept = accept || (imageOnly ? IMAGE_STAMP_ACCEPT : DEFAULT_SCAN_ACCEPT);
+
+  const uploadProcessedFile = async (
+    fileToUpload: File,
+    wasCleaned = false
+  ) => {
+    try {
+      setIsUploading(true);
+      const fd = new FormData();
+      fd.append("file", fileToUpload);
+      const res = await uploadTripTicketSupportingFileAction(fd);
+      if (!res.success || !res.fileId || !res.filename || !res.url) {
+        toast.error("Upload Failed", {
+          description: res.error || "Unable to upload scan.",
+        });
+        return;
+      }
+      onUploaded({
+        fileId: res.fileId,
+        filename: res.filename,
+        url: res.url,
+      });
+      toast.success(
+        imageOnly
+          ? wasCleaned
+            ? "Signature cropped, cleaned & uploaded"
+            : "Signature cropped & uploaded"
+          : "Scan uploaded",
+        { description: res.filename }
+      );
+    } catch (err: unknown) {
+      toast.error("Upload Error", {
+        description:
+          err instanceof Error ? err.message : "Failed to upload file.",
+      });
+    } finally {
+      setIsUploading(false);
+    }
+  };
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -60,33 +103,12 @@ export function WalkinFileUploadBox({
         });
         return;
       }
+      setPendingSignatureFile(file);
+      setCropDialogOpen(true);
+      return;
     }
 
-    try {
-      setIsUploading(true);
-      const fd = new FormData();
-      fd.append("file", file);
-      const res = await uploadTripTicketSupportingFileAction(fd);
-      if (!res.success || !res.fileId || !res.filename || !res.url) {
-        toast.error("Upload Failed", {
-          description: res.error || "Unable to upload scan.",
-        });
-        return;
-      }
-      onUploaded({
-        fileId: res.fileId,
-        filename: res.filename,
-        url: res.url,
-      });
-      toast.success("Scan uploaded", { description: res.filename });
-    } catch (err: unknown) {
-      toast.error("Upload Error", {
-        description:
-          err instanceof Error ? err.message : "Failed to upload file.",
-      });
-    } finally {
-      setIsUploading(false);
-    }
+    await uploadProcessedFile(file, false);
   };
 
   return (
@@ -144,7 +166,11 @@ export function WalkinFileUploadBox({
           ) : (
             <FileArrowUp className="size-3.5 text-primary" />
           )}
-          <span>{value ? "Replace" : compact ? "Attach" : "Attach / Replace File"}</span>
+          <span>
+            {value
+              ? "Replace"
+              : uploadButtonLabel ?? (compact ? "Attach" : "Attach / Replace File")}
+          </span>
         </Button>
         {value && onClear && (
           <Button
@@ -167,6 +193,22 @@ export function WalkinFileUploadBox({
           title={label}
           url={value.url}
           fileName={value.filename}
+        />
+      )}
+
+      {imageOnly && (
+        <SignatureCropDialog
+          file={pendingSignatureFile}
+          open={cropDialogOpen}
+          onOpenChange={(nextOpen) => {
+            setCropDialogOpen(nextOpen);
+            if (!nextOpen) {
+              setPendingSignatureFile(null);
+            }
+          }}
+          onConfirm={(processedFile, wasCleaned) => {
+            void uploadProcessedFile(processedFile, wasCleaned);
+          }}
         />
       )}
     </div>

@@ -5,6 +5,7 @@ import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { formatDate } from "@/lib/format-date";
 import { getEncryptedFileUrl } from "@/lib/file-security";
+import { getGroupableTravelOrderKey } from "@/lib/convoy-grouping";
 import { evaluateUnitAndDriverReadiness } from "@/lib/fleet-readiness";
 import { getTripRequestActivityLogs } from "@/lib/trip-request-activity";
 import type {
@@ -198,6 +199,30 @@ export async function getGoRequestReviewAction(
     },
   ];
 
+  const groupKey = getGroupableTravelOrderKey(match.travelOrderNo);
+  const convoySiblings = groupKey
+    ? ctx.items.filter(
+        (item) =>
+          getGroupableTravelOrderKey(item.travelOrderNo) === groupKey &&
+          item.officeShort === match.officeShort
+      )
+    : [];
+  const convoyUnits: GoRequestReviewData["convoyUnits"] =
+    convoySiblings.length > 1
+      ? convoySiblings.map((sib) => ({
+          id: sib.id,
+          identifier: sib.identifier,
+          requestNumber: sib.requestNumber,
+          vehicleLabel: sib.vehicleLabel,
+          driverLabel: sib.driverLabel,
+          statusLabel: sib.statusLabel,
+          statusTone: sib.statusTone,
+          isPending: sib.bucket === "pending",
+          isCurrent: sib.id === match.id,
+          href: `/go/approvals/${encodeURIComponent(sib.identifier)}`,
+        }))
+      : [];
+
   return {
     ...match,
     dieselRate: ctx.dieselRate,
@@ -215,6 +240,7 @@ export async function getGoRequestReviewAction(
     vehicleLtoLabel: readiness.vehicleLtoLabel,
     travelOrderFileUrl: toUrl || null,
     goEndorsementMemoFileUrl: memoUrl || null,
+    convoyUnits,
     timeline,
     activityLogs,
     attachments,

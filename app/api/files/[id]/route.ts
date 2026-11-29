@@ -285,12 +285,14 @@ export async function GET(
     const { record, absolutePath } = await getFileRecordById(fileId);
     const fileBuffer = await fs.readFile(absolutePath);
 
+    const isDownload = searchParams.get("download") === "1";
+
     return new NextResponse(new Uint8Array(fileBuffer), {
       status: 200,
       headers: {
         "Content-Type": record.mimeType,
         "Content-Length": String(record.sizeBytes),
-        "Content-Disposition": `inline; filename="${encodeURIComponent(
+        "Content-Disposition": `${isDownload ? "attachment" : "inline"}; filename="${encodeURIComponent(
           record.originalFilename
         )}"`,
         "Cache-Control": "private, no-cache, no-store, must-revalidate",

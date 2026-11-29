@@ -179,8 +179,16 @@ export function PrintDocumentsView({
   const safeTtIndex = Math.min(ttIndex, Math.max(0, slides.length - 1));
   const safeRisIndex = Math.min(risIndex, Math.max(0, risSlides.length - 1));
 
-  const ttCarousel = useCarouselOffset(slides.length, safeTtIndex);
-  const risCarousel = useCarouselOffset(risSlides.length, safeRisIndex);
+  const {
+    setContainerEl: setTtContainerEl,
+    setFirstSlideEl: setTtFirstSlideEl,
+    translateX: ttTranslateX,
+  } = useCarouselOffset(slides.length, safeTtIndex);
+  const {
+    setContainerEl: setRisContainerEl,
+    setFirstSlideEl: setRisFirstSlideEl,
+    translateX: risTranslateX,
+  } = useCarouselOffset(risSlides.length, safeRisIndex);
 
   const ticketSelectItems = availableTickets.map((t) => ({
     value: t.tripTicketNumber,
@@ -223,14 +231,19 @@ export function PrintDocumentsView({
     );
   }
 
+  const isPaperPrintablePreDispatch =
+    record.approvalMode === "paper" &&
+    record.requestStatus === "pending_dispatch";
+
   const isPreviewOnly =
-    !record.tripTicketNumber ||
-    record.requestStatus === "pending_office_head" ||
-    record.requestStatus === "pending_executive" ||
-    record.requestStatus === "pending_dispatch" ||
-    record.requestStatus === "deficiency_flagged" ||
-    record.requestStatus === "draft" ||
-    record.requestStatus === "cancelled";
+    !isPaperPrintablePreDispatch &&
+    (!record.tripTicketNumber ||
+      record.requestStatus === "pending_office_head" ||
+      record.requestStatus === "pending_executive" ||
+      record.requestStatus === "pending_dispatch" ||
+      record.requestStatus === "deficiency_flagged" ||
+      record.requestStatus === "draft" ||
+      record.requestStatus === "cancelled");
 
   const activeTtSlide = slides[safeTtIndex] || record;
   const activeRisSlide = risSlides[safeRisIndex] || null;
@@ -297,7 +310,7 @@ export function PrintDocumentsView({
                 className="h-9 px-4 text-xs font-bold gap-1.5 bg-primary hover:bg-primary/90 text-primary-foreground cursor-pointer shadow-xs"
               >
                 <Printer className="size-4" />
-                <span>Print Documents</span>
+                <span>Print / Export PDF</span>
               </Button>
             )}
           </div>
@@ -445,7 +458,7 @@ export function PrintDocumentsView({
           )}
 
           <div
-            ref={ttCarousel.setContainerEl}
+            ref={setTtContainerEl}
             className="overflow-hidden relative w-full px-2 sm:px-6 pt-3 pb-8 print:overflow-visible print:p-0"
           >
             <div
@@ -453,7 +466,7 @@ export function PrintDocumentsView({
                 }`}
               style={
                 slides.length > 1
-                  ? { transform: `translateX(${ttCarousel.translateX}px)` }
+                  ? { transform: `translateX(${ttTranslateX}px)` }
                   : undefined
               }
             >
@@ -471,12 +484,16 @@ export function PrintDocumentsView({
                 return (
                   <div
                     key={`tt-slide-${slide.businessIdentifier}-${idx}`}
-                    ref={idx === 0 ? ttCarousel.setFirstSlideEl : undefined}
+                    ref={idx === 0 ? setTtFirstSlideEl : undefined}
                     onClick={() => {
                       if (!isActive && slides.length > 1) setTtIndex(idx);
                     }}
                     style={scaleStyle}
-                    className={`w-[92%] sm:w-[86%] max-w-[880px] shrink-0 transition-all duration-500 ease-out print:w-full print:max-w-full print:transform-none print:opacity-100 print:break-after-page ${slides.length > 1 && !isActive ? "cursor-pointer hover:opacity-85" : ""
+                    className={`w-[92%] sm:w-[86%] max-w-[880px] shrink-0 transition-all duration-500 ease-out print:w-full print:max-w-full print:transform-none print:opacity-100 ${
+                      idx === slides.length - 1 && risSlides.length === 0
+                        ? "print:break-after-auto"
+                        : "print:break-after-page"
+                    } ${slides.length > 1 && !isActive ? "cursor-pointer hover:opacity-85" : ""
                       }`}
                   >
                     <TripTicketSheet
@@ -517,7 +534,7 @@ export function PrintDocumentsView({
                 2. Requisition and Issue Slips (RIS)
               </h2>
               <p className="text-[11px] text-muted-foreground">
-                COA Appendix 63 fuel vouchers for provincial motorpool depot withdrawal
+                COA Appendix 63 fuel vouchers for partner gas station issuance
               </p>
             </div>
           </div>
@@ -560,7 +577,7 @@ export function PrintDocumentsView({
             )}
 
             <div
-              ref={risCarousel.setContainerEl}
+              ref={setRisContainerEl}
               className="overflow-hidden relative w-full px-2 sm:px-6 pt-3 pb-8 print:overflow-visible print:p-0"
             >
               <div
@@ -568,7 +585,7 @@ export function PrintDocumentsView({
                   }`}
                 style={
                   risSlides.length > 1
-                    ? { transform: `translateX(${risCarousel.translateX}px)` }
+                    ? { transform: `translateX(${risTranslateX}px)` }
                     : undefined
                 }
               >
@@ -587,7 +604,7 @@ export function PrintDocumentsView({
                   return (
                     <div
                       key={`ris-slide-${slide.businessIdentifier}-${idx}`}
-                      ref={idx === 0 ? risCarousel.setFirstSlideEl : undefined}
+                      ref={idx === 0 ? setRisFirstSlideEl : undefined}
                       onClick={() => {
                         if (!isActive && risSlides.length > 1) setRisIndex(idx);
                       }}
@@ -630,7 +647,7 @@ export function PrintDocumentsView({
                   No Fuel RIS Voucher Requested
                 </p>
                 <p className="text-[11px] text-muted-foreground">
-                  This mission does not request fuel withdrawal from the motorpool depot.
+                  This mission uses remaining tank fuel and does not request a partner gas station RIS voucher.
                 </p>
               </div>
             </div>
@@ -727,15 +744,15 @@ function TripTicketSheet({
     (record.officeHeadApprovedAt ? `${officeCode} Head` : "Pending Office Head Sign-Off");
 
   return (
-    <section className="relative bg-white text-slate-900 border border-slate-300 rounded-sm shadow-xl print:shadow-none print:border-slate-900 p-6 sm:p-8 space-y-4 text-xs overflow-hidden">
+    <section className="relative bg-white text-slate-900 border border-slate-300 rounded-sm shadow-xl print:shadow-none print:border-slate-900 print:rounded-none p-6 sm:p-8 print:p-3.5 space-y-4 print:space-y-2 text-xs print:text-[11px] overflow-hidden break-inside-avoid">
       <SheetWatermark
         isPreviewOnly={isPreviewOnly}
         showReprintWatermark={showReprintWatermark}
       />
 
       {/* Official Republic / Province Header */}
-      <div className="flex items-start justify-between pb-3 border-b-2 border-slate-800 text-center">
-        <div className="size-14 rounded-full border border-slate-300 p-1 flex items-center justify-center shrink-0">
+      <div className="flex items-start justify-between pb-3 print:pb-1.5 border-b-2 border-slate-800 text-center">
+        <div className="size-14 print:size-11 rounded-full border border-slate-300 p-1 flex items-center justify-center shrink-0">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/logo.svg"
@@ -758,18 +775,18 @@ function TripTicketSheet({
             Tel. No. (054) 721-3877 / 440-2865 &bull; Telefax No. (054) 571-2737
           </p>
         </div>
-        <div className="size-14 rounded-full border border-slate-300 p-1 flex items-center justify-center shrink-0 bg-slate-50">
+        <div className="size-14 print:size-11 rounded-full border border-slate-300 p-1 flex items-center justify-center shrink-0 bg-slate-50">
           <span className="font-bold font-mono text-[11px] text-slate-800">PGSO</span>
         </div>
       </div>
 
       {/* Slip Title & Metadata Row */}
-      <div className="space-y-2">
+      <div className="space-y-2 print:space-y-1">
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 border border-slate-500 rounded-2xs">
             {COPY_LABELS[copyType]}
           </span>
-          <h4 className="text-base font-extrabold uppercase tracking-widest text-slate-900 font-serif border-b-2 border-slate-900 px-4 pb-0.5">
+          <h4 className="text-base print:text-sm font-extrabold uppercase tracking-widest text-slate-900 font-serif border-b-2 border-slate-900 px-4 pb-0.5">
             Driver&apos;s Trip Ticket
           </h4>
           <div className="text-right">
@@ -780,22 +797,22 @@ function TripTicketSheet({
           </div>
         </div>
 
-        <div className="grid grid-cols-3 gap-2 pt-1 font-mono text-xs">
-          <div className="p-2 border border-slate-700 rounded-2xs">
+        <div className="grid grid-cols-3 gap-2 pt-1 print:pt-0.5 font-mono text-xs">
+          <div className="p-2 print:p-1.5 border border-slate-700 rounded-2xs">
             <span className="text-[9px] font-bold block text-slate-600 uppercase font-sans">
               {record.tripTicketNumber ? "Trip Ticket No." : "Request Ref No."}
             </span>
-            <span className="font-bold text-slate-900 text-sm">
+            <span className="font-bold text-slate-900 text-sm print:text-xs">
               {record.tripTicketNumber || record.businessIdentifier}
             </span>
           </div>
-          <div className="p-2 border border-slate-700 rounded-2xs">
+          <div className="p-2 print:p-1.5 border border-slate-700 rounded-2xs">
             <span className="text-[9px] font-bold block text-slate-600 uppercase font-sans">
               Plate No.
             </span>
-            <span className="font-bold text-slate-900 text-sm">{plateNo}</span>
+            <span className="font-bold text-slate-900 text-sm print:text-xs">{plateNo}</span>
           </div>
-          <div className="p-2 border border-slate-700 rounded-2xs">
+          <div className="p-2 print:p-1.5 border border-slate-700 rounded-2xs">
             <span className="text-[9px] font-bold block text-slate-600 uppercase font-sans">
               Charge To
             </span>
@@ -835,21 +852,26 @@ function TripTicketSheet({
         </thead>
         <tbody>
           <tr>
-            <td className="border border-slate-700 p-1.5 font-mono font-bold">
+            <td className="border border-slate-700 p-1.5 print:p-1 font-mono font-bold">
               {issuedLiters.toFixed(2)}
             </td>
-            <td className="border border-slate-700 p-1.5">
+            <td className="border border-slate-700 p-1.5 print:p-1">
               {issuedLiters > 0 ? "Ltrs." : "---"}
             </td>
-            <td className="border border-slate-700 p-1.5 text-left font-medium">
+            <td className="border border-slate-700 p-1.5 print:p-1 text-left font-medium">
               {issuedLiters > 0
-                ? `${fuelType} Fuel (${record.ris?.depotSource || "Motorpool Fuel Depot"})`
-                : "None Requested (Tank Sufficient — Trip Ticket Only)"}
+                ? `${fuelType} Fuel (${
+                    record.ris?.depotSource &&
+                    !/motorpool.*depot/i.test(record.ris.depotSource)
+                      ? record.ris.depotSource
+                      : "Partner Gas Station"
+                  })`
+                : "None Requested (Remaining Tank Fuel — Trip Ticket Only)"}
             </td>
-            <td className="border border-slate-700 p-1.5 font-mono">
+            <td className="border border-slate-700 p-1.5 print:p-1 font-mono">
               {issuedLiters > 0 ? `₱${unitPriceNum.toFixed(2)}` : "₱0.00"}
             </td>
-            <td className="border border-slate-700 p-1.5 font-mono font-bold">
+            <td className="border border-slate-700 p-1.5 print:p-1 font-mono font-bold">
               ₱{estimatedFuelAmount}
             </td>
           </tr>
@@ -857,7 +879,7 @@ function TripTicketSheet({
       </table>
 
       {/* Mission Details */}
-      <div className="space-y-1.5 text-xs">
+      <div className="space-y-1.5 print:space-y-1 text-xs print:text-[11px]">
         <div className="flex gap-2">
           <span className="font-bold w-24 shrink-0 uppercase text-[10px] text-slate-700">
             Destination:
@@ -878,7 +900,7 @@ function TripTicketSheet({
           <span className="font-bold w-24 shrink-0 uppercase text-[10px] text-slate-700">
             Schedule:
           </span>
-          <span className="border-b border-slate-600 flex-1 font-mono text-[11px]">
+          <span className="border-b border-slate-600 flex-1 font-mono text-[11px] print:text-[10px]">
             Departure: {depDisplay} &bull; Expected Return: {arrDisplay}
           </span>
         </div>
@@ -889,10 +911,10 @@ function TripTicketSheet({
         <span className="font-bold text-[10px] uppercase text-slate-700 block">
           Authorized Passengers ({record.passengerCount}):
         </span>
-        <div className="grid grid-cols-2 gap-6 pt-1 text-center">
+        <div className="grid grid-cols-2 gap-6 print:gap-3 pt-1 print:pt-0.5 text-center">
           {displayPassengers.slice(0, 4).map((p, idx) => (
             <div key={`${p}-${idx}`}>
-              <div className="border-b border-slate-800 pb-1 font-bold text-xs">{p}</div>
+              <div className="border-b border-slate-800 pb-1 print:pb-0.5 font-bold text-xs print:text-[11px]">{p}</div>
               <span className="text-[9px] text-slate-500 uppercase tracking-wider block mt-0.5">
                 Name &amp; Signature
               </span>
@@ -902,7 +924,7 @@ function TripTicketSheet({
       </div>
 
       {/* Itinerary of Travel */}
-      <div className="space-y-1 pt-1">
+      <div className="space-y-1 pt-1 print:pt-0.5">
         <h5 className="text-center font-bold text-[10px] uppercase tracking-wider border-b border-slate-400 pb-0.5 font-serif">
           Itinerary of Travel
         </h5>
@@ -935,10 +957,10 @@ function TripTicketSheet({
               ))}
               {Array.from({ length: blankRowsForLeft }).map((_, idx) => (
                 <tr key={`blank-l-${idx}`}>
-                  <td className="border border-slate-700 p-1.5">&nbsp;</td>
-                  <td className="border border-slate-700 p-1.5">&nbsp;</td>
-                  <td className="border border-slate-700 p-1.5">&nbsp;</td>
-                  <td className="border border-slate-700 p-1.5">&nbsp;</td>
+                  <td className="border border-slate-700 p-1.5 print:p-1">&nbsp;</td>
+                  <td className="border border-slate-700 p-1.5 print:p-1">&nbsp;</td>
+                  <td className="border border-slate-700 p-1.5 print:p-1">&nbsp;</td>
+                  <td className="border border-slate-700 p-1.5 print:p-1">&nbsp;</td>
                 </tr>
               ))}
             </tbody>
@@ -972,10 +994,10 @@ function TripTicketSheet({
               ))}
               {Array.from({ length: blankRowsForRight }).map((_, idx) => (
                 <tr key={`blank-r-${idx}`}>
-                  <td className="border border-slate-700 p-1.5">&nbsp;</td>
-                  <td className="border border-slate-700 p-1.5">&nbsp;</td>
-                  <td className="border border-slate-700 p-1.5">&nbsp;</td>
-                  <td className="border border-slate-700 p-1.5">&nbsp;</td>
+                  <td className="border border-slate-700 p-1.5 print:p-1">&nbsp;</td>
+                  <td className="border border-slate-700 p-1.5 print:p-1">&nbsp;</td>
+                  <td className="border border-slate-700 p-1.5 print:p-1">&nbsp;</td>
+                  <td className="border border-slate-700 p-1.5 print:p-1">&nbsp;</td>
                 </tr>
               ))}
             </tbody>
@@ -990,7 +1012,7 @@ function TripTicketSheet({
       </div>
 
       {/* Odometer & Fuel Tank Reconciliation */}
-      <div className="border border-slate-700 p-2.5 text-xs space-y-1.5 bg-slate-50/60">
+      <div className="border border-slate-700 p-2.5 print:p-1.5 text-xs print:text-[11px] space-y-1.5 print:space-y-1 bg-slate-50/60">
         <div className="flex items-center justify-between text-[10px] border-b border-slate-300 pb-1 flex-wrap gap-2">
           <span className="font-bold uppercase">Odometer Readings:</span>
           <div className="flex gap-4">
@@ -1014,7 +1036,7 @@ function TripTicketSheet({
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-6 text-[11px]">
+        <div className="grid grid-cols-2 gap-6 text-[11px] print:text-[10px]">
           <div className="space-y-0.5 font-mono">
             <div className="flex justify-between">
               <span>Balance in Tank:</span>
@@ -1059,29 +1081,48 @@ function TripTicketSheet({
       </div>
 
       {/* Certification & 3-Column Signatories */}
-      <div className="space-y-3 pt-1">
+      <div className="space-y-3 print:space-y-1.5 pt-1 print:pt-0.5">
         <p className="text-[10px] text-center italic text-slate-700 leading-tight">
           This is to certify that the above stated vehicle/equipment is in good running condition and the record of travel/schedule pertaining thereto is correct.
         </p>
-        <div className="grid grid-cols-3 gap-6 pt-5 text-center">
-          <div>
-            <div className="border-b border-slate-800 pb-1 font-bold text-xs uppercase">
+        <div className="grid grid-cols-3 gap-6 print:gap-4 pt-5 print:pt-3 text-center items-end">
+          <div className="flex flex-col justify-end h-full">
+            <div className="border-b border-slate-800 pb-1 print:pb-0.5 font-bold text-xs print:text-[11px] uppercase whitespace-nowrap truncate">
               {driverName}
             </div>
             <span className="text-[9px] text-slate-500 uppercase tracking-wider block mt-0.5">
               Driver (Lic. {driverLicense})
             </span>
           </div>
-          <div>
-            <div className="border-b border-slate-800 pb-1 font-bold text-xs uppercase">
+          <div className="flex flex-col justify-end h-full">
+            {record.approvalMode !== "paper" &&
+              record.ris?.issuedBySignatureUrl && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={record.ris.issuedBySignatureUrl}
+                  alt="PGSO Issuer Signature"
+                  className="h-8 max-w-[140px] mx-auto object-contain -mb-1 pointer-events-none select-none"
+                />
+              )}
+            <div className="border-b border-slate-800 pb-1 print:pb-0.5 font-bold text-xs print:text-[11px] uppercase whitespace-nowrap truncate">
               {record.ris?.issuedByName || (record.tripTicketNumber ? issuerName : "Pending PGSO Release")}
             </div>
             <span className="text-[9px] text-slate-500 uppercase tracking-wider block mt-0.5">
               Issued by (PGSO Trip Ticket Officer)
             </span>
           </div>
-          <div>
-            <div className="border-b border-slate-800 pb-1 font-bold text-xs uppercase">
+          <div className="flex flex-col justify-end h-full">
+            {record.approvalMode !== "paper" &&
+              record.officeHeadApprovedAt &&
+              record.officeHeadSignatureUrl && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={record.officeHeadSignatureUrl}
+                  alt="Office Head Signature"
+                  className="h-8 max-w-[140px] mx-auto object-contain -mb-1 pointer-events-none select-none"
+                />
+              )}
+            <div className="border-b border-slate-800 pb-1 print:pb-0.5 font-bold text-xs print:text-[11px] uppercase whitespace-nowrap truncate">
               {headSignatory}
             </div>
             <span className="text-[9px] text-slate-500 uppercase tracking-wider block mt-0.5">
@@ -1136,12 +1177,15 @@ function RisVoucherSheet({
   const headSignatory =
     record.officeHeadSignerName ||
     (record.officeHeadApprovedAt ? `${officeCode} Head` : "Pending Office Head");
-  const execSignatory =
+  const execSignatoryRaw =
     record.executiveApprovedByTitle ||
     (record.approvalMode === "paper" ? "PGSO / Prov. Admin" : "Pending GO / PA");
+  const execTitleMatch = execSignatoryRaw.match(/^(.+?)\s*\(([^)]+)\)$/);
+  const execSignatoryName = execTitleMatch ? execTitleMatch[1].trim() : execSignatoryRaw;
+  const execSignatoryOffice = execTitleMatch ? execTitleMatch[2].trim() : null;
 
   return (
-    <section className="relative bg-white text-slate-900 border border-slate-300 rounded-sm shadow-xl print:shadow-none print:border-slate-900 p-6 sm:p-8 space-y-4 text-xs overflow-hidden">
+    <section className="relative bg-white text-slate-900 border border-slate-300 rounded-sm shadow-xl print:shadow-none print:border-slate-900 print:rounded-none p-6 sm:p-8 print:p-4 space-y-4 print:space-y-2.5 text-xs overflow-hidden break-inside-avoid">
       <SheetWatermark
         isPreviewOnly={isPreviewOnly}
         showReprintWatermark={showReprintWatermark}
@@ -1160,10 +1204,13 @@ function RisVoucherSheet({
         <div className="space-y-1.5">
           <div className="flex gap-2">
             <span className="w-24 font-bold text-[10px] text-slate-600 uppercase shrink-0">
-              Division / Depot:
+              Fuel Station:
             </span>
             <span className="border-b border-slate-600 flex-1 font-medium">
-              {record.ris?.depotSource || "Motorpool Fuel Depot"}
+              {record.ris?.depotSource &&
+              !/motorpool.*depot/i.test(record.ris.depotSource)
+                ? record.ris.depotSource
+                : "Partner Gas Station"}
             </span>
           </div>
           <div className="flex gap-2">
@@ -1301,30 +1348,67 @@ function RisVoucherSheet({
           <div>Issued by:</div>
           <div>Received by:</div>
         </div>
-        <div className="grid grid-cols-4 divide-x divide-slate-700 text-[10px] pt-8 pb-2">
-          <div className="px-2 space-y-0.5">
-            <div className="border-b border-slate-700 pb-0.5 font-bold uppercase text-[11px] min-h-[18px]">
+        <div className="grid grid-cols-4 divide-x divide-slate-700 text-[10px] pt-8 print:pt-5 pb-2 print:pb-1.5 items-end">
+          <div className="px-2 space-y-0.5 flex flex-col justify-end h-full">
+            {record.approvalMode !== "paper" &&
+              record.officeHeadApprovedAt &&
+              record.officeHeadSignatureUrl && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={record.officeHeadSignatureUrl}
+                  alt="Office Head Signature"
+                  className="h-8 max-w-[130px] mx-auto object-contain -mt-6 -mb-1 pointer-events-none select-none"
+                />
+              )}
+            <div className="border-b border-slate-700 pb-0.5 font-bold uppercase text-[11px] min-h-[18px] whitespace-nowrap truncate">
               {headSignatory}
             </div>
-            <span className="text-slate-500 block text-[9px]">Requisitioning Officer</span>
+            <span className="text-slate-500 block text-[9px] whitespace-nowrap truncate">
+              Requisitioning Officer
+            </span>
           </div>
-          <div className="px-2 space-y-0.5">
-            <div className="border-b border-slate-700 pb-0.5 font-bold uppercase text-[11px] min-h-[18px]">
-              {execSignatory}
+          <div className="px-2 space-y-0.5 flex flex-col justify-end h-full">
+            {record.approvalMode !== "paper" &&
+              record.executiveApprovedAt &&
+              record.executiveSignatureUrl && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={record.executiveSignatureUrl}
+                  alt="Executive Signature"
+                  className="h-8 max-w-[130px] mx-auto object-contain -mt-6 -mb-1 pointer-events-none select-none"
+                />
+              )}
+            <div className="border-b border-slate-700 pb-0.5 font-bold uppercase text-[11px] min-h-[18px] whitespace-nowrap truncate">
+              {execSignatoryName}
             </div>
-            <span className="text-slate-500 block text-[9px]">Approving Authority</span>
+            <span className="text-slate-500 block text-[9px] whitespace-nowrap truncate">
+              {execSignatoryOffice || "Approving Authority"}
+            </span>
           </div>
-          <div className="px-2 space-y-0.5">
-            <div className="border-b border-slate-700 pb-0.5 font-bold uppercase text-[11px] min-h-[18px]">
+          <div className="px-2 space-y-0.5 flex flex-col justify-end h-full">
+            {record.approvalMode !== "paper" &&
+              record.ris?.issuedBySignatureUrl && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={record.ris.issuedBySignatureUrl}
+                  alt="PGSO Issuer Signature"
+                  className="h-8 max-w-[130px] mx-auto object-contain -mt-6 -mb-1 pointer-events-none select-none"
+                />
+              )}
+            <div className="border-b border-slate-700 pb-0.5 font-bold uppercase text-[11px] min-h-[18px] whitespace-nowrap truncate">
               {record.ris?.issuedByName || (record.ris ? issuerName : "Pending PGSO")}
             </div>
-            <span className="text-slate-500 block text-[9px]">PGSO TTP &bull; Issued</span>
+            <span className="text-slate-500 block text-[9px] whitespace-nowrap truncate">
+              PGSO TTP &bull; Issued
+            </span>
           </div>
-          <div className="px-2 space-y-0.5">
-            <div className="border-b border-slate-700 pb-0.5 font-bold uppercase text-[11px] min-h-[18px]">
+          <div className="px-2 space-y-0.5 flex flex-col justify-end h-full">
+            <div className="border-b border-slate-700 pb-0.5 font-bold uppercase text-[11px] min-h-[18px] whitespace-nowrap truncate">
               {driverName}
             </div>
-            <span className="text-slate-500 block text-[9px]">Chauffeur / Driver</span>
+            <span className="text-slate-500 block text-[9px] whitespace-nowrap truncate">
+              Chauffeur / Driver
+            </span>
           </div>
         </div>
       </div>

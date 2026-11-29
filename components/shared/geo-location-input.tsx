@@ -272,7 +272,7 @@ export function GeoLocationInput({
       {isOpen && !disabled && (
         <div
           className={cn(
-            "absolute left-0 right-0 z-[100] min-w-[280px] rounded-xl border border-border bg-popover text-popover-foreground shadow-2xl overflow-hidden animate-in fade-in-50 zoom-in-95 duration-150",
+            "absolute left-0 right-0 z-30 min-w-[280px] rounded-xl border border-border bg-popover text-popover-foreground shadow-2xl overflow-hidden animate-in fade-in-50 zoom-in-95 duration-150",
             openUpward ? "bottom-full mb-1" : "top-full mt-1"
           )}
         >

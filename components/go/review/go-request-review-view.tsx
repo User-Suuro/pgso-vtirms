@@ -17,11 +17,13 @@ import { Button } from "@/components/ui/button";
 import { ApprovalTimelineCard } from "@/components/shared/approval-timeline-card";
 import { DocumentPreviewModal } from "@/components/shared/document-preview-modal";
 import { ReadinessPills } from "@/components/shared/readiness-pills";
+import { PassengerChips } from "@/components/shared/passenger-chips";
 import {
   GoApproveSignModal,
+  GoConvoyPendingModal,
   GoReturnRequestModal,
 } from "@/components/go/shared/go-decision-modals";
-import type { GoRequestReviewData } from "@/types/go.types";
+import type { GoPendingConvoyNotice, GoRequestReviewData } from "@/types/go.types";
 
 interface GoRequestReviewViewProps {
   data: GoRequestReviewData;
@@ -38,6 +40,7 @@ export function GoRequestReviewView({
 }: GoRequestReviewViewProps) {
   const [approveOpen, setApproveOpen] = useState(false);
   const [returnOpen, setReturnOpen] = useState(false);
+  const [convoyNotice, setConvoyNotice] = useState<GoPendingConvoyNotice | null>(null);
   const [previewDoc, setPreviewDoc] = useState<{
     title: string;
     url: string;
@@ -50,8 +53,8 @@ export function GoRequestReviewView({
   const progressWidth = isDispatchedOrIssued
     ? "100%"
     : isSigned
-      ? "55%"
-      : "25.3%";
+      ? "66%"
+      : "33%";
 
   const primaryUrls = new Set(
     [data.goEndorsementMemoFileUrl, data.travelOrderFileUrl].filter(Boolean)
@@ -125,14 +128,76 @@ export function GoRequestReviewView({
       {/* 2-Column Review Workspace */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <div className="lg:col-span-8 space-y-5">
+          {/* Grouped Convoy Units Bar */}
+          {data.convoyUnits.length > 1 && (
+            <section className="rounded-xl border border-blue-200 dark:border-primary/30 bg-blue-50/40 dark:bg-primary/5 p-4 space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-primary text-primary-foreground shrink-0">
+                    Convoy Units
+                  </span>
+                  <p className="text-xs font-semibold text-foreground">
+                    {data.convoyUnits.length} vehicles linked to{" "}
+                    <span className="font-mono">{data.travelOrderNo}</span> &mdash; switch tabs to review and sign each unit.
+                  </p>
+                </div>
+                <span className="text-xs font-mono font-semibold text-primary shrink-0">
+                  {data.convoyUnits.filter((u) => !u.isPending).length} of {data.convoyUnits.length} Signed
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {data.convoyUnits.map((unit) => (
+                  <Link
+                    key={unit.id}
+                    href={unit.href}
+                    className={`p-3 rounded-xl border text-left transition-all flex items-center justify-between gap-3 ${
+                      unit.isCurrent
+                        ? "bg-card border-primary ring-2 ring-primary/20 shadow-2xs"
+                        : "bg-card/80 border-border hover:bg-card"
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-mono text-xs font-bold text-primary">
+                          {unit.identifier}
+                        </span>
+                        <span
+                          className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${
+                            unit.statusTone === "emerald"
+                              ? "bg-emerald-500/10 text-emerald-700"
+                              : unit.statusTone === "destructive"
+                                ? "bg-rose-500/10 text-rose-700"
+                                : "bg-amber-500/10 text-amber-700"
+                          }`}
+                        >
+                          {unit.statusLabel}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-muted-foreground mt-0.5 truncate">
+                        {unit.vehicleLabel} &bull; {unit.driverLabel}
+                      </p>
+                    </div>
+                    {unit.isCurrent && (
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-primary shrink-0">
+                        Viewing
+                      </span>
+                    )}
+                  </Link>
+                ))}
+              </div>
+            </section>
+          )}
+
           {/* 4-Step Progress Bar */}
           <section className="rounded-xl border border-border bg-card p-4 sm:p-6 shadow-2xs">
             <div className="relative grid grid-cols-4 gap-2 max-w-4xl mx-auto">
-              <div className="absolute top-5 left-[12%] right-[12%] h-0.5 bg-border z-0" />
-              <div
-                className="absolute top-5 left-[12%] h-0.5 bg-primary z-0 transition-all duration-300"
-                style={{ width: progressWidth }}
-              />
+              <div className="absolute top-5 left-[12%] right-[12%] h-0.5 bg-border z-0 overflow-hidden">
+                <div
+                  className="h-full bg-primary transition-all duration-300"
+                  style={{ width: progressWidth }}
+                />
+              </div>
               <div className="relative z-10 flex flex-col items-center gap-2">
                 <div className="rounded-full bg-card">
                   <div className="size-10 rounded-full bg-primary text-primary-foreground font-bold text-xs flex items-center justify-center shadow-xs">
@@ -243,7 +308,9 @@ export function GoRequestReviewView({
               <div className="space-y-1">
                 <p className="text-muted-foreground font-medium">Travel Schedule</p>
                 <p className="font-semibold font-mono text-foreground">
-                  {data.departureDateLabel} &bull; {data.departureTimeLabel}
+                  {data.returnDateIso && data.returnDateIso !== data.departureDateIso
+                    ? `${data.departureDateLabel} (${data.departureTimeLabel.split(" - ")[0]}) → ${data.returnDateLabel} (${data.returnTimeLabel})`
+                    : `${data.departureDateLabel} • ${data.departureTimeLabel}`}
                 </p>
               </div>
               <div className="space-y-1">
@@ -287,11 +354,10 @@ export function GoRequestReviewView({
                   Purpose &amp; Authorized Passengers ({data.passengerCount})
                 </p>
                 <p className="text-foreground leading-relaxed">{data.purpose}</p>
-                {data.passengerNames && (
-                  <p className="text-muted-foreground text-[11px]">
-                    Passengers: {data.passengerNames}
-                  </p>
-                )}
+                <PassengerChips
+                  raw={data.passengerNames}
+                  fallbackName={data.requesterName}
+                />
               </div>
             </div>
           </section>
@@ -309,6 +375,11 @@ export function GoRequestReviewView({
                 <p className="font-mono font-bold text-base text-foreground">
                   {data.fuelLabel}
                 </p>
+                {data.risNetIssuedNote && (
+                  <p className="text-[11px] text-muted-foreground">
+                    {data.risNetIssuedNote}
+                  </p>
+                )}
               </div>
               <div className="p-3.5 rounded-lg border border-border bg-muted/20 space-y-1">
                 <p className="text-muted-foreground">
@@ -506,6 +577,16 @@ export function GoRequestReviewView({
         signatureImageUrl={signatureImageUrl ?? data.signatureImageUrl}
         open={approveOpen}
         onOpenChange={setApproveOpen}
+        onSuccess={(notice) => {
+          if (notice && notice.remainingUnits.length > 0) {
+            setConvoyNotice(notice);
+          }
+        }}
+      />
+
+      <GoConvoyPendingModal
+        notice={convoyNotice}
+        onClose={() => setConvoyNotice(null)}
       />
 
       <GoReturnRequestModal

@@ -2,10 +2,10 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Eye, Power, Copy } from "@phosphor-icons/react/dist/ssr";
+import { Eye, Power, Copy, PencilSimple } from "@phosphor-icons/react/dist/ssr";
 import { DataGrid, type DataGridColumn, type DataGridRowAction } from "@/components/shared/data-grid";
 import { toast } from "@/lib/toast";
-import { toggleDriverDutyAction } from "@/actions/driver.actions";
+import { UserAvatar } from "@/components/shared/user-avatar";
 import { UpdateDutyModal } from "./update-duty-modal";
 import type { DriverItem } from "@/types/driver.types";
 
@@ -13,6 +13,8 @@ interface DriverTableProps {
   drivers: DriverItem[];
   onRefresh: () => void;
   onViewDetails?: (driver: DriverItem) => void;
+  onEditDriver?: (driver: DriverItem) => void;
+  isReadOnly?: boolean;
   isLoading?: boolean;
 }
 
@@ -20,37 +22,12 @@ export function DriverTable({
   drivers,
   onRefresh,
   onViewDetails,
+  onEditDriver,
+  isReadOnly = false,
   isLoading = false,
 }: DriverTableProps) {
   const router = useRouter();
-  const [updatingId, setUpdatingId] = useState<number | null>(null);
   const [dutyModalDriver, setDutyModalDriver] = useState<DriverItem | null>(null);
-
-  async function handleToggleStatus(driver: DriverItem) {
-    if (driver.dutyStatus === "on_leave") {
-      setDutyModalDriver(driver);
-      return;
-    }
-
-    setUpdatingId(driver.id);
-    try {
-      const res = await toggleDriverDutyAction(driver.id, !driver.isActive);
-      if (res.success) {
-        toast.success(
-          !driver.isActive
-            ? `${driver.fullName} is now On Duty & available for dispatch`
-            : `${driver.fullName} set to Standby Pool`
-        );
-        onRefresh();
-      } else {
-        toast.error("Failed to update status", { description: res.error });
-      }
-    } catch {
-      toast.error("Network or server error updating driver status");
-    } finally {
-      setUpdatingId(null);
-    }
-  }
 
   const columns: DataGridColumn<DriverItem>[] = [
     {
@@ -70,9 +47,13 @@ export function DriverTable({
         return (
           <div className="flex items-center gap-3 min-w-0">
             <div className="relative shrink-0">
-              <div className="size-8 rounded-full bg-muted text-foreground border border-border flex items-center justify-center font-semibold text-xs">
-                {row.fullName.slice(0, 2).toUpperCase()}
-              </div>
+              <UserAvatar
+                name={row.fullName}
+                avatarText={row.fullName.slice(0, 2).toUpperCase()}
+                avatarUrl={row.avatarUrl}
+                className="size-8 text-xs border border-border"
+                fallbackClassName="bg-muted text-foreground"
+              />
               <span className={`absolute -bottom-0.5 -right-0.5 size-2.5 rounded-full ${dotBg} ring-2 ring-card`} />
             </div>
             <div className="min-w-0 space-y-0.5">
@@ -160,7 +141,6 @@ export function DriverTable({
             e.stopPropagation();
             setDutyModalDriver(row);
           }}
-          disabled={updatingId === row.id}
           className="cursor-pointer inline-flex items-center justify-end hover:underline"
           title="Click to update duty or leave status"
         >
@@ -199,6 +179,17 @@ export function DriverTable({
         }
       },
     },
+    ...(!isReadOnly && onEditDriver
+      ? [
+          {
+            id: "edit-driver",
+            label: "Edit Driver Details",
+            description: "Update personal information, official rank, LTO license, or photo records",
+            icon: PencilSimple,
+            onClick: (driver: DriverItem) => onEditDriver(driver),
+          } satisfies DataGridRowAction<DriverItem>,
+        ]
+      : []),
     {
       id: "update-duty",
       label: "Update Duty & Leave Status",
@@ -207,13 +198,6 @@ export function DriverTable({
       onClick: (driver: DriverItem) => {
         setDutyModalDriver(driver);
       },
-    },
-    {
-      id: "toggle-duty",
-      label: "Quick Toggle Duty / Standby",
-      description: "Toggle driver duty active status",
-      icon: Power,
-      onClick: (driver: DriverItem) => handleToggleStatus(driver),
     },
     {
       id: "copy-license",

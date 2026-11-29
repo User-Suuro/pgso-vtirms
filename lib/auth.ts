@@ -1,6 +1,10 @@
 import "server-only";
+import { cache } from "react";
 import { cookies, headers } from "next/headers";
 import crypto from "crypto";
+import { eq } from "drizzle-orm";
+import { db } from "@/db";
+import * as schema from "@/db/schema";
 
 const SESSION_COOKIE_NAME = "vtirms_session";
 const REMEMBER_USER_COOKIE_NAME = "vtirms_remember_user";
@@ -103,13 +107,73 @@ export async function getRememberedLoginIdentifier(): Promise<string> {
   return cookieStore.get(REMEMBER_USER_COOKIE_NAME)?.value?.trim() || "";
 }
 
-export async function getSession(): Promise<AuthSessionUser | null> {
+const fetchActiveSessionUser = cache(
+  async (
+    userId: number
+  ): Promise<{ user: AuthSessionUser | null; reason: "active" | "deactivated" | "missing" | "error" }> => {
+    try {
+      const [dbUser] = await db
+        .select({
+          id: schema.users.id,
+          employeeId: schema.users.employeeId,
+          fullName: schema.users.fullName,
+          email: schema.users.email,
+          role: schema.users.role,
+          capitolOffice: schema.users.capitolOffice,
+          isDriver: schema.users.isDriver,
+          isOfficeHead: schema.users.isOfficeHead,
+          isActive: schema.users.isActive,
+        })
+        .from(schema.users)
+        .where(eq(schema.users.id, userId))
+        .limit(1);
+
+      if (!dbUser) {
+        return { user: null, reason: "missing" };
+      }
+      if (!dbUser.isActive) {
+        return { user: null, reason: "deactivated" };
+      }
+
+      return {
+        reason: "active",
+        user: {
+          id: dbUser.id,
+          employeeId: dbUser.employeeId,
+          fullName: dbUser.fullName,
+          email: dbUser.email,
+          role: dbUser.role,
+          capitolOffice: dbUser.capitolOffice,
+          isDriver: dbUser.isDriver,
+          isOfficeHead: dbUser.isOfficeHead,
+        },
+      };
+    } catch (error) {
+      console.error("Failed to verify active user session:", error);
+      return { user: null, reason: "error" };
+    }
+  }
+);
+
+export async function getSessionStatus(): Promise<{
+  user: AuthSessionUser | null;
+  reason: "active" | "unauthenticated" | "deactivated" | "missing" | "error";
+}> {
   const cookieStore = await cookies();
   const sessionCookie = cookieStore.get(SESSION_COOKIE_NAME);
   if (!sessionCookie?.value) {
-    return null;
+    return { user: null, reason: "unauthenticated" };
   }
-  return verifySession(sessionCookie.value);
+  const cookieUser = verifySession(sessionCookie.value);
+  if (!cookieUser) {
+    return { user: null, reason: "unauthenticated" };
+  }
+  return fetchActiveSessionUser(cookieUser.id);
+}
+
+export async function getSession(): Promise<AuthSessionUser | null> {
+  const status = await getSessionStatus();
+  return status.user;
 }
 
 export async function deleteSession(): Promise<void> {

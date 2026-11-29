@@ -957,7 +957,7 @@ export function TripTicketDocumentPipeline({
                   </SelectContent>
                 </Select>
                 <p className="text-[10px] text-muted-foreground">
-                  Source: Motorpool Fuel Depot
+                  Source: Partner Gas Station
                 </p>
               </div>
             </div>

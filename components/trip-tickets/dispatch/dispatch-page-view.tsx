@@ -164,7 +164,7 @@ export function DispatchPageView({ request, vehicles, drivers }: DispatchPageVie
       driverId: request.requestedDriverId || drivers[0]?.id || 0,
       allocatedLiters: request.estimatedFuelLiters || "",
       fuelType: request.fuelType || "Diesel",
-      depotSource: "Motorpool Fuel Depot",
+      depotSource: "Partner Gas Station",
       tankDeductionLiters: "0.0",
       remarks: "",
     },
@@ -717,7 +717,7 @@ export function DispatchPageView({ request, vehicles, drivers }: DispatchPageVie
                       </div>
                       <div className="flex items-center justify-between text-[11px] text-muted-foreground">
                         <span>Source:</span>
-                        <span>Motorpool Depot</span>
+                        <span>Partner Gas Station</span>
                       </div>
                     </div>
 

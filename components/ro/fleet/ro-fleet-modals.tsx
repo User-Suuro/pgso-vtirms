@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { Calendar, Car, Plus, Star, User } from "@phosphor-icons/react/dist/ssr";
+import { Calendar, Car, Plus, Star } from "@phosphor-icons/react/dist/ssr";
 import { Button } from "@/components/ui/button";
+import { UserAvatar } from "@/components/shared/user-avatar";
 import {
   Dialog,
   DialogContent,
@@ -193,9 +194,13 @@ export function RoDriverDetailsModal({
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <div className="flex items-center gap-3">
-            <div className="size-10 rounded-lg bg-muted border border-border flex items-center justify-center shrink-0 text-muted-foreground">
-              <User className="size-5" />
-            </div>
+            <UserAvatar
+              name={driver.fullName}
+              avatarText={driver.fullName.slice(0, 2).toUpperCase()}
+              avatarUrl={driver.avatarUrl}
+              className="size-10 text-xs border border-border"
+              fallbackClassName="bg-muted text-muted-foreground"
+            />
             <div>
               <DialogTitle className="text-base sm:text-lg font-bold">
                 {driver.fullName}

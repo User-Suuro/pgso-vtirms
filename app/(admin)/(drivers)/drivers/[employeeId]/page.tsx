@@ -65,6 +65,7 @@ export default async function DriverDetailsPage({
         schedule={data.schedule}
         timelineItem={data.timelineItem}
         monthOverview={data.monthOverview}
+        canEdit={session.role === "admin"}
       />
     </main>
   );

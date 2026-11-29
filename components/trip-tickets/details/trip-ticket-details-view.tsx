@@ -48,6 +48,7 @@ import { LiquidationAuditCard } from "@/components/trip-tickets/shared/liquidati
 import { ProceedToLiquidationModal } from "./proceed-to-liquidation-modal";
 import { updateTripRequestAction } from "@/actions/trip-ticket.actions";
 import { formatDate } from "@/lib/format-date";
+import { isSinglePassLiquidation } from "@/lib/trip-liquidation-mode";
 import type {
   TripTicketDetailRecord,
   AvailableVehicleOption,
@@ -96,6 +97,17 @@ export function TripTicketDetailsView({
   // View switching state (strictly clamped to current lifecycle step)
   const [activeStage, setActiveStage] = useState<1 | 2 | 3 | 4>(currentStep);
   const [isLiquidationModalOpen, setIsLiquidationModalOpen] = useState(false);
+  const isRoHandledReturn = !isSinglePassLiquidation(record);
+
+  const openLiquidationModalIfAllowed = () => {
+    if (isRoHandledReturn) {
+      toast.info("Awaiting Requesting Office", {
+        description: `${record.requestingOffice} RO marks this trip returned together with the initial liquidation.`,
+      });
+      return;
+    }
+    setIsLiquidationModalOpen(true);
+  };
 
   const totalItineraryKm = (record.itineraryStops || []).reduce(
     (sum, s) => sum + (Number(s.kmsTravelled) || 0),
@@ -112,7 +124,7 @@ export function TripTicketDetailsView({
     if (!isArchivedOrLiquidated && step > currentStep) {
       // If user clicks on Stage 4 while dispatched on mission, prompt confirmation modal to conclude mission!
       if (step === 4 && currentStep === 3 && record.isTripTicket) {
-        setIsLiquidationModalOpen(true);
+        openLiquidationModalIfAllowed();
         return;
       }
       toast.info("Stage Locked", {
@@ -546,15 +558,21 @@ export function TripTicketDetailsView({
             <div className="flex items-center gap-2">
               {getStatusBadge()}
               {record.isTripTicket && currentStep === 3 && (
+                isRoHandledReturn ? (
+                  <Badge variant="outline" className="text-[11px] font-semibold bg-muted/40 text-muted-foreground">
+                    Awaiting {record.requestingOffice} RO return
+                  </Badge>
+                ) : (
                 <Button
                   type="button"
                   size="sm"
-                  onClick={() => setIsLiquidationModalOpen(true)}
+                  onClick={openLiquidationModalIfAllowed}
                   className="gap-1.5 text-xs font-bold bg-primary hover:bg-primary/90 text-primary-foreground shadow-xs cursor-pointer shrink-0"
                 >
                   <Speedometer className="size-3.5" />
                   <span>Proceed to Liquidation</span>
                 </Button>
+                )
               )}
             </div>
           </div>
@@ -641,16 +659,23 @@ export function TripTicketDetailsView({
                 <CaretRight className="size-4" />
               </Button>
             ) : record.isTripTicket ? (
+              isRoHandledReturn ? (
+                <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                  <Lock className="size-3.5 text-muted-foreground/70" />
+                  <span>Awaiting {record.requestingOffice} RO to mark return &amp; submit liquidation</span>
+                </div>
+              ) : (
               <Button
                 type="button"
                 size="sm"
-                onClick={() => setIsLiquidationModalOpen(true)}
+                onClick={openLiquidationModalIfAllowed}
                 className="gap-1.5 text-xs font-bold bg-primary hover:bg-primary/90 text-primary-foreground shadow-xs cursor-pointer"
               >
                 <Speedometer className="size-3.5" />
                 <span>Proceed to Liquidation</span>
                 <CaretRight className="size-4" />
               </Button>
+              )
             ) : (
               <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                 <Lock className="size-3.5 text-muted-foreground/70" />
@@ -759,6 +784,11 @@ export function TripTicketDetailsView({
                     </div>
 
                     {record.ticketStatus === "completed_awaiting_liquidation" && (
+                      isRoHandledReturn ? (
+                        <p className="pt-2 text-xs text-muted-foreground font-medium">
+                          Waiting for the {record.requestingOffice} RO to submit the initial liquidation. PGSO final audit opens right after.
+                        </p>
+                      ) : (
                       <div className="pt-2 flex items-center justify-between gap-3">
                         <p className="text-xs text-muted-foreground font-medium">
                           All post-travel reconciliation fields and COA logs are ready for audit.
@@ -771,6 +801,7 @@ export function TripTicketDetailsView({
                           <span>Perform Liquidation Audit</span>
                         </Link>
                       </div>
+                      )
                     )}
                   </CardContent>
                 </Card>

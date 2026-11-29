@@ -71,6 +71,7 @@ export function RoDashboardView({ data }: RoDashboardViewProps) {
           </Link>
           <Link
             href="/ro/requests/new"
+            prefetch={false}
             className="h-10 px-4 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-2 shadow-xs transition-colors"
           >
             <Plus className="size-4" />

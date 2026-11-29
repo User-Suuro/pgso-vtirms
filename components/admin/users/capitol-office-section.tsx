@@ -74,7 +74,7 @@ export function CapitolOfficeSection({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+      <div className="grid grid-cols-1 gap-4 items-start">
         <FormField
           control={control}
           name="capitolOffice"
@@ -97,35 +97,6 @@ export function CapitolOfficeSection({
             </FormItem>
           )}
         />
-
-        {selectedRole !== "driver" && (
-          <FormField
-            control={control}
-            name="isDriver"
-            render={({ field }) => (
-              <FormItem className="p-3.5 rounded-xl border border-border bg-muted/20 space-y-0">
-                <label className="inline-flex items-start gap-2.5 cursor-pointer select-none">
-                  <FormControl>
-                    <input
-                      type="checkbox"
-                      checked={field.value}
-                      onChange={(e) => field.onChange(e.target.checked)}
-                      className="mt-0.5 size-4 accent-primary rounded cursor-pointer"
-                    />
-                  </FormControl>
-                  <div>
-                    <span className="text-xs font-semibold text-foreground block">
-                      Also Certified as Motorpool Driver
-                    </span>
-                    <span className="text-[11px] text-muted-foreground block mt-0.5">
-                      Allows this account to be assigned trips without a separate driver login.
-                    </span>
-                  </div>
-                </label>
-              </FormItem>
-            )}
-          />
-        )}
       </div>
     </section>
   );

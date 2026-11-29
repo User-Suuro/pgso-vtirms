@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Eraser, PenNib, Check } from "@phosphor-icons/react/dist/ssr";
 import { Button } from "@/components/ui/button";
 import {
@@ -19,8 +19,14 @@ interface DriverSignatureModalProps {
   onSaveSignature: (dataUrl: string) => void;
 }
 
+interface OrientationWithLock extends ScreenOrientation {
+  lock?: (orientation: "landscape" | "portrait" | "any") => Promise<void>;
+}
+
 /**
  * Mobile touchscreen/mouse signature capture modal for authorized passengers.
+ * Attempts automatic landscape lock on supported mobile browsers (Android Chrome / PWA)
+ * and restores portrait on close, while keeping a blurred backdrop in both orientations.
  */
 export function DriverSignatureModal({
   open,
@@ -30,7 +36,48 @@ export function DriverSignatureModal({
 }: DriverSignatureModalProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const isDrawingRef = useRef(false);
+  const enteredFullscreenRef = useRef(false);
   const [hasStroke, setHasStroke] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const isTouchPhone =
+      window.matchMedia?.("(pointer: coarse)").matches &&
+      Math.min(window.innerWidth, window.innerHeight) < 768;
+
+    const orientation = window.screen?.orientation as OrientationWithLock | undefined;
+
+    if (open && isTouchPhone) {
+      const tryLandscape = async () => {
+        try {
+          if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+            await document.documentElement.requestFullscreen();
+            enteredFullscreenRef.current = true;
+          }
+          if (orientation?.lock) {
+            await orientation.lock("landscape");
+          }
+        } catch {
+          // Silently fall back when browser (e.g. iOS Safari) disallows orientation lock
+        }
+      };
+      void tryLandscape();
+    }
+
+    return () => {
+      if (open && isTouchPhone) {
+        try {
+          orientation?.unlock?.();
+        } catch {
+          // ignore
+        }
+        if (enteredFullscreenRef.current && document.fullscreenElement && document.exitFullscreen) {
+          enteredFullscreenRef.current = false;
+          void document.exitFullscreen().catch(() => {});
+        }
+      }
+    };
+  }, [open]);
 
   const getCoords = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const canvas = canvasRef.current;
@@ -105,7 +152,7 @@ export function DriverSignatureModal({
         onOpenChange(next);
       }}
     >
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="w-[calc(100vw-1.5rem)] max-w-2xl max-h-[92dvh] overflow-y-auto p-4 sm:p-6">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-base font-bold">
             <PenNib className="size-5 text-primary shrink-0" />
@@ -120,17 +167,17 @@ export function DriverSignatureModal({
           <div className="rounded-xl border-2 border-dashed border-border bg-white overflow-hidden">
             <canvas
               ref={canvasRef}
-              width={600}
-              height={240}
+              width={720}
+              height={260}
               onPointerDown={handlePointerDown}
               onPointerMove={handlePointerMove}
               onPointerUp={handlePointerUp}
               onPointerCancel={handlePointerUp}
-              className="w-full h-44 touch-none cursor-crosshair block"
+              className="w-full h-48 sm:h-56 landscape:h-[46dvh] touch-none cursor-crosshair block"
             />
           </div>
           <p className="text-[11px] text-muted-foreground text-center">
-            Sign inside the box above
+            Sign inside the box above (rotate phone sideways for extra room if needed)
           </p>
         </div>
 

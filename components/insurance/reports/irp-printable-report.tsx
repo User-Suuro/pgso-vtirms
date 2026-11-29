@@ -2,6 +2,7 @@
 
 import { CaretLeft, Download, Printer } from "@phosphor-icons/react/dist/ssr";
 import { Button } from "@/components/ui/button";
+import { exportCsvAndOpenPrintTab } from "@/lib/export-print";
 import { toast } from "@/lib/toast";
 import type { VehicleWithDetails } from "@/types/vehicle.types";
 import type { IrpReportId } from "./irp-reports-hub";
@@ -94,34 +95,36 @@ export function IrpPrintableReport({
       "GSIS Expiry",
       "GSIS Amount",
     ];
-    const rows = vehicles.map((v) =>
-      [
-        v.plateNo,
-        `"${v.brand} ${v.model}"`,
-        `"${v.assignedOffice}"`,
-        v.status,
-        v.latestRegistration?.expiryDate || "Exempt/None",
-        v.latestRegistration?.ltoAmount || "0",
-        v.latestInsurance?.policyNo || "None",
-        v.latestInsurance?.expiryDate || "None",
-        v.latestInsurance?.gsisAmount || "0",
-      ].join(",")
-    );
+    const rows = vehicles.map((v) => [
+      v.plateNo,
+      `${v.brand} ${v.model}`,
+      v.assignedOffice,
+      v.status,
+      v.latestRegistration?.expiryDate || "Exempt/None",
+      v.latestRegistration?.ltoAmount || "0",
+      v.latestInsurance?.policyNo || "None",
+      v.latestInsurance?.expiryDate || "None",
+      v.latestInsurance?.gsisAmount || "0",
+    ]);
 
-    const csv = [headers.join(","), ...rows].join("\n");
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `pgso-irp-${reportId}.csv`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-
-    toast.success("CSV Report Exported", {
-      description: `Downloaded ${REPORT_TITLES[reportId]} spreadsheet.`,
+    const { openedPrintTab } = exportCsvAndOpenPrintTab({
+      filename: `pgso-irp-${reportId}.csv`,
+      title: REPORT_TITLES[reportId],
+      subtitle: `${vehicles.length} Provincial Fleet Units`,
+      headers,
+      rows,
+      orientation: "landscape",
     });
+
+    if (openedPrintTab) {
+      toast.success("Report Preview Opened", {
+        description: `Opened ${REPORT_TITLES[reportId]} preview in a new tab with Download PDF and Download CSV options.`,
+      });
+    } else {
+      toast.info("Pop-ups Blocked", {
+        description: "Allow pop-ups for this site to open the report preview tab.",
+      });
+    }
   }
 
   return (
@@ -148,7 +151,7 @@ export function IrpPrintableReport({
             className="h-9 px-3.5 text-xs font-semibold gap-1.5 cursor-pointer"
           >
             <Download className="size-3.5" />
-            <span>Export CSV</span>
+            <span>Export Preview</span>
           </Button>
           <Button
             type="button"

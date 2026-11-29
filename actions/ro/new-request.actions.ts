@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { and, eq, gte, inArray, lte, or } from "drizzle-orm";
+import { and, eq, gte, inArray, isNotNull, lte, ne, or } from "drizzle-orm";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { getSession } from "@/lib/auth";
@@ -25,6 +25,7 @@ import type {
   RoVehicleOption,
 } from "@/types/ro.types";
 import {
+  buildManilaDateTimeMs,
   resolveRoRequestUnitFields,
   toIsoDateOnly,
   validateRoRequestGuards,
@@ -72,7 +73,7 @@ export async function getRoNewRequestOptionsAction(): Promise<RoNewRequestOption
     .where(
       and(
         eq(schema.officeHeadDelegations.oicUserId, session.id),
-        eq(schema.officeHeadDelegations.status, "active"),
+        inArray(schema.officeHeadDelegations.status, ["active", "scheduled"]),
         lte(schema.officeHeadDelegations.startDate, new Date(todayStr)),
         gte(schema.officeHeadDelegations.endDate, new Date(todayStr))
       )
@@ -123,13 +124,20 @@ export async function getRoNewRequestOptionsAction(): Promise<RoNewRequestOption
             : "Compliance Hold",
   }));
 
-  // Active available drivers (prefer dedicated office drivers, fall back to Capitol pool roster)
+  // Active certified drivers strictly scoped to this office (never auto-fall back to non-driver staff or other offices)
   const allDrivers = await db
     .select()
     .from(schema.users)
     .where(
       and(
-        or(eq(schema.users.role, "driver"), eq(schema.users.isDriver, true)),
+        or(
+          eq(schema.users.role, "driver"),
+          and(
+            eq(schema.users.isDriver, true),
+            isNotNull(schema.users.licenseNo),
+            ne(schema.users.licenseNo, "")
+          )
+        ),
         eq(schema.users.isActive, true)
       )
     );
@@ -143,7 +151,7 @@ export async function getRoNewRequestOptionsAction(): Promise<RoNewRequestOption
       getOfficeShortcut(d.capitolOffice).toLowerCase() === officeShort.toLowerCase()
   );
 
-  const driversToUse = scopedDrivers.length > 0 ? scopedDrivers : availableDrivers;
+  const driversToUse = scopedDrivers;
 
   const officeDrivers: RoDriverOption[] = driversToUse.map((d) => {
     const expiryIso = d.licenseExpiry ? toIsoDateOnly(d.licenseExpiry) : "";
@@ -310,7 +318,9 @@ export async function submitRoRequestAction(input: RoNewRequestInput): Promise<{
     return { success: false, error: guardError };
   }
 
-  const prefix = options.officeShort || "RO";
+  const prefix = (options.officeShort || "RO")
+    .replace(/[^A-Za-z0-9]/g, "")
+    .toUpperCase() || "RO";
   const yearShort = options.yearShort;
 
   const existingCountRows = await db
@@ -378,9 +388,9 @@ export async function submitRoRequestAction(input: RoNewRequestInput): Promise<{
         requesterName: options.userName,
         purpose: unitResolved.fullPurpose,
         destination: data.destination.trim(),
-        departureDate: new Date(data.departureDate),
+        departureDate: new Date(`${data.departureDate}T12:00:00`),
         departureTime: data.departureTime,
-        returnDate: new Date(data.returnDate),
+        returnDate: new Date(`${data.returnDate}T12:00:00`),
         returnTime: data.returnTime,
         passengerCount,
         passengerNames,
@@ -447,5 +457,155 @@ export async function submitRoRequestAction(input: RoNewRequestInput): Promise<{
       totalLiters,
       fuelLabel: `${totalLiters.toFixed(1)} L ${primaryFuelType}`,
     },
+  };
+}
+
+/**
+ * Returns vehicle and driver IDs unavailable for a given departure/return date window
+ * due to active/queued trips, in-transit dispatches, leave schedules, or expired licenses.
+ */
+export async function getRoScheduleAvailabilityAction(input: {
+  departureDate: string;
+  returnDate: string;
+  departureTime?: string;
+  returnTime?: string;
+  excludeRequestId?: number;
+}): Promise<{ busyVehicleIds: number[]; busyDriverIds: number[] }> {
+  const session = await getSession();
+  if (!session) {
+    return { busyVehicleIds: [], busyDriverIds: [] };
+  }
+
+  const reqStart = (input.departureDate || "").slice(0, 10);
+  const reqEnd =
+    input.returnDate && input.returnDate >= reqStart
+      ? input.returnDate.slice(0, 10)
+      : reqStart;
+  if (!reqStart) {
+    return { busyVehicleIds: [], busyDriverIds: [] };
+  }
+
+  const reqStartMs = buildManilaDateTimeMs(reqStart, input.departureTime, "08:00");
+  const reqEndMs = buildManilaDateTimeMs(reqEnd, input.returnTime, "17:00");
+  const todayStr = toIsoDateOnly(new Date());
+
+  const [activeReqs, allDrivers] = await Promise.all([
+    db
+      .select({
+        req: schema.tripRequests,
+        tt: schema.tripTickets,
+      })
+      .from(schema.tripRequests)
+      .leftJoin(
+        schema.tripTickets,
+        eq(schema.tripTickets.tripRequestId, schema.tripRequests.id)
+      )
+      .where(
+        inArray(schema.tripRequests.status, [
+          "pending_office_head",
+          "pending_executive",
+          "pending_dispatch",
+          "approved",
+          "dispatched",
+          "deficiency_flagged",
+        ])
+      ),
+    db
+      .select({
+        id: schema.users.id,
+        dutyStatus: schema.users.dutyStatus,
+        leaveStartDate: schema.users.leaveStartDate,
+        leaveReturnDate: schema.users.leaveReturnDate,
+        licenseExpiry: schema.users.licenseExpiry,
+      })
+      .from(schema.users)
+      .where(
+        and(
+          or(
+            eq(schema.users.role, "driver"),
+            eq(schema.users.isDriver, true)
+          ),
+          eq(schema.users.isActive, true)
+        )
+      ),
+  ]);
+
+  const busyVehicleSet = new Set<number>();
+  const busyDriverSet = new Set<number>();
+
+  for (const row of activeReqs) {
+    if (input.excludeRequestId && row.req.id === input.excludeRequestId) {
+      continue;
+    }
+    if (
+      row.tt &&
+      [
+        "cancelled_pre_issuance",
+        "voided_post_issuance",
+        "completed_awaiting_liquidation",
+        "liquidated_closed",
+      ].includes(row.tt.status)
+    ) {
+      continue;
+    }
+
+    const existingStartMs = row.tt?.departureDateTime
+      ? new Date(row.tt.departureDateTime).getTime()
+      : buildManilaDateTimeMs(row.req.departureDate, row.req.departureTime, "08:00");
+    const existingEndMs = row.tt?.returnDateTime
+      ? new Date(row.tt.returnDateTime).getTime()
+      : buildManilaDateTimeMs(
+          row.req.returnDate || row.req.departureDate,
+          row.req.returnTime,
+          "17:00"
+        );
+    const isInTransit = row.tt?.status === "in_transit";
+    const overlaps =
+      !Number.isNaN(existingStartMs) &&
+      !Number.isNaN(existingEndMs) &&
+      !Number.isNaN(reqStartMs) &&
+      !Number.isNaN(reqEndMs) &&
+      reqStartMs <= existingEndMs &&
+      reqEndMs >= existingStartMs;
+
+    if (!isInTransit && !overlaps) continue;
+
+    const vehId = row.tt?.vehicleId ?? row.req.requestedVehicleId;
+    const drvId = row.tt?.driverId ?? row.req.requestedDriverId;
+    const relayId = row.tt?.relayDriverId ?? null;
+
+    if (vehId) busyVehicleSet.add(vehId);
+    if (drvId) busyDriverSet.add(drvId);
+    if (relayId) busyDriverSet.add(relayId);
+  }
+
+  for (const d of allDrivers) {
+    if (d.dutyStatus === "on_duty") {
+      busyDriverSet.add(d.id);
+      continue;
+    }
+
+    const expIso = d.licenseExpiry ? toIsoDateOnly(d.licenseExpiry) : "";
+    if (expIso && expIso < todayStr) {
+      busyDriverSet.add(d.id);
+      continue;
+    }
+
+    const leaveStart = d.leaveStartDate ? toIsoDateOnly(d.leaveStartDate) : "";
+    const leaveEnd = d.leaveReturnDate ? toIsoDateOnly(d.leaveReturnDate) : "";
+    const isLeaveBlocked =
+      (d.dutyStatus === "on_leave" || Boolean(leaveStart && leaveEnd)) &&
+      (!leaveStart && !leaveEnd
+        ? true
+        : (!leaveStart || leaveStart <= reqEnd) &&
+          (!leaveEnd || leaveEnd >= reqStart));
+    if (isLeaveBlocked) {
+      busyDriverSet.add(d.id);
+    }
+  }
+
+  return {
+    busyVehicleIds: Array.from(busyVehicleSet),
+    busyDriverIds: Array.from(busyDriverSet),
   };
 }

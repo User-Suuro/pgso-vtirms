@@ -50,3 +50,28 @@ export const changeOwnPasswordSchema = z
 
 export type ChangeOwnPasswordInput = z.infer<typeof changeOwnPasswordSchema>;
 
+export const AVATAR_MAX_BYTES = 2 * 1024 * 1024; // 2 MB
+export const ALLOWED_AVATAR_MIME_TYPES = [
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+] as const;
+
+export const avatarFileMetaSchema = z.object({
+  size: z
+    .number()
+    .int()
+    .positive({ message: "Select a valid image file." })
+    .max(AVATAR_MAX_BYTES, {
+      message: "Profile picture must be 2 MB or smaller.",
+    }),
+  mimeType: z.enum(ALLOWED_AVATAR_MIME_TYPES, {
+    message: "Upload a JPG, PNG, or WEBP profile picture.",
+  }),
+  fileName: z
+    .string()
+    .trim()
+    .min(1, { message: "Profile picture filename is missing." })
+    .max(255),
+});
+

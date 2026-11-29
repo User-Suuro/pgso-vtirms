@@ -84,7 +84,10 @@ export function buildGoQueueRecords(
     }
 
     const isPending = req.status === "pending_executive";
-    const isSigned = Boolean(req.executiveApprovedAt);
+    const isPaperIssued =
+      req.approvalMode === "paper" &&
+      ["approved", "dispatched", "completed", "liquidated"].includes(req.status);
+    const isSigned = Boolean(req.executiveApprovedAt) || isPaperIssued;
     const isReturnedByGo =
       req.status === "deficiency_flagged" &&
       (req.deficiencyReason || "").toLowerCase().includes("go");
@@ -107,9 +110,17 @@ export function buildGoQueueRecords(
       : null;
 
     const category = classifyGoCategory(req);
-    const litersNum =
-      parseFloat(linked?.ris?.netIssuedLiters || req.estimatedFuelLiters || "0") || 0;
+    const allocatedNum =
+      parseFloat(req.estimatedFuelLiters || linked?.ris?.allocatedLiters || "0") || 0;
+    const netIssuedNum = linked?.ris
+      ? parseFloat(linked.ris.netIssuedLiters || "0") || 0
+      : null;
+    const litersNum = allocatedNum > 0 ? allocatedNum : netIssuedNum || 0;
     const fuelType = linked?.ris?.fuelType || req.fuelType || "Diesel";
+    const risNetIssuedNote =
+      linked?.ris && netIssuedNum !== null && Math.abs(netIssuedNum - litersNum) >= 0.05
+        ? `RIS Net Issue: ${netIssuedNum.toFixed(1)} L (after tank deduction)`
+        : null;
 
     let statusLabel = "Pending RIS Sign-Off";
     let statusTone: GoQueueRecord["statusTone"] = "amber";
@@ -117,7 +128,11 @@ export function buildGoQueueRecords(
       statusLabel = "Disapproved / Returned";
       statusTone = "destructive";
     } else if (bucket === "signed") {
-      statusLabel = req.isCivilianLending ? "Memo Verified" : "Signed RIS • To PGSO";
+      statusLabel = req.isCivilianLending
+        ? "Memo Verified"
+        : isPaperIssued && !req.executiveApprovedAt
+          ? "Paper • PGSO Issued"
+          : "Signed RIS • To PGSO";
       statusTone = "emerald";
     } else if (req.isCivilianLending) {
       statusLabel = "Verify GO Memo";
@@ -147,6 +162,9 @@ export function buildGoQueueRecords(
       departureDateIso: toIsoDateOnly(req.departureDate),
       departureDateLabel: formatDate(req.departureDate),
       departureTimeLabel: `${req.departureTime || "07:30"} - ${req.returnTime || "17:00"}`,
+      returnDateIso: toIsoDateOnly(req.returnDate || req.departureDate),
+      returnDateLabel: formatDate(req.returnDate || req.departureDate),
+      returnTimeLabel: req.returnTime || "17:00",
       vehicleLabel: activeVeh
         ? `${activeVeh.plateNo} • ${activeVeh.brand} ${activeVeh.model}`
         : req.borrowedPlateNo
@@ -158,6 +176,7 @@ export function buildGoQueueRecords(
       fuelLabel: `${litersNum.toFixed(1)} L ${fuelType}`,
       fuelLiters: litersNum,
       estimatedCostPeso: litersNum * dieselRate,
+      risNetIssuedNote,
       approvalMode: req.approvalMode,
       isCivilianLending: Boolean(req.isCivilianLending),
       isEmergency: Boolean(req.isEmergency),

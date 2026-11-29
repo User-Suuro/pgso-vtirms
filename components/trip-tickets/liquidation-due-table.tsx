@@ -17,6 +17,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { LiquidationDueRecord } from "@/types/trip-ticket.types";
 import { getOfficeShortcut } from "@/lib/format-office";
+import { isSinglePassLiquidation } from "@/lib/trip-liquidation-mode";
 
 interface LiquidationDueTableProps {
   records: LiquidationDueRecord[];
@@ -108,37 +109,59 @@ export function LiquidationDueTable({
         id: "status",
         header: "Status",
         headerClassName: "hidden sm:table-cell",
-        className: "hidden sm:table-cell w-[10%]",
-        cell: () => (
-          <Badge
-            variant="outline"
-            className="text-[10px] font-semibold border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400 px-1.5 py-0"
-          >
-            <span>Audit Due</span>
-          </Badge>
-        ),
+        className: "hidden sm:table-cell w-[12%]",
+        cell: (r) =>
+          r.hasRoSubmission ? (
+            <Badge
+              variant="outline"
+              className="text-[10px] font-semibold border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 px-1.5 py-0"
+            >
+              <span>RO Submitted</span>
+            </Badge>
+          ) : (
+            <Badge
+              variant="outline"
+              className="text-[10px] font-semibold border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400 px-1.5 py-0"
+            >
+              <span>Awaiting RO</span>
+            </Badge>
+          ),
       },
       {
         id: "actions",
         header: "Action",
         align: "right",
         className: "w-[30%] sm:w-[12%]",
-        cell: (r) => (
-          <Button
-            size="sm"
-            className="h-7 px-2.5 text-xs font-semibold bg-primary hover:bg-primary/90 text-primary-foreground gap-1 cursor-pointer"
-            onClick={(e) => {
-              e.stopPropagation();
-              onLiquidate(r);
-            }}
-          >
-            <Speedometer className="size-3.5" />
-            <span>Audit</span>
-          </Button>
-        ),
+        cell: (r) =>
+          r.hasRoSubmission || isSinglePassLiquidation(r) ? (
+            <Button
+              size="sm"
+              className="h-7 px-2.5 text-xs font-semibold bg-primary hover:bg-primary/90 text-primary-foreground gap-1 cursor-pointer"
+              onClick={(e) => {
+                e.stopPropagation();
+                onLiquidate(r);
+              }}
+            >
+              <Speedometer className="size-3.5" />
+              <span>Audit</span>
+            </Button>
+          ) : (
+            <Button
+              size="sm"
+              variant="outline"
+              className="h-7 px-2.5 text-xs font-semibold hover:bg-muted/60 gap-1 cursor-pointer"
+              onClick={(e) => {
+                e.stopPropagation();
+                onViewDetails(r);
+              }}
+            >
+              <Eye className="size-3.5" />
+              <span>View</span>
+            </Button>
+          ),
       },
     ],
-    [onLiquidate]
+    [onLiquidate, onViewDetails]
   );
 
   const rowActions: DataGridRowAction<LiquidationDueRecord>[] = useMemo(
@@ -148,6 +171,7 @@ export function LiquidationDueTable({
         label: "Perform Post-Trip Liquidation Audit",
         description: "Encode ending odometer, actual fuel consumption, verify itinerary stops, and credit excess fuel",
         icon: Speedometer,
+        hidden: (r) => !r.hasRoSubmission && !isSinglePassLiquidation(r),
         onClick: (r) => onLiquidate(r),
       },
       {

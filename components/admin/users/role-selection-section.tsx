@@ -1,9 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import { useFormContext, useWatch } from "react-hook-form";
-import { Buildings, Info, ShieldCheck, UserCheck } from "@phosphor-icons/react/dist/ssr";
+import { Buildings, ShieldCheck, UserCheck } from "@phosphor-icons/react/dist/ssr";
 import {
   FormControl,
   FormField,
@@ -142,21 +141,6 @@ export function RoleSelectionSection({
                 ))}
               </div>
             </FormControl>
-
-            <div className="p-3 rounded-xl border border-border bg-muted/20 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-muted-foreground">
-              <div className="flex items-start gap-2">
-                <Info className="size-4 text-primary shrink-0 mt-0.5" />
-                <span>
-                  Assigning a dedicated <strong className="text-foreground">Motorpool or Department Driver</strong>? Drivers require LTO license credentials and must be registered in Driver Management.
-                </span>
-              </div>
-              <Link
-                href="/drivers/new"
-                className="font-semibold text-primary hover:underline whitespace-nowrap shrink-0"
-              >
-                Register Certified Driver →
-              </Link>
-            </div>
 
             {selectedRole === "ro" && hasSelectedOffice && (
               <div className="p-3.5 rounded-xl border border-border bg-muted/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3">

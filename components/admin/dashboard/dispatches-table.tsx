@@ -155,6 +155,16 @@ export function DispatchesTable({
   const rowActions: DataGridRowAction<DispatchRecord>[] = useMemo(
     () => [
       {
+        id: "open-trip-ticket",
+        label: "Open Trip Ticket Details",
+        description:
+          "View full trip ticket details, dispatch assignment, printable forms, or liquidation audit.",
+        icon: ListChecks,
+        onClick: (record) => {
+          router.push(`/trip-tickets/${encodeURIComponent(record.tripTicketNumber)}`);
+        },
+      },
+      {
         id: "inspect-summary",
         label: "Inspect Dispatch Summary",
         description:

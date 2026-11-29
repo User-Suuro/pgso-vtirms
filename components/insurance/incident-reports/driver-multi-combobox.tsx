@@ -116,7 +116,7 @@ export function DriverMultiCombobox({
 
       {/* Dropdown Menu */}
       {isOpen && (
-        <div className="absolute z-50 left-0 right-0 mt-1 max-h-56 overflow-y-auto rounded-lg border border-border bg-card shadow-lg p-1 space-y-0.5">
+        <div className="absolute z-30 left-0 right-0 mt-1 max-h-56 overflow-y-auto rounded-lg border border-border bg-card shadow-lg p-1 space-y-0.5">
           {filteredDrivers.length > 0 ? (
             filteredDrivers.map((d) => {
               const isSelected = selectedDrivers.includes(d.fullName);

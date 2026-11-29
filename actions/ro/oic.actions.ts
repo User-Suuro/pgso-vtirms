@@ -66,7 +66,9 @@ export async function getRoOicPageDataAction(): Promise<RoOicPageData> {
     const status =
       d.status !== "revoked" && endIso < todayStr && d.status !== "completed"
         ? "completed"
-        : d.status;
+        : d.status === "scheduled" && startIso <= todayStr && endIso >= todayStr
+          ? "active"
+          : d.status;
 
     return {
       id: d.id,

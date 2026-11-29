@@ -37,7 +37,7 @@ export function VehicleEventDetailsDialog({
     if (!event) return;
     onOpenChange(false);
     startRouteProgress();
-    router.push(`/vehicles/${encodeURIComponent(event.chassisNo)}/renewal`);
+    router.push(`/vehicles/${encodeURIComponent(event.chassisNo)}/renewal?type=${event.type}`);
   }
 
   function handleViewProfile() {

@@ -24,11 +24,15 @@ export interface GoQueueRecord {
   departureDateIso: string;
   departureDateLabel: string;
   departureTimeLabel: string;
+  returnDateIso: string;
+  returnDateLabel: string;
+  returnTimeLabel: string;
   vehicleLabel: string;
   driverLabel: string;
   fuelLabel: string;
   fuelLiters: number;
   estimatedCostPeso: number;
+  risNetIssuedNote?: string | null;
   approvalMode: "digital" | "paper";
   isCivilianLending: boolean;
   isEmergency: boolean;
@@ -83,6 +87,29 @@ export interface GoRequestTimelineStep {
   tone: "done" | "active" | "pending" | "error";
 }
 
+export interface GoConvoySibling {
+  id: number;
+  identifier: string;
+  requestNumber: string;
+  vehicleLabel: string;
+  driverLabel: string;
+  statusLabel: string;
+  statusTone: "amber" | "emerald" | "destructive" | "primary";
+  isPending: boolean;
+  isCurrent: boolean;
+  href: string;
+}
+
+export interface GoPendingConvoyNotice {
+  travelOrderNo: string;
+  remainingUnits: {
+    requestId: number;
+    identifier: string;
+    vehicleLabel: string;
+    href: string;
+  }[];
+}
+
 export interface GoRequestReviewData extends GoQueueRecord {
   dieselRate: number;
   createdAtLabel: string;
@@ -97,6 +124,7 @@ export interface GoRequestReviewData extends GoQueueRecord {
   vehicleLtoLabel: string;
   travelOrderFileUrl: string | null;
   goEndorsementMemoFileUrl: string | null;
+  convoyUnits: GoConvoySibling[];
   timeline: GoRequestTimelineStep[];
   activityLogs: TripRequestActivityItem[];
   attachments: {

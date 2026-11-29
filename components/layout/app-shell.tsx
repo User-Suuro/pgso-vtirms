@@ -1,12 +1,15 @@
 import bcrypt from "bcryptjs";
-import { and, eq, gte, lte, or } from "drizzle-orm";
+import { and, eq, gte, inArray, lte, or } from "drizzle-orm";
+import { redirect } from "next/navigation";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { TopHeader } from "@/components/layout/top-header";
 import { Navbar } from "@/components/layout/navbar";
 import { DefaultPasswordBanner } from "@/components/layout/default-password-banner";
 import { AppShellMain } from "@/components/layout/app-shell-main";
+import { SessionWatchdog } from "@/components/layout/session-watchdog";
 import { getNotificationsForSession } from "@/actions/notification.actions";
+import { getEncryptedFileUrl } from "@/lib/file-security";
 import {
   getNavLinksForRole,
   getRoleLabel,
@@ -46,33 +49,52 @@ export async function AppShell({ session, children }: AppShellProps) {
   let pendingBadgeCount = 0;
 
   let dbUser: schema.User | null = null;
+  let activeOicRows: (typeof schema.officeHeadDelegations.$inferSelect)[] = [];
+  let pendingExecCount = 0;
+
   try {
-    const [found] = await db
-      .select()
-      .from(schema.users)
-      .where(eq(schema.users.id, session.id));
-    dbUser = found || null;
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const [foundUser, oicRows, execRows] = await Promise.all([
+      db
+        .select()
+        .from(schema.users)
+        .where(eq(schema.users.id, session.id))
+        .then((r) => r[0] || null),
+      session.role === "ro"
+        ? db
+            .select()
+            .from(schema.officeHeadDelegations)
+            .where(
+              and(
+                eq(schema.officeHeadDelegations.oicUserId, session.id),
+                inArray(schema.officeHeadDelegations.status, ["active", "scheduled"]),
+                lte(schema.officeHeadDelegations.startDate, new Date(todayStr)),
+                gte(schema.officeHeadDelegations.endDate, new Date(todayStr))
+              )
+            )
+        : Promise.resolve([]),
+      session.role === "go"
+        ? db
+            .select({ id: schema.tripRequests.id })
+            .from(schema.tripRequests)
+            .where(eq(schema.tripRequests.status, "pending_executive"))
+        : Promise.resolve([]),
+    ]);
+    dbUser = foundUser;
+    activeOicRows = oicRows;
+    pendingExecCount = execRows.length;
   } catch {
     // Fallback safely to session values if DB read transiently fails
   }
 
+  if (dbUser && !dbUser.isActive) {
+    redirect("/?deactivated=1");
+  }
+
   if (session.role === "ro") {
     try {
-      const todayStr = new Date().toISOString().slice(0, 10);
-      const activeOic = await db
-        .select()
-        .from(schema.officeHeadDelegations)
-        .where(
-          and(
-            eq(schema.officeHeadDelegations.oicUserId, session.id),
-            eq(schema.officeHeadDelegations.status, "active"),
-            lte(schema.officeHeadDelegations.startDate, new Date(todayStr)),
-            gte(schema.officeHeadDelegations.endDate, new Date(todayStr))
-          )
-        );
-
       const isPermHead = Boolean(dbUser?.isOfficeHead || session.isOfficeHead);
-      const isOic = activeOic.length > 0;
+      const isOic = activeOicRows.length > 0;
       effectiveIsPermHead = isPermHead;
       effectiveIsActingOic = isOic && !isPermHead;
       effectiveIsHead = isPermHead || isOic;
@@ -107,23 +129,26 @@ export async function AppShell({ session, children }: AppShellProps) {
       // Fallback safely to session values if DB read transiently fails
     }
   } else if (session.role === "go") {
-    try {
-      const pendingExec = await db
-        .select({ id: schema.tripRequests.id })
-        .from(schema.tripRequests)
-        .where(eq(schema.tripRequests.status, "pending_executive"));
-      pendingBadgeCount = pendingExec.length;
-    } catch {
-      // Fallback gracefully
-    }
+    pendingBadgeCount = pendingExecCount;
   }
 
-  const isUsingDefaultPassword = await checkIsDefaultPassword(dbUser?.passwordHash);
+  const [isUsingDefaultPassword, notifications] = await Promise.all([
+    checkIsDefaultPassword(dbUser?.passwordHash),
+    getNotificationsForSession({
+      session,
+      dbUser,
+      isOfficeHead: effectiveIsHead,
+    }),
+  ]);
   const displayFullName = dbUser?.fullName || session.fullName;
   const currentUser: TopHeaderUser = {
     name: displayFullName,
     role: effectiveRoleLabel,
     avatarText: displayFullName.slice(0, 2).toUpperCase(),
+    avatarUrl: getEncryptedFileUrl(dbUser?.avatarImageId, { scope: "user_avatar" }),
+    signatureImageUrl: dbUser?.signatureImageId
+      ? getEncryptedFileUrl(dbUser.signatureImageId, { scope: "trip_ticket_doc" })
+      : null,
     roleKey: session.role,
     employeeId: dbUser?.employeeId || session.employeeId,
     email: dbUser?.email || session.email,
@@ -136,12 +161,6 @@ export async function AppShell({ session, children }: AppShellProps) {
     isUsingDefaultPassword,
   };
 
-  const notifications = await getNotificationsForSession({
-    session,
-    dbUser,
-    isOfficeHead: effectiveIsHead,
-  });
-
   const navLinks = getNavLinksForRole(session.role, {
     isOfficeHead: effectiveIsHead,
     isPermanentHead: effectiveIsPermHead,
@@ -150,7 +169,8 @@ export async function AppShell({ session, children }: AppShellProps) {
 
   return (
     <div className="min-h-screen bg-background flex flex-col font-sans">
-      <div className="sticky top-0 z-40">
+      <SessionWatchdog />
+      <div className="sticky top-0 z-40 print:hidden">
         <TopHeader
           user={currentUser}
           notifications={notifications}

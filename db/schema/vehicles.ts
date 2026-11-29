@@ -9,6 +9,7 @@ import {
 } from "drizzle-orm/mysql-core";
 import { offices } from "./offices";
 import { files } from "./files";
+import { users } from "./users";
 
 export const vehicles = mysqlTable("vehicles", {
   id: int("id").autoincrement().primaryKey(),
@@ -69,13 +70,19 @@ export const registrations = mysqlTable("registrations", {
   mvFileNo: varchar("mv_file_no", { length: 100 }),
   emissionOrNo: varchar("emission_or_no", { length: 100 }),
   disbursementVoucherNo: varchar("disbursement_voucher_no", { length: 100 }),
+  obligationRequestNo: varchar("obligation_request_no", { length: 100 }),
   checkNo: varchar("check_no", { length: 100 }),
+  chequeReleaseDate: date("cheque_release_date"),
+  quotationRefNo: varchar("quotation_ref_no", { length: 100 }),
+  quotationAmount: varchar("quotation_amount", { length: 50 }),
   ltoAmount: varchar("lto_amount", { length: 50 }),
   dateRegistered: date("date_registered"),
   expiryDate: date("expiry_date"),
   receiptFileId: int("receipt_file_id").references(() => files.id, { onDelete: "set null" }),
   crFileId: int("cr_file_id").references(() => files.id, { onDelete: "set null" }),
   voucherFileId: int("voucher_file_id").references(() => files.id, { onDelete: "set null" }),
+  obrFileId: int("obr_file_id").references(() => files.id, { onDelete: "set null" }),
+  quotationFileId: int("quotation_file_id").references(() => files.id, { onDelete: "set null" }),
   emissionFileId: int("emission_file_id").references(() => files.id, { onDelete: "set null" }),
   mvisrNo: varchar("mvisr_no", { length: 100 }),
   mvisrDateInspected: date("mvisr_date_inspected"),
@@ -105,13 +112,24 @@ export const insurances = mysqlTable("insurances", {
   cocNo: varchar("coc_no", { length: 100 }),
   gsisOrNo: varchar("gsis_or_no", { length: 100 }),
   disbursementVoucherNo: varchar("disbursement_voucher_no", { length: 100 }),
+  obligationRequestNo: varchar("obligation_request_no", { length: 100 }),
+  transmittalMethod: mysqlEnum("transmittal_method", ["physical", "digital"]),
+  transmittalDate: date("transmittal_date"),
+  quotationRefNo: varchar("quotation_ref_no", { length: 100 }),
+  quotationAmount: varchar("quotation_amount", { length: 50 }),
   checkNo: varchar("check_no", { length: 100 }),
+  bankTransferRefNo: varchar("bank_transfer_ref_no", { length: 100 }),
+  bankTransferDate: date("bank_transfer_date"),
   gsisAmount: varchar("gsis_amount", { length: 50 }),
   dateInsured: date("date_insured"),
   expiryDate: date("expiry_date"),
   policyFileId: int("policy_file_id").references(() => files.id, { onDelete: "set null" }),
   receiptFileId: int("receipt_file_id").references(() => files.id, { onDelete: "set null" }),
   voucherFileId: int("voucher_file_id").references(() => files.id, { onDelete: "set null" }),
+  obrFileId: int("obr_file_id").references(() => files.id, { onDelete: "set null" }),
+  transmittalFileId: int("transmittal_file_id").references(() => files.id, { onDelete: "set null" }),
+  quotationFileId: int("quotation_file_id").references(() => files.id, { onDelete: "set null" }),
+  bankTransferFileId: int("bank_transfer_file_id").references(() => files.id, { onDelete: "set null" }),
   documentStatus: mysqlEnum("document_status", ["pending_documents", "complete"])
     .notNull()
     .default("complete"),
@@ -126,4 +144,25 @@ export const insurances = mysqlTable("insurances", {
   remarks: text("remarks"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull(),
+});
+
+export const vehicleActivityLogs = mysqlTable("vehicle_activity_logs", {
+  id: int("id").autoincrement().primaryKey(),
+  vehicleId: int("vehicle_id")
+    .notNull()
+    .references(() => vehicles.id, { onDelete: "cascade" }),
+  actionType: mysqlEnum("action_type", [
+    "created",
+    "edited",
+    "status_changed",
+    "renewal_logged",
+  ])
+    .notNull()
+    .default("edited"),
+  actorId: int("actor_id").references(() => users.id, { onDelete: "set null" }),
+  actorName: varchar("actor_name", { length: 255 }).notNull(),
+  actorRole: varchar("actor_role", { length: 100 }).notNull(),
+  summary: varchar("summary", { length: 255 }).notNull(),
+  detailsJson: text("details_json"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
 });

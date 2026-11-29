@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { startRouteProgress } from "@/components/layout/progressive-loading-bar";
-import { CaretLeft, FilePlus } from "@phosphor-icons/react/dist/ssr";
+import { CaretLeft, FilePlus, PencilSimple } from "@phosphor-icons/react/dist/ssr";
 import { Button } from "@/components/ui/button";
 import type { VehicleWithDetails } from "@/types/vehicle.types";
 
 interface VehicleProfileHeaderProps {
   vehicle: VehicleWithDetails;
   isReadOnly?: boolean;
+  canEdit?: boolean;
 }
 
 function getOfficeShortcut(office: string): string {
@@ -29,19 +30,32 @@ function getOfficeShortcut(office: string): string {
 export function VehicleProfileHeader({
   vehicle,
   isReadOnly = false,
+  canEdit = false,
 }: VehicleProfileHeaderProps) {
   const reg = vehicle.latestRegistration;
+  const expiringReg = vehicle.expiringRegistration || reg;
   const ins = vehicle.latestInsurance;
+  const expiringIns = vehicle.expiringInsurance || ins;
+  const isExempt = vehicle.ownershipType === "donated" || vehicle.status === "exempt_active";
 
   // 1. LTO Status Pill
-  const isLtoDueSoon = (reg?.daysRemaining ?? 0) <= 30 && (reg?.daysRemaining ?? 0) > 0;
-  const isLtoExpired = reg?.status === "expired" || (reg?.daysRemaining ?? 0) <= 0;
+  const isLtoDueSoon = !isExempt && (expiringReg?.daysRemaining ?? 0) <= 30 && (expiringReg?.daysRemaining ?? 0) > 0;
+  const isLtoExpired = !isExempt && (expiringReg?.status === "expired" || (expiringReg?.daysRemaining ?? 0) <= 0);
+  const isLtoEligibleForRenewal =
+    !isExempt &&
+    (!reg ||
+      reg.documentStatus === "pending_documents" ||
+      isLtoExpired ||
+      (expiringReg?.daysRemaining !== undefined && expiringReg.daysRemaining <= 90) ||
+      expiringReg?.status === "expiring_soon");
 
-  let ltoBadgeText = "LTO Compliant";
+  let ltoBadgeText = isExempt ? "LTO Perpetual Exempt" : "LTO Compliant";
   let ltoBadgeStyle = "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20";
   let ltoDotColor = "bg-emerald-500";
 
-  if (!reg) {
+  if (isExempt) {
+    ltoBadgeText = "LTO Perpetual Exempt";
+  } else if (!reg) {
     ltoBadgeText = "LTO Unregistered";
     ltoBadgeStyle = "bg-muted text-muted-foreground border-border";
     ltoDotColor = "bg-muted-foreground";
@@ -60,8 +74,16 @@ export function VehicleProfileHeader({
   }
 
   // 2. GSIS Status Pill
-  const isInsDueSoon = (ins?.daysRemaining ?? 0) <= 30 && (ins?.daysRemaining ?? 0) > 0;
-  const isInsExpired = ins?.status === "expired" || (ins?.daysRemaining ?? 0) <= 0;
+  const isInsDueSoon = (expiringIns?.daysRemaining ?? 0) <= 30 && (expiringIns?.daysRemaining ?? 0) > 0;
+  const isInsExpired = expiringIns?.status === "expired" || (expiringIns?.daysRemaining ?? 0) <= 0;
+  const isInsEligibleForRenewal =
+    !ins ||
+    ins.documentStatus === "pending_documents" ||
+    isInsExpired ||
+    (expiringIns?.daysRemaining !== undefined && expiringIns.daysRemaining <= 90) ||
+    expiringIns?.status === "expiring_soon";
+
+  const canShowLogRenewal = isLtoEligibleForRenewal || isInsEligibleForRenewal;
 
   let gsisBadgeText = "GSIS Insured";
   let gsisBadgeStyle = "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20";
@@ -83,7 +105,31 @@ export function VehicleProfileHeader({
   // 3. Office Allocation Badge
   const officeShortcut = getOfficeShortcut(vehicle.assignedOffice || "PGSO");
 
-  // 4. Ownership Category Label
+  // 4. Operational Status Badge (for flagged conditions)
+  const operationalBadge =
+    vehicle.status === "under_repair"
+      ? {
+          label: "Under Repair",
+          style: "bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20",
+        }
+      : vehicle.status === "inactive"
+      ? {
+          label: "Inactive / Parked",
+          style: "bg-muted text-muted-foreground border-border",
+        }
+      : vehicle.status === "unserviceable"
+      ? {
+          label: "Unserviceable",
+          style: "bg-destructive/10 text-destructive border-destructive/20",
+        }
+      : vehicle.status === "condemned"
+      ? {
+          label: "Condemned",
+          style: "bg-destructive/10 text-destructive border-destructive/20",
+        }
+      : null;
+
+  // 5. Ownership Category Label
   const ownershipLabel =
     vehicle.ownershipType === "pgcn_owned"
       ? "PGCN Owned"
@@ -125,19 +171,50 @@ export function VehicleProfileHeader({
           <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-muted text-foreground border border-border">
             <span>{officeShortcut} Allocation</span>
           </span>
+
+          {/* Operational Condition Badge (when flagged) */}
+          {operationalBadge && (
+            <span
+              className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold border ${operationalBadge.style}`}
+            >
+              <span>{operationalBadge.label}</span>
+            </span>
+          )}
         </div>
 
-        {/* Right: Log New Renewal Button (Hidden in Read-Only Mode) */}
-        {!isReadOnly && (
-          <Link
-            href={`/vehicles/${encodeURIComponent(vehicle.chassisNo)}/renewal`}
-            onClick={() => startRouteProgress()}
-          >
-            <Button className="h-8 px-4 text-xs font-semibold gap-2 bg-primary hover:bg-primary/90 text-primary-foreground cursor-pointer shadow-xs rounded-lg self-start sm:self-auto">
-              <FilePlus className="size-4" />
-              <span>Log New Renewal</span>
-            </Button>
-          </Link>
+        {/* Right: Edit & Renewal Buttons */}
+        {(canEdit || !isReadOnly) && (
+          <div className="flex items-center gap-2 self-start sm:self-auto flex-wrap">
+            {canEdit && (
+              <Link
+                href={`/vehicles/${encodeURIComponent(vehicle.chassisNo)}/edit`}
+                onClick={() => startRouteProgress()}
+              >
+                <Button
+                  variant={isReadOnly ? "default" : "outline"}
+                  className={
+                    isReadOnly
+                      ? "h-8 px-4 text-xs font-semibold gap-2 bg-primary hover:bg-primary/90 text-primary-foreground cursor-pointer shadow-xs rounded-lg"
+                      : "h-8 px-4 text-xs font-semibold gap-2 border-border bg-card hover:bg-muted text-foreground cursor-pointer shadow-2xs rounded-lg"
+                  }
+                >
+                  <PencilSimple className="size-4" />
+                  <span>Edit Vehicle Info</span>
+                </Button>
+              </Link>
+            )}
+            {!isReadOnly && canShowLogRenewal && (
+              <Link
+                href={`/vehicles/${encodeURIComponent(vehicle.chassisNo)}/renewal`}
+                onClick={() => startRouteProgress()}
+              >
+                <Button className="h-8 px-4 text-xs font-semibold gap-2 bg-primary hover:bg-primary/90 text-primary-foreground cursor-pointer shadow-xs rounded-lg">
+                  <FilePlus className="size-4" />
+                  <span>Log New Renewal</span>
+                </Button>
+              </Link>
+            )}
+          </div>
         )}
       </div>
 

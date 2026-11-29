@@ -1,11 +1,12 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useSingleFormError } from "@/hooks/use-single-form-error";
+import { useUnsavedChangesGuard } from "@/hooks/use-unsaved-changes-guard";
 import {
   ArrowLeft,
   UserCheck,
@@ -20,6 +21,8 @@ import {
   CaretDown,
   Check,
 } from "@phosphor-icons/react/dist/ssr";
+import { DiscardLeaveDialog } from "@/components/shared/discard-leave-dialog";
+import { ConfirmationModal } from "@/components/shared/confirmation-modal";
 import {
   Form,
   FormField,
@@ -43,9 +46,19 @@ import { Card, CardContent, CardHeader, CardDescription } from "@/components/ui/
 import { FileUpload } from "@/components/shared/file-upload";
 import { OfficeCombobox, type OfficeOption } from "@/components/shared/office-combobox";
 import { formatPhContactNumber } from "@/lib/format-phone";
+import { formatPhLtoLicenseNo } from "@/lib/validation-patterns";
 import { toast } from "@/lib/toast";
+import { DRIVER_RANK_OPTIONS, type DriverItem } from "@/types/driver.types";
 import { driverSchema, type DriverFormData } from "@/schemas/driver.schema";
-import { createDriverAction } from "@/actions/driver.actions";
+import { createDriverAction, updateDriverAction } from "@/actions/driver.actions";
+
+function toInputDate(raw: string | null | undefined): string {
+  if (!raw) return "";
+  if (/^\d{4}-\d{2}-\d{2}/.test(raw)) return raw.slice(0, 10);
+  const parsed = new Date(raw);
+  if (Number.isNaN(parsed.getTime())) return "";
+  return parsed.toISOString().split("T")[0];
+}
 
 const LTO_RESTRICTION_OPTIONS = [
   { code: "1", label: "Code 1", detail: "Motorcycle / Tricycle" },
@@ -67,45 +80,162 @@ function formatRestrictionCodes(codes: string[]): string {
   return `Codes ${sorted.join(", ")}${suffix}`;
 }
 
+const INITIAL_DRIVER_FORM_VALUES: DriverFormData = {
+  employeeId: "",
+  fullName: "",
+  email: "",
+  contactNumber: "",
+  capitolOffice: "Provincial General Services Office (PGSO)",
+  medicalStatus: "Annual Physical Passed",
+  yearsOfService: "1",
+  position: "Driver II",
+  employmentType: "Regular / Plantilla",
+  assignedVehicleId: null,
+  licenseNo: "",
+  licenseType: "Codes 1, 2, 3 (Heavy Vehicles)",
+  licenseExpiry: "",
+  dutyStatus: "standby",
+  leavePurpose: "",
+  leaveStartDate: "",
+  leaveReturnDate: "",
+};
+
+interface DriverVehicleOption {
+  id: number;
+  plateNo: string;
+  brand: string;
+  model: string;
+  assignedOffice?: string | null;
+}
+
 interface CreateDriverFormProps {
   offices?: (OfficeOption | string)[];
+  vehicles?: DriverVehicleOption[];
   existingDriversCount?: number;
+  mode?: "create" | "edit";
+  initialDriver?: DriverItem;
 }
 
 export function CreateDriverForm({
   offices = [],
+  vehicles = [],
   existingDriversCount = 0,
+  mode = "create",
+  initialDriver,
 }: CreateDriverFormProps) {
   const router = useRouter();
+  const isEditMode = mode === "edit" && Boolean(initialDriver);
+  const targetAfterLeave =
+    isEditMode && initialDriver
+      ? `/drivers/${encodeURIComponent(initialDriver.employeeId)}`
+      : "/drivers";
+  const currentRoutePath =
+    isEditMode && initialDriver
+      ? `/drivers/${encodeURIComponent(initialDriver.employeeId)}/edit`
+      : "/drivers/new";
+
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [pendingDriverData, setPendingDriverData] =
+    useState<DriverFormData | null>(null);
+  const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [frontLicenseFile, setFrontLicenseFile] = useState<File | null>(null);
   const [backLicenseFile, setBackLicenseFile] = useState<File | null>(null);
+  const [removedAvatar, setRemovedAvatar] = useState(false);
+  const [removedFrontLicense, setRemovedFrontLicense] = useState(false);
+  const [removedBackLicense, setRemovedBackLicense] = useState(false);
+
+  const initialFormValues = useMemo<DriverFormData>(() => {
+    if (!initialDriver) return INITIAL_DRIVER_FORM_VALUES;
+    return {
+      employeeId: initialDriver.employeeId || "",
+      fullName: initialDriver.fullName || "",
+      email: initialDriver.email || "",
+      contactNumber: initialDriver.contactNumber || "",
+      capitolOffice:
+        initialDriver.capitolOffice || "Provincial General Services Office (PGSO)",
+      medicalStatus: initialDriver.medicalStatus || "Annual Physical Passed",
+      yearsOfService: initialDriver.yearsOfService || "",
+      position: initialDriver.position || "Driver II",
+      employmentType: initialDriver.employmentType || "Regular / Plantilla",
+      assignedVehicleId: initialDriver.assignedVehicleId ?? null,
+      licenseNo: initialDriver.licenseNo || "",
+      licenseType: initialDriver.licenseType || "Codes 1, 2, 3 (Heavy Vehicles)",
+      licenseExpiry: toInputDate(initialDriver.licenseExpiry),
+      dutyStatus: initialDriver.dutyStatus || "standby",
+      leavePurpose: initialDriver.leavePurpose || "",
+      leaveStartDate: toInputDate(initialDriver.leaveStartDate),
+      leaveReturnDate: toInputDate(initialDriver.leaveReturnDate),
+    };
+  }, [initialDriver]);
+
+  const rankOptions = useMemo(() => {
+    const existingRank = initialDriver?.position?.trim();
+    if (existingRank && !DRIVER_RANK_OPTIONS.some((r) => r === existingRank)) {
+      return [existingRank, ...DRIVER_RANK_OPTIONS];
+    }
+    return [...DRIVER_RANK_OPTIONS];
+  }, [initialDriver?.position]);
+
+  const employmentTypeOptions = useMemo(() => {
+    const defaults = ["Regular / Plantilla", "Contract of Service", "Casual / Job Order"];
+    const existingType = initialDriver?.employmentType?.trim();
+    if (existingType && !defaults.includes(existingType)) {
+      return [existingType, ...defaults];
+    }
+    return defaults;
+  }, [initialDriver?.employmentType]);
 
   const form = useForm<DriverFormData>({
     resolver: zodResolver(driverSchema),
-    defaultValues: {
-      employeeId: "",
-      fullName: "",
-      email: "",
-      contactNumber: "",
-      capitolOffice: "Provincial General Services Office (PGSO)",
-      medicalStatus: "Annual Physical Passed",
-      yearsOfService: "1",
-      position: "Driver II",
-      employmentType: "Regular / Plantilla",
-      assignedVehicleId: null,
-      licenseNo: "",
-      licenseType: "Codes 1, 2, 3 (Heavy Vehicles)",
-      licenseExpiry: "",
-      dutyStatus: "standby",
-      leavePurpose: "",
-      leaveStartDate: "",
-      leaveReturnDate: "",
-    },
+    defaultValues: initialFormValues,
     mode: "onSubmit",
     reValidateMode: "onChange",
   });
   useSingleFormError(form);
+
+  const watchedValues = useWatch({ control: form.control });
+
+  const isFormModified = useMemo(() => {
+    if (!watchedValues) return false;
+    return (Object.keys(initialFormValues) as Array<keyof DriverFormData>).some(
+      (key) => (watchedValues[key] ?? "") !== (initialFormValues[key] ?? "")
+    );
+  }, [watchedValues, initialFormValues]);
+
+  const hasUnsavedChanges =
+    isFormModified ||
+    Boolean(avatarFile) ||
+    Boolean(frontLicenseFile) ||
+    Boolean(backLicenseFile) ||
+    removedAvatar ||
+    removedFrontLicense ||
+    removedBackLicense;
+
+  const resetDriverForm = useCallback(() => {
+    form.reset(initialFormValues);
+    form.clearErrors();
+    setAvatarFile(null);
+    setFrontLicenseFile(null);
+    setBackLicenseFile(null);
+    setRemovedAvatar(false);
+    setRemovedFrontLicense(false);
+    setRemovedBackLicense(false);
+  }, [form, initialFormValues]);
+
+  const {
+    discardDialogOpen,
+    setDiscardDialogOpen,
+    attemptNavigation,
+    confirmDiscardAndLeave,
+    cancelLeave,
+    allowNextNavigation,
+  } = useUnsavedChangesGuard({
+    hasUnsavedChanges,
+    currentPath: currentRoutePath,
+    onDiscard: resetDriverForm,
+  });
+
+  const handleLeaveAttempt = attemptNavigation;
 
   const selectedDutyStatus = useWatch({ control: form.control, name: "dutyStatus" });
   const watchedOffice = useWatch({ control: form.control, name: "capitolOffice" });
@@ -171,17 +301,31 @@ export function CreateDriverForm({
       return;
     }
 
-    await submitDriver(parsed.data);
+    setPendingDriverData(parsed.data);
+  }
+
+  async function executeConfirmedDriverSubmit() {
+    if (!pendingDriverData) return;
+    await submitDriver(pendingDriverData);
+    setPendingDriverData(null);
   }
 
   async function submitDriver(data: DriverFormData) {
     setIsSubmitting(true);
-    const toastId = toast.loading("Registering driver...", {
-      description: `Enrolling ${data.fullName} in the provincial driver roster...`,
-    });
+    const toastId = toast.loading(
+      isEditMode ? "Saving driver changes..." : "Registering driver...",
+      {
+        description: isEditMode
+          ? `Updating profile and LTO credentials for ${data.fullName}...`
+          : `Enrolling ${data.fullName} in the provincial driver roster...`,
+      }
+    );
 
     try {
       const formData = new FormData();
+      if (data.employeeId?.trim()) {
+        formData.append("employeeId", data.employeeId.trim().toUpperCase());
+      }
       formData.append("fullName", data.fullName);
       formData.append("email", data.email);
       formData.append("contactNumber", data.contactNumber);
@@ -189,6 +333,9 @@ export function CreateDriverForm({
       formData.append("position", data.position);
       formData.append("employmentType", data.employmentType);
       if (data.yearsOfService) formData.append("yearsOfService", data.yearsOfService);
+      if (data.assignedVehicleId) {
+        formData.append("assignedVehicleId", String(data.assignedVehicleId));
+      }
       formData.append("medicalStatus", data.medicalStatus);
       formData.append("licenseNo", data.licenseNo);
       formData.append("licenseType", data.licenseType);
@@ -201,14 +348,29 @@ export function CreateDriverForm({
         if (data.leaveReturnDate) formData.append("leaveReturnDate", data.leaveReturnDate);
       }
 
-      if (frontLicenseFile) {
-        formData.append("licenseFrontImage", frontLicenseFile);
-      }
-      if (backLicenseFile) {
-        formData.append("licenseBackImage", backLicenseFile);
+      if (avatarFile) {
+        formData.append("avatarImage", avatarFile);
+      } else if (isEditMode && removedAvatar) {
+        formData.append("removeAvatarImage", "true");
       }
 
-      const res = await createDriverAction(formData);
+      if (frontLicenseFile) {
+        formData.append("licenseFrontImage", frontLicenseFile);
+      } else if (isEditMode && removedFrontLicense) {
+        formData.append("removeLicenseFrontImage", "true");
+      }
+
+      if (backLicenseFile) {
+        formData.append("licenseBackImage", backLicenseFile);
+      } else if (isEditMode && removedBackLicense) {
+        formData.append("removeLicenseBackImage", "true");
+      }
+
+      const res =
+        isEditMode && initialDriver
+          ? await updateDriverAction(initialDriver.id, formData)
+          : await createDriverAction(formData);
+
       if (!res.success) {
         toast.dismiss(toastId);
         if (res.fieldError) {
@@ -217,29 +379,39 @@ export function CreateDriverForm({
             message: res.fieldError.message,
           });
         }
-        toast.error("Registration failed", {
+        toast.error(isEditMode ? "Update failed" : "Registration failed", {
           description: res.error || "Please verify all required driver credentials.",
         });
         return;
       }
 
       toast.dismiss(toastId);
-      toast.success("Driver Registered Successfully", {
-        description: `${data.fullName} (${res.employeeId || autoIdPreview}) is now enrolled.`,
-      });
+      toast.success(
+        isEditMode ? "Driver Details Updated" : "Driver Registered Successfully",
+        {
+          description: isEditMode
+            ? `Saved updated records for ${data.fullName}.`
+            : `${data.fullName} (${res.employeeId || autoIdPreview}) is now enrolled.`,
+        }
+      );
+
+      resetDriverForm();
+      allowNextNavigation();
 
       if (res.employeeId) {
         router.push(`/drivers/${encodeURIComponent(res.employeeId)}`);
       } else if (res.driverId) {
         router.push(`/drivers/${res.driverId}`);
       } else {
-        router.push("/drivers");
+        router.push(targetAfterLeave);
       }
       router.refresh();
     } catch {
       toast.dismiss(toastId);
       toast.error("Network or server error", {
-        description: "Could not register driver. Please try again.",
+        description: isEditMode
+          ? "Could not update driver details. Please try again."
+          : "Could not register driver. Please try again.",
       });
     } finally {
       setIsSubmitting(false);
@@ -261,8 +433,24 @@ export function CreateDriverForm({
           <Link href="/drivers" className="hover:text-foreground transition-colors">
             Driver Management
           </Link>
-          <span>/</span>
-          <span className="font-semibold text-foreground">Register Driver</span>
+          {isEditMode && initialDriver ? (
+            <>
+              <span>/</span>
+              <Link
+                href={`/drivers/${encodeURIComponent(initialDriver.employeeId)}`}
+                className="hover:text-foreground transition-colors"
+              >
+                {initialDriver.fullName}
+              </Link>
+              <span>/</span>
+              <span className="font-semibold text-foreground">Edit Driver Details</span>
+            </>
+          ) : (
+            <>
+              <span>/</span>
+              <span className="font-semibold text-foreground">Register Driver</span>
+            </>
+          )}
         </nav>
 
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 sm:p-6 rounded-2xl bg-card border border-border shadow-xs">
@@ -272,20 +460,24 @@ export function CreateDriverForm({
             </div>
             <div>
               <h1 className="text-xl sm:text-2xl font-bold text-foreground tracking-tight">
-                Register Certified Provincial Driver
+                {isEditMode
+                  ? `Edit Driver Details — ${initialDriver?.fullName}`
+                  : "Register Certified Provincial Driver"}
               </h1>
               <p className="text-xs text-muted-foreground mt-0.5">
-                Enroll provincial chauffeurs, LTO professional qualifications, duty readiness, and optional license photographs.
+                {isEditMode
+                  ? "Update driver personnel records, official rank, LTO license credentials, and photographic records."
+                  : "Enroll provincial chauffeurs, LTO professional qualifications, duty readiness, and optional license photographs."}
               </p>
             </div>
           </div>
 
           <Link
-            href="/drivers"
+            href={targetAfterLeave}
             className="inline-flex items-center gap-2 text-xs font-semibold px-4 py-2 rounded-lg border border-border bg-background hover:bg-muted/40 transition-colors shrink-0"
           >
             <ArrowLeft className="size-3.5" />
-            <span>Back to Drivers Directory</span>
+            <span>{isEditMode ? "Back to Driver Profile" : "Back to Drivers Directory"}</span>
           </Link>
         </div>
       </div>
@@ -308,30 +500,55 @@ export function CreateDriverForm({
                 variant="outline"
                 className="font-mono text-[11px] font-semibold bg-muted/40 text-muted-foreground border-border shrink-0"
               >
-                Auto ID: {autoIdPreview}
+                {isEditMode && initialDriver
+                  ? `Driver ID: ${initialDriver.employeeId}`
+                  : `Auto ID: ${autoIdPreview}`}
               </Badge>
             </CardHeader>
             <CardContent className="p-5 space-y-4">
-              {/* Row 1: Full Legal Name (Auto Employee ID generated automatically) */}
-              <FormField
-                control={form.control}
-                name="fullName"
-                render={({ field }) => (
-                  <FormItem className="space-y-1">
-                    <FormLabel className="text-xs font-semibold text-foreground">
-                      Full Legal Name <span className="text-destructive">*</span>
-                    </FormLabel>
-                    <FormControl>
-                      <Input
-                        placeholder="e.g. Danilo C. Navarro"
-                        className="h-10 text-xs bg-background border-border"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage className="text-xs text-destructive" />
-                  </FormItem>
-                )}
-              />
+              {/* Row 1: Full Legal Name + Optional Employee ID */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <FormField
+                  control={form.control}
+                  name="fullName"
+                  render={({ field }) => (
+                    <FormItem className="space-y-1">
+                      <FormLabel className="text-xs font-semibold text-foreground">
+                        Full Legal Name <span className="text-destructive">*</span>
+                      </FormLabel>
+                      <FormControl>
+                        <Input
+                          placeholder="e.g. Danilo C. Navarro"
+                          className="h-10 text-xs bg-background border-border"
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage className="text-xs text-destructive" />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="employeeId"
+                  render={({ field }) => (
+                    <FormItem className="space-y-1">
+                      <FormLabel className="text-xs font-medium text-foreground">
+                        Employee / Driver ID (Optional)
+                      </FormLabel>
+                      <FormControl>
+                        <Input
+                          {...field}
+                          maxLength={50}
+                          placeholder={`Auto-generate (${autoIdPreview}) if blank`}
+                          className="h-10 text-xs bg-background font-mono uppercase border-border"
+                        />
+                      </FormControl>
+                      <FormMessage className="text-xs text-destructive" />
+                    </FormItem>
+                  )}
+                />
+              </div>
 
               {/* Row 2: Official Email + Contact Number */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -370,7 +587,7 @@ export function CreateDriverForm({
                           type="tel"
                           inputMode="tel"
                           maxLength={20}
-                          placeholder="e.g. 0917-842-1980 or +63 917 842 1980"
+                          placeholder="e.g. 0917-842-1980 or +63-917-842-1980"
                           onChange={(e) =>
                             field.onChange(formatPhContactNumber(e.target.value))
                           }
@@ -492,11 +709,23 @@ export function CreateDriverForm({
                         Designation / Official Rank <span className="text-destructive">*</span>
                       </FormLabel>
                       <FormControl>
-                        <Input
-                          placeholder="e.g. Driver II"
-                          className="h-10 text-xs bg-background border-border"
-                          {...field}
-                        />
+                        <Select
+                          value={field.value}
+                          onValueChange={(val) => {
+                            if (val && val !== field.value) field.onChange(val);
+                          }}
+                        >
+                          <SelectTrigger className="h-10 text-xs">
+                            <SelectValue placeholder="Select official rank" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {rankOptions.map((rank) => (
+                              <SelectItem key={rank} value={rank} className="text-xs">
+                                {rank}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
                       </FormControl>
                       <FormMessage className="text-xs text-destructive" />
                     </FormItem>
@@ -515,16 +744,18 @@ export function CreateDriverForm({
                         <Select
                           value={field.value}
                           onValueChange={(val) => {
-                            if (val !== null) field.onChange(val);
+                            if (val && val !== field.value) field.onChange(val);
                           }}
                         >
                           <SelectTrigger className="h-10 text-xs">
                             <SelectValue placeholder="Select status" />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="Regular / Plantilla" className="text-xs">Regular / Plantilla</SelectItem>
-                            <SelectItem value="Contract of Service" className="text-xs">Contract of Service</SelectItem>
-                            <SelectItem value="Casual / Job Order" className="text-xs">Casual / Job Order</SelectItem>
+                            {employmentTypeOptions.map((typeOption) => (
+                              <SelectItem key={typeOption} value={typeOption} className="text-xs">
+                                {typeOption}
+                              </SelectItem>
+                            ))}
                           </SelectContent>
                         </Select>
                       </FormControl>
@@ -533,6 +764,52 @@ export function CreateDriverForm({
                   )}
                 />
               </div>
+
+              {/* Row 5: Optional Assigned Dedicated Vehicle */}
+              <FormField
+                control={form.control}
+                name="assignedVehicleId"
+                render={({ field }) => (
+                  <FormItem className="space-y-1">
+                    <FormLabel className="text-xs font-medium text-foreground">
+                      Assigned Dedicated Vehicle (Optional)
+                    </FormLabel>
+                    <FormControl>
+                      <Select
+                        value={field.value ? String(field.value) : "none"}
+                        onValueChange={(val) => {
+                          const nextVal = !val || val === "none" ? null : Number(val);
+                          if (nextVal !== (field.value ?? null)) {
+                            field.onChange(nextVal);
+                          }
+                        }}
+                      >
+                        <SelectTrigger className="h-10 text-xs">
+                          <span data-slot="select-value" className="flex flex-1 text-left truncate">
+                            {(() => {
+                              const match = vehicles.find((v) => v.id === field.value);
+                              return match
+                                ? `${match.plateNo} — ${match.brand} ${match.model}`
+                                : "None (Pool / Unassigned)";
+                            })()}
+                          </span>
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="none" className="text-xs">
+                            None (Pool / Unassigned)
+                          </SelectItem>
+                          {vehicles.map((v) => (
+                            <SelectItem key={v.id} value={String(v.id)} className="text-xs">
+                              {v.plateNo} &mdash; {v.brand} {v.model}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </FormControl>
+                    <FormMessage className="text-xs text-destructive" />
+                  </FormItem>
+                )}
+              />
             </CardContent>
           </Card>
 
@@ -559,11 +836,18 @@ export function CreateDriverForm({
                       </FormLabel>
                       <FormControl>
                         <Input
-                          placeholder="e.g. D02-14-089123"
-                          className="h-10 text-xs bg-background font-mono font-bold border-border"
                           {...field}
+                          maxLength={14}
+                          placeholder="e.g. D02-14-089123"
+                          onChange={(e) =>
+                            field.onChange(formatPhLtoLicenseNo(e.target.value))
+                          }
+                          className="h-10 text-xs bg-background font-mono font-bold uppercase border-border"
                         />
                       </FormControl>
+                      <p className="text-[11px] text-muted-foreground">
+                        Philippine LTO format: Office Code (3 chars) &ndash; Year (2 digits) &ndash; Serial (6&ndash;7 digits)
+                      </p>
                       <FormMessage className="text-xs text-destructive" />
                     </FormItem>
                   )}
@@ -665,7 +949,24 @@ export function CreateDriverForm({
               </CardDescription>
             </CardHeader>
             <CardContent className="p-5">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+                <div>
+                  <p className="text-xs font-bold text-foreground mb-1.5">
+                    Driver Profile Photo (Optional)
+                  </p>
+                  <FileUpload
+                    fileType="image"
+                    value={avatarFile}
+                    existingUrl={!removedAvatar ? initialDriver?.avatarUrl ?? null : null}
+                    onChange={(file) => {
+                      setAvatarFile(file);
+                      setRemovedAvatar(!file && Boolean(initialDriver?.avatarUrl));
+                    }}
+                    label="Driver Portrait"
+                    helperText="Profile avatar photo (PNG, JPG up to 10MB)"
+                  />
+                </div>
+
                 <div>
                   <p className="text-xs font-bold text-foreground mb-1.5">
                     Front of Driver&apos;s License (Optional)
@@ -673,7 +974,13 @@ export function CreateDriverForm({
                   <FileUpload
                     fileType="image"
                     value={frontLicenseFile}
-                    onChange={(file) => setFrontLicenseFile(file)}
+                    existingUrl={
+                      !removedFrontLicense ? initialDriver?.licenseFrontImageUrl ?? null : null
+                    }
+                    onChange={(file) => {
+                      setFrontLicenseFile(file);
+                      setRemovedFrontLicense(!file && Boolean(initialDriver?.licenseFrontImageUrl));
+                    }}
                     label="Front Side"
                     helperText="Upload clear image of license front (PNG, JPG up to 10MB)"
                   />
@@ -686,7 +993,13 @@ export function CreateDriverForm({
                   <FileUpload
                     fileType="image"
                     value={backLicenseFile}
-                    onChange={(file) => setBackLicenseFile(file)}
+                    existingUrl={
+                      !removedBackLicense ? initialDriver?.licenseBackImageUrl ?? null : null
+                    }
+                    onChange={(file) => {
+                      setBackLicenseFile(file);
+                      setRemovedBackLicense(!file && Boolean(initialDriver?.licenseBackImageUrl));
+                    }}
                     label="Back Side"
                     helperText="Upload clear image of license back with restriction codes (up to 10MB)"
                   />
@@ -855,12 +1168,14 @@ export function CreateDriverForm({
 
           {/* Form Action Controls */}
           <div className="flex items-center justify-end gap-3 pt-2">
-            <Link
-              href="/drivers"
-              className="h-10 px-5 text-xs font-semibold rounded-lg border border-border bg-background hover:bg-muted/40 transition-colors inline-flex items-center justify-center"
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => handleLeaveAttempt(targetAfterLeave)}
+              className="h-10 px-5 text-xs font-semibold rounded-lg border border-border bg-background hover:bg-muted/40 transition-colors cursor-pointer"
             >
               Cancel
-            </Link>
+            </Button>
             <Button
               type="submit"
               disabled={isSubmitting}
@@ -869,18 +1184,49 @@ export function CreateDriverForm({
               {isSubmitting ? (
                 <>
                   <CircleNotch className="size-4 animate-spin" />
-                  <span>Registering Driver...</span>
+                  <span>{isEditMode ? "Saving Changes..." : "Registering Driver..."}</span>
                 </>
               ) : (
                 <>
                   <UserCheck className="size-4" />
-                  <span>Register Certified Driver</span>
+                  <span>{isEditMode ? "Save Driver Changes" : "Register Certified Driver"}</span>
                 </>
               )}
             </Button>
           </div>
         </form>
       </Form>
+
+      <DiscardLeaveDialog
+        open={discardDialogOpen}
+        onOpenChange={setDiscardDialogOpen}
+        title={isEditMode ? "Discard Unsaved Driver Changes?" : "Discard Unsaved Driver Form?"}
+        description={
+          isEditMode
+            ? "Your edits to this driver profile have not been saved yet. Leaving now will discard all modified fields and newly selected photos."
+            : "This driver registration has not been submitted yet and will not be saved as a draft. Leaving now will clear all entered fields and uploaded photos."
+        }
+        stayLabel="Stay on Form"
+        onConfirmLeave={() => confirmDiscardAndLeave(targetAfterLeave)}
+        onCancel={cancelLeave}
+      />
+
+      <ConfirmationModal
+        isOpen={pendingDriverData !== null}
+        onOpenChange={(open) => {
+          if (!open && !isSubmitting) setPendingDriverData(null);
+        }}
+        title={isEditMode ? "Save Driver Changes?" : "Register Certified Driver?"}
+        description={
+          isEditMode
+            ? `Save updated personnel details, LTO license records, and duty configuration for ${pendingDriverData?.fullName || initialDriver?.fullName}?`
+            : `Enroll ${pendingDriverData?.fullName || "this driver"} (${pendingDriverData?.position || "Driver"}) with LTO license ${pendingDriverData?.licenseNo || ""} into the provincial roster?`
+        }
+        confirmText={isEditMode ? "Confirm & Save Changes" : "Confirm & Register Driver"}
+        variant="primary"
+        isLoading={isSubmitting}
+        onConfirm={executeConfirmedDriverSubmit}
+      />
     </div>
   );
 }

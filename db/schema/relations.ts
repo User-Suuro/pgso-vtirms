@@ -1,8 +1,13 @@
 import { relations } from "drizzle-orm";
 import { files } from "./files";
 import { offices } from "./offices";
-import { users, officeHeadDelegations } from "./users";
-import { vehicles, registrations, insurances } from "./vehicles";
+import {
+  users,
+  officeHeadDelegations,
+  passwordResetTokens,
+  userActivityLogs,
+} from "./users";
+import { vehicles, registrations, insurances, vehicleActivityLogs } from "./vehicles";
 import { incidentReports } from "./incidents";
 import {
   tripRequests,
@@ -21,7 +26,7 @@ export const officesRelations = relations(offices, ({ one, many }) => ({
   }),
 }));
 
-export const usersRelations = relations(users, ({ one }) => ({
+export const usersRelations = relations(users, ({ one, many }) => ({
   office: one(offices, {
     fields: [users.officeId],
     references: [offices.id],
@@ -40,10 +45,31 @@ export const usersRelations = relations(users, ({ one }) => ({
     fields: [users.assignedVehicleId],
     references: [vehicles.id],
   }),
+  avatarImage: one(files, {
+    fields: [users.avatarImageId],
+    references: [files.id],
+    relationName: "userAvatarImage",
+  }),
   signatureImage: one(files, {
     fields: [users.signatureImageId],
     references: [files.id],
     relationName: "userSignatureStamp",
+  }),
+  passwordResetTokens: many(passwordResetTokens),
+  activityLogs: many(userActivityLogs),
+}));
+
+export const userActivityLogsRelations = relations(userActivityLogs, ({ one }) => ({
+  user: one(users, {
+    fields: [userActivityLogs.userId],
+    references: [users.id],
+  }),
+}));
+
+export const passwordResetTokensRelations = relations(passwordResetTokens, ({ one }) => ({
+  user: one(users, {
+    fields: [passwordResetTokens.userId],
+    references: [users.id],
   }),
 }));
 
@@ -70,11 +96,17 @@ export const filesRelations = relations(files, ({ many }) => ({
   registrationsAsReceipt: many(registrations, { relationName: "regReceipt" }),
   registrationsAsCr: many(registrations, { relationName: "regCr" }),
   registrationsAsVoucher: many(registrations, { relationName: "regVoucher" }),
+  registrationsAsObr: many(registrations, { relationName: "regObr" }),
+  registrationsAsQuotation: many(registrations, { relationName: "regQuotation" }),
   registrationsAsEmission: many(registrations, { relationName: "regEmission" }),
   registrationsAsMvisr: many(registrations, { relationName: "regMvisr" }),
   insurancesAsPolicy: many(insurances, { relationName: "insPolicy" }),
   insurancesAsReceipt: many(insurances, { relationName: "insReceipt" }),
   insurancesAsVoucher: many(insurances, { relationName: "insVoucher" }),
+  insurancesAsObr: many(insurances, { relationName: "insObr" }),
+  insurancesAsTransmittal: many(insurances, { relationName: "insTransmittal" }),
+  insurancesAsQuotation: many(insurances, { relationName: "insQuotation" }),
+  insurancesAsBankTransfer: many(insurances, { relationName: "insBankTransfer" }),
 }));
 
 export const vehiclesRelations = relations(vehicles, ({ one, many }) => ({
@@ -89,6 +121,18 @@ export const vehiclesRelations = relations(vehicles, ({ one, many }) => ({
   registrations: many(registrations),
   insurances: many(insurances),
   incidentReports: many(incidentReports),
+  activityLogs: many(vehicleActivityLogs),
+}));
+
+export const vehicleActivityLogsRelations = relations(vehicleActivityLogs, ({ one }) => ({
+  vehicle: one(vehicles, {
+    fields: [vehicleActivityLogs.vehicleId],
+    references: [vehicles.id],
+  }),
+  actor: one(users, {
+    fields: [vehicleActivityLogs.actorId],
+    references: [users.id],
+  }),
 }));
 
 export const incidentReportsRelations = relations(incidentReports, ({ one }) => ({
@@ -152,6 +196,16 @@ export const registrationsRelations = relations(registrations, ({ one }) => ({
     references: [files.id],
     relationName: "regVoucher",
   }),
+  obrFile: one(files, {
+    fields: [registrations.obrFileId],
+    references: [files.id],
+    relationName: "regObr",
+  }),
+  quotationFile: one(files, {
+    fields: [registrations.quotationFileId],
+    references: [files.id],
+    relationName: "regQuotation",
+  }),
   emissionFile: one(files, {
     fields: [registrations.emissionFileId],
     references: [files.id],
@@ -183,6 +237,26 @@ export const insurancesRelations = relations(insurances, ({ one }) => ({
     fields: [insurances.voucherFileId],
     references: [files.id],
     relationName: "insVoucher",
+  }),
+  obrFile: one(files, {
+    fields: [insurances.obrFileId],
+    references: [files.id],
+    relationName: "insObr",
+  }),
+  transmittalFile: one(files, {
+    fields: [insurances.transmittalFileId],
+    references: [files.id],
+    relationName: "insTransmittal",
+  }),
+  quotationFile: one(files, {
+    fields: [insurances.quotationFileId],
+    references: [files.id],
+    relationName: "insQuotation",
+  }),
+  bankTransferFile: one(files, {
+    fields: [insurances.bankTransferFileId],
+    references: [files.id],
+    relationName: "insBankTransfer",
   }),
 }));
 

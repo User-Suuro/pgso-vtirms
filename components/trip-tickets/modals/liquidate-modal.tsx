@@ -69,6 +69,8 @@ export function LiquidateModal({
   onSuccess,
 }: LiquidateModalProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [pendingSubmitValues, setPendingSubmitValues] =
+    useState<LiquidateTripTicketInput | null>(null);
 
   const baselineOdo = record?.odometerKm || 0;
   const initialStops =
@@ -268,14 +270,22 @@ export function LiquidateModal({
     });
   };
 
-  async function onSubmit(values: LiquidateTripTicketInput) {
+  function onSubmit(values: LiquidateTripTicketInput) {
+    setPendingSubmitValues(values);
+  }
+
+  async function executeConfirmedLiquidation() {
+    if (!pendingSubmitValues || !record) return;
+    const values = pendingSubmitValues;
     try {
       setIsSubmitting(true);
       const res = await liquidateTripTicketAction({
         ...values,
-        tripTicketId: record!.id,
+        tripTicketId: record.id,
         excessFuelCreditedLiters: calculatedCredit,
       });
+
+      setPendingSubmitValues(null);
 
       if (res.success) {
         toast.success("Trip Ticket Liquidated", {
@@ -289,6 +299,7 @@ export function LiquidateModal({
         });
       }
     } catch (err: unknown) {
+      setPendingSubmitValues(null);
       toast.error("Liquidation Error", {
         description: err instanceof Error ? err.message : "An unexpected error occurred",
       });
@@ -883,6 +894,19 @@ export function LiquidateModal({
       confirmText="Remove Leg"
       variant="destructive"
       onConfirm={confirmRemoveLeg}
+    />
+
+    <ConfirmationModal
+      isOpen={pendingSubmitValues !== null}
+      onOpenChange={(isOpen) => {
+        if (!isOpen && !isSubmitting) setPendingSubmitValues(null);
+      }}
+      title="Approve Liquidation & Close Audit?"
+      description={`Finalize Trip Ticket ${record.tripTicketNumber} (${totalDistance.toLocaleString()} km traveled, ${actualConsumed.toFixed(1)} L fuel consumed, +${calculatedCredit} L excess tank credit)?`}
+      confirmText="Confirm & Close Audit"
+      variant="primary"
+      isLoading={isSubmitting}
+      onConfirm={executeConfirmedLiquidation}
     />
   </>
   );

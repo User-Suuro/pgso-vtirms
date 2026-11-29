@@ -12,22 +12,37 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { DigitalSignatureStampCard } from "@/components/shared/digital-signature-stamp-card";
+import type { TopHeaderUser } from "@/types/dashboard.types";
 
 const PAGE_SIZE_OPTIONS = [5, 10, 25, 50] as const;
 
 interface UserPreferencesModalProps {
+  user: TopHeaderUser;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
 
+function canConfigureDigitalSignature(user: TopHeaderUser): boolean {
+  return (
+    user.roleKey === "go" ||
+    user.roleKey === "ttp" ||
+    user.roleKey === "admin" ||
+    Boolean(user.isOfficeHead || user.isActingOic)
+  );
+}
+
 /**
- * Compact account preferences dialog for non-admin roles.
+ * Account preferences & personal digital signature dialog.
  */
 export function UserPreferencesModal({
+  user,
   open,
   onOpenChange,
 }: UserPreferencesModalProps) {
   const [pageSize, setPageSize] = useStoredPageSize(undefined, 10, [5, 10, 25, 50]);
+  const showSignatureConfig = canConfigureDigitalSignature(user);
+  const roleSubtitle = user.position || user.capitolOffice || user.role;
 
   const handleSelectSize = (nextSize: number) => {
     setPageSize(nextSize);
@@ -38,18 +53,26 @@ export function UserPreferencesModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-base font-bold">
             <SlidersHorizontal className="size-5 text-primary shrink-0" />
             <span>Settings &amp; Preferences</span>
           </DialogTitle>
           <DialogDescription className="text-xs">
-            Customize your workspace display preferences for this account.
+            Customize your workspace display and digital signing preferences for this account.
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 text-xs">
+          {showSignatureConfig && (
+            <DigitalSignatureStampCard
+              userName={user.name}
+              roleSubtitle={roleSubtitle}
+              initialSignatureUrl={user.signatureImageUrl}
+            />
+          )}
+
           <div className="p-4 rounded-xl border border-border bg-muted/20 space-y-3">
             <div className="space-y-0.5">
               <p className="font-bold text-foreground">Default Table Rows Per Page</p>
@@ -76,10 +99,6 @@ export function UserPreferencesModal({
                 );
               })}
             </div>
-          </div>
-
-          <div className="p-3 rounded-lg border border-dashed border-border text-muted-foreground leading-relaxed">
-            More user-level preferences (notification filters and workspace options) will be added here soon.
           </div>
         </div>
 

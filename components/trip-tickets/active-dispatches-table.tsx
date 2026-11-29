@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import type { ActiveDispatchRecord } from "@/types/trip-ticket.types";
 import { formatDate, formatTime } from "@/lib/format-date";
 import { getOfficeShortcut } from "@/lib/format-office";
+import { isSinglePassLiquidation } from "@/lib/trip-liquidation-mode";
 
 interface ActiveDispatchesTableProps {
   dispatches: ActiveDispatchRecord[];
@@ -323,22 +324,32 @@ export function ActiveDispatchesTable({
         header: "Action",
         align: "right",
         className: "sm:w-[18%] md:w-[11%]",
-        cell: (d) => (
-          <div className="flex items-center justify-end">
-            <Button
-              size="sm"
-              variant="outline"
-              className="h-7 px-2.5 text-xs font-semibold hover:bg-muted/60 gap-1 cursor-pointer"
-              onClick={(e) => {
-                e.stopPropagation();
-                onCompleteTrip(d);
-              }}
-            >
-              <CheckCircle className="size-3.5 text-emerald-600" />
-              <span>Complete</span>
-            </Button>
-          </div>
-        ),
+        cell: (d) =>
+          isSinglePassLiquidation(d) ? (
+            <div className="flex items-center justify-end">
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-7 px-2.5 text-xs font-semibold hover:bg-muted/60 gap-1 cursor-pointer"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onCompleteTrip(d);
+                }}
+              >
+                <CheckCircle className="size-3.5 text-emerald-600" />
+                <span>Complete</span>
+              </Button>
+            </div>
+          ) : (
+            <div className="flex items-center justify-end">
+              <span
+                className="text-[11px] font-medium text-muted-foreground"
+                title="The requesting office RO marks this trip returned together with the initial liquidation."
+              >
+                Awaiting RO
+              </span>
+            </div>
+          ),
       },
     ],
     [onCompleteTrip]
@@ -363,8 +374,9 @@ export function ActiveDispatchesTable({
       {
         id: "mark-returned",
         label: "Mark Returned to Motorpool",
-        description: "Mark vehicle returned from mission, moving ticket to Liquidation Audits Due",
+        description: "Mark this PGSO or civilian trip returned and open liquidation",
         icon: CheckCircle,
+        hidden: (d) => !isSinglePassLiquidation(d),
         onClick: (d) => onCompleteTrip(d),
       },
     ],

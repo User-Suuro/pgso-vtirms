@@ -1,13 +1,16 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useCallback, useEffect, useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { OfficeCombobox } from "@/components/shared/office-combobox";
 import { BrandCombobox } from "@/components/shared/brand-combobox";
-import { useForm, type FieldErrors } from "react-hook-form";
+import { useForm, useWatch, type FieldErrors } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useSingleFormError } from "@/hooks/use-single-form-error";
+import { useUnsavedChangesGuard } from "@/hooks/use-unsaved-changes-guard";
+import { DiscardLeaveDialog } from "@/components/shared/discard-leave-dialog";
+import { ConfirmationModal } from "@/components/shared/confirmation-modal";
 import { Car, FileText, Buildings, Gauge, Camera, CircleNotch, CheckCircle } from "@phosphor-icons/react/dist/ssr";
 
 import { Button } from "@/components/ui/button";
@@ -38,30 +41,113 @@ import {
   FUEL_TYPES,
   OWNERSHIP_TYPES,
 } from "@/schemas/vehicle.schema";
-import { createVehicleAction } from "@/actions/vehicle.actions";
+import { createVehicleAction, updateVehicleAction } from "@/actions/vehicle.actions";
 import { VehiclePhotoUploadGrid } from "./vehicle-photo-upload-grid";
+import { VehicleInitialComplianceSection } from "./vehicle-initial-compliance-section";
 import type { OfficeWithEmployees } from "@/actions/office.actions";
+import type { VehicleWithDetails } from "@/types/vehicle.types";
+
+type EditableVehicleStatusOverride =
+  | "auto"
+  | "under_repair"
+  | "unserviceable"
+  | "condemned"
+  | "inactive";
+
+const STATUS_OVERRIDE_OPTIONS: ReadonlyArray<{
+  value: EditableVehicleStatusOverride;
+  label: string;
+}> = [
+  { value: "auto", label: "Auto (Determined by LTO & GSIS Compliance)" },
+  { value: "under_repair", label: "Under Repair" },
+  { value: "inactive", label: "Inactive / Parked" },
+  { value: "unserviceable", label: "Unserviceable" },
+  { value: "condemned", label: "Condemned" },
+];
+
+function getInitialDateWindow() {
+  const now = new Date();
+  const today = now.toISOString().split("T")[0];
+  const nextYearDate = new Date(now);
+  nextYearDate.setFullYear(now.getFullYear() + 1);
+  return {
+    today,
+    nextYear: nextYearDate.toISOString().split("T")[0],
+  };
+}
+
+function normalizeFuelType(rawFuel: string | null | undefined): VehicleFormData["fuelType"] {
+  const match = FUEL_TYPES.find((f) => f.toLowerCase() === (rawFuel || "").trim().toLowerCase());
+  return match ?? "Diesel";
+}
+
+function getInitialStatusOverride(
+  vehicle?: VehicleWithDetails
+): EditableVehicleStatusOverride {
+  if (!vehicle) return "auto";
+  if (
+    vehicle.status === "under_repair" ||
+    vehicle.status === "unserviceable" ||
+    vehicle.status === "condemned" ||
+    vehicle.status === "inactive"
+  ) {
+    return vehicle.status;
+  }
+  return "auto";
+}
 
 interface AddVehicleFormProps {
   offices: OfficeWithEmployees[];
   existingBrands?: string[];
+  mode?: "create" | "edit";
+  initialVehicle?: VehicleWithDetails;
 }
 
-export function AddVehicleForm({ offices, existingBrands = [] }: AddVehicleFormProps) {
+export function AddVehicleForm({
+  offices,
+  existingBrands = [],
+  mode = "create",
+  initialVehicle,
+}: AddVehicleFormProps) {
+  const isEdit = mode === "edit" && Boolean(initialVehicle);
   const router = useRouter();
+  const profilePath = initialVehicle
+    ? `/vehicles/${encodeURIComponent(initialVehicle.chassisNo)}`
+    : "/vehicles";
+  const currentFormPath = isEdit && initialVehicle
+    ? `/vehicles/${encodeURIComponent(initialVehicle.chassisNo)}/edit`
+    : "/vehicles/new";
 
   // 4 Photographic Angle File States
   const [frontImage, setFrontImage] = useState<File | null>(null);
   const [frontImageError, setFrontImageError] = useState<string | undefined>(undefined);
+  const [removedFrontImage, setRemovedFrontImage] = useState(false);
 
   const [angleImage, setAngleImage] = useState<File | null>(null);
   const [angleImageError, setAngleImageError] = useState<string | undefined>(undefined);
+  const [removedAngleImage, setRemovedAngleImage] = useState(false);
 
   const [sideImage, setSideImage] = useState<File | null>(null);
   const [sideImageError, setSideImageError] = useState<string | undefined>(undefined);
+  const [removedSideImage, setRemovedSideImage] = useState(false);
 
   const [rearImage, setRearImage] = useState<File | null>(null);
   const [rearImageError, setRearImageError] = useState<string | undefined>(undefined);
+  const [removedRearImage, setRemovedRearImage] = useState(false);
+
+  // Optional Initial / Latest LTO & GSIS Document Scans
+  const [ltoReceiptFile, setLtoReceiptFile] = useState<File | null>(null);
+  const [removedLtoReceiptFile, setRemovedLtoReceiptFile] = useState(false);
+  const [ltoCrFile, setLtoCrFile] = useState<File | null>(null);
+  const [removedLtoCrFile, setRemovedLtoCrFile] = useState(false);
+  const [gsisPolicyFile, setGsisPolicyFile] = useState<File | null>(null);
+  const [removedGsisPolicyFile, setRemovedGsisPolicyFile] = useState(false);
+  const [gsisReceiptFile, setGsisReceiptFile] = useState<File | null>(null);
+  const [removedGsisReceiptFile, setRemovedGsisReceiptFile] = useState(false);
+
+  const [statusOverride, setStatusOverride] = useState<EditableVehicleStatusOverride>(() =>
+    getInitialStatusOverride(initialVehicle)
+  );
 
   // Dynamic brand list with basic data cleaning (case-insensitive unique, sorted)
   const [availableBrands, setAvailableBrands] = useState<string[]>(() => {
@@ -106,30 +192,190 @@ export function AddVehicleForm({ offices, existingBrands = [] }: AddVehicleFormP
     }
   }
 
+  const [{ today: initialToday, nextYear: initialNextYear }] = useState(getInitialDateWindow);
+
+  const existingReg = initialVehicle?.latestRegistration;
+  const existingIns = initialVehicle?.latestInsurance;
+
+  const initialFormValues = useMemo<VehicleFormData>(
+    () =>
+      initialVehicle
+        ? {
+            plateNo: initialVehicle.plateNo || "",
+            chassisNo: initialVehicle.chassisNo || "",
+            engineNo: initialVehicle.engineNo || "",
+            brand: initialVehicle.brand || "",
+            model: initialVehicle.model || "",
+            yearModel: initialVehicle.yearModel || new Date().getFullYear().toString(),
+            vehicleType: initialVehicle.vehicleType || "",
+            fuelType: normalizeFuelType(initialVehicle.fuelType),
+            color: initialVehicle.color || "",
+            assignedOffice:
+              initialVehicle.assignedOffice || "Provincial General Services Office (PGSO)",
+            officeId: initialVehicle.officeId ?? null,
+            ownershipType: initialVehicle.ownershipType || "pgcn_owned",
+            odometerKm: String(initialVehicle.odometerKm ?? 0),
+            fuelBalanceLiters: initialVehicle.fuelBalanceLiters || "0.0",
+            dateAcquired: initialVehicle.dateAcquired || initialToday,
+            includeLtoRegistration: Boolean(existingReg),
+            ltoRegistrationOrNo: existingReg?.registrationOrNo || "",
+            ltoCrNo: existingReg?.crNo || "",
+            ltoMvFileNo: existingReg?.mvFileNo || "",
+            ltoEmissionOrNo: existingReg?.emissionOrNo || "",
+            ltoAmount: existingReg?.ltoAmount || "",
+            ltoDateRegistered: existingReg?.dateRegistered || initialToday,
+            ltoExpiryDate: existingReg?.expiryDate || initialNextYear,
+            includeGsisInsurance: Boolean(existingIns),
+            gsisPolicyNo: existingIns?.policyNo || "",
+            gsisCocNo: existingIns?.cocNo || "",
+            gsisOrNo: existingIns?.gsisOrNo || "",
+            gsisAmount: existingIns?.gsisAmount || "",
+            gsisDateInsured: existingIns?.dateInsured || initialToday,
+            gsisExpiryDate: existingIns?.expiryDate || initialNextYear,
+          }
+        : {
+            plateNo: "",
+            chassisNo: "",
+            engineNo: "",
+            brand: "",
+            model: "",
+            yearModel: new Date().getFullYear().toString(),
+            vehicleType: "",
+            fuelType: "Diesel",
+            color: "",
+            assignedOffice: "Provincial General Services Office (PGSO)",
+            officeId: null,
+            ownershipType: "pgcn_owned",
+            odometerKm: "0",
+            fuelBalanceLiters: "0.0",
+            dateAcquired: initialToday,
+            includeLtoRegistration: true,
+            ltoRegistrationOrNo: "",
+            ltoCrNo: "",
+            ltoMvFileNo: "",
+            ltoEmissionOrNo: "",
+            ltoAmount: "",
+            ltoDateRegistered: initialToday,
+            ltoExpiryDate: initialNextYear,
+            includeGsisInsurance: true,
+            gsisPolicyNo: "",
+            gsisCocNo: "",
+            gsisOrNo: "",
+            gsisAmount: "",
+            gsisDateInsured: initialToday,
+            gsisExpiryDate: initialNextYear,
+          },
+    [initialVehicle, existingReg, existingIns, initialToday, initialNextYear]
+  );
+
+  const vehicleTypeOptions = useMemo(() => {
+    const existingType = initialVehicle?.vehicleType?.trim();
+    if (existingType && !VEHICLE_TYPES.some((t) => t === existingType)) {
+      return [existingType, ...VEHICLE_TYPES];
+    }
+    return [...VEHICLE_TYPES];
+  }, [initialVehicle?.vehicleType]);
+
   const form = useForm<VehicleFormData>({
     resolver: zodResolver(vehicleSchema),
     mode: "onTouched",
-    defaultValues: {
-      plateNo: "",
-      chassisNo: "",
-      engineNo: "",
-      brand: "",
-      model: "",
-      yearModel: new Date().getFullYear().toString(),
-      vehicleType: "",
-      fuelType: "Diesel",
-      color: "",
-      assignedOffice: "Provincial General Services Office (PGSO)",
-      officeId: null,
-      ownershipType: "pgcn_owned",
-      odometerKm: 0,
-      fuelBalanceLiters: "0.0",
-      dateAcquired: new Date().toISOString().split("T")[0],
-    },
+    defaultValues: initialFormValues,
   });
   useSingleFormError(form);
 
-  const { isSubmitting } = form.formState;
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const focus = params.get("focus");
+    const targetId =
+      focus === "lto" || window.location.hash === "#compliance-lto"
+        ? "compliance-lto"
+        : focus === "gsis" || window.location.hash === "#compliance-gsis"
+        ? "compliance-gsis"
+        : null;
+
+    if (!targetId) return;
+
+    const timer = window.setTimeout(() => {
+      document.getElementById(targetId)?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 120);
+
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  const watchedValues = useWatch({ control: form.control });
+
+  const isFormModified = useMemo(() => {
+    if (!watchedValues) return false;
+    return (Object.keys(initialFormValues) as Array<keyof VehicleFormData>).some(
+      (key) => (watchedValues[key] ?? "") !== (initialFormValues[key] ?? "")
+    );
+  }, [watchedValues, initialFormValues]);
+
+  const resetVehicleForm = useCallback(() => {
+    form.reset(initialFormValues);
+    setIsOtherBrand(false);
+    setStatusOverride(getInitialStatusOverride(initialVehicle));
+    setFrontImage(null);
+    setFrontImageError(undefined);
+    setRemovedFrontImage(false);
+    setAngleImage(null);
+    setAngleImageError(undefined);
+    setRemovedAngleImage(false);
+    setSideImage(null);
+    setSideImageError(undefined);
+    setRemovedSideImage(false);
+    setRearImage(null);
+    setRearImageError(undefined);
+    setRemovedRearImage(false);
+    setLtoReceiptFile(null);
+    setRemovedLtoReceiptFile(false);
+    setLtoCrFile(null);
+    setRemovedLtoCrFile(false);
+    setGsisPolicyFile(null);
+    setRemovedGsisPolicyFile(false);
+    setGsisReceiptFile(null);
+    setRemovedGsisReceiptFile(false);
+  }, [form, initialFormValues, initialVehicle]);
+
+  const hasUnsavedChanges =
+    isFormModified ||
+    statusOverride !== getInitialStatusOverride(initialVehicle) ||
+    Boolean(
+      frontImage ||
+        angleImage ||
+        sideImage ||
+        rearImage ||
+        ltoReceiptFile ||
+        ltoCrFile ||
+        gsisPolicyFile ||
+        gsisReceiptFile ||
+        removedFrontImage ||
+        removedAngleImage ||
+        removedSideImage ||
+        removedRearImage ||
+        removedLtoReceiptFile ||
+        removedLtoCrFile ||
+        removedGsisPolicyFile ||
+        removedGsisReceiptFile
+    );
+
+  const {
+    discardDialogOpen,
+    setDiscardDialogOpen,
+    cancelLeave,
+    allowNextNavigation,
+    confirmDiscardAndLeave,
+  } = useUnsavedChangesGuard({
+    hasUnsavedChanges,
+    onDiscard: resetVehicleForm,
+    currentPath: currentFormPath,
+  });
+
+  const { isSubmitting: isFormHookSubmitting } = form.formState;
+  const [isConfirmSubmitting, setIsConfirmSubmitting] = useState(false);
+  const [pendingVehicleData, setPendingVehicleData] =
+    useState<VehicleFormData | null>(null);
+  const isSubmitting = isFormHookSubmitting || isConfirmSubmitting;
 
   function onInvalid(errors: FieldErrors<VehicleFormData>) {
     const errorKeys = Object.keys(errors) as (keyof VehicleFormData)[];
@@ -139,7 +385,11 @@ export function AddVehicleForm({ offices, existingBrands = [] }: AddVehicleFormP
       toast.warning("Incomplete Form", {
         description: String(firstError),
       });
-      form.setFocus(firstKey);
+      try {
+        form.setFocus(firstKey);
+      } catch {
+        // Non-focusable custom controls (e.g. DatePicker triggers) handle inline errors gracefully
+      }
     }
   }
 
@@ -178,9 +428,22 @@ export function AddVehicleForm({ offices, existingBrands = [] }: AddVehicleFormP
       return;
     }
 
-    const toastId = toast.loading("Registering vehicle...", {
-      description: `Uploading photos and registering ${data.plateNo} (${data.model}) into fleet...`,
-    });
+    setPendingVehicleData(data);
+  }
+
+  async function executeConfirmedVehicleSubmit() {
+    if (!pendingVehicleData) return;
+    const data = pendingVehicleData;
+    setIsConfirmSubmitting(true);
+
+    const toastId = toast.loading(
+      isEdit ? "Saving vehicle updates..." : "Registering vehicle...",
+      {
+        description: isEdit
+          ? `Updating ${data.plateNo} (${data.model}) records...`
+          : `Uploading photos and registering ${data.plateNo} (${data.model}) into fleet...`,
+      }
+    );
 
     try {
       const formData = new FormData();
@@ -201,22 +464,67 @@ export function AddVehicleForm({ offices, existingBrands = [] }: AddVehicleFormP
       formData.append("odometerKm", String(data.odometerKm));
       formData.append("fuelBalanceLiters", data.fuelBalanceLiters);
       formData.append("dateAcquired", data.dateAcquired);
+      if (isEdit) {
+        formData.append("statusOverride", statusOverride);
+      }
+
+      formData.append("includeLtoRegistration", String(data.includeLtoRegistration));
+      if (data.includeLtoRegistration) {
+        if (data.ltoRegistrationOrNo) formData.append("ltoRegistrationOrNo", data.ltoRegistrationOrNo);
+        if (data.ltoCrNo) formData.append("ltoCrNo", data.ltoCrNo);
+        if (data.ltoMvFileNo) formData.append("ltoMvFileNo", data.ltoMvFileNo);
+        if (data.ltoEmissionOrNo) formData.append("ltoEmissionOrNo", data.ltoEmissionOrNo);
+        if (data.ltoAmount) formData.append("ltoAmount", data.ltoAmount);
+        if (data.ltoDateRegistered) formData.append("ltoDateRegistered", data.ltoDateRegistered);
+        if (data.ltoExpiryDate) formData.append("ltoExpiryDate", data.ltoExpiryDate);
+        if (ltoReceiptFile) formData.append("ltoReceiptFile", ltoReceiptFile);
+        else if (removedLtoReceiptFile) formData.append("removeLtoReceiptFile", "true");
+        if (ltoCrFile) formData.append("ltoCrFile", ltoCrFile);
+        else if (removedLtoCrFile) formData.append("removeLtoCrFile", "true");
+      }
+
+      formData.append("includeGsisInsurance", String(data.includeGsisInsurance));
+      if (data.includeGsisInsurance) {
+        if (data.gsisPolicyNo) formData.append("gsisPolicyNo", data.gsisPolicyNo);
+        if (data.gsisCocNo) formData.append("gsisCocNo", data.gsisCocNo);
+        if (data.gsisOrNo) formData.append("gsisOrNo", data.gsisOrNo);
+        if (data.gsisAmount) formData.append("gsisAmount", data.gsisAmount);
+        if (data.gsisDateInsured) formData.append("gsisDateInsured", data.gsisDateInsured);
+        if (data.gsisExpiryDate) formData.append("gsisExpiryDate", data.gsisExpiryDate);
+        if (gsisPolicyFile) formData.append("gsisPolicyFile", gsisPolicyFile);
+        else if (removedGsisPolicyFile) formData.append("removeGsisPolicyFile", "true");
+        if (gsisReceiptFile) formData.append("gsisReceiptFile", gsisReceiptFile);
+        else if (removedGsisReceiptFile) formData.append("removeGsisReceiptFile", "true");
+      }
 
       if (frontImage) {
         formData.append("frontImage", frontImage);
         formData.append("image", frontImage);
+      } else if (removedFrontImage) {
+        formData.append("removeFrontImage", "true");
       }
       if (angleImage) {
         formData.append("angleImage", angleImage);
+      } else if (removedAngleImage) {
+        formData.append("removeAngleImage", "true");
       }
       if (sideImage) {
         formData.append("sideImage", sideImage);
+      } else if (removedSideImage) {
+        formData.append("removeSideImage", "true");
       }
       if (rearImage) {
         formData.append("rearImage", rearImage);
+      } else if (removedRearImage) {
+        formData.append("removeRearImage", "true");
       }
 
-      const result = await createVehicleAction(formData);
+      const result =
+        isEdit && initialVehicle
+          ? await updateVehicleAction(initialVehicle.id, formData)
+          : await createVehicleAction(formData);
+
+      setPendingVehicleData(null);
 
       if (!result.success) {
         toast.dismiss(toastId);
@@ -234,30 +542,44 @@ export function AddVehicleForm({ offices, existingBrands = [] }: AddVehicleFormP
               type: "server",
               message: result.fieldError.message,
             });
-            form.setFocus(result.fieldError.field);
+            try {
+              form.setFocus(result.fieldError.field);
+            } catch {
+              // Ignore non-focusable fields
+            }
           }
         }
-        toast.error("Registration Failed", {
+        toast.error(isEdit ? "Update Failed" : "Registration Failed", {
           description: result.error || "Please verify the vehicle information.",
         });
         return;
       }
 
       toast.dismiss(toastId);
-      toast.success("Vehicle Registered Successfully", {
-        description: `${data.plateNo} (${data.model}) has been added to the fleet inventory.`,
+      toast.success(isEdit ? "Vehicle Updated Successfully" : "Vehicle Registered Successfully", {
+        description: isEdit
+          ? `${data.plateNo} (${data.model}) information and records have been saved.`
+          : `${data.plateNo} (${data.model}) has been added to the fleet inventory.`,
       });
 
-      router.push("/vehicles");
+      allowNextNavigation();
+      router.push(
+        isEdit
+          ? `/vehicles/${encodeURIComponent(result.chassisNo || data.chassisNo)}`
+          : "/vehicles"
+      );
       router.refresh();
     } catch (err) {
+      setPendingVehicleData(null);
       toast.dismiss(toastId);
-      toast.error("Registration Error", {
+      toast.error(isEdit ? "Update Error" : "Registration Error", {
         description:
           err instanceof Error
             ? err.message
             : "An unexpected network or server error occurred. Please try again.",
       });
+    } finally {
+      setIsConfirmSubmitting(false);
     }
   }
 
@@ -495,14 +817,14 @@ export function AddVehicleForm({ offices, existingBrands = [] }: AddVehicleFormP
                     <Select
                       value={field.value || ""}
                       onValueChange={(val) => {
-                        if (val !== null) field.onChange(val);
+                        if (val && val !== field.value) field.onChange(val);
                       }}
                     >
                       <SelectTrigger>
                         <SelectValue placeholder="Select Category" />
                       </SelectTrigger>
                       <SelectContent>
-                        {VEHICLE_TYPES.map((type) => (
+                        {vehicleTypeOptions.map((type) => (
                           <SelectItem key={type} value={type}>
                             {type}
                           </SelectItem>
@@ -527,7 +849,7 @@ export function AddVehicleForm({ offices, existingBrands = [] }: AddVehicleFormP
                     <Select
                       value={field.value}
                       onValueChange={(val) => {
-                        if (val !== null) field.onChange(val);
+                        if (val && val !== field.value) field.onChange(val);
                       }}
                     >
                       <SelectTrigger>
@@ -622,7 +944,7 @@ export function AddVehicleForm({ offices, existingBrands = [] }: AddVehicleFormP
                       value={field.value}
                       items={OWNERSHIP_TYPES}
                       onValueChange={(val) => {
-                        if (val !== null) field.onChange(val);
+                        if (val && val !== field.value) field.onChange(val);
                       }}
                     >
                       <SelectTrigger>
@@ -644,6 +966,37 @@ export function AddVehicleForm({ offices, existingBrands = [] }: AddVehicleFormP
                 </FormItem>
               )}
             />
+
+            {isEdit && (
+              <div className="sm:col-span-2 pt-2 border-t border-border/60 space-y-1.5">
+                <label className="text-xs font-semibold text-foreground block">
+                  Operational Status Override
+                </label>
+                <Select
+                  value={statusOverride}
+                  items={STATUS_OVERRIDE_OPTIONS}
+                  onValueChange={(val) => {
+                    if (val && val !== statusOverride) {
+                      setStatusOverride(val as EditableVehicleStatusOverride);
+                    }
+                  }}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select operational status" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {STATUS_OVERRIDE_OPTIONS.map((item) => (
+                      <SelectItem key={item.value} value={item.value}>
+                        {item.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <p className="text-[11px] text-muted-foreground">
+                  Keep Auto to compute readiness from LTO &amp; GSIS compliance, or flag as Under Repair / Inactive / Condemned.
+                </p>
+              </div>
+            )}
           </CardContent>
         </Card>
 
@@ -673,11 +1026,25 @@ export function AddVehicleForm({ offices, existingBrands = [] }: AddVehicleFormP
                   </FormLabel>
                   <FormControl>
                     <Input
-                      name={field.name}
+                      {...field}
+                      value={field.value ?? ""}
                       type="number"
                       min={0}
-                      value={field.value}
-                      onChange={(e) => field.onChange(Number(e.target.value) || 0)}
+                      step={1}
+                      placeholder="0"
+                      onChange={(e) => {
+                        const raw = e.target.value;
+                        if (raw === "") {
+                          field.onChange("");
+                          return;
+                        }
+                        const digits = raw.replace(/[^0-9]/g, "");
+                        if (digits === "") {
+                          field.onChange("");
+                          return;
+                        }
+                        field.onChange(digits.replace(/^0+(?=\d)/, ""));
+                      }}
                       className="h-10 px-3 text-xs sm:text-sm font-mono"
                     />
                   </FormControl>
@@ -697,6 +1064,7 @@ export function AddVehicleForm({ offices, existingBrands = [] }: AddVehicleFormP
                   <FormControl>
                     <Input
                       {...field}
+                      inputMode="decimal"
                       placeholder="e.g. 15.0"
                       className="h-10 px-3 text-xs sm:text-sm font-mono"
                     />
@@ -729,7 +1097,41 @@ export function AddVehicleForm({ offices, existingBrands = [] }: AddVehicleFormP
           </CardContent>
         </Card>
 
-        {/* Section 5: Vehicle Photographic Records (4 Exterior Angles) */}
+        {/* Section 5 & 6: Initial / Latest LTO Registration (OR/CR) & GSIS Insurance */}
+        <VehicleInitialComplianceSection
+          form={form}
+          disabled={isSubmitting}
+          ltoReceiptFile={ltoReceiptFile}
+          existingLtoReceiptUrl={removedLtoReceiptFile ? null : existingReg?.receiptFileUrl}
+          onLtoReceiptFileChange={(file) => {
+            setLtoReceiptFile(file);
+            if (file) setRemovedLtoReceiptFile(false);
+            else if (existingReg?.receiptFileUrl) setRemovedLtoReceiptFile(true);
+          }}
+          ltoCrFile={ltoCrFile}
+          existingLtoCrUrl={removedLtoCrFile ? null : existingReg?.crFileUrl}
+          onLtoCrFileChange={(file) => {
+            setLtoCrFile(file);
+            if (file) setRemovedLtoCrFile(false);
+            else if (existingReg?.crFileUrl) setRemovedLtoCrFile(true);
+          }}
+          gsisPolicyFile={gsisPolicyFile}
+          existingGsisPolicyUrl={removedGsisPolicyFile ? null : existingIns?.policyFileUrl}
+          onGsisPolicyFileChange={(file) => {
+            setGsisPolicyFile(file);
+            if (file) setRemovedGsisPolicyFile(false);
+            else if (existingIns?.policyFileUrl) setRemovedGsisPolicyFile(true);
+          }}
+          gsisReceiptFile={gsisReceiptFile}
+          existingGsisReceiptUrl={removedGsisReceiptFile ? null : existingIns?.receiptFileUrl}
+          onGsisReceiptFileChange={(file) => {
+            setGsisReceiptFile(file);
+            if (file) setRemovedGsisReceiptFile(false);
+            else if (existingIns?.receiptFileUrl) setRemovedGsisReceiptFile(true);
+          }}
+        />
+
+        {/* Section 7: Vehicle Photographic Records (4 Exterior Angles) */}
         <Card className="border-border bg-card shadow-xs rounded-xl overflow-visible relative z-0">
           <CardHeader className="p-4 sm:p-5 bg-muted/20 border-b border-border/80 flex flex-row items-center justify-between gap-3">
             <div className="flex items-center gap-3">
@@ -752,27 +1154,45 @@ export function AddVehicleForm({ offices, existingBrands = [] }: AddVehicleFormP
           <CardContent className="p-4 sm:p-6">
             <VehiclePhotoUploadGrid
               frontImage={frontImage}
+              existingFrontUrl={
+                removedFrontImage
+                  ? null
+                  : initialVehicle?.frontImageUrl || initialVehicle?.imageUrl
+              }
               onFrontImageChange={(file) => {
                 setFrontImage(file);
                 setFrontImageError(undefined);
+                if (file) setRemovedFrontImage(false);
+                else if (initialVehicle?.frontImageUrl || initialVehicle?.imageUrl) {
+                  setRemovedFrontImage(true);
+                }
               }}
               frontImageError={frontImageError}
               angleImage={angleImage}
+              existingAngleUrl={removedAngleImage ? null : initialVehicle?.angleImageUrl}
               onAngleImageChange={(file) => {
                 setAngleImage(file);
                 setAngleImageError(undefined);
+                if (file) setRemovedAngleImage(false);
+                else if (initialVehicle?.angleImageUrl) setRemovedAngleImage(true);
               }}
               angleImageError={angleImageError}
               sideImage={sideImage}
+              existingSideUrl={removedSideImage ? null : initialVehicle?.sideImageUrl}
               onSideImageChange={(file) => {
                 setSideImage(file);
                 setSideImageError(undefined);
+                if (file) setRemovedSideImage(false);
+                else if (initialVehicle?.sideImageUrl) setRemovedSideImage(true);
               }}
               sideImageError={sideImageError}
               rearImage={rearImage}
+              existingRearUrl={removedRearImage ? null : initialVehicle?.rearImageUrl}
               onRearImageChange={(file) => {
                 setRearImage(file);
                 setRearImageError(undefined);
+                if (file) setRemovedRearImage(false);
+                else if (initialVehicle?.rearImageUrl) setRemovedRearImage(true);
               }}
               rearImageError={rearImageError}
               disabled={isSubmitting}
@@ -782,7 +1202,7 @@ export function AddVehicleForm({ offices, existingBrands = [] }: AddVehicleFormP
 
         {/* Action Buttons */}
         <div className="flex flex-col sm:flex-row items-center justify-end gap-3 pt-4 border-t border-border">
-          <Link href="/vehicles" className="w-full sm:w-auto">
+          <Link href={profilePath} className="w-full sm:w-auto">
             <Button
               type="button"
               variant="outline"
@@ -801,17 +1221,46 @@ export function AddVehicleForm({ offices, existingBrands = [] }: AddVehicleFormP
             {isSubmitting ? (
               <>
                 <CircleNotch className="size-4 animate-spin" />
-                <span>Registering Vehicle...</span>
+                <span>{isEdit ? "Saving Changes..." : "Registering Vehicle..."}</span>
               </>
             ) : (
               <>
                 <CheckCircle className="size-4" />
-                <span>Register Vehicle</span>
+                <span>{isEdit ? "Save Vehicle Changes" : "Register Vehicle"}</span>
               </>
             )}
           </Button>
         </div>
       </form>
+
+      <DiscardLeaveDialog
+        open={discardDialogOpen}
+        onOpenChange={setDiscardDialogOpen}
+        description={
+          isEdit
+            ? "You have unsaved edits to this vehicle record. If you leave now, your changes will be discarded."
+            : "You have unsaved vehicle registration details in this form. If you leave now, all entered fields and uploaded vehicle photos will be cleared."
+        }
+        onCancel={cancelLeave}
+        onConfirmLeave={() => confirmDiscardAndLeave(profilePath)}
+      />
+
+      <ConfirmationModal
+        isOpen={pendingVehicleData !== null}
+        onOpenChange={(open) => {
+          if (!open && !isConfirmSubmitting) setPendingVehicleData(null);
+        }}
+        title={isEdit ? "Save Vehicle Changes?" : "Register New Fleet Vehicle?"}
+        description={
+          isEdit
+            ? `Save updated specs, assignment, and compliance documents for ${pendingVehicleData?.plateNo || initialVehicle?.plateNo} (${pendingVehicleData?.brand || ""} ${pendingVehicleData?.model || ""})?`
+            : `Enroll ${pendingVehicleData?.plateNo || "this vehicle"} (${pendingVehicleData?.brand || ""} ${pendingVehicleData?.model || ""}, Chassis: ${pendingVehicleData?.chassisNo || ""}) into the PGSO fleet registry?`
+        }
+        confirmText={isEdit ? "Confirm & Save Changes" : "Confirm & Register Vehicle"}
+        variant="primary"
+        isLoading={isConfirmSubmitting}
+        onConfirm={executeConfirmedVehicleSubmit}
+      />
     </Form>
   );
 }

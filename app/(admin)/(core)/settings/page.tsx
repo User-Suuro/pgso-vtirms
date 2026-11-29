@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
+import { eq } from "drizzle-orm";
+import { db } from "@/db";
+import * as schema from "@/db/schema";
+import { getEncryptedFileUrl } from "@/lib/file-security";
 import { getSession } from "@/lib/auth";
 import { checkDatabaseConnection } from "@/lib/db-health";
 import { getSystemSettingsAction } from "@/actions/settings.actions";
@@ -29,7 +33,30 @@ export default async function SettingsPage() {
     redirect("/unauthorized");
   }
 
-  const settings = await getSystemSettingsAction();
+  const [settings, dbUser] = await Promise.all([
+    getSystemSettingsAction(),
+    db
+      .select({
+        fullName: schema.users.fullName,
+        position: schema.users.position,
+        capitolOffice: schema.users.capitolOffice,
+        signatureImageId: schema.users.signatureImageId,
+      })
+      .from(schema.users)
+      .where(eq(schema.users.id, session.id))
+      .then((r) => r[0] || null),
+  ]);
 
-  return <SettingsView initialSettings={settings} />;
+  const signatureImageUrl = dbUser?.signatureImageId
+    ? getEncryptedFileUrl(dbUser.signatureImageId, { scope: "trip_ticket_doc" })
+    : null;
+
+  return (
+    <SettingsView
+      initialSettings={settings}
+      adminName={dbUser?.fullName || session.fullName}
+      adminSubtitle={dbUser?.position || dbUser?.capitolOffice || "PGSO System Administrator"}
+      signatureImageUrl={signatureImageUrl}
+    />
+  );
 }

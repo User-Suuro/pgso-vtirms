@@ -4,7 +4,6 @@ import { useState } from "react";
 import { Users, User, CheckCircle, PenNib, FileText } from "@phosphor-icons/react/dist/ssr";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -25,6 +24,13 @@ interface PassengerManifestCardProps {
   passengerNames?: string | null;
   passengerCount?: number;
   driverFieldLog?: TripTicketDetailRecord["driverFieldLog"];
+  editableBoarding?: boolean;
+  boardedPassengers?: Record<string, boolean>;
+  onToggleBoarded?: (passengerName: string, boarded: boolean) => void;
+  cardTitle?: string;
+  cardDescription?: string;
+  maxColumns?: 2 | 3;
+  embedded?: boolean;
   className?: string;
 }
 
@@ -34,6 +40,13 @@ export function PassengerManifestCard({
   passengerNames,
   passengerCount = 1,
   driverFieldLog,
+  editableBoarding = false,
+  boardedPassengers,
+  onToggleBoarded,
+  cardTitle = "Passenger Manifest",
+  cardDescription = "Authorized provincial personnel and optional mobile boarding signatures (paper copies remain valid).",
+  maxColumns = 3,
+  embedded = false,
   className,
 }: PassengerManifestCardProps) {
   const [previewSignoff, setPreviewSignoff] = useState<PassengerSignoff | null>(null);
@@ -65,15 +78,215 @@ export function PassengerManifestCard({
       : 1
   );
 
+  const getResponsiveGridClass = (count: number) => {
+    if (count <= 1) return "grid grid-cols-1 gap-2";
+    if (count === 2) return "grid grid-cols-1 sm:grid-cols-2 gap-2";
+    return maxColumns === 3
+      ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2"
+      : "grid grid-cols-1 sm:grid-cols-2 gap-2";
+  };
+
+  const passengerGridClass = getResponsiveGridClass(passengers.length);
+  const extraGridClass = getResponsiveGridClass(extraSignoffs.length);
+
+  const bodyContent = (
+    <div className="space-y-4">
+      {/* Requester / Chief of Mission */}
+      <div className="space-y-2">
+        <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
+          Requester / Chief of Mission
+        </div>
+        <div className="p-3 rounded-lg bg-primary/5 border border-primary/20 flex items-center gap-3">
+          <div className="size-8 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-xs shrink-0">
+            {requesterName ? requesterName[0].toUpperCase() : <User className="size-4" />}
+          </div>
+          <div className="min-w-0">
+            <p className="font-semibold text-xs text-foreground truncate">{requesterName}</p>
+            <p className="text-[11px] text-muted-foreground truncate">{requestingOffice}</p>
+          </div>
+        </div>
+      </div>
+
+      {/* Authorized Passengers on Board (2 columns full-width for 2 passengers, 3 columns for 3+) */}
+      <div className="space-y-2">
+        <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
+          Authorized Traveling Passengers
+        </div>
+        {passengers.length > 0 ? (
+          <div className={passengerGridClass}>
+            {passengers.map((name, i) => {
+              const match = signoffByName.get(name.toLowerCase());
+              const hasSigned = Boolean(match?.signatureDataUrl || match?.signedAt);
+              const isBoarded = boardedPassengers?.[name] ?? true;
+
+              return (
+                <div
+                  key={`${name}-${i}`}
+                  role={hasSigned && match ? "button" : undefined}
+                  tabIndex={hasSigned && match ? 0 : undefined}
+                  onClick={() => {
+                    if (hasSigned && match) {
+                      setPreviewSignoff(match);
+                    }
+                  }}
+                  onKeyDown={(e) => {
+                    if (hasSigned && match && (e.key === "Enter" || e.key === " ")) {
+                      e.preventDefault();
+                      setPreviewSignoff(match);
+                    }
+                  }}
+                  title={
+                    hasSigned
+                      ? "Click to preview passenger touchscreen signature"
+                      : undefined
+                  }
+                  className={cn(
+                    "p-3 rounded-lg border flex items-center justify-between gap-2 text-xs transition-colors",
+                    isBoarded
+                      ? "bg-muted/20 border-border"
+                      : "bg-muted/40 border-dashed border-border opacity-75",
+                    hasSigned &&
+                      match &&
+                      "cursor-pointer hover:border-primary/40 hover:bg-primary/5"
+                  )}
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    {editableBoarding && (
+                      <input
+                        type="checkbox"
+                        checked={isBoarded}
+                        aria-label={`Confirm ${name} boarded`}
+                        onClick={(e) => e.stopPropagation()}
+                        onChange={(e) => {
+                          e.stopPropagation();
+                          onToggleBoarded?.(name, e.target.checked);
+                        }}
+                        className="size-4 rounded border-border accent-primary cursor-pointer shrink-0"
+                      />
+                    )}
+                    <span className="size-5 rounded-full bg-muted text-muted-foreground flex items-center justify-center text-[10px] font-bold shrink-0">
+                      {i + 1}
+                    </span>
+                    <span
+                      className={cn(
+                        "font-medium truncate",
+                        isBoarded
+                          ? "text-foreground"
+                          : "text-muted-foreground line-through"
+                      )}
+                    >
+                      {name}
+                    </span>
+                  </div>
+                  {hasSigned && match ? (
+                    <Badge
+                      variant="outline"
+                      className="h-6 px-2 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300 border-emerald-500/30 bg-emerald-500/10 shrink-0 gap-1"
+                    >
+                      <PenNib className="size-3" />
+                      <span>Signed</span>
+                    </Badge>
+                  ) : editableBoarding ? (
+                    <span className="text-[10px] font-medium text-muted-foreground shrink-0">
+                      {isBoarded ? "Boarded" : "Absent"}
+                    </span>
+                  ) : digitalSignedCount > 0 ? (
+                    <span className="text-[10px] text-muted-foreground font-medium shrink-0">
+                      Paper Copy
+                    </span>
+                  ) : null}
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="p-3 rounded-lg border border-dashed border-border text-xs text-muted-foreground">
+            Passenger names were not itemized; headcount recorded as {passengerCount}.
+          </div>
+        )}
+      </div>
+
+      {/* Extra Passengers Added by Driver (Optional) */}
+      {extraSignoffs.length > 0 && (
+        <div className="space-y-2">
+          <div className="text-[11px] font-semibold text-amber-700 dark:text-amber-300 uppercase tracking-wider">
+            Extra Passengers Added on Driver App
+          </div>
+          <div className={extraGridClass}>
+            {extraSignoffs.map((extra, idx) => {
+              const hasSigned = Boolean(extra.signatureDataUrl || extra.signedAt);
+              const isBoarded = boardedPassengers?.[extra.name] ?? true;
+
+              return (
+                <div
+                  key={`${extra.name}-${idx}`}
+                  role={hasSigned ? "button" : undefined}
+                  tabIndex={hasSigned ? 0 : undefined}
+                  onClick={() => {
+                    if (hasSigned) setPreviewSignoff(extra);
+                  }}
+                  onKeyDown={(e) => {
+                    if (hasSigned && (e.key === "Enter" || e.key === " ")) {
+                      e.preventDefault();
+                      setPreviewSignoff(extra);
+                    }
+                  }}
+                  className={cn(
+                    "p-3 rounded-lg bg-amber-500/5 border border-amber-500/25 flex items-center justify-between gap-2 text-xs transition-colors",
+                    hasSigned && "cursor-pointer hover:border-amber-500/50"
+                  )}
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    {editableBoarding && (
+                      <input
+                        type="checkbox"
+                        checked={isBoarded}
+                        aria-label={`Confirm ${extra.name} boarded`}
+                        onClick={(e) => e.stopPropagation()}
+                        onChange={(e) => {
+                          e.stopPropagation();
+                          onToggleBoarded?.(extra.name, e.target.checked);
+                        }}
+                        className="size-4 rounded border-border accent-primary cursor-pointer shrink-0"
+                      />
+                    )}
+                    <div className="min-w-0">
+                      <p className="font-semibold text-foreground truncate">{extra.name}</p>
+                      <p className="text-[10px] text-amber-700 dark:text-amber-300 font-medium">
+                        {extra.role || "Extra Passenger"}
+                      </p>
+                    </div>
+                  </div>
+                  {hasSigned && (
+                    <Badge
+                      variant="outline"
+                      className="h-6 px-2 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300 border-emerald-500/30 bg-emerald-500/10 shrink-0 gap-1"
+                    >
+                      <PenNib className="size-3" />
+                      <span>Signed</span>
+                    </Badge>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+    </div>
+  );
+
   return (
     <>
-      <Card className={cn("border-border bg-card shadow-xs", className)}>
-        <CardHeader className="pb-3 border-b border-border">
+      {embedded ? (
+        <div className={cn("space-y-3", className)}>
           <div className="flex items-center justify-between gap-2 flex-wrap">
-            <CardTitle className="text-base font-bold text-foreground flex items-center gap-2">
-              <Users className="size-5 text-primary" />
-              <span>Passenger Manifest</span>
-            </CardTitle>
+            <div className="flex items-center gap-2">
+              <Users className="size-4 text-primary" />
+              <span className="text-xs font-bold text-foreground">
+                Passenger Manifest &amp; Signatures
+              </span>
+            </div>
             <div className="flex items-center gap-2 flex-wrap">
               {digitalSignedCount > 0 ? (
                 <Badge
@@ -100,167 +313,49 @@ export function PassengerManifestCard({
               </Badge>
             </div>
           </div>
-          <CardDescription className="text-xs">
-            Authorized provincial personnel and optional mobile boarding signatures (paper copies remain valid).
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="pt-4 space-y-4">
-          {/* Requester / Chief of Mission */}
-          <div className="space-y-1.5">
-            <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
-              Requester / Chief of Mission
-            </div>
-            <div className="p-3 rounded-lg bg-primary/5 border border-primary/20 flex items-center gap-3">
-              <div className="size-8 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-xs shrink-0">
-                {requesterName ? requesterName[0].toUpperCase() : <User className="size-4" />}
-              </div>
-              <div className="min-w-0">
-                <p className="font-semibold text-xs text-foreground truncate">{requesterName}</p>
-                <p className="text-[11px] text-muted-foreground truncate">{requestingOffice}</p>
-              </div>
-            </div>
-          </div>
-
-          {/* Authorized Passengers on Board */}
-          <div className="space-y-1.5">
-            <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
-              Authorized Traveling Passengers
-            </div>
-            {passengers.length > 0 ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                {passengers.map((name, i) => {
-                  const match = signoffByName.get(name.toLowerCase());
-                  const hasSigned = Boolean(match?.signatureDataUrl || match?.signedAt);
-
-                  return (
-                    <div
-                      key={i}
-                      className="p-2.5 rounded-lg bg-muted/20 border border-border flex items-center justify-between gap-2 text-xs"
-                    >
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <span className="size-5 rounded-full bg-muted text-muted-foreground flex items-center justify-center text-[10px] font-bold shrink-0">
-                          {i + 1}
-                        </span>
-                        <span className="text-foreground font-medium truncate">{name}</span>
-                      </div>
-                      {hasSigned && match ? (
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={() => setPreviewSignoff(match)}
-                          className="h-7 px-2 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 shrink-0 cursor-pointer gap-1"
-                        >
-                          <PenNib className="size-3" />
-                          <span>Signed</span>
-                        </Button>
-                      ) : digitalSignedCount > 0 ? (
-                        <span className="text-[10px] text-muted-foreground font-medium shrink-0">
-                          Paper Copy
-                        </span>
-                      ) : null}
-                    </div>
-                  );
-                })}
-              </div>
-            ) : (
-              <div className="p-3 rounded-lg bg-muted/20 border border-border text-xs text-muted-foreground text-center">
-                No additional passengers listed.
-              </div>
-            )}
-          </div>
-
-          {/* Extra Passengers Added by Driver (Optional) */}
-          {extraSignoffs.length > 0 && (
-            <div className="space-y-1.5">
-              <div className="text-[11px] font-semibold text-amber-700 dark:text-amber-300 uppercase tracking-wider">
-                Extra Passengers Added on Driver App
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                {extraSignoffs.map((extra, idx) => {
-                  const hasSigned = Boolean(extra.signatureDataUrl || extra.signedAt);
-                  return (
-                    <div
-                      key={`${extra.name}-${idx}`}
-                      className="p-2.5 rounded-lg bg-amber-500/5 border border-amber-500/25 flex items-center justify-between gap-2 text-xs"
-                    >
-                      <div className="min-w-0">
-                        <p className="font-semibold text-foreground truncate">{extra.name}</p>
-                        <p className="text-[10px] text-amber-700 dark:text-amber-300 font-medium">
-                          {extra.role || "Extra Passenger"}
-                        </p>
-                      </div>
-                      {hasSigned && (
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={() => setPreviewSignoff(extra)}
-                          className="h-7 px-2 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 shrink-0 cursor-pointer gap-1"
-                        >
-                          <PenNib className="size-3" />
-                          <span>Signed</span>
-                        </Button>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {/* Optional Mobile Field Log Snapshot for PGSO Reference */}
-          {driverFieldLog && (driverFieldLog.arrivalOdometer || driverFieldLog.fuelConsumedLiters || driverFieldLog.notes) && (
-            <div className="p-3 rounded-lg border border-border bg-muted/20 text-xs space-y-1">
-              <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
-                Driver Mobile Field Log Snapshot
-              </p>
-              <div className="flex flex-wrap gap-x-4 gap-y-1 text-foreground">
-                {driverFieldLog.arrivalOdometer ? (
-                  <span>
-                    Arrival Odometer:{" "}
-                    <strong className="font-mono">
-                      {driverFieldLog.arrivalOdometer.toLocaleString("en-US")} km
-                    </strong>
-                  </span>
-                ) : null}
-                {driverFieldLog.fuelConsumedLiters ? (
-                  <span>
-                    Fuel Logged:{" "}
-                    <strong className="font-mono">{driverFieldLog.fuelConsumedLiters} L</strong>
-                    {driverFieldLog.fuelReceiptNo ? ` (OR #${driverFieldLog.fuelReceiptNo})` : ""}
-                  </span>
-                ) : null}
-                {driverFieldLog.odometerPhotoUrl && (
-                  <a
-                    href={driverFieldLog.odometerPhotoUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-primary font-semibold hover:underline"
+          {bodyContent}
+        </div>
+      ) : (
+        <Card className={cn("border-border bg-card shadow-xs", className)}>
+          <CardHeader className="pb-3 border-b border-border">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <CardTitle className="text-base font-bold text-foreground flex items-center gap-2">
+                <Users className="size-5 text-primary" />
+                <span>{cardTitle}</span>
+              </CardTitle>
+              <div className="flex items-center gap-2 flex-wrap">
+                {digitalSignedCount > 0 ? (
+                  <Badge
+                    variant="outline"
+                    className="text-[11px] font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/20"
                   >
-                    View Odometer Photo
-                  </a>
-                )}
-                {driverFieldLog.fuelReceiptUrl && (
-                  <a
-                    href={driverFieldLog.fuelReceiptUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-primary font-semibold hover:underline"
+                    <CheckCircle className="size-3.5 mr-1" />
+                    {digitalSignedCount} Signed on Driver App
+                  </Badge>
+                ) : (
+                  <Badge
+                    variant="outline"
+                    className="text-[11px] font-medium bg-muted/50 text-muted-foreground border-border"
                   >
-                    View Fuel Receipt
-                  </a>
+                    <FileText className="size-3.5 mr-1" />
+                    Paper Trip Ticket / No Mobile Sign-Offs
+                  </Badge>
                 )}
+                <Badge
+                  variant="outline"
+                  className="text-xs font-bold bg-primary/10 text-primary border-primary/20"
+                >
+                  {displayCount} Passenger{displayCount > 1 ? "s" : ""}
+                </Badge>
               </div>
-              {driverFieldLog.notes && (
-                <p className="text-[11px] text-muted-foreground pt-1">
-                  Note: {driverFieldLog.notes}
-                </p>
-              )}
             </div>
-          )}
-        </CardContent>
-      </Card>
+            <CardDescription className="text-xs">
+              {cardDescription}
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="pt-4">{bodyContent}</CardContent>
+        </Card>
+      )}
 
       <Dialog
         open={Boolean(previewSignoff)}

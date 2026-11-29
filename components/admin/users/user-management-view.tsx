@@ -42,7 +42,9 @@ export function UserManagementView({
   const userKpis: KpiItem[] = useMemo(() => {
     const activeCount = users.filter((u) => u.isActive).length;
     const inactiveCount = users.length - activeCount;
-    const driverCount = users.filter((u) => u.role === "driver" || u.isDriver).length;
+    const approverCount = users.filter(
+      (u) => u.role === "go" || u.isOfficeHead
+    ).length;
     const coreOpsCount = users.filter(
       (u) => u.role === "ttp" || u.role === "irp" || u.role === "admin"
     ).length;
@@ -61,9 +63,9 @@ export function UserManagementView({
         icon: Buildings,
       },
       {
-        label: "Driver Login Accounts",
-        value: String(driverCount),
-        description: "Portal login accounts (full roster in Driver Management)",
+        label: "Signatories & Approvers",
+        value: String(approverCount),
+        description: "Office Heads & Executive (GO / PA) approvers",
         icon: UserCheck,
       },
       {

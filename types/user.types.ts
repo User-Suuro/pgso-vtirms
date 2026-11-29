@@ -30,10 +30,10 @@ export const DEFAULT_ROLES: RoleOption[] = [
     title: "Requesting Office",
     badge: "RO Role",
     features: [
-      "Encode Trip Tickets & upload Travel Orders",
-      "Request Own, Borrowed, or PGSO Pool units",
-      "Submit post-trip fuel & mileage liquidation",
-      "Supports Office Head & Acting OIC sign-off",
+      "Encode Trip Tickets & Travel Orders",
+      "Request Own, Borrowed, or Pool units",
+      "Submit fuel & mileage liquidation",
+      "Supports Office Head & OIC sign-off",
     ],
   },
   {
@@ -42,10 +42,10 @@ export const DEFAULT_ROLES: RoleOption[] = [
     title: "Trip Ticket Officer",
     badge: "TTP Role",
     features: [
-      "Validate requests & issue sequential RIS #",
+      "Validate requests & issue RIS #",
       "Assign PGSO Pool vehicles & drivers",
-      "Log walk-in & civilian lending trips",
-      "Audit liquidations & close completed RIS",
+      "Log walk-in & civilian trips",
+      "Audit liquidations & close RIS",
     ],
   },
   {
@@ -54,10 +54,10 @@ export const DEFAULT_ROLES: RoleOption[] = [
     title: "Insurance & Registration",
     badge: "IRP Role",
     features: [
-      "Manage Capitol fleet OR/CR & tank baselines",
-      "Track LTO & GSIS policy renewal cycles",
-      "Verify external borrowed vehicles & drivers",
-      "Enforce compliance holds on expired units",
+      "Manage fleet OR/CR & tank baselines",
+      "Track LTO & GSIS policy renewals",
+      "Verify external borrowed units",
+      "Enforce holds on expired units",
     ],
   },
   {
@@ -68,7 +68,7 @@ export const DEFAULT_ROLES: RoleOption[] = [
     features: [
       "Digital RIS sign-off (Governor / PA)",
       "Endorse borrowed & regional trips",
-      "Approve civilian lending endorsements",
+      "Verify civilian lending memos",
     ],
   },
   {
@@ -77,9 +77,9 @@ export const DEFAULT_ROLES: RoleOption[] = [
     title: "Motorpool Driver",
     badge: "Driver Role",
     features: [
-      "Mobile driver schedule & trip view",
-      "Offline/online itinerary & odometer entry",
-      "View ratings & duty attendance logs",
+      "Mobile schedule & trip view",
+      "Offline itinerary & odometer logs",
+      "View ratings & duty attendance",
     ],
   },
   {
@@ -89,6 +89,7 @@ export const DEFAULT_ROLES: RoleOption[] = [
     badge: "Admin Role",
     features: [
       "Manage users, offices, fleet & drivers",
+      "Access Trip Tickets & Dispatch tools",
       "Update Tuesday fuel rates & policies",
       "Review audit logs & COA reports",
     ],

@@ -50,17 +50,24 @@ export function IrpReportsHub({ vehicles, onOpenReport }: IrpReportsHubProps) {
     const insOk =
       v.latestInsurance?.status === "valid" ||
       v.latestInsurance?.status === "one_time_initial";
-    return regOk && insOk && v.status !== "under_repair" && v.status !== "condemned";
+    return (
+      regOk &&
+      insOk &&
+      v.status !== "under_repair" &&
+      v.status !== "unserviceable" &&
+      v.status !== "condemned"
+    );
   }).length;
 
   const compliancePct =
     totalCount > 0 ? ((compliantCount / totalCount) * 100).toFixed(1) : "0.0";
 
-  // Monthly Renewal Cost Estimation derived from upcoming LTO/GSIS expiry dates
+  // Monthly Renewal Cost Estimation derived from upcoming LTO/GSIS expiry dates (excluding condemned units)
   const monthlyForecast: MonthlyCostRow[] = (() => {
     const map = new Map<string, MonthlyCostRow>();
 
     for (const v of vehicles) {
+      if (v.status === "condemned") continue;
       const regExp = v.latestRegistration?.expiryDate;
       const insExp = v.latestInsurance?.expiryDate;
       const ltoAmt =

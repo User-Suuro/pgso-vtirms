@@ -7,18 +7,22 @@ import { FileUpload } from "@/components/shared/file-upload";
 export interface VehiclePhotoUploadGridProps {
   frontImage: File | null;
   onFrontImageChange: (file: File | null) => void;
+  existingFrontUrl?: string | null;
   frontImageError?: string;
 
   angleImage: File | null;
   onAngleImageChange: (file: File | null) => void;
+  existingAngleUrl?: string | null;
   angleImageError?: string;
 
   sideImage: File | null;
   onSideImageChange: (file: File | null) => void;
+  existingSideUrl?: string | null;
   sideImageError?: string;
 
   rearImage: File | null;
   onRearImageChange: (file: File | null) => void;
+  existingRearUrl?: string | null;
   rearImageError?: string;
 
   disabled?: boolean;
@@ -76,15 +80,19 @@ const PHOTO_SLOTS: PhotoSlotConfig[] = [
 export function VehiclePhotoUploadGrid({
   frontImage,
   onFrontImageChange,
+  existingFrontUrl,
   frontImageError,
   angleImage,
   onAngleImageChange,
+  existingAngleUrl,
   angleImageError,
   sideImage,
   onSideImageChange,
+  existingSideUrl,
   sideImageError,
   rearImage,
   onRearImageChange,
+  existingRearUrl,
   rearImageError,
   disabled = false,
 }: VehiclePhotoUploadGridProps) {
@@ -98,6 +106,19 @@ export function VehiclePhotoUploadGrid({
         return sideImage;
       case "rearImage":
         return rearImage;
+    }
+  }
+
+  function getExistingUrl(slotId: PhotoSlotConfig["id"]): string | null | undefined {
+    switch (slotId) {
+      case "frontImage":
+        return frontImageError ? null : existingFrontUrl;
+      case "angleImage":
+        return angleImageError ? null : existingAngleUrl;
+      case "sideImage":
+        return sideImageError ? null : existingSideUrl;
+      case "rearImage":
+        return rearImageError ? null : existingRearUrl;
     }
   }
 
@@ -179,6 +200,7 @@ export function VehiclePhotoUploadGrid({
                 fileType="image"
                 maxSizeMb={10}
                 value={value}
+                existingUrl={getExistingUrl(slot.id)}
                 onChange={onChange}
                 error={error}
                 disabled={disabled}

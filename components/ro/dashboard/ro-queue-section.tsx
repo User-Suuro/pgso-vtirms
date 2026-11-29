@@ -34,6 +34,11 @@ import {
   RoRequestStatusPill,
 } from "@/components/ro/shared/ro-request-badges";
 import { RoCancelRequestModal } from "@/components/ro/requests/ro-cancel-request-modal";
+import {
+  clusterByTravelOrder,
+  getGroupableTravelOrderKey,
+  type WithConvoyGroupMeta,
+} from "@/lib/convoy-grouping";
 import type { RoQueueItem } from "@/types/ro.types";
 
 interface RoQueueSectionProps {
@@ -58,7 +63,14 @@ export function RoQueueSection({
   const [cancelOpen, setCancelOpen] = useState(false);
   const [isEndorsing, setIsEndorsing] = useState(false);
 
-  const visibleRows = activeTab === "office" ? officeRequests : approvalQueue;
+  const visibleRows = useMemo(
+    () =>
+      clusterByTravelOrder(
+        activeTab === "office" ? officeRequests : approvalQueue,
+        (r) => r.travelOrderNo
+      ),
+    [activeTab, officeRequests, approvalQueue]
+  );
 
   const handleEndorse = async (item: RoQueueItem) => {
     try {
@@ -80,37 +92,73 @@ export function RoQueueSection({
     }
   };
 
-  const columns: DataGridColumn<RoQueueItem>[] = useMemo(
+  const columns: DataGridColumn<WithConvoyGroupMeta<RoQueueItem>>[] = useMemo(
     () => [
       {
         id: "ticket",
         header: "Request #",
         sortValue: (r) => r.identifier,
         sortable: true,
-        className: "w-[32%] sm:w-[21%]",
-        cell: (r) => (
-          <div className="min-w-0 space-y-1">
-            <Link
-              href={`/ro/requests/${encodeURIComponent(r.identifier)}`}
-              onClick={(e) => {
-                e.stopPropagation();
-                startRouteProgress();
-              }}
-              className="font-mono font-semibold text-xs sm:text-sm text-primary hover:underline block truncate"
-            >
-              {r.identifier}
-            </Link>
-            <span className="text-[11px] text-muted-foreground font-mono block truncate">
-              TO: {r.travelOrderNo}
-            </span>
-            <div className="pt-0.5">
-              <RoRequestCategoryBadges
-                requestType={r.requestType}
-                approvalMode={r.approvalMode}
-              />
-            </div>
-          </div>
-        ),
+        cellOverflowVisible: true,
+        className: "relative w-[32%] sm:w-[21%]",
+        cell: (r, _index, rowsInView) => {
+          const myTo = getGroupableTravelOrderKey(r.travelOrderNo);
+          const idx = rowsInView ? rowsInView.indexOf(r) : -1;
+          const prevTo =
+            idx > 0 && rowsInView
+              ? getGroupableTravelOrderKey(rowsInView[idx - 1].travelOrderNo)
+              : "";
+          const nextTo =
+            idx >= 0 && rowsInView && idx < rowsInView.length - 1
+              ? getGroupableTravelOrderKey(rowsInView[idx + 1].travelOrderNo)
+              : "";
+          const hasAbove = Boolean(myTo && prevTo === myTo);
+          const hasBelow = Boolean(myTo && nextTo === myTo);
+          const isConnected = hasAbove || hasBelow;
+
+          return (
+            <>
+              {isConnected && (
+                <span
+                  className={`absolute left-2 sm:left-3 w-0.5 bg-primary z-10 pointer-events-none ${
+                    hasAbove && hasBelow
+                      ? "-top-px -bottom-px"
+                      : hasBelow
+                        ? "top-4 -bottom-px"
+                        : "-top-px bottom-4"
+                  }`}
+                  aria-hidden="true"
+                />
+              )}
+              <div className={isConnected ? "pl-3 min-w-0 space-y-1" : "min-w-0 space-y-1"}>
+                <Link
+                  href={`/ro/requests/${encodeURIComponent(r.identifier)}`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    startRouteProgress();
+                  }}
+                  className="font-mono font-semibold text-xs sm:text-sm text-primary hover:underline block truncate"
+                >
+                  {r.identifier}
+                </Link>
+                <span className="text-[11px] text-muted-foreground font-mono block truncate">
+                  TO: {r.travelOrderNo}
+                </span>
+                <div className="pt-0.5 flex items-center gap-1.5 flex-wrap">
+                  {r.convoyBadge && (
+                    <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-blue-50 text-primary border border-blue-200 dark:bg-blue-500/10 dark:border-blue-500/20 whitespace-nowrap shrink-0">
+                      {r.convoyBadge}
+                    </span>
+                  )}
+                  <RoRequestCategoryBadges
+                    requestType={r.convoyBadge && r.requestType === "convoy" ? "own_vehicle" : r.requestType}
+                    approvalMode={r.approvalMode}
+                  />
+                </div>
+              </div>
+            </>
+          );
+        },
       },
       {
         id: "travelDate",
@@ -130,7 +178,7 @@ export function RoQueueSection({
         header: "Destination & Purpose",
         sortValue: (r) => r.destination,
         sortable: true,
-        className: "w-[38%] sm:w-[34%]",
+        className: "w-[34%] sm:w-[30%]",
         cell: (r) => (
           <div className="min-w-0 space-y-0.5">
             <p className="font-medium text-xs text-foreground truncate" title={r.destination}>
@@ -148,7 +196,7 @@ export function RoQueueSection({
         sortValue: (r) => `${r.plateNo} ${r.driverLabel}`,
         sortable: true,
         headerClassName: "hidden lg:table-cell",
-        className: "hidden lg:table-cell lg:w-[19%]",
+        className: "hidden lg:table-cell lg:w-[17%]",
         cell: (r) => (
           <div className="min-w-0 space-y-0.5">
             <p className="font-mono font-semibold text-xs text-foreground truncate" title={r.vehicleLabel}>
@@ -166,7 +214,7 @@ export function RoQueueSection({
         sortValue: (r) => r.statusLabel,
         sortable: true,
         align: "right",
-        className: "w-[30%] sm:w-[14%] text-right",
+        className: "w-[34%] sm:w-[20%] text-right",
         cell: (r) => (
           <RoRequestStatusPill
             label={r.statusLabel}

@@ -69,6 +69,7 @@ export function MobileNav({
                 <Link
                   key={link.href + link.label}
                   href={link.href}
+                  prefetch={link.href === "/ro/requests/new" ? false : undefined}
                   onClick={() => {
                     if (!isActive) startRouteProgress();
                     onLinkClick?.(link);
@@ -127,6 +128,7 @@ export function MobileNav({
                 <Link
                   key={link.href + link.label}
                   href={link.href}
+                  prefetch={link.href === "/ro/requests/new" ? false : undefined}
                   onClick={() => {
                     if (!isActive) startRouteProgress();
                     onLinkClick?.(link);

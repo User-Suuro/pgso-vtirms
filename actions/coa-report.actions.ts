@@ -76,6 +76,12 @@ export async function getCoaComplianceReportAction(): Promise<CoaReportData> {
     monthsMap.set(currentMonth.key, currentMonth.label);
 
     for (const tt of allTripTickets) {
+      if (
+        tt.status === "cancelled_pre_issuance" ||
+        tt.status === "voided_post_issuance"
+      ) {
+        continue;
+      }
       if (!tt.vehicleId) continue;
       const veh = vehicleById.get(tt.vehicleId);
       if (!veh) continue;
@@ -126,33 +132,6 @@ export async function getCoaComplianceReportAction(): Promise<CoaReportData> {
       }
     }
 
-    // Include commissioned vehicles with baseline telemetry if not yet referenced in active trips
-    for (const veh of allVehicles) {
-      const hasAnyEntry = Array.from(ledgerMap.values()).some(
-        (item) => item.plateNo === veh.plateNo
-      );
-      if (!hasAnyEntry && veh.status !== "condemned" && veh.status !== "inactive") {
-        const officeCode = extractAcronym(veh.assignedOffice);
-        const estLiters = Number(veh.tankCapacityLiters) > 0 ? Math.round(Number(veh.tankCapacityLiters) * 1.5) : 95;
-        const estKm = estLiters * 6;
-        ledgerMap.set(`BASE-${veh.id}`, {
-          id: `FUEL-BASE-${veh.id}`,
-          plateNo: veh.plateNo,
-          vehicleLabel: `${veh.brand} ${veh.model}`,
-          fuelType: veh.fuelType || "Diesel",
-          officeCode,
-          officeName: veh.assignedOffice,
-          risRef: "Standby Allocation",
-          tripTicketRef: "Periodic Patrol / Standby",
-          monthKey: currentMonth.key,
-          monthLabel: currentMonth.label,
-          litersConsumed: estLiters,
-          distanceKm: estKm,
-          routeNote: `Commissioned unit assigned to ${veh.assignedOffice}. Current odometer: ${veh.odometerKm.toLocaleString()} km.`,
-        });
-      }
-    }
-
     const fuelLedger = Array.from(ledgerMap.values()).sort(
       (a, b) => b.litersConsumed - a.litersConsumed
     );
@@ -174,9 +153,25 @@ export async function getCoaComplianceReportAction(): Promise<CoaReportData> {
     const nowMs = Date.now();
     const fortyFiveDaysMs = 45 * 24 * 60 * 60 * 1000;
 
-    for (const reg of allRegistrations) {
+    const latestRegByVeh = new Map<number, (typeof allRegistrations)[number]>();
+    for (const reg of [...allRegistrations].sort((a, b) => b.id - a.id)) {
+      const curr = latestRegByVeh.get(reg.vehicleId);
+      if (!curr || (curr.documentStatus === "pending_documents" && reg.documentStatus === "complete")) {
+        latestRegByVeh.set(reg.vehicleId, reg);
+      }
+    }
+    const latestInsByVeh = new Map<number, (typeof allInsurances)[number]>();
+    for (const ins of [...allInsurances].sort((a, b) => b.id - a.id)) {
+      const curr = latestInsByVeh.get(ins.vehicleId);
+      if (!curr || (curr.documentStatus === "pending_documents" && ins.documentStatus === "complete")) {
+        latestInsByVeh.set(ins.vehicleId, ins);
+      }
+    }
+
+    for (const reg of latestRegByVeh.values()) {
       if (!reg.expiryDate) continue;
       const veh = vehicleById.get(reg.vehicleId);
+      if (veh && (veh.status === "exempt_active" || veh.ownershipType === "donated")) continue;
       const { key, label } = getMonthKeyAndLabel(reg.expiryDate);
       const existing = expiryGroups.get(key) || {
         windowLabel: label,
@@ -196,7 +191,7 @@ export async function getCoaComplianceReportAction(): Promise<CoaReportData> {
       expiryGroups.set(key, existing);
     }
 
-    for (const ins of allInsurances) {
+    for (const ins of latestInsByVeh.values()) {
       if (!ins.expiryDate) continue;
       const veh = vehicleById.get(ins.vehicleId);
       const { key, label } = getMonthKeyAndLabel(ins.expiryDate);
@@ -252,6 +247,7 @@ export async function getCoaComplianceReportAction(): Promise<CoaReportData> {
     }
 
     for (const req of allTripRequests) {
+      if (req.status === "draft" || req.status === "cancelled") continue;
       const code = extractAcronym(req.requestingOffice);
       const existing = officeStatsMap.get(code) || {
         id: `OFC-${code}`,
@@ -289,7 +285,10 @@ export async function getCoaComplianceReportAction(): Promise<CoaReportData> {
     // 4. Driver Duty & Shift Log
     const driverLogs: CoaDriverLogRow[] = allDrivers.map((drv) => {
       const drvTrips = allTripTickets.filter(
-        (t) => t.driverId === drv.id || t.relayDriverId === drv.id
+        (t) =>
+          t.status !== "cancelled_pre_issuance" &&
+          t.status !== "voided_post_issuance" &&
+          (t.driverId === drv.id || t.relayDriverId === drv.id)
       );
       let kmTotal = 0;
       let ratingSum = 0;

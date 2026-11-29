@@ -42,6 +42,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { completeTripAction } from "@/actions/trip-ticket.actions";
+import { isSinglePassLiquidation } from "@/lib/trip-liquidation-mode";
 import { startRouteProgress } from "@/components/layout/progressive-loading-bar";
 import { formatDate } from "@/lib/format-date";
 import { getOfficeShortcut } from "@/lib/format-office";
@@ -469,6 +470,12 @@ export function TripTicketsPageView({ initialData }: TripTicketsPageViewProps) {
   );
 
   const handleCompleteTrip = useCallback(async (dispatch: ActiveDispatchRecord) => {
+    if (!isSinglePassLiquidation(dispatch)) {
+      toast.info("Awaiting Requesting Office", {
+        description: `${dispatch.requestingOffice} RO marks this trip returned together with the initial liquidation.`,
+      });
+      return;
+    }
     try {
       const res = await completeTripAction(dispatch.id);
       if (res.success) {

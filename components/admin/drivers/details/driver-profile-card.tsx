@@ -2,6 +2,7 @@
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { User, Calendar, CheckCircle, Envelope } from "@phosphor-icons/react/dist/ssr";
+import { UserAvatar } from "@/components/shared/user-avatar";
 import type { DriverItem } from "@/types/driver.types";
 
 interface DriverProfileCardProps {
@@ -49,9 +50,13 @@ export function DriverProfileCard({ driver }: DriverProfileCardProps) {
         {/* Avatar & Driver Identity */}
         <div className="flex items-center gap-4">
           <div className="relative shrink-0">
-            <div className="size-16 rounded-full bg-muted border border-border flex items-center justify-center text-foreground font-bold text-lg sm:text-xl">
-              {initials}
-            </div>
+            <UserAvatar
+              name={driver.fullName}
+              avatarText={initials}
+              avatarUrl={driver.avatarUrl}
+              className="size-16 text-lg sm:text-xl border border-border"
+              fallbackClassName="bg-muted text-foreground"
+            />
             <div
               className={`absolute bottom-0 right-0 size-4 rounded-full border-2 border-background flex items-center justify-center ${
                 driver.dutyStatus === "on_leave"
@@ -69,8 +74,23 @@ export function DriverProfileCard({ driver }: DriverProfileCardProps) {
               {driver.fullName}
             </h2>
             <p className="text-xs sm:text-sm text-muted-foreground mt-0.5 truncate">
-              {driver.position || "Driver II"} • {driver.employmentType || "Regular / Plantilla"} ({driver.yearsOfService || "Provincial Driver"})
+              {driver.position || "Driver II"} &bull; {driver.employmentType || "Regular / Plantilla"} (
+              {(() => {
+                const raw = (driver.yearsOfService || "").trim();
+                if (!raw) return "Provincial Driver";
+                if (/^\d+$/.test(raw)) {
+                  return Number(raw) === 1 ? "1 year" : `${raw} years`;
+                }
+                return raw;
+              })()}
+              )
             </p>
+            {driver.assignedVehiclePlate && (
+              <p className="text-xs text-primary font-medium mt-0.5 truncate">
+                Assigned Unit: {driver.assignedVehiclePlate}
+                {driver.assignedVehicleModel ? ` (${driver.assignedVehicleModel})` : ""}
+              </p>
+            )}
             <p className="text-xs font-mono text-muted-foreground font-semibold mt-1">
               ID: {driver.employeeId}
             </p>
@@ -97,9 +117,19 @@ export function DriverProfileCard({ driver }: DriverProfileCardProps) {
             <p className="text-xs text-foreground font-medium">
               Purpose: <span className="font-normal text-muted-foreground">{driver.leavePurpose || "Official Leave"}</span>
             </p>
-            {driver.leaveReturnDate && (
+            {(driver.leaveStartDate || driver.leaveReturnDate) && (
               <p className="text-[11px] text-amber-700 dark:text-amber-300 font-mono">
-                Expected Return: <strong>{driver.leaveReturnDate}</strong>
+                {driver.leaveStartDate ? (
+                  <>
+                    Start: <strong>{driver.leaveStartDate}</strong>
+                    {driver.leaveReturnDate ? " • " : ""}
+                  </>
+                ) : null}
+                {driver.leaveReturnDate ? (
+                  <>
+                    Expected Return: <strong>{driver.leaveReturnDate}</strong>
+                  </>
+                ) : null}
               </p>
             )}
           </div>

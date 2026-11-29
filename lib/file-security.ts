@@ -1,6 +1,8 @@
 import "server-only";
 import crypto from "crypto";
+import { eq, sql } from "drizzle-orm";
 import { db } from "@/db";
+import * as schema from "@/db/schema";
 import type { AuthSessionUser } from "@/lib/auth";
 
 const FILE_ENCRYPTION_SECRET =
@@ -160,6 +162,7 @@ export interface FileAccessCheckResult {
   reason: string;
   contextType:
     | "office_logo"
+    | "user_avatar"
     | "vehicle_photo"
     | "driver_license"
     | "registration_doc"
@@ -283,6 +286,25 @@ export async function canAccessFile(
     };
   }
 
+  // 5a. Check if file is a User Profile Picture (Avatar)
+  const [avatarOwner] = await db
+    .select({ id: schema.users.id })
+    .from(schema.users)
+    .where(
+      schema.users.avatarImageId
+        ? eq(schema.users.avatarImageId, fileId)
+        : sql`avatar_image_id = ${fileId}`
+    )
+    .limit(1);
+  if (avatarOwner) {
+    return {
+      allowed: true,
+      status: 200,
+      reason: "Authenticated provincial personnel can view user profile pictures.",
+      contextType: "user_avatar",
+    };
+  }
+
   // 5. Check if file is a Driver License Photo or Signature Stamp
   const signatureOwner = await db.query.users.findFirst({
     where: (u, { eq }) => eq(u.signatureImageId, fileId),
@@ -399,14 +421,17 @@ export async function canAccessFile(
     };
   }
 
-  // 6. Check if file is a Vehicle Fleet Photo
+  // 6. Check if file is a Vehicle Registration Document (OR, CR, DV, OBR, Quotation, Emission, MVISR)
   const registrationDoc = await db.query.registrations.findFirst({
     where: (r, { or, eq }) =>
       or(
         eq(r.receiptFileId, fileId),
         eq(r.crFileId, fileId),
         eq(r.voucherFileId, fileId),
-        eq(r.emissionFileId, fileId)
+        eq(r.obrFileId, fileId),
+        eq(r.quotationFileId, fileId),
+        eq(r.emissionFileId, fileId),
+        eq(r.mvisrFileId, fileId)
       ),
   });
   if (registrationDoc) {
@@ -426,13 +451,17 @@ export async function canAccessFile(
     };
   }
 
-  // 7. Check if file is a GSIS Insurance Document (Policy, GSIS OR, Disbursement Voucher)
+  // 7. Check if file is a GSIS Insurance Document (Policy, OR, DV, OBR, Transmittal, Quotation, Bank Transfer)
   const insuranceDoc = await db.query.insurances.findFirst({
     where: (i, { or, eq }) =>
       or(
         eq(i.policyFileId, fileId),
         eq(i.receiptFileId, fileId),
-        eq(i.voucherFileId, fileId)
+        eq(i.voucherFileId, fileId),
+        eq(i.obrFileId, fileId),
+        eq(i.transmittalFileId, fileId),
+        eq(i.quotationFileId, fileId),
+        eq(i.bankTransferFileId, fileId)
       ),
   });
   if (insuranceDoc) {

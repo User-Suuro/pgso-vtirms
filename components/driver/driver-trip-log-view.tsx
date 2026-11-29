@@ -10,8 +10,10 @@ import {
   FloppyDisk,
   GasPump,
   Gauge,
+  Lock,
   MapPin,
   PenNib,
+  Play,
   Plus,
   Trash,
   Users,
@@ -25,13 +27,19 @@ import { DriverPwaBridge } from "@/components/driver/driver-pwa-bridge";
 import { DriverOfflinePhotoBox } from "@/components/driver/driver-offline-photo-box";
 import { DriverStopModal } from "@/components/driver/driver-stop-modal";
 import { DriverSignatureModal } from "@/components/driver/driver-signature-modal";
-import { submitDriverFieldLogAction } from "@/actions/driver-portal.actions";
+import { ConfirmationModal } from "@/components/shared/confirmation-modal";
+import {
+  startDriverTripAction,
+  submitDriverFieldLogAction,
+} from "@/actions/driver-portal.actions";
 import {
   clearTripDraftLocally,
   enqueueOfflineDriverAction,
+  getOfflineDriverQueue,
   loadTripDraftLocally,
   saveTripDraftLocally,
   useNetworkOnlineStatus,
+  useOfflineDriverQueue,
 } from "@/lib/driver-offline";
 import type {
   DriverPassengerSignoff,
@@ -77,10 +85,62 @@ export function DriverTripLogView({
 }: DriverTripLogViewProps) {
   const router = useRouter();
   const isOnline = useNetworkOnlineStatus();
+  const queue = useOfflineDriverQueue(userId);
+  const [isStartingTrip, setIsStartingTrip] = useState(false);
+  const isStartedOffline = queue.some(
+    (q) => q.type === "start_trip" && q.tripTicketId === trip.tripTicketId
+  );
+  const isTripFinished =
+    trip.status === "completed_awaiting_liquidation" ||
+    trip.status === "liquidated_closed" ||
+    trip.status === "cancelled_pre_issuance" ||
+    trip.status === "voided_post_issuance";
+  const canLogFieldTrip =
+    !isTripFinished && (trip.status !== "scheduled" || isStartedOffline);
 
   const initialDraft = useMemo<LocalTripLogDraft>(() => {
     const saved = loadTripDraftLocally<LocalTripLogDraft>(userId, trip.tripTicketId);
     if (saved) return saved;
+
+    const queuedSubmission = getOfflineDriverQueue(userId).find(
+      (q) => q.type === "submit_field_log" && q.tripTicketId === trip.tripTicketId
+    );
+    if (queuedSubmission && queuedSubmission.type === "submit_field_log") {
+      const p = queuedSubmission.payload;
+      return {
+        departureOdometer: p.departureOdometer,
+        arrivalOdometer: p.arrivalOdometer !== null ? String(p.arrivalOdometer) : "",
+        odometerDamaged: p.odometerDamaged,
+        estimatedDistanceKm:
+          p.estimatedDistanceKm !== null ? String(p.estimatedDistanceKm) : "",
+        odometerPhotoFileId: p.odometerPhotoFileId,
+        odometerPhotoUrl: trip.fieldLog.odometerPhotoUrl,
+        odometerPhotoName:
+          queuedSubmission.offlineOdometerFilename || trip.fieldLog.odometerPhotoName,
+        offlineOdometerDataUrl: queuedSubmission.offlineOdometerDataUrl || null,
+        fuelConsumedLiters: p.fuelConsumedLiters || "",
+        fuelReceiptNo: p.fuelReceiptNo || "",
+        fuelReceiptFileId: p.fuelReceiptFileId,
+        fuelReceiptUrl: trip.fieldLog.fuelReceiptUrl,
+        fuelReceiptName:
+          queuedSubmission.offlineFuelReceiptFilename || trip.fieldLog.fuelReceiptName,
+        offlineFuelReceiptDataUrl:
+          queuedSubmission.offlineFuelReceiptDataUrl || null,
+        stops: p.stops.map((s) => ({
+          orderIndex: s.orderIndex,
+          stopCategory: s.stopCategory,
+          fromPlace: s.fromPlace,
+          toPlace: s.toPlace,
+          departureTime: s.departureTime || "",
+          arrivalTime: s.arrivalTime || "",
+          kmsTravelled: s.kmsTravelled,
+          purpose: s.purpose || "",
+        })),
+        passengerSignoffs: p.passengerSignoffs,
+        notes: p.notes || "",
+      };
+    }
+
     return {
       departureOdometer: trip.fieldLog.departureOdometer,
       arrivalOdometer:
@@ -152,6 +212,7 @@ export function DriverTripLogView({
   const [newPassengerName, setNewPassengerName] = useState("");
   const [newPassengerRole, setNewPassengerRole] = useState("");
   const [showAddPassenger, setShowAddPassenger] = useState(false);
+  const [isConfirmCompleteOpen, setIsConfirmCompleteOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Auto-persist local working draft on device
@@ -303,6 +364,121 @@ export function DriverTripLogView({
     }
   };
 
+  const handleStartTripNow = async () => {
+    if (trip.isStartLocked) {
+      toast.error("Dispatch Window Locked", {
+        description:
+          trip.scheduleFlagReason ||
+          "Coordinate with PGSO TTP to reschedule the travel date before starting.",
+      });
+      return;
+    }
+
+    if (!isOnline) {
+      enqueueOfflineDriverAction(userId, {
+        id: `start-${trip.tripTicketId}`,
+        type: "start_trip",
+        tripTicketId: trip.tripTicketId,
+        tripTicketNumber: trip.tripTicketNumber,
+        createdAt: new Date().toISOString(),
+      });
+      toast.info("Trip Started Offline", {
+        description: `${trip.tripTicketNumber} queued locally. Field log is now unlocked.`,
+      });
+      return;
+    }
+
+    try {
+      setIsStartingTrip(true);
+      const res = await startDriverTripAction({ tripTicketId: trip.tripTicketId });
+      if (!res.success) {
+        toast.error("Unable to Start Trip", { description: res.error });
+        return;
+      }
+      toast.success("Trip Started", { description: res.message });
+      router.refresh();
+    } finally {
+      setIsStartingTrip(false);
+    }
+  };
+
+  if (!canLogFieldTrip) {
+    return (
+      <div className="max-w-2xl mx-auto space-y-5 pb-12">
+        <DriverPwaBridge userId={userId} portalData={portalData} />
+
+        <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs sm:text-sm">
+          <Link href="/driver" className="font-bold text-primary hover:underline">
+            My Trips
+          </Link>
+          <CaretRight className="size-4 text-muted-foreground shrink-0" />
+          <Link
+            href={`/driver/trips/${encodeURIComponent(trip.tripTicketNumber)}`}
+            className="font-mono font-bold text-primary hover:underline truncate"
+          >
+            {trip.tripTicketNumber}
+          </Link>
+          <CaretRight className="size-4 text-muted-foreground shrink-0" />
+          <span className="font-bold text-foreground truncate">Field Log</span>
+        </nav>
+
+        <section className="rounded-xl border border-border bg-card p-5 sm:p-6 shadow-xs space-y-4 text-xs">
+          <div className="flex items-start gap-3">
+            <div className="size-10 rounded-lg bg-amber-500/10 text-amber-600 flex items-center justify-center shrink-0">
+              {isTripFinished || trip.isStartLocked ? (
+                <Lock className="size-5" />
+              ) : (
+                <Play className="size-5" />
+              )}
+            </div>
+            <div className="space-y-1">
+              <h1 className="text-base font-bold text-foreground">
+                {isTripFinished
+                  ? "Field Trip Log Closed"
+                  : trip.isStartLocked
+                    ? "Field Trip Log Locked"
+                    : "Start Trip Before Logging Field Updates"}
+              </h1>
+              <p className="text-muted-foreground leading-relaxed">
+                {isTripFinished
+                  ? "This trip has already been completed and submitted for RO / PGSO liquidation."
+                  : trip.isStartLocked
+                    ? trip.scheduleFlagReason ||
+                      "Starting this trip is locked until PGSO TTP updates the travel schedule."
+                    : "Tap Start Trip Now to begin your mission and unlock itinerary stops, arrival odometer, fuel receipts, and passenger signatures."}
+              </p>
+            </div>
+          </div>
+
+          <div className="space-y-2 pt-1">
+            {!isTripFinished && !trip.isStartLocked && (
+              <Button
+                type="button"
+                disabled={isStartingTrip}
+                onClick={() => void handleStartTripNow()}
+                className="w-full h-11 text-xs sm:text-sm font-bold gap-2 cursor-pointer"
+              >
+                <Play className="size-4" />
+                <span>
+                  {isStartingTrip
+                    ? "Starting Trip..."
+                    : `Start Trip Now (${trip.startTimeLabel})`}
+                </span>
+              </Button>
+            )}
+            <Link
+              href="/driver"
+              className="w-full h-10 px-4 rounded-lg border border-border bg-card hover:bg-muted text-foreground font-semibold text-xs inline-flex items-center justify-center gap-1.5 transition-colors"
+            >
+              <ArrowLeft className="size-4" />
+              <span>Back to My Trips</span>
+            </Link>
+          </div>
+        </section>
+      </div>
+    );
+  }
+
   return (
     <div className="max-w-2xl mx-auto space-y-5 pb-12">
       <DriverPwaBridge userId={userId} portalData={portalData} />
@@ -368,8 +544,8 @@ export function DriverTripLogView({
           </div>
 
           {!odometerDamaged ? (
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+              <div className="space-y-2">
                 <label htmlFor="dep-odom" className="block text-xs font-bold text-foreground">
                   Departure Odometer (km)
                 </label>
@@ -384,7 +560,7 @@ export function DriverTripLogView({
                   className="h-10 text-xs font-mono"
                 />
               </div>
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 <label htmlFor="arr-odom" className="block text-xs font-bold text-foreground">
                   Return Odometer (km) <span className="text-destructive">*</span>
                 </label>
@@ -531,16 +707,17 @@ export function DriverTripLogView({
         </div>
 
         <div className="p-4 sm:p-6 space-y-4 text-xs">
-          <div className="grid grid-cols-2 gap-3">
-            <div className="p-3 rounded-lg border border-border bg-muted/20 space-y-0.5">
-              <p className="text-[11px] text-muted-foreground">
-                Authorized RIS {trip.risNumber ? `#${trip.risNumber}` : ""}
-              </p>
-              <p className="font-mono font-bold text-foreground">
-                {trip.allocatedFuelLabel}
-              </p>
-            </div>
-            <div className="space-y-1.5">
+          <div className="p-3 rounded-lg border border-border bg-muted/20 flex items-center justify-between gap-3 flex-wrap">
+            <span className="text-[11px] font-medium text-muted-foreground">
+              Authorized RIS {trip.risNumber ? `#${trip.risNumber}` : ""}
+            </span>
+            <span className="font-mono font-bold text-foreground">
+              {trip.allocatedFuelLabel}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+            <div className="space-y-2">
               <label htmlFor="actual-fuel" className="block text-xs font-bold text-foreground">
                 Fuel Consumed / Pumped (L)
               </label>
@@ -555,20 +732,20 @@ export function DriverTripLogView({
                 className="h-10 text-xs font-mono"
               />
             </div>
-          </div>
 
-          <div className="space-y-1.5">
-            <label htmlFor="fuel-stub" className="block text-xs font-bold text-foreground">
-              Fuel Station Receipt / Stub #
-            </label>
-            <Input
-              id="fuel-stub"
-              maxLength={80}
-              value={fuelReceiptNo}
-              onChange={(e) => setFuelReceiptNo(e.target.value)}
-              placeholder="e.g., OR-2026-99104"
-              className="h-10 text-xs font-mono"
-            />
+            <div className="space-y-2">
+              <label htmlFor="fuel-stub" className="block text-xs font-bold text-foreground">
+                Fuel Station Receipt / Stub #
+              </label>
+              <Input
+                id="fuel-stub"
+                maxLength={80}
+                value={fuelReceiptNo}
+                onChange={(e) => setFuelReceiptNo(e.target.value)}
+                placeholder="e.g., OR-101, OR-102"
+                className="h-10 text-xs font-mono"
+              />
+            </div>
           </div>
 
           <DriverOfflinePhotoBox
@@ -624,7 +801,7 @@ export function DriverTripLogView({
         <div className="divide-y divide-border text-xs">
           {showAddPassenger && (
             <div className="p-4 bg-muted/20 space-y-3">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <Input
                   value={newPassengerName}
                   maxLength={120}
@@ -742,7 +919,15 @@ export function DriverTripLogView({
           <Button
             type="button"
             disabled={isSubmitting}
-            onClick={() => void handleSubmit(true)}
+            onClick={() => {
+              if (!odometerDamaged && (arrivalNum === null || Number.isNaN(arrivalNum) || arrivalNum < departureOdometer)) {
+                toast.error("Check Return Odometer", {
+                  description: "Enter a return odometer reading greater than or equal to departure.",
+                });
+                return;
+              }
+              setIsConfirmCompleteOpen(true);
+            }}
             className="h-11 text-xs sm:text-sm font-bold gap-1.5 cursor-pointer"
           >
             <CheckCircle className="size-4" />
@@ -780,6 +965,26 @@ export function DriverTripLogView({
                 : p
             )
           );
+        }}
+      />
+
+      <ConfirmationModal
+        isOpen={isConfirmCompleteOpen}
+        onOpenChange={(open) => {
+          if (!open && !isSubmitting) setIsConfirmCompleteOpen(false);
+        }}
+        title={isOnline ? "Submit Completed Trip Log?" : "Queue Offline Field Log?"}
+        description={
+          isOnline
+            ? `Submit completed trip log for ${trip.tripTicketNumber} and mark vehicle return for PGSO/RO post-trip liquidation?`
+            : `Save completed trip log for ${trip.tripTicketNumber} offline and sync automatically once internet connection returns?`
+        }
+        confirmText={isOnline ? "Confirm & Submit Trip" : "Confirm Offline Queue"}
+        variant="primary"
+        isLoading={isSubmitting}
+        onConfirm={async () => {
+          setIsConfirmCompleteOpen(false);
+          await handleSubmit(true);
         }}
       />
     </div>

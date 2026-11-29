@@ -60,5 +60,12 @@ export default async function VehicleProfilePage({
     notFound();
   }
 
-  return <VehicleProfilePageView vehicle={vehicle} isReadOnly={session.role !== "irp"} />;
+  return (
+    <VehicleProfilePageView
+      vehicle={vehicle}
+      isReadOnly={session.role !== "irp"}
+      canEdit={session.role === "admin" || session.role === "irp"}
+      isIrp={session.role === "irp"}
+    />
+  );
 }

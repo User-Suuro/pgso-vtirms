@@ -62,7 +62,7 @@ export async function getRoDashboardDataAction(): Promise<RoDashboardData> {
     .where(
       and(
         eq(schema.officeHeadDelegations.oicUserId, session.id),
-        eq(schema.officeHeadDelegations.status, "active"),
+        inArray(schema.officeHeadDelegations.status, ["active", "scheduled"]),
         lte(schema.officeHeadDelegations.startDate, new Date(todayStr)),
         gte(schema.officeHeadDelegations.endDate, new Date(todayStr))
       )
@@ -129,7 +129,8 @@ export async function getRoDashboardDataAction(): Promise<RoDashboardData> {
     const statusMeta = mapQueueStatus(
       req.status,
       linked?.tt.status || null,
-      Boolean(req.isEmergency)
+      Boolean(req.isEmergency),
+      Boolean(linked?.liq)
     );
 
     const plateNo = activeVeh
@@ -301,13 +302,17 @@ export async function getRoDashboardDataAction(): Promise<RoDashboardData> {
       .from(schema.users)
       .where(eq(schema.users.id, liveOic.oicUserId));
     if (oicUser) {
+      const effectiveOicStatus =
+        liveOic.status === "scheduled" && toIsoDateOnly(liveOic.startDate) <= todayStr
+          ? "active"
+          : liveOic.status;
       activeOicSummary = {
         id: liveOic.id,
         oicName: oicUser.fullName,
         oicEmployeeId: oicUser.employeeId,
         windowLabel: `${formatDate(liveOic.startDate)} – ${formatDate(liveOic.endDate)}`,
         reason: liveOic.reason,
-        status: liveOic.status,
+        status: effectiveOicStatus,
       };
     }
   }

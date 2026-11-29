@@ -5,6 +5,7 @@ import { getSession } from "@/lib/auth";
 import { checkDatabaseConnection } from "@/lib/db-health";
 import { getOfficesAction } from "@/actions/office.actions";
 import { getDriversAction } from "@/actions/driver.actions";
+import { getVehiclesAction } from "@/actions/vehicle.actions";
 import { CreateDriverForm } from "@/components/admin/drivers/new/create-driver-form";
 
 export const metadata: Metadata = {
@@ -31,9 +32,10 @@ export default async function NewDriverPage() {
     redirect("/unauthorized");
   }
 
-  const [offices, drivers] = await Promise.all([
+  const [offices, drivers, vehicles] = await Promise.all([
     getOfficesAction(),
     getDriversAction(),
+    getVehiclesAction(),
   ]);
 
   const officeOptions = offices.map((o) => ({
@@ -43,9 +45,21 @@ export default async function NewDriverPage() {
     logoUrl: o.logoUrl,
   }));
 
+  const vehicleOptions = vehicles.map((v) => ({
+    id: v.id,
+    plateNo: v.plateNo,
+    brand: v.brand,
+    model: v.model,
+    assignedOffice: v.assignedOffice,
+  }));
+
   return (
     <main className="p-4 sm:p-6 lg:p-8">
-      <CreateDriverForm offices={officeOptions} existingDriversCount={drivers.length} />
+      <CreateDriverForm
+        offices={officeOptions}
+        vehicles={vehicleOptions}
+        existingDriversCount={drivers.length}
+      />
     </main>
   );
 }

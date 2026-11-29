@@ -21,9 +21,12 @@ import {
 import { toggleUserStatusAction } from "@/actions/user.actions";
 import { InactivityPolicyModal } from "./inactivity-policy-modal";
 import { startRouteProgress } from "@/components/layout/progressive-loading-bar";
+import { UserAvatar } from "@/components/shared/user-avatar";
 import type { users } from "@/db/schema";
 
-type UserRecord = typeof users.$inferSelect;
+type UserRecord = typeof users.$inferSelect & {
+  avatarUrl?: string | null;
+};
 
 interface UserTableSectionProps {
   users: UserRecord[];
@@ -78,6 +81,10 @@ export function UserTableSection({
     initialInactivityThreshold
   );
   const [isPolicyModalOpen, setIsPolicyModalOpen] = useState<boolean>(false);
+  const directoryUsers = useMemo(
+    () => users.filter((u) => u.role !== "driver"),
+    [users]
+  );
 
   const handleToggleStatus = useCallback(
     async (userId: number, targetActive: boolean, fullName: string) => {
@@ -128,9 +135,13 @@ export function UserTableSection({
             .toUpperCase();
           return (
             <div className="flex items-center gap-3 py-1 min-w-0">
-              <div className="size-8 rounded-full bg-muted border border-border text-foreground flex items-center justify-center font-semibold text-xs shrink-0">
-                {initials}
-              </div>
+              <UserAvatar
+                name={u.fullName}
+                avatarText={initials}
+                avatarUrl={u.avatarUrl}
+                className="size-8 text-xs border border-border"
+                fallbackClassName="bg-muted text-foreground"
+              />
               <div className="space-y-0.5 min-w-0">
                 <Link
                   href={`/users/${encodeURIComponent(u.employeeId)}`}
@@ -349,14 +360,14 @@ export function UserTableSection({
             </Button>
 
             <Badge variant="outline" className="text-xs font-semibold h-8 px-2.5">
-              {users.length} {users.length === 1 ? "User" : "Users"}
+              {directoryUsers.length} {directoryUsers.length === 1 ? "User" : "Users"}
             </Badge>
           </div>
         </CardHeader>
 
         <CardContent className="p-0">
           <DataGrid<UserRecord>
-            data={users}
+            data={directoryUsers}
             columns={columns}
             isLoading={isLoading}
             searchKey={(u) =>

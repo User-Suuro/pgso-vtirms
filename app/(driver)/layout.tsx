@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
 import { checkDatabaseConnection } from "@/lib/db-health";
 import { AppShell } from "@/components/layout/app-shell";
+import { DriverOfflineRouteProvider } from "@/components/driver/driver-offline-route-provider";
 
 export const instant = false;
 
@@ -24,5 +25,11 @@ export default async function DriverLayout({
     redirect("/unauthorized");
   }
 
-  return <AppShell session={session}>{children}</AppShell>;
+  return (
+    <AppShell session={session}>
+      <DriverOfflineRouteProvider userId={session.id}>
+        {children}
+      </DriverOfflineRouteProvider>
+    </AppShell>
+  );
 }

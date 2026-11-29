@@ -30,6 +30,23 @@ export type InsuranceStatus =
 
 export type DocumentStatus = "pending_documents" | "complete";
 
+export interface VehicleActivityChange {
+  field: string;
+  before: string;
+  after: string;
+}
+
+export interface VehicleActivityItem {
+  id: number;
+  actionType: "created" | "edited" | "status_changed" | "renewal_logged";
+  actorName: string;
+  actorRole: string;
+  summary: string;
+  note: string | null;
+  changes: VehicleActivityChange[];
+  createdAt: string;
+}
+
 export interface VehicleRegistrationInfo {
   id: number;
   registrationOrNo: string | null;
@@ -37,7 +54,11 @@ export interface VehicleRegistrationInfo {
   mvFileNo: string | null;
   emissionOrNo: string | null;
   disbursementVoucherNo: string | null;
+  obligationRequestNo?: string | null;
   checkNo: string | null;
+  chequeReleaseDate?: string | null;
+  quotationRefNo?: string | null;
+  quotationAmount?: string | null;
   ltoAmount: string | null;
   dateRegistered: string | null;
   expiryDate: string | null;
@@ -50,6 +71,12 @@ export interface VehicleRegistrationInfo {
   voucherFileId: number | null;
   voucherFileUrl?: string | null;
   voucherFileName?: string | null;
+  obrFileId?: number | null;
+  obrFileUrl?: string | null;
+  obrFileName?: string | null;
+  quotationFileId?: number | null;
+  quotationFileUrl?: string | null;
+  quotationFileName?: string | null;
   emissionFileId: number | null;
   emissionFileUrl?: string | null;
   emissionFileName?: string | null;
@@ -70,7 +97,14 @@ export interface VehicleInsuranceInfo {
   cocNo: string | null;
   gsisOrNo: string | null;
   disbursementVoucherNo: string | null;
+  obligationRequestNo?: string | null;
+  transmittalMethod?: "physical" | "digital" | null;
+  transmittalDate?: string | null;
+  quotationRefNo?: string | null;
+  quotationAmount?: string | null;
   checkNo: string | null;
+  bankTransferRefNo?: string | null;
+  bankTransferDate?: string | null;
   gsisAmount: string | null;
   dateInsured: string | null;
   expiryDate: string | null;
@@ -83,6 +117,18 @@ export interface VehicleInsuranceInfo {
   voucherFileId: number | null;
   voucherFileUrl?: string | null;
   voucherFileName?: string | null;
+  obrFileId?: number | null;
+  obrFileUrl?: string | null;
+  obrFileName?: string | null;
+  transmittalFileId?: number | null;
+  transmittalFileUrl?: string | null;
+  transmittalFileName?: string | null;
+  quotationFileId?: number | null;
+  quotationFileUrl?: string | null;
+  quotationFileName?: string | null;
+  bankTransferFileId?: number | null;
+  bankTransferFileUrl?: string | null;
+  bankTransferFileName?: string | null;
   documentStatus: DocumentStatus;
   status: InsuranceStatus;
   remarks: string | null;
@@ -125,6 +171,7 @@ export interface VehicleWithDetails {
   latestInsurance: VehicleInsuranceInfo | null;
   expiringRegistration?: VehicleRegistrationInfo | null;
   expiringInsurance?: VehicleInsuranceInfo | null;
+  activityLogs?: VehicleActivityItem[];
 }
 
 export interface VehicleFilterState {

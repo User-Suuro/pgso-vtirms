@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isValidPersonName, isValidPhoneNumber } from "@/lib/validation-patterns";
 
 export const userProvisioningSchema = z.object({
   employeeId: z
@@ -8,8 +9,11 @@ export const userProvisioningSchema = z.object({
     .or(z.literal("")),
   fullName: z
     .string()
-    .min(2, { message: "Enter the complete full name with title/suffix" })
-    .max(60, { message: "Full name cannot exceed 60 characters" }),
+    .trim()
+    .max(60, { message: "Full name cannot exceed 60 characters" })
+    .refine(isValidPersonName, {
+      message: "Enter full name (First and Last name, e.g. Juan Dela Cruz)",
+    }),
   email: z
     .string()
     .min(1, { message: "Enter the official provincial email" })
@@ -17,10 +21,9 @@ export const userProvisioningSchema = z.object({
     .max(80, { message: "Email cannot exceed 80 characters" }),
   contactNumber: z
     .string()
-    .min(1, { message: "Enter the official contact number" })
-    .max(20, { message: "Contact number cannot exceed 20 characters" })
-    .regex(/^[0-9+()-\s]{7,20}$/, {
-      message: "Enter a valid phone number (e.g. 0919-552-3341)",
+    .trim()
+    .refine(isValidPhoneNumber, {
+      message: "Enter a valid phone number (7-13 digits, e.g. 0919-552-3341)",
     }),
   capitolOffice: z
     .string()

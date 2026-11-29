@@ -1,24 +1,82 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft, FileArrowDown, Power, CaretRight } from "@phosphor-icons/react/dist/ssr";
+import { ArrowLeft, FileArrowDown, Power, CaretRight, PencilSimple } from "@phosphor-icons/react/dist/ssr";
 import { Button } from "@/components/ui/button";
+import { openPrintSummaryTab } from "@/lib/export-print";
 import { toast } from "@/lib/toast";
 import type { DriverItem } from "@/types/driver.types";
 
 interface DriverProfileHeaderProps {
   driver: DriverItem;
+  canEdit?: boolean;
   onOpenDutyModal: () => void;
 }
 
 export function DriverProfileHeader({
   driver,
+  canEdit = false,
   onOpenDutyModal,
 }: DriverProfileHeaderProps) {
   function handleDownloadDossier() {
-    toast.success("Driver Dossier Ready", {
-      description: `Official provincial qualification dossier for ${driver.fullName} compiled.`,
+    const dutyText =
+      driver.dutyStatus === "on_leave"
+        ? "On Official Leave"
+        : driver.dutyStatus === "on_duty"
+        ? "Active On-Duty"
+        : "Standby Ready Pool";
+    const serviceText = /^\d+$/.test((driver.yearsOfService || "").trim())
+      ? `${driver.yearsOfService} ${Number(driver.yearsOfService) === 1 ? "year" : "years"}`
+      : driver.yearsOfService || "Provincial Driver";
+
+    const opened = openPrintSummaryTab({
+      title: `Certified Driver Dossier — ${driver.fullName}`,
+      subtitle: `${driver.position || "Driver II"} • ${driver.capitolOffice}`,
+      metrics: [
+        { label: "Employee ID", value: driver.employeeId },
+        { label: "Duty Status", value: dutyText },
+        { label: "LTO License No.", value: driver.licenseNo || "None recorded" },
+        { label: "License Expiry", value: driver.licenseExpiry || "N/A" },
+      ],
+      sections: [
+        {
+          heading: "Personnel & Assignment Details",
+          rows: [
+            { label: "Full Name", value: driver.fullName },
+            { label: "Designation / Rank", value: driver.position || "Driver II" },
+            { label: "Appointment Status", value: driver.employmentType || "Regular / Plantilla" },
+            { label: "Years of Service", value: serviceText },
+            { label: "Assigned Department", value: driver.capitolOffice || "PGSO" },
+            {
+              label: "Assigned Dedicated Vehicle",
+              value: driver.assignedVehiclePlate
+                ? `${driver.assignedVehiclePlate}${driver.assignedVehicleModel ? ` (${driver.assignedVehicleModel})` : ""}`
+                : "Central Pool / Unassigned",
+            },
+            { label: "Official Email", value: driver.email || "—" },
+            { label: "Contact Number", value: driver.contactNumber || "—" },
+            { label: "Medical Status", value: driver.medicalStatus || "Annual Physical Passed" },
+          ],
+        },
+        {
+          heading: "LTO Professional License Credentials",
+          rows: [
+            { label: "LTO License Number", value: driver.licenseNo || "None recorded" },
+            { label: "Restriction / DL Codes", value: driver.licenseType || "—" },
+            { label: "Expiration Date", value: driver.licenseExpiry || "—" },
+            { label: "License Standing", value: driver.licenseStatus.replace("_", " ").toUpperCase() },
+          ],
+        },
+      ],
+      referenceLabel: "Driver Employee ID",
+      referenceCode: driver.employeeId,
     });
+
+    if (!opened) {
+      toast.info("Pop-ups Blocked", {
+        description: "Allow pop-ups to open the printable driver dossier.",
+      });
+    }
   }
 
   const dutyBadge =
@@ -70,7 +128,17 @@ export function DriverProfileHeader({
         </div>
 
         {/* Action Controls */}
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {canEdit && (
+            <Link
+              href={`/drivers/${encodeURIComponent(driver.employeeId)}/edit`}
+              className="inline-flex items-center gap-1.5 h-9 px-3.5 text-xs font-semibold rounded-lg border border-border bg-card hover:bg-muted transition-colors text-foreground shadow-2xs"
+            >
+              <PencilSimple className="size-3.5" />
+              <span>Edit Driver Details</span>
+            </Link>
+          )}
+
           <Button
             type="button"
             variant="outline"

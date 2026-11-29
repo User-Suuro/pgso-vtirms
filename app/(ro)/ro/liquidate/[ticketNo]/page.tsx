@@ -5,6 +5,7 @@ import { getSession } from "@/lib/auth";
 import { checkDatabaseConnection } from "@/lib/db-health";
 import { getTripTicketByNumberAction } from "@/actions/trip-ticket.actions";
 import { getRoDashboardDataAction } from "@/actions/ro.actions";
+import { getSystemSettingsAction } from "@/actions/settings.actions";
 import { getOfficeShortcut } from "@/lib/format-office";
 import { LiquidatePageView } from "@/components/trip-tickets/liquidate/liquidate-page-view";
 
@@ -41,9 +42,10 @@ export default async function RoLiquidateTicketPage({
   const decodedId = decodeURIComponent(ticketNo).trim();
   if (!decodedId) notFound();
 
-  const [record, roData] = await Promise.all([
+  const [record, roData, settings] = await Promise.all([
     getTripTicketByNumberAction(decodedId),
     getRoDashboardDataAction(),
+    getSystemSettingsAction(),
   ]);
 
   if (!record) notFound();
@@ -64,5 +66,12 @@ export default async function RoLiquidateTicketPage({
     );
   }
 
-  return <LiquidatePageView record={record} portalMode="ro" />;
+  return (
+    <LiquidatePageView
+      record={record}
+      portalMode="ro"
+      fuelPriceDiesel={settings.fuelPriceDiesel || "68.50"}
+      fuelPriceGasoline={settings.fuelPriceGasoline || "66.20"}
+    />
+  );
 }

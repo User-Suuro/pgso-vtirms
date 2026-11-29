@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import {
   CalendarBlank,
@@ -30,6 +30,21 @@ interface WalkInRequestsTableProps {
   isLoading?: boolean;
 }
 
+const emptySubscribe = () => () => {};
+
+function getLocalTodayIso(): string {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(
+    now.getDate()
+  ).padStart(2, "0")}`;
+}
+
+function isRequestPastDue(r: TripRequestWithDetails, todayIso: string): boolean {
+  if (!todayIso || r.isEmergency) return false;
+  const endIso = (r.returnDate || r.departureDate || "").slice(0, 10);
+  return Boolean(endIso && endIso < todayIso);
+}
+
 export function WalkInRequestsTable({
   requests,
   onDispatch,
@@ -38,6 +53,7 @@ export function WalkInRequestsTable({
   isLoading = false,
 }: WalkInRequestsTableProps) {
   const router = useRouter();
+  const todayIso = useSyncExternalStore(emptySubscribe, getLocalTodayIso, () => "");
 
   const columns: DataGridColumn<TripRequestWithDetails>[] = useMemo(
     () => [
@@ -174,6 +190,18 @@ export function WalkInRequestsTable({
         sortable: true,
         className: "w-[25%] sm:w-[20%] md:w-[13%]",
         cell: (r) => {
+          if (isRequestPastDue(r, todayIso)) {
+            return (
+              <Badge
+                variant="outline"
+                className="text-xs font-medium border-destructive/30 text-destructive bg-destructive/10 gap-1 px-2 py-0.5"
+              >
+                <WarningCircle className="size-3" />
+                Invalidated
+              </Badge>
+            );
+          }
+
           if (r.status === "deficiency_flagged") {
             return (
               <Badge
@@ -228,6 +256,22 @@ export function WalkInRequestsTable({
         className: "hidden sm:table-cell sm:w-[20%] md:w-[12%]",
         headerClassName: "hidden sm:table-cell",
         cell: (r) => {
+          if (isRequestPastDue(r, todayIso)) {
+            return (
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-7 px-2.5 text-xs font-semibold border-destructive/30 text-destructive hover:bg-destructive/10 cursor-pointer"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  router.push(`/trip-tickets/dispatch/${encodeURIComponent(r.requestNumber)}`);
+                }}
+              >
+                <span>View</span>
+              </Button>
+            );
+          }
+
           if (r.status === "deficiency_flagged") {
             return (
               <Button
@@ -280,7 +324,7 @@ export function WalkInRequestsTable({
         },
       },
     ],
-    [router, onReturnDeficiency, onDispatch]
+    [router, onReturnDeficiency, onDispatch, todayIso]
   );
 
   const rowActions: DataGridRowAction<TripRequestWithDetails>[] = useMemo(

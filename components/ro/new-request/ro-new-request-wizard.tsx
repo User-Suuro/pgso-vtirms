@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormProvider, useForm } from "react-hook-form";
@@ -8,8 +8,19 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useSingleFormError } from "@/hooks/use-single-form-error";
 import { CaretRight, Check, ListBullets, Warning } from "@phosphor-icons/react/dist/ssr";
 import { toast } from "@/lib/toast";
-import { Form } from "@/components/ui/form";
 import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
+import { Form } from "@/components/ui/form";
+import { ConfirmationModal } from "@/components/shared/confirmation-modal";
+import {
+  getRoScheduleAvailabilityAction,
   resubmitRoFullRequestAction,
   submitRoRequestAction,
 } from "@/actions/ro.actions";
@@ -61,23 +72,31 @@ export function RoNewRequestWizard({
   const [borrowedFiles, setBorrowedFiles] = useState<Record<number, BorrowedFileMap>>(
     editPayload
       ? {
-          0: {
-            agreement: editPayload.borrowedFiles.agreement || null,
-            orcr: editPayload.borrowedFiles.orcr || null,
-            license: editPayload.borrowedFiles.license || null,
-          },
-        }
+        0: {
+          agreement: editPayload.borrowedFiles.agreement || null,
+          orcr: editPayload.borrowedFiles.orcr || null,
+          license: editPayload.borrowedFiles.license || null,
+        },
+      }
       : {}
   );
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [pendingSubmitValues, setPendingSubmitValues] =
+    useState<RoNewRequestInput | null>(null);
   const [isFinalizing, setIsFinalizing] = useState(false);
   const [isSameToLocked, setIsSameToLocked] = useState(false);
   const [submittedSummary, setSubmittedSummary] =
     useState<RoSubmittedBatchSummary | null>(null);
   const [batchRequestNumbers, setBatchRequestNumbers] = useState<string[]>([]);
   const [draftTravelOrderNo, setDraftTravelOrderNo] = useState<string>("");
+  const [pendingNavHref, setPendingNavHref] = useState<string | null>(null);
+  const [discardDialogOpen, setDiscardDialogOpen] = useState(false);
+  const [busyVehicleIds, setBusyVehicleIds] = useState<number[]>([]);
+  const [busyDriverIds, setBusyDriverIds] = useState<number[]>([]);
   const activeDraftToRef = useRef<string>("");
   const activeDraftReqNosRef = useRef<string[]>([]);
+  const submittedSummaryRef = useRef<RoSubmittedBatchSummary | null>(null);
+  const allowLeaveRef = useRef(false);
 
   const preselectedVeh = initialVehicleId
     ? options.officeVehicles.find((v) => v.id === initialVehicleId)
@@ -86,14 +105,11 @@ export function RoNewRequestWizard({
 
   const todayIso = options.todayIso || editPayload?.values.departureDate || "2026-01-01";
 
-  const form = useForm<RoNewRequestInput>({
-    resolver: zodResolver(roNewRequestSchema),
-    mode: "onTouched",
-    reValidateMode: "onChange",
-    defaultValues: editPayload?.values ?? {
+  const buildBlankDefaultValues = useCallback(
+    (preserveInitialParams = false): RoNewRequestInput => ({
       isEmergency: false,
       urgentReason: "",
-      travelOrderNo: initialTravelOrderNo || "",
+      travelOrderNo: preserveInitialParams ? initialTravelOrderNo || "" : "",
       travelOrderDateIssued: todayIso,
       approvingAuthority: "Don Eduardo S. Padilla (Provincial Administrator / By Authority)",
       travelOrderFileId: null,
@@ -119,7 +135,7 @@ export function RoNewRequestWizard({
       poolTerrain: "Paved National Highway / Daet Town Center",
       ownUnits: [
         {
-          vehicleId: defaultVehicleId,
+          vehicleId: preserveInitialParams ? defaultVehicleId : 0,
           driverId: options.officeDrivers[0]?.id ?? 0,
           relayDriverId: null,
           fuelLiters: "40",
@@ -130,7 +146,7 @@ export function RoNewRequestWizard({
           seaterCount: 8,
           preferredVehicleType: "Passenger Van (12-15 Seaters • HiAce)",
           cargoSpecs: "",
-          vehicleId: preselectedVeh?.id ?? null,
+          vehicleId: preserveInitialParams ? preselectedVeh?.id ?? null : null,
           driverId: options.officeDrivers[0]?.id ?? null,
           fuelLiters: "40",
         },
@@ -141,7 +157,7 @@ export function RoNewRequestWizard({
           plateNo: "",
           model: "",
           vehicleType: "15-Seater Passenger Van",
-          driverSource: "own",
+          driverSource: options.officeDrivers.length > 0 ? "own" : "external",
           driverId: options.officeDrivers[0]?.id ?? null,
           externalDriverName: "",
           externalDriverLicense: "",
@@ -152,26 +168,269 @@ export function RoNewRequestWizard({
         },
       ],
       approvalMode: "paper",
-    },
+    }),
+    [
+      defaultVehicleId,
+      initialTravelOrderNo,
+      options.officeDrivers,
+      options.officeVehicles.length,
+      options.userName,
+      options.userPosition,
+      preselectedVeh?.id,
+      todayIso,
+    ]
+  );
+
+  const initialFormDefaults = useMemo(
+    () => editPayload?.values ?? buildBlankDefaultValues(true),
+    [buildBlankDefaultValues, editPayload?.values]
+  );
+
+  const form = useForm<RoNewRequestInput>({
+    resolver: zodResolver(roNewRequestSchema),
+    mode: "onTouched",
+    reValidateMode: "onChange",
+    defaultValues: initialFormDefaults,
   });
   useSingleFormError(form);
 
-  useEffect(() => {
-    activeDraftToRef.current = draftTravelOrderNo;
-    activeDraftReqNosRef.current = batchRequestNumbers;
-  }, [draftTravelOrderNo, batchRequestNumbers]);
+  const watchedDepDate = form.watch("departureDate");
+  const watchedRetDate = form.watch("returnDate");
+  const watchedDepTime = form.watch("departureTime");
+  const watchedRetTime = form.watch("returnTime");
 
-  // Automatically finalize pending drafts if RO leaves /ro/requests/new via top nav
   useEffect(() => {
+    if (!watchedDepDate) return;
+    let cancelled = false;
+
+    getRoScheduleAvailabilityAction({
+      departureDate: watchedDepDate,
+      returnDate:
+        watchedRetDate && watchedRetDate >= watchedDepDate
+          ? watchedRetDate
+          : watchedDepDate,
+      departureTime: watchedDepTime,
+      returnTime: watchedRetTime,
+      excludeRequestId: editPayload?.requestId,
+    })
+      .then((res) => {
+        if (cancelled) return;
+        setBusyVehicleIds(res.busyVehicleIds);
+        setBusyDriverIds(res.busyDriverIds);
+
+        const busyVehSet = new Set(res.busyVehicleIds);
+        const busyDrvSet = new Set(res.busyDriverIds);
+        let clearedAny = false;
+
+        const curOwn = form.getValues("ownUnits");
+        curOwn.forEach((u, idx) => {
+          if (u.vehicleId && busyVehSet.has(u.vehicleId)) {
+            form.setValue(`ownUnits.${idx}.vehicleId`, 0);
+            clearedAny = true;
+          }
+          if (u.driverId && busyDrvSet.has(u.driverId)) {
+            const firstAvail = options.officeDrivers.find(
+              (d) => !busyDrvSet.has(d.id) && !d.isLicenseExpired
+            );
+            form.setValue(`ownUnits.${idx}.driverId`, firstAvail?.id ?? 0);
+            clearedAny = true;
+          }
+          if (u.relayDriverId && busyDrvSet.has(u.relayDriverId)) {
+            form.setValue(`ownUnits.${idx}.relayDriverId`, null);
+            clearedAny = true;
+          }
+        });
+
+        const curPool = form.getValues("poolUnits");
+        curPool.forEach((u, idx) => {
+          if (u.vehicleId && busyVehSet.has(u.vehicleId)) {
+            form.setValue(`poolUnits.${idx}.vehicleId`, null);
+            clearedAny = true;
+          }
+          if (u.driverId && busyDrvSet.has(u.driverId)) {
+            const firstAvail = options.officeDrivers.find(
+              (d) => !busyDrvSet.has(d.id) && !d.isLicenseExpired
+            );
+            form.setValue(`poolUnits.${idx}.driverId`, firstAvail?.id ?? null);
+            clearedAny = true;
+          }
+        });
+
+        const curBorrowed = form.getValues("borrowedUnits");
+        curBorrowed.forEach((u, idx) => {
+          if (u.driverId && busyDrvSet.has(u.driverId)) {
+            const firstAvail = options.officeDrivers.find(
+              (d) => !busyDrvSet.has(d.id) && !d.isLicenseExpired
+            );
+            form.setValue(`borrowedUnits.${idx}.driverId`, firstAvail?.id ?? null);
+            clearedAny = true;
+          }
+        });
+
+        if (clearedAny && currentStep > 1) {
+          toast.warning("Schedule conflict detected", {
+            description:
+              "A vehicle or driver booked during these dates was removed from selection.",
+          });
+        }
+      })
+      .catch((err) => {
+        console.error("Failed to check RO schedule conflicts:", err);
+      });
+
     return () => {
-      if (activeDraftReqNosRef.current.length > 0 || activeDraftToRef.current) {
+      cancelled = true;
+    };
+  }, [
+    watchedDepDate,
+    watchedRetDate,
+    watchedDepTime,
+    watchedRetTime,
+    editPayload?.requestId,
+    form,
+    options.officeDrivers,
+    currentStep,
+  ]);
+
+  const effectiveOptions = useMemo<RoNewRequestOptions>(() => {
+    const busyVehSet = new Set(busyVehicleIds);
+    const busyDrvSet = new Set(busyDriverIds);
+    return {
+      ...options,
+      officeVehicles: options.officeVehicles.filter((v) => !busyVehSet.has(v.id)),
+      officeDrivers: options.officeDrivers.filter((d) => !busyDrvSet.has(d.id)),
+    };
+  }, [options, busyVehicleIds, busyDriverIds]);
+
+  const hasBorrowedUploads = Object.values(borrowedFiles).some(
+    (entry) => Boolean(entry?.agreement || entry?.orcr || entry?.license)
+  );
+  const hasUnsavedChanges =
+    !submittedSummary &&
+    (form.formState.isDirty ||
+      Boolean(toScan) ||
+      hasBorrowedUploads ||
+      currentStep > 1 ||
+      Boolean(editPayload));
+
+  const resetWizardToFresh = useCallback(
+    (resetOpts?: { skipUrlSync?: boolean; skipScroll?: boolean }) => {
+      if (activeDraftReqNosRef.current.length > 0) {
         void finalizeRoBatchRequestsAction(
           activeDraftToRef.current,
           activeDraftReqNosRef.current
         );
       }
+      activeDraftToRef.current = "";
+      activeDraftReqNosRef.current = [];
+      submittedSummaryRef.current = null;
+      setDraftTravelOrderNo("");
+      setBatchRequestNumbers([]);
+      setToScan(null);
+      setBorrowedFiles({});
+      setIsSameToLocked(false);
+      setSubmittedSummary(null);
+      setCurrentStep(1);
+      form.reset(buildBlankDefaultValues(false));
+      form.clearErrors();
+      if (
+        !resetOpts?.skipUrlSync &&
+        typeof window !== "undefined" &&
+        window.location.search
+      ) {
+        router.replace("/ro/requests/new");
+      }
+      if (!resetOpts?.skipScroll && typeof window !== "undefined") {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+    },
+    [buildBlankDefaultValues, form, router]
+  );
+
+  useEffect(() => {
+    activeDraftToRef.current = draftTravelOrderNo;
+    activeDraftReqNosRef.current = batchRequestNumbers;
+    submittedSummaryRef.current = submittedSummary;
+  }, [draftTravelOrderNo, batchRequestNumbers, submittedSummary]);
+
+  useEffect(() => {
+    if (hasUnsavedChanges) {
+      allowLeaveRef.current = false;
+    }
+  }, [hasUnsavedChanges]);
+
+  // Warn before browser refresh/tab close when form has unsaved progress
+  useEffect(() => {
+    if (!hasUnsavedChanges) return;
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (allowLeaveRef.current) return;
+      e.preventDefault();
+      e.returnValue = "";
     };
-  }, []);
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [hasUnsavedChanges]);
+
+  // Warn user when clicking top nav tabs or links while unsaved, and clear form on New Request
+  useEffect(() => {
+    const handleCaptureClick = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
+        return;
+      }
+      const target = e.target as HTMLElement | null;
+      const anchor = target?.closest("a[href]") as HTMLAnchorElement | null;
+      if (!anchor) return;
+      if (anchor.hasAttribute("download") || anchor.target === "_blank") return;
+
+      const hrefAttr = anchor.getAttribute("href") || "";
+      if (!hrefAttr || hrefAttr.startsWith("#") || hrefAttr.startsWith("mailto:") || hrefAttr.startsWith("tel:")) {
+        return;
+      }
+
+      let destPath = hrefAttr;
+      try {
+        const parsedUrl = new URL(anchor.href, window.location.origin);
+        if (parsedUrl.origin !== window.location.origin) return;
+        destPath = `${parsedUrl.pathname}${parsedUrl.search}`;
+      } catch {
+        // Use raw hrefAttr fallback
+      }
+
+      const isNewRequestLink = destPath === "/ro/requests/new";
+
+      if (hasUnsavedChanges && !allowLeaveRef.current) {
+        e.preventDefault();
+        e.stopPropagation();
+        setPendingNavHref(destPath);
+        setDiscardDialogOpen(true);
+        return;
+      }
+
+      if (isNewRequestLink && window.location.pathname === "/ro/requests/new") {
+        e.preventDefault();
+        e.stopPropagation();
+        resetWizardToFresh();
+      }
+    };
+
+    window.addEventListener("click", handleCaptureClick, true);
+    return () => window.removeEventListener("click", handleCaptureClick, true);
+  }, [hasUnsavedChanges, resetWizardToFresh]);
+
+  // Automatically finalize Request-with-Same-TO batch and clear post-submission state on leave
+  useEffect(() => {
+    return () => {
+      if (activeDraftReqNosRef.current.length > 0) {
+        void finalizeRoBatchRequestsAction(
+          activeDraftToRef.current,
+          activeDraftReqNosRef.current
+        );
+      }
+      if (submittedSummaryRef.current) {
+        resetWizardToFresh({ skipUrlSync: true, skipScroll: true });
+      }
+    };
+  }, [resetWizardToFresh]);
 
   const handleBorrowedFileChange = (idx: number, patch: Partial<BorrowedFileMap>) => {
     setBorrowedFiles((prev) => ({
@@ -245,14 +504,15 @@ export function RoNewRequestWizard({
     const isVehHold = (v: (typeof options.officeVehicles)[number] | undefined) =>
       Boolean(
         v &&
-          (v.ltoExpiryLabel === "Compliance Hold" ||
-            v.status === "unserviceable" ||
-            v.status === "under_repair" ||
-            v.status === "condemned" ||
-            v.status === "inactive")
+        (v.ltoExpiryLabel === "Compliance Hold" ||
+          v.status === "unserviceable" ||
+          v.status === "under_repair" ||
+          v.status === "condemned" ||
+          v.status === "inactive")
       );
 
     if (values.vehicleSource === "own") {
+      const seenDrivers = new Set<number>();
       for (let i = 0; i < values.ownUnits.length; i++) {
         const veh = options.officeVehicles.find((v) => v.id === values.ownUnits[i].vehicleId);
         if (veh && isVehHold(veh)) {
@@ -262,6 +522,24 @@ export function RoNewRequestWizard({
             step: 2,
           };
         }
+        const drvId = values.ownUnits[i].driverId;
+        if (drvId && seenDrivers.has(drvId)) {
+          return {
+            path: `ownUnits.${i}.driverId`,
+            message: "This driver is already assigned to another convoy unit in this request.",
+            step: 2,
+          };
+        }
+        if (drvId) seenDrivers.add(drvId);
+        const relayId = values.ownUnits[i].relayDriverId;
+        if (relayId && seenDrivers.has(relayId)) {
+          return {
+            path: `ownUnits.${i}.relayDriverId`,
+            message: "Alternate/relief driver is already assigned to another unit in this request.",
+            step: 2,
+          };
+        }
+        if (relayId) seenDrivers.add(relayId);
       }
     } else if (values.vehicleSource === "pool" && values.poolProvision === "driver") {
       for (let i = 0; i < values.poolUnits.length; i++) {
@@ -274,6 +552,34 @@ export function RoNewRequestWizard({
             message: `${veh.plateNo} is on Compliance Hold / Unserviceable and cannot be dispatched.`,
             step: 2,
           };
+        }
+      }
+    } else if (values.vehicleSource === "pool" && values.poolProvision === "vehicle") {
+      const seenDrivers = new Set<number>();
+      for (let i = 0; i < values.poolUnits.length; i++) {
+        const drvId = values.poolUnits[i].driverId;
+        if (drvId && seenDrivers.has(drvId)) {
+          return {
+            path: `poolUnits.${i}.driverId`,
+            message: "This driver is already assigned to another convoy unit in this request.",
+            step: 2,
+          };
+        }
+        if (drvId) seenDrivers.add(drvId);
+      }
+    } else if (values.vehicleSource === "borrowed") {
+      const seenDrivers = new Set<number>();
+      for (let i = 0; i < values.borrowedUnits.length; i++) {
+        const unit = values.borrowedUnits[i];
+        if (unit.driverSource === "own" && unit.driverId) {
+          if (seenDrivers.has(unit.driverId)) {
+            return {
+              path: `borrowedUnits.${i}.driverId`,
+              message: "This driver is already assigned to another convoy unit in this request.",
+              step: 2,
+            };
+          }
+          seenDrivers.add(unit.driverId);
         }
       }
     }
@@ -289,28 +595,28 @@ export function RoNewRequestWizard({
       const stepPriority =
         nextStep === 2
           ? [
-              "urgentReason",
-              "travelOrderNo",
-              "travelOrderDateIssued",
-              "approvingAuthority",
-              "officials",
-              "destination",
-              "purpose",
-              "departureDate",
-              "departureTime",
-              "returnDate",
-              "returnTime",
-              "allowanceBasis",
-              "travelOrderFileId",
-            ]
+            "urgentReason",
+            "travelOrderNo",
+            "travelOrderDateIssued",
+            "approvingAuthority",
+            "officials",
+            "destination",
+            "purpose",
+            "departureDate",
+            "departureTime",
+            "returnDate",
+            "returnTime",
+            "allowanceBasis",
+            "travelOrderFileId",
+          ]
           : nextStep === 3
             ? [
-                "poolReason",
-                "poolTerrain",
-                "ownUnits",
-                "poolUnits",
-                "borrowedUnits",
-              ]
+              "poolReason",
+              "poolTerrain",
+              "ownUnits",
+              "poolUnits",
+              "borrowedUnits",
+            ]
             : ["ownUnits", "poolUnits", "borrowedUnits"];
 
       const currentStepLimit = nextStep - 1;
@@ -367,7 +673,14 @@ export function RoNewRequestWizard({
       return;
     }
 
-    await handleFinalSubmit(parsed.data);
+    setPendingSubmitValues(parsed.data);
+  };
+
+  const executeConfirmedRoSubmit = async () => {
+    if (!pendingSubmitValues) return;
+    const values = pendingSubmitValues;
+    setPendingSubmitValues(null);
+    await handleFinalSubmit(values);
   };
 
   const handleFinalSubmit = async (values: RoNewRequestInput) => {
@@ -428,8 +741,45 @@ export function RoNewRequestWizard({
   const handleRequestWithSameTo = () => {
     setSubmittedSummary(null);
     setIsSameToLocked(true);
-    // Default next request to PGSO Central Pool for mixed convoy workflow
+    // Default next request to PGSO Central Pool with fresh unit selections for mixed convoy workflow
     form.setValue("vehicleSource", "pool");
+    form.setValue("poolProvision", "both");
+    form.setValue("poolReason", "");
+    form.setValue("ownUnits", [
+      {
+        vehicleId: defaultVehicleId,
+        driverId: options.officeDrivers[0]?.id ?? 0,
+        relayDriverId: null,
+        fuelLiters: "40",
+      },
+    ]);
+    form.setValue("poolUnits", [
+      {
+        seaterCount: 8,
+        preferredVehicleType: "Passenger Van (12-15 Seaters • HiAce)",
+        cargoSpecs: "",
+        vehicleId: preselectedVeh?.id ?? options.officeVehicles[0]?.id ?? null,
+        driverId: options.officeDrivers[0]?.id ?? null,
+        fuelLiters: "40",
+      },
+    ]);
+    form.setValue("borrowedUnits", [
+      {
+        lendingOffice: "",
+        plateNo: "",
+        model: "",
+        vehicleType: "15-Seater Passenger Van",
+        driverSource: options.officeDrivers.length > 0 ? "own" : "external",
+        driverId: options.officeDrivers[0]?.id ?? null,
+        externalDriverName: "",
+        externalDriverLicense: "",
+        agreementFileId: null,
+        orcrFileId: null,
+        driverLicenseFileId: null,
+        fuelLiters: "40",
+      },
+    ]);
+    setBorrowedFiles({});
     setCurrentStep(2);
     toast.info("Continuing with Same Travel Order", {
       description: `Travel Order ${draftTravelOrderNo} locked — configure your additional vehicle.`,
@@ -440,15 +790,16 @@ export function RoNewRequestWizard({
   const handleBackToMyRequests = async () => {
     try {
       setIsFinalizing(true);
+      allowLeaveRef.current = true;
+      const travelOrderLabel = submittedSummary?.travelOrderNo;
       const res = await finalizeRoBatchRequestsAction(
         draftTravelOrderNo,
         batchRequestNumbers
       );
-      setDraftTravelOrderNo("");
-      setBatchRequestNumbers([]);
+      resetWizardToFresh({ skipUrlSync: true, skipScroll: true });
       if (res.success && (res.releasedCount || 0) > 0) {
         toast.success("Submitted to PGSO Queue", {
-          description: `${res.releasedCount} request(s) under ${submittedSummary?.travelOrderNo} sent together.`,
+          description: `${res.releasedCount} request(s) under ${travelOrderLabel} sent together.`,
         });
       }
       router.push("/ro/requests");
@@ -548,17 +899,16 @@ export function RoNewRequestWizard({
               >
                 <div className="relative rounded-full bg-card">
                   <div
-                    className={`size-10 rounded-full font-bold text-sm flex items-center justify-center transition-all ${
-                      isActive && isFlagged
-                        ? "bg-rose-600 text-white shadow-xs ring-4 ring-rose-500/25"
-                        : isFlagged
-                          ? "bg-rose-50 dark:bg-rose-950 border-2 border-rose-600 text-rose-700 dark:text-rose-200"
-                          : isActive
-                            ? "bg-primary text-primary-foreground shadow-xs ring-4 ring-primary/20"
-                            : isCompleted
-                              ? "bg-primary text-primary-foreground shadow-xs"
-                              : "bg-card border-2 border-border text-muted-foreground"
-                    }`}
+                    className={`size-10 rounded-full font-bold text-sm flex items-center justify-center transition-all ${isActive && isFlagged
+                      ? "bg-rose-600 text-white shadow-xs ring-4 ring-rose-500/25"
+                      : isFlagged
+                        ? "bg-rose-50 dark:bg-rose-950 border-2 border-rose-600 text-rose-700 dark:text-rose-200"
+                        : isActive
+                          ? "bg-primary text-primary-foreground shadow-xs ring-4 ring-primary/20"
+                          : isCompleted
+                            ? "bg-primary text-primary-foreground shadow-xs"
+                            : "bg-card border-2 border-border text-muted-foreground"
+                      }`}
                   >
                     {isCompleted && !isFlagged ? <Check className="size-4" /> : step.id}
                   </div>
@@ -570,15 +920,14 @@ export function RoNewRequestWizard({
                   )}
                 </div>
                 <span
-                  className={`text-xs transition-colors hidden sm:inline ${
-                    isFlagged
-                      ? "font-bold text-rose-600"
-                      : isActive
-                        ? "font-bold text-primary"
-                        : isCompleted
-                          ? "font-semibold text-primary"
-                          : "font-medium text-muted-foreground"
-                  }`}
+                  className={`text-xs transition-colors hidden sm:inline ${isFlagged
+                    ? "font-bold text-rose-600"
+                    : isActive
+                      ? "font-bold text-primary"
+                      : isCompleted
+                        ? "font-semibold text-primary"
+                        : "font-medium text-muted-foreground"
+                    }`}
                 >
                   {step.title}
                 </span>
@@ -614,17 +963,15 @@ export function RoNewRequestWizard({
                         key={item.label}
                         type="button"
                         onClick={() => setCurrentStep(item.step)}
-                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold border transition-colors cursor-pointer ${
-                          isHere
-                            ? "bg-rose-600 border-rose-600 text-white shadow-2xs"
-                            : "bg-background border-rose-500/40 text-rose-700 hover:bg-rose-500/15"
-                        }`}
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold border transition-colors cursor-pointer ${isHere
+                          ? "bg-rose-600 border-rose-600 text-white shadow-2xs"
+                          : "bg-background border-rose-500/40 text-rose-700 hover:bg-rose-500/15"
+                          }`}
                       >
                         <span>{item.label}</span>
                         <span
-                          className={`font-mono text-[10px] ${
-                            isHere ? "text-rose-100" : "text-rose-600"
-                          }`}
+                          className={`font-mono text-[10px] ${isHere ? "text-rose-100" : "text-rose-600"
+                            }`}
                         >
                           &bull; Step {item.step}
                         </span>
@@ -669,8 +1016,9 @@ export function RoNewRequestWizard({
 
             {currentStep === 2 && (
               <Step2TripTicket
-                options={options}
+                options={effectiveOptions}
                 isSameToLocked={isSameToLocked}
+                alreadySubmittedCount={batchRequestNumbers.length}
                 borrowedFiles={borrowedFiles}
                 onBorrowedFileChange={handleBorrowedFileChange}
                 onGoToStep={(s) => setCurrentStep(s)}
@@ -680,7 +1028,7 @@ export function RoNewRequestWizard({
 
             {currentStep === 3 && (
               <Step3FuelRis
-                options={options}
+                options={effectiveOptions}
                 onGoToStep={(s) => setCurrentStep(s)}
                 onProceedNext={() => void validateAndAdvance(4)}
               />
@@ -688,7 +1036,7 @@ export function RoNewRequestWizard({
 
             {currentStep === 4 && (
               <Step4ReviewSubmit
-                options={options}
+                options={effectiveOptions}
                 hasToScan={Boolean(toScan)}
                 isSameToLocked={isSameToLocked}
                 isSubmitting={isSubmitting}
@@ -699,6 +1047,85 @@ export function RoNewRequestWizard({
           </form>
         </Form>
       </FormProvider>
+
+      <AlertDialog
+        open={discardDialogOpen}
+        onOpenChange={(open) => {
+          setDiscardDialogOpen(open);
+          if (!open) setPendingNavHref(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <div className="flex items-center gap-3">
+              <div className="size-10 rounded-xl bg-destructive/10 text-destructive flex items-center justify-center shrink-0 border border-destructive/20">
+                <Warning className="size-5" />
+              </div>
+              <div>
+                <AlertDialogTitle>Discard Unsaved Trip Request?</AlertDialogTitle>
+                <p className="text-xs text-muted-foreground font-medium">
+                  No draft will be saved
+                </p>
+              </div>
+            </div>
+            <AlertDialogDescription className="pt-2">
+              This request has not been submitted yet and will not be saved as a draft. Leaving now will clear all entered fields and uploaded files.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="gap-2 sm:gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                setDiscardDialogOpen(false);
+                setPendingNavHref(null);
+              }}
+              className="cursor-pointer"
+            >
+              Stay on Request
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              onClick={() => {
+                const target = pendingNavHref;
+                setDiscardDialogOpen(false);
+                setPendingNavHref(null);
+                if (!target || target === "/ro/requests/new") {
+                  resetWizardToFresh();
+                  return;
+                }
+                resetWizardToFresh({ skipUrlSync: true, skipScroll: true });
+                allowLeaveRef.current = true;
+                router.push(target);
+                setTimeout(() => {
+                  allowLeaveRef.current = false;
+                }, 300);
+              }}
+              className="cursor-pointer"
+            >
+              Discard &amp; Leave
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <ConfirmationModal
+        isOpen={pendingSubmitValues !== null}
+        onOpenChange={(open) => {
+          if (!open && !isSubmitting) setPendingSubmitValues(null);
+        }}
+        title={editPayload ? "Save & Resubmit Travel Request?" : "Submit Trip Ticket Request?"}
+        description={
+          editPayload
+            ? `Resubmit updated travel request (${editPayload.requestNumber}) to ${pendingSubmitValues?.destination || "destination"}?`
+            : `Submit travel request for ${options.officeShort} (${pendingSubmitValues?.isEmergency ? "Urgent / Emergency" : pendingSubmitValues?.travelOrderNo || "TO Pending"}) to ${pendingSubmitValues?.destination || "destination"}?`
+        }
+        confirmText={editPayload ? "Confirm & Resubmit" : "Confirm & Submit Request"}
+        variant="primary"
+        isLoading={isSubmitting}
+        onConfirm={executeConfirmedRoSubmit}
+      />
     </div>
   );
 }

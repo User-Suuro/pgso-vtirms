@@ -8,7 +8,6 @@ import {
   Download,
 } from "@phosphor-icons/react/dist/ssr";
 import { Button } from "@/components/ui/button";
-import { toast } from "@/lib/toast";
 
 interface CoaHeaderProps {
   onExportCsv: () => void;
@@ -17,9 +16,6 @@ interface CoaHeaderProps {
 export function CoaHeader({ onExportCsv }: CoaHeaderProps) {
   function handleExportClick() {
     onExportCsv();
-    toast.success("COA Compliance Report Exported", {
-      description: "Downloaded CSV ledger formatted for COA Circular 75-6 review.",
-    });
   }
 
   return (
@@ -80,7 +76,7 @@ export function CoaHeader({ onExportCsv }: CoaHeaderProps) {
             className="h-10 px-4 text-xs font-semibold gap-2 cursor-pointer"
           >
             <Download className="size-4" />
-            <span>Batch Export CSV</span>
+            <span>Export Report</span>
           </Button>
         </div>
       </div>

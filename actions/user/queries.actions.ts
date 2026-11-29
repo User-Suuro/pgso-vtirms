@@ -2,16 +2,23 @@
 
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
+import { desc, eq } from "drizzle-orm";
 import { db } from "@/db";
+import * as schema from "@/db/schema";
 import { checkDatabaseConnection } from "@/lib/db-health";
+import { getEncryptedFileUrl } from "@/lib/file-security";
 import type { AuditEventItem } from "@/types/audit.types";
 
 export async function getProvisionedUsersAction() {
   await connection();
   try {
-    return await db.query.users.findMany({
+    const rows = await db.query.users.findMany({
       orderBy: (users, { desc }) => [desc(users.createdAt)],
     });
+    return rows.map((u) => ({
+      ...u,
+      avatarUrl: getEncryptedFileUrl(u.avatarImageId, { scope: "user_avatar" }),
+    }));
   } catch (error) {
     console.error("Failed to fetch users:", error);
     const dbStatus = await checkDatabaseConnection();
@@ -47,39 +54,67 @@ export async function getUserWithLoggedActionsAction(codeOrId: string | number) 
       });
     }
 
-    const relatedIncidents = await db.query.incidentReports.findMany({
-      where: (incidents, { or, eq, sql }) =>
-        or(
-          eq(incidents.reportedBy, user.fullName),
-          sql`LOWER(${incidents.driverName}) LIKE ${`%${user.fullName.toLowerCase()}%`}`
-        ),
-      limit: 10,
-    });
+    const [relatedIncidents, dbActivityLogs] = await Promise.all([
+      db.query.incidentReports.findMany({
+        where: (incidents, { or, eq: eqOp, sql }) =>
+          or(
+            eqOp(incidents.reportedBy, user.fullName),
+            sql`LOWER(${incidents.driverName}) LIKE ${`%${user.fullName.toLowerCase()}%`}`
+          ),
+        limit: 10,
+      }),
+      db
+        .select()
+        .from(schema.userActivityLogs)
+        .where(eq(schema.userActivityLogs.userId, user.id))
+        .orderBy(desc(schema.userActivityLogs.createdAt), desc(schema.userActivityLogs.id))
+        .limit(50),
+    ]);
 
-    const loggedActions: AuditEventItem[] = [];
+    const loggedActions: AuditEventItem[] = dbActivityLogs.map((row) => ({
+      id: `ACT-LOG-${row.id}`,
+      timestamp: row.createdAt.toISOString(),
+      module: row.module,
+      action: row.action,
+      performedBy: row.performedBy,
+      targetEntity: row.targetEntity,
+      details: row.details,
+      severity: row.severity,
+    }));
 
-    loggedActions.push({
-      id: `ACT-USR-${user.id}-PROV`,
-      timestamp: user.createdAt.toISOString(),
-      module: "users",
-      action: "USER_ACCOUNT_PROVISIONED",
-      performedBy: "System Administrator",
-      targetEntity: `${user.fullName} (${user.employeeId})`,
-      details: `Account established with operational role '${user.role.toUpperCase()}' under '${user.capitolOffice}'. Contact: ${user.contactNumber || "N/A"}.`,
-      severity: "info",
-    });
+    const hasLoggedProvision = dbActivityLogs.some(
+      (r) => r.action === "USER_ACCOUNT_PROVISIONED"
+    );
+    const hasLoggedSession = dbActivityLogs.some(
+      (r) => r.action === "SESSION_AUTHENTICATED"
+    );
 
-    const lastActiveTime = user.lastActiveAt || user.updatedAt || user.createdAt;
-    loggedActions.push({
-      id: `ACT-USR-${user.id}-AUTH`,
-      timestamp: lastActiveTime.toISOString(),
-      module: "security",
-      action: "SESSION_AUTHENTICATED",
-      performedBy: user.fullName,
-      targetEntity: "Provincial Capitol Management Console",
-      details: `Active login session verified with bcrypt authentication. Encrypted token issued.`,
-      severity: "success",
-    });
+    if (!hasLoggedProvision) {
+      loggedActions.push({
+        id: `ACT-USR-${user.id}-PROV`,
+        timestamp: user.createdAt.toISOString(),
+        module: "users",
+        action: "USER_ACCOUNT_PROVISIONED",
+        performedBy: "System Administrator",
+        targetEntity: `${user.fullName} (${user.employeeId})`,
+        details: `Account established with operational role '${user.role.toUpperCase()}' under '${user.capitolOffice}'. Contact: ${user.contactNumber || "N/A"}.`,
+        severity: "info",
+      });
+    }
+
+    if (!hasLoggedSession && (user.lastActiveAt || user.updatedAt)) {
+      const lastActiveTime = user.lastActiveAt || user.updatedAt || user.createdAt;
+      loggedActions.push({
+        id: `ACT-USR-${user.id}-AUTH`,
+        timestamp: lastActiveTime.toISOString(),
+        module: "security",
+        action: "SESSION_AUTHENTICATED",
+        performedBy: user.fullName,
+        targetEntity: "Provincial Capitol Management Console",
+        details: `Active login session verified with bcrypt authentication. Encrypted token issued.`,
+        severity: "success",
+      });
+    }
 
     for (const inc of relatedIncidents) {
       loggedActions.push({
@@ -107,7 +142,10 @@ export async function getUserWithLoggedActionsAction(codeOrId: string | number) 
       });
     }
 
-    if (user.updatedAt.getTime() - user.createdAt.getTime() > 1000) {
+    if (
+      dbActivityLogs.length === 0 &&
+      user.updatedAt.getTime() - user.createdAt.getTime() > 1000
+    ) {
       loggedActions.push({
         id: `ACT-USR-${user.id}-UPD`,
         timestamp: user.updatedAt.toISOString(),
@@ -125,6 +163,7 @@ export async function getUserWithLoggedActionsAction(codeOrId: string | number) 
     return {
       user: {
         ...user,
+        avatarUrl: getEncryptedFileUrl(user.avatarImageId, { scope: "user_avatar" }),
         licenseExpiry: user.licenseExpiry
           ? user.licenseExpiry instanceof Date
             ? user.licenseExpiry.toISOString().split("T")[0]

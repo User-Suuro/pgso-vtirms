@@ -19,6 +19,7 @@ interface DriverDetailsViewProps {
   schedule: DispatchScheduleItem[];
   timelineItem: DriverScheduleTimelineItem;
   monthOverview: MonthOverviewDay[];
+  canEdit?: boolean;
 }
 
 export function DriverDetailsView({
@@ -26,6 +27,7 @@ export function DriverDetailsView({
   schedule,
   timelineItem,
   monthOverview,
+  canEdit = false,
 }: DriverDetailsViewProps) {
   const router = useRouter();
   const [isDutyModalOpen, setIsDutyModalOpen] = useState(false);
@@ -35,6 +37,7 @@ export function DriverDetailsView({
       {/* 1. Header Bar with breadcrumb, badges, and action buttons */}
       <DriverProfileHeader
         driver={driver}
+        canEdit={canEdit}
         onOpenDutyModal={() => setIsDutyModalOpen(true)}
       />
 

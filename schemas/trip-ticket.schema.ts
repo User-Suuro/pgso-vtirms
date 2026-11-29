@@ -1,4 +1,13 @@
 import { z } from "zod";
+import {
+  DECIMAL_AMOUNT_REGEX,
+  hasControlDigits,
+  isPositiveFuelLiters,
+  isValidOfficeOrAgencyName,
+  isValidPersonName,
+  isValidPlateNumber,
+  isValidVehicleModel,
+} from "@/lib/validation-patterns";
 
 export const walkInConvoyUnitSchema = z.object({
   sourceType: z.enum([
@@ -46,12 +55,17 @@ export const walkInRequestSchema = z.object({
     .positive({ message: "Select requesting office" }),
   requesterName: z
     .string()
-    .min(2, { message: "Enter requesting official or personnel name" }),
+    .trim()
+    .refine(isValidPersonName, {
+      message: "Enter full name (First and Last name, e.g. Juan Dela Cruz)",
+    }),
   purpose: z
     .string()
+    .trim()
     .min(5, { message: "Enter specific mission purpose (minimum 5 characters)" }),
   destination: z
     .string()
+    .trim()
     .min(3, { message: "Enter destination or official travel route" })
     .max(200, { message: "Keep destination concise (maximum 200 characters)" }),
   departureDate: z.string().min(1, { message: "Enter departure date" }),
@@ -69,7 +83,12 @@ export const walkInRequestSchema = z.object({
   ] as const),
   travelOrderNo: z.string().optional(),
   trackingSlipNo: z.string().optional(),
-  estimatedFuelLiters: z.string(),
+  estimatedFuelLiters: z
+    .string()
+    .trim()
+    .refine((v) => DECIMAL_AMOUNT_REGEX.test(v), {
+      message: "Enter valid fuel liters (e.g. 25.0)",
+    }),
   fuelType: z.string(),
   isEmergency: z.boolean(),
   immediateDispatch: z.boolean(),
@@ -85,6 +104,91 @@ export const walkInRequestSchema = z.object({
   allocatedFuelLiters: z.string().optional(),
   tripTicketNumber: z.string().optional(),
   convoyUnits: z.array(walkInConvoyUnitSchema).optional(),
+}).superRefine((data, ctx) => {
+  const cleanTo = (data.travelOrderNo || "").trim();
+  if (cleanTo && cleanTo !== "FOLLOW-UP TO DUE" && cleanTo !== "EMERGENCY-DISPATCH-PENDING") {
+    if (!/^[A-Za-z0-9][A-Za-z0-9\-/_.\s]{2,59}$/.test(cleanTo) || !hasControlDigits(cleanTo)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["travelOrderNo"],
+        message: "Enter a valid Travel Order No. containing letters and numbers (e.g. TO-2026-0435).",
+      });
+    }
+  }
+
+  if (data.isWalkIn !== false && !data.isEmergency) {
+    if (data.isCivilianLending && !data.goEndorsementMemoFileId) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["goEndorsementMemoFileId"],
+        message: "Attach the signed Governor's Endorsement Memo scan before proceeding.",
+      });
+    } else if (
+      !data.isCivilianLending &&
+      cleanTo &&
+      cleanTo !== "FOLLOW-UP TO DUE" &&
+      cleanTo !== "EMERGENCY-DISPATCH-PENDING" &&
+      !data.travelOrderFileId
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["travelOrderFileId"],
+        message: "Attach the scanned signed Travel Order document before proceeding.",
+      });
+    }
+  }
+
+  (data.convoyUnits || []).forEach((unit, idx) => {
+    const unitNum = idx + 1;
+    if (unit.sourceType === "borrowed_external") {
+      if (!isValidOfficeOrAgencyName(unit.borrowedLendingOffice || "")) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["convoyUnits", idx, "borrowedLendingOffice"],
+          message: `Unit #${unitNum}: Enter full lending office or agency name (e.g. DPWH Camarines Norte).`,
+        });
+      }
+      if (!isValidPlateNumber(unit.borrowedPlateNo || "")) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["convoyUnits", idx, "borrowedPlateNo"],
+          message: `Unit #${unitNum}: Enter a valid plate number with letters and numbers (e.g. SAA-1021).`,
+        });
+      }
+      if (unit.borrowedModel && !isValidVehicleModel(unit.borrowedModel)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["convoyUnits", idx, "borrowedModel"],
+          message: `Unit #${unitNum}: Enter full vehicle make and model (e.g. Toyota HiAce).`,
+        });
+      }
+      if (!isValidPersonName(unit.borrowedDriverName || "")) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["convoyUnits", idx, "borrowedDriverName"],
+          message: `Unit #${unitNum}: Enter driver's full name (First and Last name, e.g. Danilo Ramos).`,
+        });
+      }
+    }
+    if (
+      (unit.sourceType === "own_vehicle" || unit.sourceType === "pgso_pool_vehicle") &&
+      unit.roDriverName &&
+      !isValidPersonName(unit.roDriverName)
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["convoyUnits", idx, "roDriverName"],
+        message: `Unit #${unitNum}: Enter staff driver's full name (First and Last name).`,
+      });
+    }
+    if (!unit.noFuelNeeded && unit.allocatedFuelLiters && !isPositiveFuelLiters(unit.allocatedFuelLiters)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["convoyUnits", idx, "allocatedFuelLiters"],
+        message: `Unit #${unitNum}: Enter valid fuel liters (0.1 to 5,000).`,
+      });
+    }
+  });
 });
 
 export type WalkInRequestInput = z.infer<typeof walkInRequestSchema>;
@@ -145,6 +249,7 @@ export const rejectRequestSchema = z.object({
 export type RejectRequestInput = z.infer<typeof rejectRequestSchema>;
 
 export const itineraryStopSchema = z.object({
+  tripDate: z.string().optional(),
   fromPlace: z.string().min(1, { message: "Starting location required" }),
   toPlace: z.string().min(1, { message: "Destination required" }),
   departureTime: z.string().optional(),
@@ -175,15 +280,42 @@ export const liquidateTripTicketSchema = z
       .min(0, { message: "Odometer must be non-negative" }),
     actualFuelConsumedLiters: z
       .string()
-      .min(1, { message: "Enter actual fuel consumed in liters (per defense feedback)" }),
-    fuelCost: z.string().optional(),
+      .trim()
+      .min(1, { message: "Enter actual fuel consumed in liters (per defense feedback)" })
+      .refine(
+        (v) =>
+          DECIMAL_AMOUNT_REGEX.test(v) &&
+          parseFloat(v) >= 0 &&
+          parseFloat(v) <= 5000,
+        { message: "Enter a valid fuel quantity in liters (e.g. 28.5)" }
+      ),
+    fuelCost: z
+      .string()
+      .optional()
+      .refine(
+        (v) => {
+          const clean = (v || "").replace(/[₱,\s]/g, "").trim();
+          if (!clean) return true;
+          return DECIMAL_AMOUNT_REGEX.test(clean) && parseFloat(clean) >= 0;
+        },
+        { message: "Enter a valid peso amount (e.g. 1250.00)" }
+      ),
     excessFuelCreditedLiters: z.string(),
-    actualReturnDate: z.string().min(1, { message: "Enter actual return date" }),
+    actualReturnDate: z.string().optional(),
+    fuelReceiptFileId: z.number().int().positive().optional().nullable(),
+    fuelReceiptNo: z.string().trim().max(100).optional(),
+    destination: z.string().trim().max(255).optional(),
+    purpose: z.string().trim().max(1000).optional(),
+    auditEditReason: z.string().trim().max(1000).optional(),
+    auditVarianceConfirmed: z.boolean().optional(),
+    boardedPassengers: z.array(z.string()).optional(),
     remarks: z.string().optional(),
     stops: z.array(itineraryStopSchema).optional(),
     hasOdometerOverride: z.boolean().optional(),
     odometerDiscrepancyRemarks: z.string().optional(),
+    physicalTicketFileId: z.number().int().positive().optional().nullable(),
     signedCopyReceived: z.boolean().optional(),
+    sendingDuplicateCopyToPgso: z.boolean().optional(),
     fuelVariancePercent: z.string().optional(),
     driverRatingOverall: z.number().min(1).max(5).optional(),
     driverRatingPunctuality: z.number().min(1).max(5).optional(),
@@ -193,7 +325,7 @@ export const liquidateTripTicketSchema = z
   })
   .refine(
     (data) => {
-      if (data.endingOdometer < data.startingOdometer) {
+      if (!data.hasOdometerOverride && data.endingOdometer < data.startingOdometer) {
         return false;
       }
       return true;

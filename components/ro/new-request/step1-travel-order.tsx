@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useFieldArray, useFormContext } from "react-hook-form";
 import Link from "next/link";
 import {
@@ -188,7 +188,7 @@ export function Step1TravelOrder({
   isSameToLocked,
   onProceedNext,
 }: Step1TravelOrderProps) {
-  const { control, watch, setValue, clearErrors } = useFormContext<RoNewRequestInput>();
+  const { control, watch, setValue, getValues, clearErrors } = useFormContext<RoNewRequestInput>();
   const { fields, append, remove } = useFieldArray({
     control,
     name: "officials",
@@ -197,10 +197,11 @@ export function Step1TravelOrder({
   const approvingAuthority = watch("approvingAuthority");
   const isEmergency = watch("isEmergency");
   const destination = watch("destination");
-  const [selectedPreset, setSelectedPreset] = useState("Labo");
+  const [selectedPreset, setSelectedPreset] = useState("");
   const distanceKm = watch("distanceKm") ?? 21.0;
   const durationMinutes = watch("durationMinutes") ?? 38;
   const baselineFuel = watch("baselineFuelLiters") ?? 5.3;
+  const lastAutoFuelRef = useRef<string>("40");
 
   const roundTripKm = (distanceKm * 2).toFixed(1);
   const roundTripMins = durationMinutes * 2;
@@ -209,6 +210,28 @@ export function Step1TravelOrder({
       ? `${Math.floor(roundTripMins / 60)}h ${roundTripMins % 60}m`
       : `${roundTripMins} mins`;
   const roundTripFuel = (baselineFuel * 2).toFixed(1);
+
+  const syncUnitFuelFromBaseline = (oneWayFuel: number) => {
+    const roundTripStr = Math.max(0.5, Number((oneWayFuel * 2).toFixed(1))).toFixed(1);
+    const prevAuto = lastAutoFuelRef.current;
+    const isUntouchedFuel = (val?: string | null) => {
+      const clean = (val || "").trim();
+      return !clean || clean === "40" || clean === "10.6" || clean === prevAuto;
+    };
+
+    (["ownUnits", "poolUnits", "borrowedUnits"] as const).forEach((listKey) => {
+      const unitsList = getValues(listKey);
+      unitsList.forEach((unit, idx) => {
+        if (isUntouchedFuel(unit.fuelLiters)) {
+          setValue(`${listKey}.${idx}.fuelLiters`, roundTripStr, {
+            shouldValidate: false,
+          });
+        }
+      });
+    });
+
+    lastAutoFuelRef.current = roundTripStr;
+  };
 
   const applyPreset = (key: string) => {
     const preset = MUNICIPALITY_PRESETS[key];
@@ -223,6 +246,7 @@ export function Step1TravelOrder({
     setValue("distanceKm", preset.km);
     setValue("durationMinutes", preset.mins);
     setValue("baselineFuelLiters", preset.fuel);
+    syncUnitFuelFromBaseline(preset.fuel);
   };
 
   return (
@@ -565,6 +589,12 @@ export function Step1TravelOrder({
                       if (!isSameToLocked) {
                         field.onChange(val.slice(0, 200));
                         clearErrors("destination");
+                        const matchedKey =
+                          Object.entries(MUNICIPALITY_PRESETS).find(
+                            ([, preset]) =>
+                              preset.destination.toLowerCase() === val.trim().toLowerCase()
+                          )?.[0] || "";
+                        setSelectedPreset(matchedKey);
                       }
                     }}
                     onCoordinatesChange={(lat, lon) => {
@@ -575,6 +605,7 @@ export function Step1TravelOrder({
                       setValue("distanceKm", info.distanceKm);
                       setValue("durationMinutes", info.durationMinutes);
                       setValue("baselineFuelLiters", info.estimatedFuelLiters.oneWay);
+                      syncUnitFuelFromBaseline(info.estimatedFuelLiters.oneWay);
                     }}
                   />
                 </FormControl>
@@ -671,7 +702,27 @@ export function Step1TravelOrder({
                 render={({ field }) => (
                   <FormItem>
                     <FormControl>
-                      <Input {...field} type="date" disabled={isSameToLocked} className="h-10 text-xs" />
+                      <Input
+                        {...field}
+                        type="date"
+                        disabled={isSameToLocked}
+                        onChange={(e) => {
+                          const prevDep = field.value;
+                          const nextDep = e.target.value;
+                          field.onChange(nextDep);
+                          if (nextDep) {
+                            const curRet = getValues("returnDate");
+                            if (!curRet || curRet === prevDep || curRet < nextDep) {
+                              setValue("returnDate", nextDep, {
+                                shouldDirty: true,
+                                shouldValidate: true,
+                              });
+                            }
+                          }
+                          clearErrors(["departureDate", "returnDate"]);
+                        }}
+                        className="h-10 text-xs"
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>

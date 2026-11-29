@@ -31,10 +31,25 @@ export function toIsoDateOnly(val: unknown): string {
   return match ? match[0] : str;
 }
 
+export function buildManilaDateTimeMs(
+  dateVal: unknown,
+  timeStr: string | null | undefined,
+  fallbackTime = "08:00"
+): number {
+  const isoDate = toIsoDateOnly(dateVal);
+  if (!isoDate) return NaN;
+  const rawTime = (timeStr || fallbackTime).trim();
+  const match = rawTime.match(/(\d{1,2}):(\d{2})/);
+  const hh = match ? String(Math.min(23, Math.max(0, parseInt(match[1], 10)))).padStart(2, "0") : "08";
+  const mm = match ? String(Math.min(59, Math.max(0, parseInt(match[2], 10)))).padStart(2, "0") : "00";
+  return new Date(`${isoDate}T${hh}:${mm}:00+08:00`).getTime();
+}
+
 export function mapQueueStatus(
   reqStatus: schema.TripRequest["status"],
   ttStatus: schema.TripTicket["status"] | null,
-  isEmergency: boolean
+  isEmergency: boolean,
+  hasLiquidationSubmission = false
 ): Pick<
   RoQueueItem,
   | "statusLabel"
@@ -79,6 +94,17 @@ export function mapQueueStatus(
     };
   }
   if (ttStatus === "completed_awaiting_liquidation") {
+    if (hasLiquidationSubmission) {
+      return {
+        statusLabel: "Submitted to PGSO",
+        statusSubtext: "Pending PGSO COA audit",
+        statusTone: "amber",
+        needsLiquidation: false,
+        canPrint: true,
+        needsRevision: false,
+        canEndorse: false,
+      };
+    }
     return {
       statusLabel: "For Liquidation",
       statusSubtext: "Encode fuel & rating",
@@ -100,9 +126,53 @@ export function mapQueueStatus(
       canEndorse: false,
     };
   }
-  if (ttStatus === "in_transit" || ttStatus === "scheduled" || reqStatus === "dispatched") {
+  if (ttStatus === "in_transit") {
+    if (hasLiquidationSubmission) {
+      return {
+        statusLabel: "Submitted to PGSO",
+        statusSubtext: "Pending PGSO COA audit",
+        statusTone: "amber",
+        needsLiquidation: false,
+        canPrint: true,
+        needsRevision: false,
+        canEndorse: false,
+      };
+    }
     return {
-      statusLabel: ttStatus === "in_transit" ? "Approved / In Transit" : "Approved / Scheduled",
+      statusLabel: "In Transit",
+      statusSubtext: "Return & submit liquidation",
+      statusTone: "primary",
+      needsLiquidation: true,
+      canPrint: true,
+      needsRevision: false,
+      canEndorse: false,
+    };
+  }
+  if (ttStatus === "scheduled") {
+    if (hasLiquidationSubmission) {
+      return {
+        statusLabel: "Submitted to PGSO",
+        statusSubtext: "Pending PGSO COA audit",
+        statusTone: "amber",
+        needsLiquidation: false,
+        canPrint: true,
+        needsRevision: false,
+        canEndorse: false,
+      };
+    }
+    return {
+      statusLabel: "Approved / Scheduled",
+      statusSubtext: "Return & submit liquidation",
+      statusTone: "emerald",
+      needsLiquidation: true,
+      canPrint: true,
+      needsRevision: false,
+      canEndorse: false,
+    };
+  }
+  if (reqStatus === "dispatched") {
+    return {
+      statusLabel: "Approved / Scheduled",
       statusSubtext: "Ready for mission",
       statusTone: "emerald",
       needsLiquidation: false,
@@ -217,6 +287,7 @@ export async function validateRoRequestGuards(
     for (const u of data.ownUnits) {
       if (u.vehicleId > 0) chosenVehicleIds.push(u.vehicleId);
       if (u.driverId > 0) chosenDriverIds.push(u.driverId);
+      if (u.relayDriverId && u.relayDriverId > 0) chosenDriverIds.push(u.relayDriverId);
     }
   } else if (data.vehicleSource === "pool") {
     for (const u of data.poolUnits) {
@@ -246,6 +317,69 @@ export async function validateRoRequestGuards(
     const drv = options.officeDrivers.find((d) => d.id === drvId);
     if (drv?.isLicenseExpired) {
       return `Driver ${drv.fullName}'s license is expired (${drv.licenseExpiryLabel}) and cannot be assigned.`;
+    }
+  }
+
+  // Server-side date/time schedule overlap guard for selected vehicles and drivers
+  if (chosenVehicleIds.length > 0 || chosenDriverIds.length > 0) {
+    const reqStartMs = buildManilaDateTimeMs(data.departureDate, data.departureTime, "08:00");
+    const reqEndMs = buildManilaDateTimeMs(
+      data.returnDate || data.departureDate,
+      data.returnTime,
+      "17:00"
+    );
+    if (!Number.isNaN(reqStartMs) && !Number.isNaN(reqEndMs)) {
+      const activeReqs = await db
+        .select({ req: schema.tripRequests, tt: schema.tripTickets })
+        .from(schema.tripRequests)
+        .leftJoin(schema.tripTickets, eq(schema.tripTickets.tripRequestId, schema.tripRequests.id))
+        .where(
+          inArray(schema.tripRequests.status, [
+            "pending_office_head",
+            "pending_executive",
+            "pending_dispatch",
+            "approved",
+            "dispatched",
+            "deficiency_flagged",
+          ])
+        );
+
+      for (const row of activeReqs) {
+        if (excludeRequestId && row.req.id === excludeRequestId) continue;
+        if (
+          row.tt &&
+          [
+            "cancelled_pre_issuance",
+            "voided_post_issuance",
+            "completed_awaiting_liquidation",
+            "liquidated_closed",
+          ].includes(row.tt.status)
+        ) {
+          continue;
+        }
+        const exStartMs = row.tt?.departureDateTime
+          ? new Date(row.tt.departureDateTime).getTime()
+          : buildManilaDateTimeMs(row.req.departureDate, row.req.departureTime, "08:00");
+        const exEndMs = row.tt?.returnDateTime
+          ? new Date(row.tt.returnDateTime).getTime()
+          : buildManilaDateTimeMs(row.req.returnDate || row.req.departureDate, row.req.returnTime, "17:00");
+        const overlaps =
+          !Number.isNaN(exStartMs) &&
+          !Number.isNaN(exEndMs) &&
+          reqStartMs <= exEndMs &&
+          reqEndMs >= exStartMs;
+        if (!overlaps) continue;
+
+        const vehId = row.tt?.vehicleId ?? row.req.requestedVehicleId;
+        const drvId = row.tt?.driverId ?? row.req.requestedDriverId;
+        const relayId = row.tt?.relayDriverId ?? null;
+        if (vehId && chosenVehicleIds.includes(vehId)) {
+          return `Selected vehicle is already scheduled on ${row.req.requestNumber} during these travel dates.`;
+        }
+        if ((drvId && chosenDriverIds.includes(drvId)) || (relayId && chosenDriverIds.includes(relayId))) {
+          return `Selected driver is already scheduled on ${row.req.requestNumber} during these travel dates.`;
+        }
+      }
     }
   }
 
@@ -309,6 +443,17 @@ export async function validateRoRequestGuards(
 
     for (const row of activeReqs) {
       if (excludeRequestId && row.req.id === excludeRequestId) continue;
+      if (
+        row.tt &&
+        [
+          "cancelled_pre_issuance",
+          "voided_post_issuance",
+          "completed_awaiting_liquidation",
+          "liquidated_closed",
+        ].includes(row.tt.status)
+      ) {
+        continue;
+      }
       const existingStart = toIsoDateOnly(row.req.departureDate);
       const existingEnd = toIsoDateOnly(row.req.returnDate) || existingStart;
       if (!existingStart) continue;
@@ -318,15 +463,27 @@ export async function validateRoRequestGuards(
 
       const bookedVehId = row.tt?.vehicleId ?? row.req.requestedVehicleId;
       const bookedDrvId = row.tt?.driverId ?? row.req.requestedDriverId;
+      const bookedRelayId = row.tt?.relayDriverId ?? null;
       const refLabel = row.tt?.tripTicketNumber || row.req.requestNumber;
+      const existingRangeLabel =
+        existingEnd > existingStart
+          ? `${formatDate(existingStart)} – ${formatDate(existingEnd)}`
+          : formatDate(existingStart);
 
       if (bookedVehId && chosenVehicleIds.includes(bookedVehId)) {
         const veh = options.officeVehicles.find((v) => v.id === bookedVehId);
-        return `Schedule Conflict: ${veh?.plateNo || "Selected vehicle"} already has a booking (${refLabel}) overlapping ${formatDate(existingStart)}.`;
+        return `Schedule Conflict: ${veh?.plateNo || "Selected vehicle"} already has a booking (${refLabel}) for ${existingRangeLabel}.`;
       }
-      if (bookedDrvId && chosenDriverIds.includes(bookedDrvId)) {
-        const drv = options.officeDrivers.find((d) => d.id === bookedDrvId);
-        return `Schedule Conflict: ${drv?.fullName || "Selected driver"} is already assigned to ${refLabel} overlapping ${formatDate(existingStart)}.`;
+      if (
+        (bookedDrvId && chosenDriverIds.includes(bookedDrvId)) ||
+        (bookedRelayId && chosenDriverIds.includes(bookedRelayId))
+      ) {
+        const matchedId =
+          bookedDrvId && chosenDriverIds.includes(bookedDrvId)
+            ? bookedDrvId
+            : bookedRelayId!;
+        const drv = options.officeDrivers.find((d) => d.id === matchedId);
+        return `Schedule Conflict: ${drv?.fullName || "Selected driver"} is already assigned to ${refLabel} for ${existingRangeLabel}.`;
       }
     }
   }
@@ -479,7 +636,7 @@ export async function resolveRoOfficeContext() {
     .where(
       and(
         eq(schema.officeHeadDelegations.oicUserId, session.id),
-        eq(schema.officeHeadDelegations.status, "active"),
+        inArray(schema.officeHeadDelegations.status, ["active", "scheduled"]),
         lte(schema.officeHeadDelegations.startDate, new Date(todayStr)),
         gte(schema.officeHeadDelegations.endDate, new Date(todayStr))
       )

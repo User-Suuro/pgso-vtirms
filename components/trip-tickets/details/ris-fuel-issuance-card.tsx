@@ -76,14 +76,18 @@ export function RisFuelIssuanceCard({ ris, className }: RisFuelIssuanceCardProps
             </span>
           </div>
           <div className="flex justify-between py-1 border-b border-border">
-            <span className="text-muted-foreground">Depot Tank Deduction</span>
+            <span className="text-muted-foreground">Prior Tank Deduction</span>
             <span className="font-mono text-foreground">
               {deduction > 0 ? `-${ris.tankDeductionLiters} L` : "0.0 L (None)"}
             </span>
           </div>
           <div className="flex justify-between py-1 border-b border-border">
-            <span className="text-muted-foreground">Depot Fuel Source</span>
-            <span className="font-medium text-foreground">{ris.depotSource}</span>
+            <span className="text-muted-foreground">Fuel Source</span>
+            <span className="font-medium text-foreground">
+              {/motorpool.*depot/i.test(ris.depotSource)
+                ? "Partner Gas Station"
+                : ris.depotSource}
+            </span>
           </div>
           <div className="flex justify-between py-1">
             <span className="text-muted-foreground">Issuance Status</span>

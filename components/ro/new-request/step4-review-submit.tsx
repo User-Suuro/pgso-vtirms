@@ -46,7 +46,7 @@ export function Step4ReviewSubmit({
             vehicleTitle: veh
               ? `${veh.plateNo} — ${veh.brand} ${veh.model}`
               : `Office Unit #${idx + 1}`,
-            driverName: drv?.fullName || "Office Chauffeur",
+            driverName: drv?.fullName || "No Certified Driver Selected",
             sourcingLabel: "Permanent (Office Fleet)",
             fuelType,
             liters,
@@ -98,7 +98,7 @@ export function Step4ReviewSubmit({
               vehicleTitle: `${u.plateNo.toUpperCase()} — ${u.model}`,
               driverName:
                 u.driverSource === "own"
-                  ? drv?.fullName || "Office Chauffeur"
+                  ? drv?.fullName || "No Certified Driver Selected"
                   : u.externalDriverName || "External Chauffeur",
               sourcingLabel: `Borrowed (${u.lendingOffice})`,
               fuelType: "Diesel",
@@ -258,8 +258,10 @@ export function Step4ReviewSubmit({
               Authorized Period:
             </span>
             <span className="font-medium text-foreground block mt-0.5">
-              {formatDate(values.departureDate)} ({values.departureTime} –{" "}
-              {values.returnTime})
+              {values.returnDate && values.returnDate !== values.departureDate
+                ? `${formatDate(values.departureDate)} – ${formatDate(values.returnDate)}`
+                : formatDate(values.departureDate)}{" "}
+              ({values.departureTime} – {values.returnTime})
             </span>
           </div>
           <div>
@@ -387,7 +389,7 @@ export function Step4ReviewSubmit({
                 3. Requisition and Issue Slips (RIS)
               </h3>
               <p className="text-[11px] text-muted-foreground">
-                COA Appendix 63 fuel vouchers for provincial motorpool depot withdrawal
+                COA Appendix 63 fuel vouchers for partner gas station issuance
               </p>
             </div>
           </div>
@@ -505,14 +507,20 @@ export function Step4ReviewSubmit({
                   1. Date &amp; Time Alignment
                 </td>
                 <td className="py-2.5 px-3 text-muted-foreground">
-                  {formatDate(values.departureDate)}
+                  {values.returnDate && values.returnDate !== values.departureDate
+                    ? `${formatDate(values.departureDate)} – ${formatDate(values.returnDate)}`
+                    : formatDate(values.departureDate)}
                 </td>
                 <td className="py-2.5 px-3 text-muted-foreground">
-                  {formatDate(values.departureDate)} ({values.departureTime} –{" "}
-                  {values.returnTime})
+                  {values.returnDate && values.returnDate !== values.departureDate
+                    ? `${formatDate(values.departureDate)} – ${formatDate(values.returnDate)}`
+                    : formatDate(values.departureDate)}{" "}
+                  ({values.departureTime} – {values.returnTime})
                 </td>
                 <td className="py-2.5 px-3 text-muted-foreground">
-                  {formatDate(values.departureDate)}
+                  {values.returnDate && values.returnDate !== values.departureDate
+                    ? `${formatDate(values.departureDate)} – ${formatDate(values.returnDate)}`
+                    : formatDate(values.departureDate)}
                 </td>
                 <td className="py-2.5 px-3 text-right">
                   <span className="font-semibold text-emerald-700 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">

@@ -33,13 +33,21 @@ import {
 
 interface LoginFormProps {
   initialRememberedUsername?: string;
+  deactivatedNotice?: boolean;
 }
 
-export function LoginForm({ initialRememberedUsername = "" }: LoginFormProps) {
+export function LoginForm({
+  initialRememberedUsername = "",
+  deactivatedNotice = false,
+}: LoginFormProps) {
   const [showPassword, setShowPassword] = useState(false);
   const [isForgotOpen, setIsForgotOpen] = useState(false);
   const [forgotDefaultId, setForgotDefaultId] = useState("");
-  const [serverError, setServerError] = useState<string | null>(null);
+  const [serverError, setServerError] = useState<string | null>(
+    deactivatedNotice
+      ? "Your session ended because this account was deactivated by System Administrator."
+      : null
+  );
   const [isRedirecting, setIsRedirecting] = useState(false);
   const remembered = useRememberedCredentials();
   const [userToggledRemember, setUserToggledRemember] = useState<boolean | null>(null);

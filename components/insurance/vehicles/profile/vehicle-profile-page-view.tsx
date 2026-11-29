@@ -7,6 +7,7 @@ import { VehicleSpecsCard } from "./vehicle-specs-card";
 import { VehicleSpecsDialog } from "./vehicle-specs-dialog";
 import { VehicleLtoRecordCard } from "./vehicle-lto-record-card";
 import { VehicleGsisPolicyCard } from "./vehicle-gsis-policy-card";
+import { VehicleActivityLogCard } from "./vehicle-activity-log-card";
 import {
   VehicleDocumentDialog,
   type DocumentDialogType,
@@ -16,19 +17,27 @@ import type { VehicleWithDetails } from "@/types/vehicle.types";
 interface VehicleProfilePageViewProps {
   vehicle: VehicleWithDetails;
   isReadOnly?: boolean;
+  canEdit?: boolean;
+  isIrp?: boolean;
 }
 
 export function VehicleProfilePageView({
   vehicle,
   isReadOnly = false,
+  canEdit = false,
+  isIrp = false,
 }: VehicleProfilePageViewProps) {
   const [activeDocumentDialog, setActiveDocumentDialog] = useState<DocumentDialogType>(null);
   const [isSpecsDialogOpen, setIsSpecsDialogOpen] = useState(false);
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto pb-12">
-      {/* 1. Header with Back Button, Badges, Title, and Log New Renewal */}
-      <VehicleProfileHeader vehicle={vehicle} isReadOnly={isReadOnly} />
+      {/* 1. Header with Back Button, Badges, Title, and Action Buttons */}
+      <VehicleProfileHeader
+        vehicle={vehicle}
+        isReadOnly={isReadOnly}
+        canEdit={canEdit}
+      />
 
       {/* 2. Vehicle Photographic Record (4 Exterior Angles) */}
       <VehiclePhotographicRecord vehicle={vehicle} />
@@ -54,17 +63,22 @@ export function VehicleProfilePageView({
         />
       </div>
 
-      {/* 4. Vehicle Specifications & Fleet Allocation Modal */}
+      {/* 4. Shared Edit & Compliance History (Admin & IRP) */}
+      <VehicleActivityLogCard logs={vehicle.activityLogs ?? []} />
+
+      {/* 5. Vehicle Specifications & Fleet Allocation Modal */}
       <VehicleSpecsDialog
         vehicle={vehicle}
         isOpen={isSpecsDialogOpen}
         onClose={() => setIsSpecsDialogOpen(false)}
       />
 
-      {/* 5. Scanned Document Inspection Dialog */}
+      {/* 6. Scanned Document Inspection Dialog */}
       <VehicleDocumentDialog
         vehicle={vehicle}
         dialogType={activeDocumentDialog}
+        canEdit={canEdit}
+        isIrp={isIrp}
         onClose={() => setActiveDocumentDialog(null)}
       />
     </div>

@@ -40,7 +40,8 @@ export function DispatchWeeklyMatrix({
       const [y, m, d] = selectedDate.split("-").map(Number);
       baseDate = new Date(y, m - 1, d, 12, 0, 0);
     } else {
-      baseDate = new Date(2026, 9, 17, 12, 0, 0);
+      const nowRef = new Date();
+      baseDate = new Date(nowRef.getFullYear(), nowRef.getMonth(), nowRef.getDate(), 12, 0, 0);
     }
 
     const dayOfWeek = baseDate.getDay();
@@ -70,7 +71,7 @@ export function DispatchWeeklyMatrix({
         key,
         label: `${weekdayShort} (${monthShort} ${dayNum})`,
         fullDate,
-        isToday: iso === todayISO || iso === "2026-10-16",
+        isToday: iso === todayISO,
       };
     });
   }, [selectedDate]);

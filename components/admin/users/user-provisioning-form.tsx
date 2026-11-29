@@ -1,9 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useSingleFormError } from "@/hooks/use-single-form-error";
+import { useUnsavedChangesGuard } from "@/hooks/use-unsaved-changes-guard";
+import { DiscardLeaveDialog } from "@/components/shared/discard-leave-dialog";
 import { UserPlus } from "@phosphor-icons/react/dist/ssr";
 
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
@@ -59,6 +61,24 @@ export function UserProvisioningForm({
     defaultValues: INITIAL_FORM_VALUES,
   });
   useSingleFormError(form);
+
+  const resetUserForm = useCallback(() => {
+    form.reset(INITIAL_FORM_VALUES);
+    setPendingFormData(null);
+    setIsConfirmProvisionOpen(false);
+    setIsResetConfirmOpen(false);
+  }, [form]);
+
+  const {
+    discardDialogOpen,
+    setDiscardDialogOpen,
+    cancelLeave,
+    confirmDiscardAndLeave,
+  } = useUnsavedChangesGuard({
+    hasUnsavedChanges: form.formState.isDirty,
+    onDiscard: resetUserForm,
+    currentPath: "/users/new",
+  });
 
   const { isSubmitting } = form.formState;
 
@@ -292,6 +312,14 @@ export function UserProvisioningForm({
         confirmText="Reset Form"
         cancelText="Keep Editing"
         onConfirm={handleConfirmReset}
+      />
+
+      <DiscardLeaveDialog
+        open={discardDialogOpen}
+        onOpenChange={setDiscardDialogOpen}
+        description="You have unsaved user account details in this form. If you leave now, all entered fields and role selections will be cleared."
+        onCancel={cancelLeave}
+        onConfirmLeave={() => confirmDiscardAndLeave("/users")}
       />
     </>
   );

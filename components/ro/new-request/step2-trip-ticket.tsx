@@ -50,6 +50,7 @@ export interface BorrowedFileMap {
 interface Step2TripTicketProps {
   options: RoNewRequestOptions;
   isSameToLocked: boolean;
+  alreadySubmittedCount?: number;
   borrowedFiles: Record<number, BorrowedFileMap>;
   onBorrowedFileChange: (index: number, patch: Partial<BorrowedFileMap>) => void;
   onGoToStep: (step: number) => void;
@@ -95,6 +96,7 @@ function inferVehicleSeatCapacity(vehicleType?: string | null): number {
 export function Step2TripTicket({
   options,
   isSameToLocked,
+  alreadySubmittedCount = 0,
   borrowedFiles,
   onBorrowedFileChange,
   onGoToStep,
@@ -128,6 +130,7 @@ export function Step2TripTicket({
   const defaultDriverId = options.officeDrivers[0]?.id ?? 0;
 
   const maxCap = options.maxConvoyUnitsCap ?? 5;
+  const remainingCap = Math.max(1, maxCap - alreadySubmittedCount);
   const availPoolVehicles = options.availablePoolVehiclesCount ?? maxCap;
   const availPoolDrivers = options.availablePoolDriversCount ?? maxCap;
   const eligibleOfficeDriversCount = options.officeDrivers.filter(
@@ -136,19 +139,15 @@ export function Step2TripTicket({
 
   const maxPoolUnits = Math.max(
     1,
-    Math.min(
-      maxCap,
-      poolProvision === "vehicle"
-        ? Math.min(availPoolVehicles, Math.max(1, eligibleOfficeDriversCount))
-        : poolProvision === "driver"
-          ? Math.min(availPoolDrivers, Math.max(1, options.officeVehicles.length))
-          : Math.min(availPoolVehicles, availPoolDrivers)
-    )
+    poolProvision === "driver"
+      ? Math.min(remainingCap, Math.max(1, options.officeVehicles.length))
+      : remainingCap
   );
   const maxOwnUnits = Math.max(
     1,
-    Math.min(maxCap, options.officeVehicles.length)
+    Math.min(remainingCap, options.officeVehicles.length)
   );
+  const maxBorrowedUnits = remainingCap;
 
   const unitCountForSeats =
     vehicleSource === "own"
@@ -227,6 +226,28 @@ export function Step2TripTicket({
 
   const toggleRelief = (key: string) =>
     setReliefOpen((prev) => ({ ...prev, [key]: !prev[key] }));
+
+  const baselineRoundTripStr = Math.max(
+    0.5,
+    Number((((watch("baselineFuelLiters") ?? 5.3) * 2)).toFixed(1))
+  ).toFixed(1);
+
+  const formatDriverOptionLabel = (d: {
+    fullName: string;
+    dutyStatus: string;
+    isLicenseExpired?: boolean;
+  }) => {
+    const statusText = d.isLicenseExpired
+      ? "Expired License"
+      : d.dutyStatus === "on_duty"
+        ? "On-Duty"
+        : d.dutyStatus === "standby"
+          ? "Standby"
+          : d.dutyStatus === "on_leave"
+            ? "On Leave"
+            : d.dutyStatus;
+    return `${d.fullName} (${statusText})`;
+  };
 
   return (
     <section className="space-y-6">
@@ -532,14 +553,8 @@ export function Step2TripTicket({
                                     const matched = options.officeVehicles.find(
                                       (v) => v.id === num
                                     );
-                                    if (matched) {
-                                      const recFuel = Math.max(
-                                        10,
-                                        Math.round((watch("baselineFuelLiters") || 5.3) * 2)
-                                      );
-                                      if (!ownUnits[idx]?.fuelLiters) {
-                                        setValue(`ownUnits.${idx}.fuelLiters`, String(recFuel));
-                                      }
+                                    if (matched && !ownUnits[idx]?.fuelLiters) {
+                                      setValue(`ownUnits.${idx}.fuelLiters`, baselineRoundTripStr);
                                     }
                                   }}
                                 >
@@ -553,20 +568,28 @@ export function Step2TripTicket({
                                     </SelectTrigger>
                                   </FormControl>
                                   <SelectContent>
-                                    {options.officeVehicles.map((v) => {
-                                      const vHold =
-                                        v.ltoExpiryLabel === "Compliance Hold" ||
-                                        v.status === "unserviceable" ||
-                                        v.status === "under_repair" ||
-                                        v.status === "condemned" ||
-                                        v.status === "inactive";
-                                      return (
-                                        <SelectItem key={v.id} value={String(v.id)}>
-                                          {v.plateNo} &mdash; {v.brand} {v.model} ({v.vehicleType})
-                                          {vHold ? " • Compliance Hold" : ""}
-                                        </SelectItem>
-                                      );
-                                    })}
+                                    {options.officeVehicles
+                                      .filter((v) => {
+                                        const usedElsewhere = ownUnits.some(
+                                          (other, otherIdx) =>
+                                            otherIdx !== idx && other.vehicleId === v.id
+                                        );
+                                        return !usedElsewhere;
+                                      })
+                                      .map((v) => {
+                                        const vHold =
+                                          v.ltoExpiryLabel === "Compliance Hold" ||
+                                          v.status === "unserviceable" ||
+                                          v.status === "under_repair" ||
+                                          v.status === "condemned" ||
+                                          v.status === "inactive";
+                                        return (
+                                          <SelectItem key={v.id} value={String(v.id)}>
+                                            {v.plateNo} &mdash; {v.brand} {v.model} ({v.vehicleType})
+                                            {vHold ? " • Compliance Hold" : ""}
+                                          </SelectItem>
+                                        );
+                                      })}
                                   </SelectContent>
                                 </Select>
                                 <FormMessage />
@@ -621,46 +644,66 @@ export function Step2TripTicket({
                                   <span>Designated Office Driver</span>
                                   <span className="text-destructive">*</span>
                                 </FormLabel>
-                                <Select
-                                  value={field.value ? String(field.value) : ""}
-                                  onValueChange={(val) => {
-                                    field.onChange(val ? parseInt(val, 10) || 0 : 0);
-                                    clearErrors(`ownUnits.${idx}.driverId`);
-                                  }}
-                                >
-                                  <FormControl>
-                                    <SelectTrigger className="h-10 text-xs font-medium">
-                                      <span data-slot="select-value" className="flex flex-1 text-left truncate">
-                                        {selectedDrv
-                                          ? `${selectedDrv.fullName} (${
-                                              selectedDrv.dutyStatus === "on_duty"
-                                                ? "On-Duty"
-                                                : selectedDrv.dutyStatus === "standby"
-                                                  ? "Standby"
-                                                  : selectedDrv.dutyStatus
-                                            })`
-                                          : "-- Select Office Driver --"}
-                                      </span>
-                                    </SelectTrigger>
-                                  </FormControl>
-                                  <SelectContent>
-                                    {options.officeDrivers.map((d) => (
-                                      <SelectItem
-                                        key={d.id}
-                                        value={String(d.id)}
-                                        disabled={Boolean(d.isLicenseExpired)}
-                                      >
-                                        {d.fullName} (
-                                        {d.isLicenseExpired
-                                          ? "Expired License"
-                                          : d.dutyStatus === "on_duty"
-                                            ? "On-Duty"
-                                            : d.dutyStatus}
+                                {options.officeDrivers.length === 0 ? (
+                                  <div className="p-3 rounded-lg border border-amber-500/30 bg-amber-500/10 text-xs text-amber-900 dark:text-amber-200 leading-relaxed">
+                                    No certified driver is assigned to <strong>{options.officeShort}</strong>. Choose{" "}
+                                    <strong>Request PGSO Central Pool &rarr; Driver Only</strong> above to pair your office vehicle with a PGSO chauffeur, or ask Admin to register an office driver.
+                                  </div>
+                                ) : (
+                                  <Select
+                                    value={field.value ? String(field.value) : ""}
+                                    onValueChange={(val) => {
+                                      const nextId = val ? parseInt(val, 10) || 0 : 0;
+                                      field.onChange(nextId);
+                                      if (ownUnits[idx]?.relayDriverId === nextId) {
+                                        setValue(`ownUnits.${idx}.relayDriverId`, null);
+                                      }
+                                      clearErrors(`ownUnits.${idx}.driverId`);
+                                    }}
+                                  >
+                                    <FormControl>
+                                      <SelectTrigger className="h-10 text-xs font-medium">
+                                        <span data-slot="select-value" className="flex flex-1 text-left truncate">
+                                          {selectedDrv
+                                            ? `${selectedDrv.fullName} (${
+                                                selectedDrv.dutyStatus === "on_duty"
+                                                  ? "On-Duty"
+                                                  : selectedDrv.dutyStatus === "standby"
+                                                    ? "Standby"
+                                                    : selectedDrv.dutyStatus
+                                              })`
+                                            : "-- Select Office Driver --"}
+                                        </span>
+                                      </SelectTrigger>
+                                    </FormControl>
+                                    <SelectContent>
+                                      {options.officeDrivers
+                                        .filter(
+                                          (d) =>
+                                            !ownUnits.some(
+                                              (other, otherIdx) =>
+                                                otherIdx !== idx &&
+                                                (other.driverId === d.id || other.relayDriverId === d.id)
+                                            )
                                         )
-                                      </SelectItem>
-                                    ))}
-                                  </SelectContent>
-                                </Select>
+                                        .map((d) => (
+                                        <SelectItem
+                                          key={d.id}
+                                          value={String(d.id)}
+                                          disabled={Boolean(d.isLicenseExpired)}
+                                        >
+                                          {d.fullName} (
+                                          {d.isLicenseExpired
+                                            ? "Expired License"
+                                            : d.dutyStatus === "on_duty"
+                                              ? "On-Duty"
+                                              : d.dutyStatus}
+                                          )
+                                        </SelectItem>
+                                      ))}
+                                    </SelectContent>
+                                  </Select>
+                                )}
                                 <FormMessage />
                               </FormItem>
                             )}
@@ -717,21 +760,30 @@ export function Step2TripTicket({
                                           <FormControl>
                                             <SelectTrigger className="h-9 text-xs bg-card">
                                               <span data-slot="select-value" className="flex flex-1 text-left truncate">
-                                                {field.value
-                                                  ? options.officeDrivers.find(
-                                                      (d) => d.id === field.value
-                                                    )?.fullName || "Relief Driver"
-                                                  : "None (Single Driver)"}
+                                                {(() => {
+                                                  const rel = options.officeDrivers.find(
+                                                    (d) => d.id === field.value
+                                                  );
+                                                  return rel
+                                                    ? formatDriverOptionLabel(rel)
+                                                    : "None (Single Driver)";
+                                                })()}
                                               </span>
                                             </SelectTrigger>
                                           </FormControl>
                                           <SelectContent>
                                             <SelectItem value="none">None (Single Driver)</SelectItem>
-                                            {options.officeDrivers.map((d) => (
-                                              <SelectItem key={d.id} value={String(d.id)}>
-                                                {d.fullName}
-                                              </SelectItem>
-                                            ))}
+                                            {options.officeDrivers
+                                              .filter((d) => d.id !== ownUnits[idx]?.driverId)
+                                              .map((d) => (
+                                                <SelectItem
+                                                  key={d.id}
+                                                  value={String(d.id)}
+                                                  disabled={Boolean(d.isLicenseExpired)}
+                                                >
+                                                  {formatDriverOptionLabel(d)}
+                                                </SelectItem>
+                                              ))}
                                           </SelectContent>
                                         </Select>
                                       </FormItem>
@@ -790,7 +842,7 @@ export function Step2TripTicket({
                   );
                 })}
 
-                {ownArray.fields.length < maxOwnUnits && (
+                {ownArray.fields.length < maxOwnUnits ? (
                   <Button
                     type="button"
                     variant="outline"
@@ -798,9 +850,9 @@ export function Step2TripTicket({
                     onClick={() =>
                       ownArray.append({
                         vehicleId: 0,
-                        driverId: defaultDriverId,
+                        driverId: 0,
                         relayDriverId: null,
-                        fuelLiters: "40",
+                        fuelLiters: baselineRoundTripStr,
                       })
                     }
                     className="h-9 border-dashed border-primary/50 bg-primary/5 hover:bg-primary/10 text-primary text-xs font-bold gap-2 cursor-pointer"
@@ -808,6 +860,12 @@ export function Step2TripTicket({
                     <Plus className="size-4" />
                     <span>Add Office Vehicle Unit ({ownArray.fields.length}/{maxOwnUnits})</span>
                   </Button>
+                ) : (
+                  remainingCap > 1 && (
+                    <p className="text-[11px] text-muted-foreground">
+                      All {options.officeVehicles.length} assigned {options.officeShort} vehicle{options.officeVehicles.length === 1 ? " is" : "s are"} listed. To add more convoy units under this Travel Order, switch to <strong>Request PGSO Central Pool</strong> or <strong>Borrowed</strong> above.
+                    </p>
+                  )
                 )}
               </>
             )}
@@ -821,7 +879,7 @@ export function Step2TripTicket({
               <div className="flex items-start gap-2">
                 <Info className="size-4 text-primary shrink-0 mt-0.5" />
                 <span>
-                  <strong>Central Pool Dispatch Protocol:</strong> PGSO Motorpool allocates compliant pool units and standby chauffeurs matching your seating capacity and terrain (up to {maxPoolUnits} convoy unit{maxPoolUnits === 1 ? "" : "s"} per Travel Order, max {maxCap}).
+                  <strong>Central Pool Dispatch Protocol:</strong> PGSO Motorpool allocates compliant pool units and standby chauffeurs matching your seating capacity and terrain (up to {maxPoolUnits} unit{maxPoolUnits === 1 ? "" : "s"} here, TO limit {maxCap}{alreadySubmittedCount > 0 ? `, ${alreadySubmittedCount} already submitted` : ""}).
                 </span>
               </div>
               <span className="px-2.5 py-1 rounded-md bg-primary/10 text-primary border border-primary/20 font-mono text-[11px] font-bold shrink-0 self-start sm:self-center">
@@ -994,11 +1052,19 @@ export function Step2TripTicket({
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent>
-                            {options.officeVehicles.map((v) => (
-                              <SelectItem key={v.id} value={String(v.id)}>
-                                {v.plateNo} — {v.brand} {v.model}
-                              </SelectItem>
-                            ))}
+                            {options.officeVehicles
+                              .filter(
+                                (v) =>
+                                  !poolUnits.some(
+                                    (other, otherIdx) =>
+                                      otherIdx !== idx && other.vehicleId === v.id
+                                  )
+                              )
+                              .map((v) => (
+                                <SelectItem key={v.id} value={String(v.id)}>
+                                  {v.plateNo} &mdash; {v.brand} {v.model}
+                                </SelectItem>
+                              ))}
                           </SelectContent>
                         </Select>
                         <FormMessage />
@@ -1121,35 +1187,54 @@ export function Step2TripTicket({
                                 Designated Office Driver{" "}
                                 <span className="text-destructive">*</span>
                               </FormLabel>
-                              <Select
-                                value={field.value ? String(field.value) : ""}
-                                onValueChange={(val) => {
-                                  field.onChange(val ? parseInt(val, 10) || 0 : 0);
-                                  clearErrors(`poolUnits.${idx}.driverId`);
-                                }}
-                              >
-                                <FormControl>
-                                  <SelectTrigger className="h-10 text-xs">
-                                    <span data-slot="select-value" className="flex flex-1 text-left truncate">
-                                      {options.officeDrivers.find(
-                                        (d) => d.id === field.value
-                                      )?.fullName || "-- Select Office Driver --"}
-                                    </span>
-                                  </SelectTrigger>
-                                </FormControl>
-                                <SelectContent>
-                                  {options.officeDrivers.map((d) => (
-                                    <SelectItem
-                                      key={d.id}
-                                      value={String(d.id)}
-                                      disabled={Boolean(d.isLicenseExpired)}
-                                    >
-                                      {d.fullName}
-                                      {d.isLicenseExpired ? " (Expired License)" : ""}
-                                    </SelectItem>
-                                  ))}
-                                </SelectContent>
-                              </Select>
+                              {eligibleOfficeDriversCount === 0 ? (
+                                <div className="p-3 rounded-lg border border-amber-500/30 bg-amber-500/10 text-xs text-amber-900 dark:text-amber-200 leading-relaxed">
+                                  No certified driver is assigned to <strong>{options.officeShort}</strong>. Choose{" "}
+                                  <strong>Both Vehicle &amp; Driver</strong> above so PGSO Motorpool provides both the vehicle and chauffeur.
+                                </div>
+                              ) : (
+                                <Select
+                                  value={field.value ? String(field.value) : ""}
+                                  onValueChange={(val) => {
+                                    field.onChange(val ? parseInt(val, 10) || 0 : 0);
+                                    clearErrors(`poolUnits.${idx}.driverId`);
+                                  }}
+                                >
+                                  <FormControl>
+                                    <SelectTrigger className="h-10 text-xs">
+                                      <span data-slot="select-value" className="flex flex-1 text-left truncate">
+                                        {(() => {
+                                          const drv = options.officeDrivers.find(
+                                            (d) => d.id === field.value
+                                          );
+                                          return drv
+                                            ? formatDriverOptionLabel(drv)
+                                            : "-- Select Office Driver --";
+                                        })()}
+                                      </span>
+                                    </SelectTrigger>
+                                  </FormControl>
+                                  <SelectContent>
+                                    {options.officeDrivers
+                                      .filter(
+                                        (d) =>
+                                          !poolUnits.some(
+                                            (other, otherIdx) =>
+                                              otherIdx !== idx && other.driverId === d.id
+                                          )
+                                      )
+                                      .map((d) => (
+                                      <SelectItem
+                                        key={d.id}
+                                        value={String(d.id)}
+                                        disabled={Boolean(d.isLicenseExpired)}
+                                      >
+                                        {formatDriverOptionLabel(d)}
+                                      </SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+                              )}
                               <FormMessage />
                             </FormItem>
                           )}
@@ -1161,7 +1246,14 @@ export function Step2TripTicket({
               </div>
             ))}
 
-            {poolArray.fields.length < maxPoolUnits && (
+            {((poolProvision !== "driver" && poolArray.fields.length > availPoolVehicles) ||
+              (poolProvision !== "vehicle" && poolArray.fields.length > availPoolDrivers)) && (
+              <p className="text-[11px] text-amber-800 dark:text-amber-300 bg-amber-500/10 border border-amber-500/25 rounded-lg px-3 py-2">
+                Note: Requested pool units ({poolArray.fields.length}) exceed today&apos;s ready pool count ({availPoolVehicles} Veh &bull; {availPoolDrivers} Drv). PGSO Motorpool will confirm unit availability for your travel dates upon review.
+              </p>
+            )}
+
+            {poolArray.fields.length < maxPoolUnits ? (
               <Button
                 type="button"
                 variant="outline"
@@ -1172,8 +1264,8 @@ export function Step2TripTicket({
                     preferredVehicleType: POOL_VEHICLE_TYPES[1],
                     cargoSpecs: "",
                     vehicleId: null,
-                    driverId: defaultDriverId || null,
-                    fuelLiters: "40",
+                    driverId: null,
+                    fuelLiters: baselineRoundTripStr,
                   })
                 }
                 className="h-9 border-dashed border-primary/50 bg-primary/5 hover:bg-primary/10 text-primary text-xs font-bold gap-2 cursor-pointer"
@@ -1183,6 +1275,13 @@ export function Step2TripTicket({
                   Add PGSO Pool Unit ({poolArray.fields.length}/{maxPoolUnits})
                 </span>
               </Button>
+            ) : (
+              poolProvision === "driver" &&
+              remainingCap > 1 && (
+                <p className="text-[11px] text-muted-foreground">
+                  Driver-only pool requests match your {options.officeVehicles.length} assigned office vehicle{options.officeVehicles.length === 1 ? "" : "s"}. Switch to <strong>Both Vehicle &amp; Driver</strong> above to request additional pool vehicles.
+                </p>
+              )
             )}
           </div>
         )}
@@ -1235,7 +1334,12 @@ export function Step2TripTicket({
                           <FormControl>
                             <Input
                               {...field}
-                              placeholder="e.g. DPWH Daet"
+                              maxLength={120}
+                              onChange={(e) => {
+                                field.onChange(e.target.value);
+                                clearErrors(`borrowedUnits.${idx}.lendingOffice`);
+                              }}
+                              placeholder="e.g. DPWH Camarines Norte"
                               className="h-10 text-xs"
                             />
                           </FormControl>
@@ -1254,7 +1358,12 @@ export function Step2TripTicket({
                           <FormControl>
                             <Input
                               {...field}
-                              placeholder="e.g. SAB-8821"
+                              maxLength={15}
+                              onChange={(e) => {
+                                field.onChange(e.target.value.toUpperCase());
+                                clearErrors(`borrowedUnits.${idx}.plateNo`);
+                              }}
+                              placeholder="e.g. SAA-1021"
                               className="h-10 font-mono uppercase text-xs"
                             />
                           </FormControl>
@@ -1268,12 +1377,17 @@ export function Step2TripTicket({
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel className="text-xs font-bold">
-                            Vehicle Model <span className="text-destructive">*</span>
+                            Vehicle Make &amp; Model <span className="text-destructive">*</span>
                           </FormLabel>
                           <FormControl>
                             <Input
                               {...field}
-                              placeholder="e.g. Toyota HiAce"
+                              maxLength={100}
+                              onChange={(e) => {
+                                field.onChange(e.target.value);
+                                clearErrors(`borrowedUnits.${idx}.model`);
+                              }}
+                              placeholder="e.g. Toyota HiAce GL"
                               className="h-10 text-xs"
                             />
                           </FormControl>
@@ -1364,35 +1478,56 @@ export function Step2TripTicket({
                               Select Office Chauffeur{" "}
                               <span className="text-destructive">*</span>
                             </FormLabel>
-                            <Select
-                              value={field.value ? String(field.value) : ""}
-                              onValueChange={(val) => {
-                                field.onChange(val ? parseInt(val, 10) || 0 : 0);
-                                clearErrors(`borrowedUnits.${idx}.driverId`);
-                              }}
-                            >
-                              <FormControl>
-                                <SelectTrigger className="h-10 text-xs">
-                                  <span data-slot="select-value" className="flex flex-1 text-left truncate">
-                                    {options.officeDrivers.find(
-                                      (d) => d.id === field.value
-                                    )?.fullName || "-- Select Office Driver --"}
-                                  </span>
-                                </SelectTrigger>
-                              </FormControl>
-                              <SelectContent>
-                                {options.officeDrivers.map((d) => (
-                                  <SelectItem
-                                    key={d.id}
-                                    value={String(d.id)}
-                                    disabled={Boolean(d.isLicenseExpired)}
-                                  >
-                                    {d.fullName}
-                                    {d.isLicenseExpired ? " (Expired License)" : ""}
-                                  </SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
+                            {options.officeDrivers.length === 0 ? (
+                              <div className="p-3 rounded-lg border border-amber-500/30 bg-amber-500/10 text-xs text-amber-900 dark:text-amber-200 leading-relaxed">
+                                No certified driver is assigned to <strong>{options.officeShort}</strong>. Switch to{" "}
+                                <strong>External Driver (Lending Agency)</strong> above to encode the lending driver&apos;s details.
+                              </div>
+                            ) : (
+                              <Select
+                                value={field.value ? String(field.value) : ""}
+                                onValueChange={(val) => {
+                                  field.onChange(val ? parseInt(val, 10) || 0 : 0);
+                                  clearErrors(`borrowedUnits.${idx}.driverId`);
+                                }}
+                              >
+                                <FormControl>
+                                  <SelectTrigger className="h-10 text-xs">
+                                    <span data-slot="select-value" className="flex flex-1 text-left truncate">
+                                      {(() => {
+                                        const drv = options.officeDrivers.find(
+                                          (d) => d.id === field.value
+                                        );
+                                        return drv
+                                          ? formatDriverOptionLabel(drv)
+                                          : "-- Select Office Driver --";
+                                      })()}
+                                    </span>
+                                  </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                  {options.officeDrivers
+                                    .filter(
+                                      (d) =>
+                                        !borrowedUnits.some(
+                                          (other, otherIdx) =>
+                                            otherIdx !== idx &&
+                                            other.driverSource === "own" &&
+                                            other.driverId === d.id
+                                        )
+                                    )
+                                    .map((d) => (
+                                    <SelectItem
+                                      key={d.id}
+                                      value={String(d.id)}
+                                      disabled={Boolean(d.isLicenseExpired)}
+                                    >
+                                      {formatDriverOptionLabel(d)}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            )}
                             <FormMessage />
                           </FormItem>
                         )}
@@ -1411,7 +1546,12 @@ export function Step2TripTicket({
                               <FormControl>
                                 <Input
                                   {...field}
-                                  placeholder="e.g. Danilo Ramos (DPWH Driver)"
+                                  maxLength={100}
+                                  onChange={(e) => {
+                                    field.onChange(e.target.value);
+                                    clearErrors(`borrowedUnits.${idx}.externalDriverName`);
+                                  }}
+                                  placeholder="e.g. Danilo Ramos"
                                   className="h-10 text-xs"
                                 />
                               </FormControl>
@@ -1431,8 +1571,13 @@ export function Step2TripTicket({
                               <FormControl>
                                 <Input
                                   {...field}
-                                  placeholder="e.g. D02-91-88219 (Prof)"
-                                  className="h-10 text-xs"
+                                  maxLength={40}
+                                  onChange={(e) => {
+                                    field.onChange(e.target.value.toUpperCase());
+                                    clearErrors(`borrowedUnits.${idx}.externalDriverLicense`);
+                                  }}
+                                  placeholder="e.g. D02-14-089123 (DL Codes)"
+                                  className="h-10 font-mono text-xs uppercase"
                                 />
                               </FormControl>
                               <FormMessage />
@@ -1506,7 +1651,7 @@ export function Step2TripTicket({
               );
             })}
 
-            {borrowedArray.fields.length < maxCap && (
+            {borrowedArray.fields.length < maxBorrowedUnits && (
               <Button
                 type="button"
                 variant="outline"
@@ -1521,14 +1666,14 @@ export function Step2TripTicket({
                     driverId: null,
                     externalDriverName: "",
                     externalDriverLicense: "",
-                    fuelLiters: "40",
+                    fuelLiters: baselineRoundTripStr,
                   })
                 }
                 className="h-9 border-dashed border-primary/50 bg-primary/5 hover:bg-primary/10 text-primary text-xs font-bold gap-2 cursor-pointer"
               >
                 <Plus className="size-4" />
                 <span>
-                  Add Borrowed Vehicle Unit ({borrowedArray.fields.length}/{maxCap})
+                  Add Borrowed Vehicle Unit ({borrowedArray.fields.length}/{maxBorrowedUnits})
                 </span>
               </Button>
             )}

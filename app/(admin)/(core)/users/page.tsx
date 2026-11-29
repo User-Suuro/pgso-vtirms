@@ -22,9 +22,11 @@ export default async function UsersPage() {
     getSystemSettingsAction(),
   ]);
 
+  const nonDriverUsers = users.filter((u) => u.role !== "driver");
+
   return (
     <UserManagementView
-      users={users}
+      users={nonDriverUsers}
       offices={offices}
       initialInactivityThreshold={settings.userInactivityThresholdDays ?? 7}
     />

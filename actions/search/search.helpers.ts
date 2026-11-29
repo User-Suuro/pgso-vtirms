@@ -1,4 +1,4 @@
-import { desc, eq, inArray, or, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, ne, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { formatDate } from "@/lib/format-date";
@@ -130,11 +130,14 @@ export async function collectAdminDirectorySearchItems(
       .select()
       .from(schema.users)
       .where(
-        or(
-          sql`LOWER(${schema.users.fullName}) LIKE ${pattern}`,
-          sql`LOWER(${schema.users.employeeId}) LIKE ${pattern}`,
-          sql`LOWER(${schema.users.email}) LIKE ${pattern}`,
-          sql`LOWER(${schema.users.capitolOffice}) LIKE ${pattern}`
+        and(
+          ne(schema.users.role, "driver"),
+          or(
+            sql`LOWER(${schema.users.fullName}) LIKE ${pattern}`,
+            sql`LOWER(${schema.users.employeeId}) LIKE ${pattern}`,
+            sql`LOWER(${schema.users.email}) LIKE ${pattern}`,
+            sql`LOWER(${schema.users.capitolOffice}) LIKE ${pattern}`
+          )
         )
       )
       .limit(5),

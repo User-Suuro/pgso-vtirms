@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray, or } from "drizzle-orm";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { formatDate } from "@/lib/format-date";
@@ -57,11 +57,13 @@ export async function getRoRequestsPageDataAction(): Promise<RoMyRequestsPageDat
             veh: schema.vehicles,
             drv: schema.users,
             ris: schema.risIssuances,
+            liq: schema.tripLiquidations,
           })
           .from(schema.tripTickets)
           .leftJoin(schema.vehicles, eq(schema.tripTickets.vehicleId, schema.vehicles.id))
           .leftJoin(schema.users, eq(schema.tripTickets.driverId, schema.users.id))
           .leftJoin(schema.risIssuances, eq(schema.risIssuances.tripTicketId, schema.tripTickets.id))
+          .leftJoin(schema.tripLiquidations, eq(schema.tripLiquidations.tripTicketId, schema.tripTickets.id))
           .where(inArray(schema.tripTickets.tripRequestId, reqIds))
       : [];
 
@@ -85,7 +87,8 @@ export async function getRoRequestsPageDataAction(): Promise<RoMyRequestsPageDat
     const statusMeta = mapQueueStatus(
       req.status,
       linked?.tt.status || null,
-      Boolean(req.isEmergency)
+      Boolean(req.isEmergency),
+      Boolean(linked?.liq)
     );
     const filterBucket = mapRequestFilterBucket(req.status, linked?.tt.status || null);
 
@@ -109,9 +112,17 @@ export async function getRoRequestsPageDataAction(): Promise<RoMyRequestsPageDat
       ? activeDrv.fullName
       : req.borrowedDriverName || "PGSO Pool Chauffeur";
 
-    const litersNum =
-      parseFloat(linked?.ris?.netIssuedLiters || req.estimatedFuelLiters || "0") || 0;
+    const allocatedNum =
+      parseFloat(req.estimatedFuelLiters || linked?.ris?.allocatedLiters || "0") || 0;
+    const netIssuedNum = linked?.ris
+      ? parseFloat(linked.ris.netIssuedLiters || "0") || 0
+      : null;
+    const litersNum = allocatedNum > 0 ? allocatedNum : netIssuedNum || 0;
     const fuelType = linked?.ris?.fuelType || req.fuelType || "Diesel";
+    const risNetIssuedNote =
+      linked?.ris && netIssuedNum !== null && Math.abs(netIssuedNum - litersNum) >= 0.05
+        ? `RIS Net Issue: ${netIssuedNum.toFixed(1)} L (after tank deduction)`
+        : null;
 
     const isPreClosed =
       filterBucket === "pending" || filterBucket === "for_revision" || filterBucket === "approved";
@@ -146,6 +157,7 @@ export async function getRoRequestsPageDataAction(): Promise<RoMyRequestsPageDat
       fuelLabel: `${litersNum.toFixed(1)} L ${fuelType}`,
       fuelLiters: litersNum,
       fuelType,
+      risNetIssuedNote,
       risNumber: linked?.ris?.risNumber || null,
       hasFuelIssued: Boolean(linked?.ris),
       travelOrderFileId: req.travelOrderFileId || null,
@@ -172,6 +184,9 @@ export async function getRoRequestsPageDataAction(): Promise<RoMyRequestsPageDat
         ? Math.max(0, (toSiblingCounts.get(req.travelOrderNo) || 1) - 1)
         : 0,
       ...statusMeta,
+      canPrint:
+        statusMeta.canPrint ||
+        (req.approvalMode === "paper" && req.status === "pending_dispatch"),
     };
   });
 
@@ -310,13 +325,23 @@ export async function cancelRoRequestAction(input: CancelRoRequestInput) {
       })
       .where(eq(schema.tripTickets.id, row.tt.id));
 
-    if (row.tt.driverId) {
+    const cancelDriverIds = Array.from(
+      new Set(
+        [row.tt.driverId, row.tt.relayDriverId].filter(
+          (id): id is number => typeof id === "number" && id > 0
+        )
+      )
+    );
+    for (const drvId of cancelDriverIds) {
       const remaining = await db
         .select({ id: schema.tripTickets.id })
         .from(schema.tripTickets)
         .where(
           and(
-            eq(schema.tripTickets.driverId, row.tt.driverId),
+            or(
+              eq(schema.tripTickets.driverId, drvId),
+              eq(schema.tripTickets.relayDriverId, drvId)
+            ),
             inArray(schema.tripTickets.status, ["in_transit", "scheduled"])
           )
         );
@@ -326,7 +351,7 @@ export async function cancelRoRequestAction(input: CancelRoRequestInput) {
           .set({ dutyStatus: "standby" })
           .where(
             and(
-              eq(schema.users.id, row.tt.driverId),
+              eq(schema.users.id, drvId),
               eq(schema.users.dutyStatus, "on_duty")
             )
           );

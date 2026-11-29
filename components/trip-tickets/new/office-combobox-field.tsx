@@ -106,7 +106,7 @@ export function OfficeComboboxField({
 
       {/* Dropdown Popover */}
       {isOpen && (
-        <div className="absolute z-50 left-0 top-full mt-1 w-full rounded-xl border border-border bg-card shadow-lg p-2 space-y-2 animate-in fade-in-0 zoom-in-95 duration-100">
+        <div className="absolute z-30 left-0 top-full mt-1 w-full rounded-xl border border-border bg-card shadow-lg p-2 space-y-2 animate-in fade-in-0 zoom-in-95 duration-100">
           {/* Search Box */}
           <div className="relative">
             <MagnifyingGlass className="size-3.5 absolute left-2.5 top-2.5 text-muted-foreground" />

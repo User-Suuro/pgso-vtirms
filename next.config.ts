@@ -16,6 +16,9 @@ const nextConfig: NextConfig = {
     agentFeedback: true,
     agentUpgrade: "security",
     optimizePackageImports: ["@phosphor-icons/react", "lucide-react"],
+    serverActions: {
+      bodySizeLimit: "64mb",
+    },
   },
   cacheComponents: true,
   partialPrefetching: true,

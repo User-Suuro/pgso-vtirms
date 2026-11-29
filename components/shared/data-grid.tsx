@@ -462,16 +462,16 @@ export function DataGrid<TData>({
                 <TableRow>
                   <TableCell
                     colSpan={columns.length}
-                    className="h-40 text-center"
+                    className="h-40 text-center whitespace-normal"
                   >
-                    <div className="flex flex-col items-center justify-center gap-2 text-muted-foreground p-6">
+                    <div className="flex flex-col items-center justify-center gap-2 text-muted-foreground p-6 text-center whitespace-normal">
                       <div className="size-12 rounded-full bg-muted flex items-center justify-center text-muted-foreground/60">
                         <Tray className="size-6" />
                       </div>
                       <p className="text-sm font-semibold text-foreground">
                         {emptyMessage}
                       </p>
-                      <p className="text-xs text-muted-foreground max-w-sm">
+                      <p className="text-xs text-muted-foreground max-w-sm mx-auto">
                         {emptySubMessage}
                       </p>
                     </div>

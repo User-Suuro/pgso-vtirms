@@ -1,7 +1,7 @@
 "use server";
 
 import { connection } from "next/server";
-import { eq, or, desc } from "drizzle-orm";
+import { and, eq, inArray, or, desc } from "drizzle-orm";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { getEncryptedFileUrl } from "@/lib/file-security";
@@ -14,16 +14,55 @@ import type {
   MonthOverviewDay,
 } from "@/types/driver.types";
 
+function toLocalIsoDate(d: Date): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
 export async function getDriversAction(): Promise<DriverItem[]> {
   await connection();
 
   try {
-    const rawDrivers = await db.query.users.findMany({
-      where: (users, { eq }) => eq(users.role, "driver"),
-      orderBy: (users, { desc }) => [desc(users.createdAt)],
-    });
+    const [rawDrivers, activeTrips, allVehicles] = await Promise.all([
+      db.query.users.findMany({
+        where: (users, { eq }) => eq(users.role, "driver"),
+        orderBy: (users, { desc }) => [desc(users.createdAt)],
+      }),
+      db
+        .select({
+          tt: schema.tripTickets,
+          req: schema.tripRequests,
+        })
+        .from(schema.tripTickets)
+        .leftJoin(
+          schema.tripRequests,
+          eq(schema.tripTickets.tripRequestId, schema.tripRequests.id)
+        )
+        .where(inArray(schema.tripTickets.status, ["in_transit", "scheduled"])),
+      db.select().from(schema.vehicles),
+    ]);
+
+    const vehicleMap = new Map(allVehicles.map((v) => [v.id, v]));
 
     const today = new Date();
+    const todayIso = toLocalIsoDate(today);
+
+    const activeDriverIdsToday = new Set<number>();
+    for (const row of activeTrips) {
+      const depDate = row.tt.departureDateTime || row.req?.departureDate || row.tt.createdAt;
+      const retDate = row.tt.returnDateTime || row.req?.returnDate || depDate;
+      const depIso = depDate ? toLocalIsoDate(new Date(depDate)) : todayIso;
+      const retIso = retDate ? toLocalIsoDate(new Date(retDate)) : depIso;
+      const overlapsToday =
+        row.tt.status === "in_transit" || (depIso <= todayIso && retIso >= todayIso);
+      if (overlapsToday) {
+        if (row.tt.driverId) activeDriverIdsToday.add(row.tt.driverId);
+        if (row.tt.relayDriverId) activeDriverIdsToday.add(row.tt.relayDriverId);
+      }
+    }
+
     return rawDrivers.map((d) => {
       let licenseStatus: "valid" | "expiring_soon" | "expired" | "missing" = "missing";
       let daysUntilExpiry: number | null = null;
@@ -44,23 +83,33 @@ export async function getDriversAction(): Promise<DriverItem[]> {
 
       const formattedExpiry = d.licenseExpiry
         ? d.licenseExpiry instanceof Date
-          ? d.licenseExpiry.toISOString().split("T")[0]
+          ? toLocalIsoDate(d.licenseExpiry)
           : String(d.licenseExpiry).split("T")[0]
         : null;
 
       const formattedLeaveStart = d.leaveStartDate
         ? d.leaveStartDate instanceof Date
-          ? d.leaveStartDate.toISOString().split("T")[0]
+          ? toLocalIsoDate(d.leaveStartDate)
           : String(d.leaveStartDate).split("T")[0]
         : null;
 
       const formattedLeaveReturn = d.leaveReturnDate
         ? d.leaveReturnDate instanceof Date
-          ? d.leaveReturnDate.toISOString().split("T")[0]
+          ? toLocalIsoDate(d.leaveReturnDate)
           : String(d.leaveReturnDate).split("T")[0]
         : null;
 
-      const dutyStatus: DriverDutyStatus = (d.dutyStatus as DriverDutyStatus) || "standby";
+      const baseDutyStatus: DriverDutyStatus = (d.dutyStatus as DriverDutyStatus) || "standby";
+      const dutyStatus: DriverDutyStatus =
+        baseDutyStatus === "on_leave"
+          ? "on_leave"
+          : activeDriverIdsToday.has(d.id)
+            ? "on_duty"
+            : baseDutyStatus;
+
+      const assignedVeh = d.assignedVehicleId
+        ? vehicleMap.get(d.assignedVehicleId) || null
+        : null;
 
       return {
         id: d.id,
@@ -82,13 +131,14 @@ export async function getDriversAction(): Promise<DriverItem[]> {
         employmentType: d.employmentType || "Regular / Plantilla",
         yearsOfService: d.yearsOfService || "Provincial Driver",
         medicalStatus: d.medicalStatus || "Annual Physical Passed",
-        assignedVehicleId: null,
-        assignedVehiclePlate: null,
-        assignedVehicleModel: null,
+        assignedVehicleId: d.assignedVehicleId ?? null,
+        assignedVehiclePlate: assignedVeh?.plateNo || null,
+        assignedVehicleModel: assignedVeh ? `${assignedVeh.brand} ${assignedVeh.model}` : null,
         licenseFrontImageId: d.licenseFrontImageId,
         licenseFrontImageUrl: getEncryptedFileUrl(d.licenseFrontImageId, { scope: "driver_license" }),
         licenseBackImageId: d.licenseBackImageId,
         licenseBackImageUrl: getEncryptedFileUrl(d.licenseBackImageId, { scope: "driver_license" }),
+        avatarUrl: getEncryptedFileUrl(d.avatarImageId, { scope: "user_avatar" }),
         isActive: d.isActive && dutyStatus !== "on_leave",
         createdAt: d.createdAt,
       };
@@ -162,7 +212,67 @@ export async function getDriverByEmployeeIdAction(
         : String(user.leaveReturnDate).split("T")[0]
       : null;
 
-    const dutyStatus: DriverDutyStatus = (user.dutyStatus as DriverDutyStatus) || "standby";
+    const baseDutyStatus: DriverDutyStatus = (user.dutyStatus as DriverDutyStatus) || "standby";
+
+    const assignedVeh = user.assignedVehicleId
+      ? await db.query.vehicles.findFirst({
+          where: (v, { eq }) => eq(v.id, user.assignedVehicleId as number),
+        })
+      : null;
+
+    const todayIso = toLocalIsoDate(today);
+
+    const [userTripRows, queuedReqRows] = await Promise.all([
+      db
+        .select({
+          tt: schema.tripTickets,
+          req: schema.tripRequests,
+          veh: schema.vehicles,
+          liq: schema.tripLiquidations,
+        })
+        .from(schema.tripTickets)
+        .leftJoin(schema.tripRequests, eq(schema.tripTickets.tripRequestId, schema.tripRequests.id))
+        .leftJoin(schema.vehicles, eq(schema.tripTickets.vehicleId, schema.vehicles.id))
+        .leftJoin(schema.tripLiquidations, eq(schema.tripLiquidations.tripTicketId, schema.tripTickets.id))
+        .where(or(eq(schema.tripTickets.driverId, user.id), eq(schema.tripTickets.relayDriverId, user.id)))
+        .orderBy(desc(schema.tripTickets.createdAt)),
+      db
+        .select({
+          req: schema.tripRequests,
+          veh: schema.vehicles,
+        })
+        .from(schema.tripRequests)
+        .leftJoin(schema.vehicles, eq(schema.tripRequests.requestedVehicleId, schema.vehicles.id))
+        .where(
+          and(
+            eq(schema.tripRequests.requestedDriverId, user.id),
+            inArray(schema.tripRequests.status, [
+              "pending_office_head",
+              "pending_executive",
+              "pending_dispatch",
+              "approved",
+            ])
+          )
+        )
+        .orderBy(desc(schema.tripRequests.departureDate)),
+    ]);
+
+    const hasActiveMissionToday = userTripRows.some(({ tt, req }) => {
+      if (tt.status !== "in_transit" && tt.status !== "scheduled") return false;
+      if (tt.status === "in_transit") return true;
+      const depDate = tt.departureDateTime || req?.departureDate || tt.createdAt;
+      const retDate = tt.returnDateTime || req?.returnDate || depDate;
+      const depIso = depDate ? toLocalIsoDate(new Date(depDate)) : todayIso;
+      const retIso = retDate ? toLocalIsoDate(new Date(retDate)) : depIso;
+      return depIso <= todayIso && retIso >= todayIso;
+    });
+
+    const dutyStatus: DriverDutyStatus =
+      baseDutyStatus === "on_leave"
+        ? "on_leave"
+        : hasActiveMissionToday
+          ? "on_duty"
+          : baseDutyStatus;
 
     const driverItem: DriverItem = {
       id: user.id,
@@ -184,13 +294,14 @@ export async function getDriverByEmployeeIdAction(
       employmentType: user.employmentType || "Regular / Plantilla",
       yearsOfService: user.yearsOfService || "Provincial Driver",
       medicalStatus: user.medicalStatus || "Annual Physical Passed",
-      assignedVehicleId: null,
-      assignedVehiclePlate: null,
-      assignedVehicleModel: null,
+      assignedVehicleId: user.assignedVehicleId ?? null,
+      assignedVehiclePlate: assignedVeh?.plateNo || null,
+      assignedVehicleModel: assignedVeh ? `${assignedVeh.brand} ${assignedVeh.model}` : null,
       licenseFrontImageId: user.licenseFrontImageId,
       licenseFrontImageUrl: getEncryptedFileUrl(user.licenseFrontImageId, { scope: "driver_license" }),
       licenseBackImageId: user.licenseBackImageId,
       licenseBackImageUrl: getEncryptedFileUrl(user.licenseBackImageId, { scope: "driver_license" }),
+      avatarUrl: getEncryptedFileUrl(user.avatarImageId, { scope: "user_avatar" }),
       isActive: user.isActive && dutyStatus !== "on_leave",
       createdAt: user.createdAt,
     };
@@ -200,23 +311,9 @@ export async function getDriverByEmployeeIdAction(
       ? `On Leave: ${user.leavePurpose || "Official Leave"} (Return: ${formattedLeaveReturn || "TBD"})`
       : "PGSO Central Pool Ready Reserve & Standby";
 
-    const userTripRows = await db
-      .select({
-        tt: schema.tripTickets,
-        req: schema.tripRequests,
-        veh: schema.vehicles,
-        liq: schema.tripLiquidations,
-      })
-      .from(schema.tripTickets)
-      .leftJoin(schema.tripRequests, eq(schema.tripTickets.tripRequestId, schema.tripRequests.id))
-      .leftJoin(schema.vehicles, eq(schema.tripTickets.vehicleId, schema.vehicles.id))
-      .leftJoin(schema.tripLiquidations, eq(schema.tripLiquidations.tripTicketId, schema.tripTickets.id))
-      .where(or(eq(schema.tripTickets.driverId, user.id), eq(schema.tripTickets.relayDriverId, user.id)))
-      .orderBy(desc(schema.tripTickets.createdAt));
-
     const schedule: DispatchScheduleItem[] = [];
 
-    if (isDriverOnLeave && formattedLeaveReturn) {
+    if (isDriverOnLeave) {
       schedule.push({
         id: `leave-${user.id}`,
         driverId: user.id,
@@ -225,28 +322,47 @@ export async function getDriverByEmployeeIdAction(
         vehicleModel: "Official Leave",
         tripRef: "ON-LEAVE",
         destination: user.leavePurpose ? `Official Leave: ${user.leavePurpose}` : "Official Leave",
-        date: formattedLeaveStart || formattedLeaveReturn,
-        dayLabel: formattedLeaveStart
+        date: formattedLeaveStart || todayIso,
+        endDate: formattedLeaveReturn || undefined,
+        dayLabel: formattedLeaveStart && formattedLeaveReturn
           ? `${formattedLeaveStart} – ${formattedLeaveReturn}`
-          : `Until ${formattedLeaveReturn}`,
+          : formattedLeaveReturn
+            ? `Until ${formattedLeaveReturn}`
+            : "Official Leave (Ongoing)",
         dayShort: "LEAVE",
         startTime: "All Day",
         endTime: "All Day",
         status: "on_leave",
-        notes: `Driver authorized on official leave. Expected return: ${formattedLeaveReturn}.`,
+        notes: `Driver authorized on official leave. Expected return: ${formattedLeaveReturn || "TBD"}.`,
       });
     }
 
+    const linkedReqIds = new Set(
+      userTripRows.map((r) => r.tt.tripRequestId).filter(Boolean)
+    );
+
     userTripRows.forEach((row) => {
+      if (
+        row.tt.status === "cancelled_pre_issuance" ||
+        row.tt.status === "voided_post_issuance"
+      ) {
+        return;
+      }
       const depDate = row.tt.departureDateTime || row.req?.departureDate || row.tt.createdAt;
+      const retDate = row.tt.returnDateTime || row.req?.returnDate || depDate;
       const depDateObj = depDate ? new Date(depDate) : new Date();
-      const dateStr = depDateObj.toISOString().split("T")[0];
+      const retDateObj = retDate ? new Date(retDate) : depDateObj;
+      const dateStr = toLocalIsoDate(depDateObj);
+      const endDateStr = toLocalIsoDate(retDateObj);
       const dayShort = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"][depDateObj.getDay()];
       const monthShort = [
         "JAN", "FEB", "MAR", "APR", "MAY", "JUN",
         "JUL", "AUG", "SEP", "OCT", "NOV", "DEC",
       ][depDateObj.getMonth()];
-      const dayLabel = `${dayShort} • ${monthShort} ${depDateObj.getDate()}`;
+      const dayLabel =
+        endDateStr > dateStr
+          ? `${dayShort} • ${monthShort} ${depDateObj.getDate()} – ${endDateStr}`
+          : `${dayShort} • ${monthShort} ${depDateObj.getDate()}`;
 
       const startTime = row.tt.departureDateTime
         ? new Date(row.tt.departureDateTime).toLocaleTimeString([], {
@@ -282,17 +398,48 @@ export async function getDriverByEmployeeIdAction(
         tripRef: row.tt.tripTicketNumber,
         destination: row.tt.destination,
         date: dateStr,
+        endDate: endDateStr >= dateStr ? endDateStr : dateStr,
         dayLabel,
         dayShort,
         startTime,
         endTime,
         status,
         distanceKm: row.liq?.totalDistanceKm,
-        isToday:
-          depDateObj.getFullYear() === 2026 &&
-          depDateObj.getMonth() === 9 &&
-          depDateObj.getDate() === 17,
+        isToday: todayIso >= dateStr && todayIso <= endDateStr,
         notes: row.tt.purpose || row.req?.purpose || undefined,
+      });
+    });
+
+    queuedReqRows.forEach(({ req, veh }) => {
+      if (linkedReqIds.has(req.id)) return;
+      const depDateObj = req.departureDate ? new Date(req.departureDate) : new Date();
+      const retDateObj = req.returnDate ? new Date(req.returnDate) : depDateObj;
+      const dateStr = toLocalIsoDate(depDateObj);
+      const endDateStr = toLocalIsoDate(retDateObj);
+      const dayShort = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"][depDateObj.getDay()];
+      const monthShort = [
+        "JAN", "FEB", "MAR", "APR", "MAY", "JUN",
+        "JUL", "AUG", "SEP", "OCT", "NOV", "DEC",
+      ][depDateObj.getMonth()];
+      schedule.push({
+        id: `req-${req.id}`,
+        driverId: user.id,
+        driverName: user.fullName,
+        vehiclePlate: veh?.plateNo || req.borrowedPlateNo || "Central Pool",
+        vehicleModel: veh
+          ? `${veh.brand} ${veh.model}`
+          : req.borrowedModel || "Official Vehicle",
+        tripRef: req.requestNumber,
+        destination: req.destination,
+        date: dateStr,
+        endDate: endDateStr >= dateStr ? endDateStr : dateStr,
+        dayLabel: `${dayShort} • ${monthShort} ${depDateObj.getDate()}`,
+        dayShort,
+        startTime: req.departureTime || "08:00",
+        endTime: req.returnTime || "17:00",
+        status: "scheduled",
+        isToday: todayIso >= dateStr && todayIso <= endDateStr,
+        notes: `Queued Request (${req.status.replace(/_/g, " ")}) • ${req.purpose}`,
       });
     });
 
@@ -300,52 +447,74 @@ export async function getDriverByEmployeeIdAction(
       (r) => r.tt.status === "in_transit" || r.tt.status === "scheduled"
     );
 
-    const hourlyAssignments: HourlyAssignment[] = activeTrips.map((r, idx) => {
-      const depTime = r.tt.departureDateTime ? new Date(r.tt.departureDateTime) : null;
-      const retTime = r.tt.returnDateTime ? new Date(r.tt.returnDateTime) : null;
-      const startHour = depTime ? depTime.getHours() : 8;
-      const endHour = retTime ? retTime.getHours() : 17;
-      const color = r.tt.status === "in_transit" ? "green" : idx % 2 === 0 ? "blue" : "amber";
-      return {
-        tripRef: r.tt.tripTicketNumber,
-        title: `${r.tt.destination} • ${r.veh ? r.veh.model : "Vehicle"} ${r.veh?.plateNo || ""}`,
-        startHour: Math.max(0, Math.min(23, startHour)),
-        endHour: Math.max(startHour + 1, Math.min(24, endHour)),
-        durationHours: Math.max(1, endHour - startHour),
-        color,
-      };
-    });
+    const hourlyAssignments: HourlyAssignment[] = activeTrips
+      .filter((r) => {
+        const dep = r.tt.departureDateTime || r.req?.departureDate || r.tt.createdAt;
+        const ret = r.tt.returnDateTime || r.req?.returnDate || dep;
+        const depIso = dep ? toLocalIsoDate(new Date(dep)) : todayIso;
+        const retIso = ret ? toLocalIsoDate(new Date(ret)) : depIso;
+        return r.tt.status === "in_transit" || (todayIso >= depIso && todayIso <= retIso);
+      })
+      .map((r, idx) => {
+        const depTime = r.tt.departureDateTime ? new Date(r.tt.departureDateTime) : null;
+        const retTime = r.tt.returnDateTime ? new Date(r.tt.returnDateTime) : null;
+        const startHour = depTime ? depTime.getHours() : 8;
+        const endHour = retTime ? retTime.getHours() : 17;
+        const color = r.tt.status === "in_transit" ? "green" : idx % 2 === 0 ? "blue" : "amber";
+        return {
+          tripRef: r.tt.tripTicketNumber,
+          title: `${r.tt.destination} • ${r.veh ? r.veh.model : "Vehicle"} ${r.veh?.plateNo || ""}`,
+          startHour: Math.max(0, Math.min(23, startHour)),
+          endHour: Math.max(startHour + 1, Math.min(24, endHour)),
+          durationHours: Math.max(1, endHour - startHour),
+          color,
+        };
+      });
+
+    const currDow = today.getDay();
+    const diffToMonday = currDow === 0 ? -6 : 1 - currDow;
+    const mondayDate = new Date(today.getFullYear(), today.getMonth(), today.getDate() + diffToMonday);
 
     const getDayAssignment = (dayOfWeekIdx: number) => {
-      if (isDriverOnLeave) {
+      const targetDay = new Date(
+        mondayDate.getFullYear(),
+        mondayDate.getMonth(),
+        mondayDate.getDate() + (dayOfWeekIdx - 1)
+      );
+      const targetIso = toLocalIsoDate(targetDay);
+      const leaveCoversDay =
+        isDriverOnLeave &&
+        (!formattedLeaveReturn ||
+          (targetIso <= formattedLeaveReturn &&
+            (!formattedLeaveStart || targetIso >= formattedLeaveStart)));
+
+      if (leaveCoversDay) {
         return {
           tripRef: "ON-LEAVE",
           destination: statusText,
           status: "on_leave" as const,
           isStandby: false,
           isOnLeave: true,
+          isToday: targetIso === todayIso,
         };
       }
-      const matchingTrip = userTripRows.find((r) => {
-        const depDate = r.tt.departureDateTime || r.req?.departureDate || r.tt.createdAt;
-        if (!depDate) return false;
-        return new Date(depDate).getDay() === dayOfWeekIdx;
-      });
+
+      const matchingTrip = schedule.find(
+        (s) =>
+          s.status !== "on_leave" &&
+          s.status !== "off_duty" &&
+          targetIso >= s.date &&
+          targetIso <= (s.endDate || s.date)
+      );
 
       if (matchingTrip) {
-        const status =
-          matchingTrip.tt.status === "in_transit"
-            ? ("in_transit" as const)
-            : matchingTrip.tt.status === "completed_awaiting_liquidation" ||
-              matchingTrip.tt.status === "liquidated_closed"
-            ? ("completed" as const)
-            : ("scheduled" as const);
         return {
-          tripRef: matchingTrip.tt.tripTicketNumber,
-          destination: matchingTrip.tt.destination,
-          status,
+          tripRef: matchingTrip.tripRef,
+          destination: matchingTrip.destination,
+          status: matchingTrip.status,
           isStandby: false,
           isOnLeave: false,
+          isToday: targetIso === todayIso,
         };
       }
 
@@ -355,6 +524,7 @@ export async function getDriverByEmployeeIdAction(
         status: "standby" as const,
         isStandby: true,
         isOnLeave: false,
+        isToday: targetIso === todayIso,
       };
     };
 
@@ -373,19 +543,25 @@ export async function getDriverByEmployeeIdAction(
         tue: getDayAssignment(2),
         wed: getDayAssignment(3),
         thu: getDayAssignment(4),
-        fri: { ...getDayAssignment(5), isToday: true },
+        fri: getDayAssignment(5),
       },
     };
 
-    const monthOverview: MonthOverviewDay[] = Array.from({ length: 31 }, (_, i) => {
+    const currentYear = today.getFullYear();
+    const currentMonth = today.getMonth();
+    const daysInCurrentMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+
+    const monthOverview: MonthOverviewDay[] = Array.from({ length: daysInCurrentMonth }, (_, i) => {
       const dayNumber = i + 1;
-      const isToday = dayNumber === 17;
-      const dayTrips = userTripRows.filter((r) => {
-        const depDate = r.tt.departureDateTime || r.req?.departureDate || r.tt.createdAt;
-        if (!depDate) return false;
-        const d = new Date(depDate);
-        return d.getFullYear() === 2026 && d.getMonth() === 9 && d.getDate() === dayNumber;
-      });
+      const cellIso = `${currentYear}-${String(currentMonth + 1).padStart(2, "0")}-${String(dayNumber).padStart(2, "0")}`;
+      const isToday = cellIso === todayIso;
+      const dayTrips = schedule.filter(
+        (s) =>
+          s.status !== "on_leave" &&
+          s.status !== "off_duty" &&
+          cellIso >= s.date &&
+          cellIso <= (s.endDate || s.date)
+      );
 
       return {
         dayNumber,
@@ -395,38 +571,20 @@ export async function getDriverByEmployeeIdAction(
         onLeaveDriversCount: isDriverOnLeave ? 1 : 0,
         isActiveToday: isToday,
         hasScheduled: dayTrips.length > 0,
-        missions: dayTrips.map((r) => {
-          const startStr = r.tt.departureDateTime
-            ? new Date(r.tt.departureDateTime).toLocaleTimeString([], {
-                hour: "2-digit",
-                minute: "2-digit",
-              })
-            : "08:00 AM";
-          const endStr = r.tt.returnDateTime
-            ? new Date(r.tt.returnDateTime).toLocaleTimeString([], {
-                hour: "2-digit",
-                minute: "2-digit",
-              })
-            : "05:00 PM";
-          const status =
-            r.tt.status === "in_transit"
-              ? ("in_transit" as const)
-              : r.tt.status === "completed_awaiting_liquidation" ||
-                r.tt.status === "liquidated_closed"
-              ? ("completed" as const)
-              : ("scheduled" as const);
-          return {
-            tripRef: r.tt.tripTicketNumber,
-            office: r.req?.requestingOffice || "Provincial Pool",
-            destination: r.tt.destination,
-            driverName: user.fullName,
-            vehicle: r.veh
-              ? `${r.veh.brand} ${r.veh.model} (${r.veh.plateNo})`
-              : "Official Vehicle",
-            timeSlot: `${startStr} – ${endStr}`,
-            status,
-          };
-        }),
+        missions: dayTrips.map((s) => ({
+          tripRef: s.tripRef,
+          office: "Provincial Pool",
+          destination: s.destination,
+          driverName: user.fullName,
+          vehicle: `${s.vehicleModel} (${s.vehiclePlate})`,
+          timeSlot: `${s.startTime} – ${s.endTime}`,
+          status:
+            s.status === "in_transit"
+              ? "in_transit"
+              : s.status === "completed"
+                ? "completed"
+                : "scheduled",
+        })),
       };
     });
 

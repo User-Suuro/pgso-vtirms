@@ -5,6 +5,10 @@ import Link from "next/link";
 import { ArrowLeft, MagnifyingGlass, Star } from "@phosphor-icons/react/dist/ssr";
 import { Input } from "@/components/ui/input";
 import { DriverPwaBridge } from "@/components/driver/driver-pwa-bridge";
+import {
+  loadDriverPortalSnapshot,
+  useNetworkOnlineStatus,
+} from "@/lib/driver-offline";
 import type { DriverPortalData } from "@/types/driver-portal.types";
 
 interface DriverHistoryViewProps {
@@ -19,12 +23,15 @@ export function DriverHistoryView({
   initialData,
   userId,
 }: DriverHistoryViewProps) {
+  const isOnline = useNetworkOnlineStatus();
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<"all" | "pending" | "closed">("all");
 
+  const data = (!isOnline ? loadDriverPortalSnapshot(userId) : null) || initialData;
+
   const filteredTrips = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return initialData.historyTrips.filter((trip) => {
+    return data.historyTrips.filter((trip) => {
       if (filter === "pending" && trip.status !== "completed_awaiting_liquidation") {
         return false;
       }
@@ -39,7 +46,7 @@ export function DriverHistoryView({
         trip.vehiclePlate.toLowerCase().includes(q)
       );
     });
-  }, [initialData.historyTrips, search, filter]);
+  }, [data.historyTrips, search, filter]);
 
   return (
     <div className="max-w-2xl mx-auto space-y-5 pb-10">
@@ -78,11 +85,11 @@ export function DriverHistoryView({
 
         <div className="flex flex-wrap items-center gap-2">
           {[
-            { key: "all" as const, label: `All (${initialData.historyTrips.length})` },
+            { key: "all" as const, label: `All (${data.historyTrips.length})` },
             {
               key: "pending" as const,
-              label: `Pending Liquidation (${
-                initialData.historyTrips.filter(
+              label: `For Liquidation (${
+                data.historyTrips.filter(
                   (t) => t.status === "completed_awaiting_liquidation"
                 ).length
               })`,
@@ -90,7 +97,7 @@ export function DriverHistoryView({
             {
               key: "closed" as const,
               label: `Liquidated (${
-                initialData.historyTrips.filter((t) => t.status === "liquidated_closed")
+                data.historyTrips.filter((t) => t.status === "liquidated_closed")
                   .length
               })`,
             },

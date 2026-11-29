@@ -58,14 +58,16 @@ export async function collectRoNotifications(
     .select({
       req: schema.tripRequests,
       tt: schema.tripTickets,
+      liq: schema.tripLiquidations,
     })
     .from(schema.tripRequests)
     .leftJoin(schema.tripTickets, eq(schema.tripTickets.tripRequestId, schema.tripRequests.id))
+    .leftJoin(schema.tripLiquidations, eq(schema.tripLiquidations.tripTicketId, schema.tripTickets.id))
     .where(officeWhere)
     .orderBy(desc(schema.tripRequests.updatedAt))
     .limit(25);
 
-  for (const { req, tt } of rows) {
+  for (const { req, tt, liq } of rows) {
     const ref = tt?.tripTicketNumber || req.requestNumber;
     const rel = formatRelativeTime(req.updatedAt || req.createdAt);
 
@@ -105,11 +107,18 @@ export async function collectRoNotifications(
         href: `/ro/requests/${encodeURIComponent(ref)}`,
         sortOrderMs: rel.ms + 5_000_000,
       });
-    } else if (tt?.status === "completed_awaiting_liquidation") {
+    } else if (
+      tt &&
+      !liq &&
+      (tt.status === "completed_awaiting_liquidation" || tt.status === "in_transit")
+    ) {
       items.push({
         id: `ro-liq-due-${tt.id}`,
-        title: "Post-Trip Liquidation Needed",
-        message: `Trip ${tt.tripTicketNumber} (${req.destination}) is completed and awaits odometer & fuel liquidation.`,
+        title:
+          tt.status === "in_transit"
+            ? "Trip In Transit — Return & Liquidate"
+            : "Post-Trip Liquidation Needed",
+        message: `Trip ${tt.tripTicketNumber} (${req.destination}) awaits your return confirmation & odometer/fuel liquidation.`,
         timeLabel: rel.label,
         severity: "warning",
         requiresAction: true,
@@ -255,18 +264,29 @@ export async function collectIrpNotifications(
   ]);
 
   const latestRegByVeh = new Map<number, schema.Registration>();
-  for (const r of regs) if (!latestRegByVeh.has(r.vehicleId)) latestRegByVeh.set(r.vehicleId, r);
+  for (const r of regs) {
+    const curr = latestRegByVeh.get(r.vehicleId);
+    if (!curr || (curr.documentStatus === "pending_documents" && r.documentStatus === "complete")) {
+      latestRegByVeh.set(r.vehicleId, r);
+    }
+  }
   const latestInsByVeh = new Map<number, schema.Insurance>();
-  for (const i of ins) if (!latestInsByVeh.has(i.vehicleId)) latestInsByVeh.set(i.vehicleId, i);
+  for (const i of ins) {
+    const curr = latestInsByVeh.get(i.vehicleId);
+    if (!curr || (curr.documentStatus === "pending_documents" && i.documentStatus === "complete")) {
+      latestInsByVeh.set(i.vehicleId, i);
+    }
+  }
 
   for (const v of vehicles) {
     if (v.status === "condemned" || v.status === "inactive") continue;
+    const isExempt = v.status === "exempt_active" || v.ownershipType === "donated";
     const reg = latestRegByVeh.get(v.id);
     const insurance = latestInsByVeh.get(v.id);
     const regExp = reg?.expiryDate ? toIsoDateOnly(reg.expiryDate) : "";
     const insExp = insurance?.expiryDate ? toIsoDateOnly(insurance.expiryDate) : "";
 
-    if (reg && (reg.status === "expired" || (regExp && regExp < todayIso))) {
+    if (!isExempt && reg && (reg.status === "expired" || (regExp && regExp < todayIso))) {
       items.push({
         id: `irp-reg-exp-${v.id}`,
         title: "Vehicle LTO Registration Expired",
@@ -278,7 +298,7 @@ export async function collectIrpNotifications(
         href: `/vehicles/${encodeURIComponent(v.chassisNo)}/renewal`,
         sortOrderMs: 30_000_000,
       });
-    } else if (reg && (reg.status === "expiring_soon" || (regExp && regExp <= soonIso))) {
+    } else if (!isExempt && reg && (reg.status === "expiring_soon" || (regExp && regExp <= soonIso))) {
       items.push({
         id: `irp-reg-soon-${v.id}`,
         title: "LTO Registration Expiring Soon",
@@ -374,6 +394,7 @@ export async function collectAdminNotifications(items: AppNotificationItem[]) {
 
   for (const req of pendingReqs) {
     const rel = formatRelativeTime(req.updatedAt);
+    const isPendingDispatch = req.status === "pending_dispatch";
     items.push({
       id: `adm-req-${req.id}`,
       title:
@@ -385,9 +406,11 @@ export async function collectAdminNotifications(items: AppNotificationItem[]) {
       message: `${req.requestNumber} (${getOfficeShortcut(req.requestingOffice)}) • ${req.destination}`,
       timeLabel: rel.label,
       severity: req.status === "deficiency_flagged" ? "warning" : "info",
-      requiresAction: false,
-      actionLabel: "Audit Trail",
-      href: "/audit-reports",
+      requiresAction: isPendingDispatch,
+      actionLabel: isPendingDispatch ? "Review & Dispatch" : "Audit Trail",
+      href: isPendingDispatch
+        ? `/trip-tickets/dispatch/${encodeURIComponent(req.requestNumber)}`
+        : "/audit-reports",
       sortOrderMs: rel.ms,
     });
   }
@@ -404,7 +427,12 @@ export async function collectDriverNotifications(
     .select({ tt: schema.tripTickets, req: schema.tripRequests })
     .from(schema.tripTickets)
     .innerJoin(schema.tripRequests, eq(schema.tripTickets.tripRequestId, schema.tripRequests.id))
-    .where(eq(schema.tripTickets.driverId, session.id))
+    .where(
+      or(
+        eq(schema.tripTickets.driverId, session.id),
+        eq(schema.tripTickets.relayDriverId, session.id)
+      )
+    )
     .orderBy(desc(schema.tripTickets.updatedAt))
     .limit(10);
 

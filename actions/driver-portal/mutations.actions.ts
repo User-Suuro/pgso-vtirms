@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { eq } from "drizzle-orm";
+import { and, eq, inArray, or } from "drizzle-orm";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { getSession } from "@/lib/auth";
@@ -52,6 +52,7 @@ export async function startDriverTripAction(input: { tripTicketId: number }) {
       .from(schema.tripRequests)
       .where(eq(schema.tripRequests.id, tt.tripRequestId));
 
+    let isAfterHoursDeparture = false;
     if (req) {
       const depIso = toIsoDateOnly(req.departureDate);
       const retIso = toIsoDateOnly(req.returnDate) || depIso;
@@ -74,6 +75,7 @@ export async function startDriverTripAction(input: { tripTicketId: number }) {
             "Dispatch window is currently locked. Coordinate with PGSO TTP to reschedule.",
         };
       }
+      isAfterHoursDeparture = scheduleEval.scheduleFlag === "after_hours_locked";
     }
 
     await db
@@ -86,18 +88,31 @@ export async function startDriverTripAction(input: { tripTicketId: number }) {
       .set({ status: "dispatched" })
       .where(eq(schema.tripRequests.id, tt.tripRequestId));
 
-    await db
-      .update(schema.users)
-      .set({ dutyStatus: "on_duty" })
-      .where(eq(schema.users.id, session.id));
+    const activeDriverIds = Array.from(
+      new Set(
+        [tt.driverId, tt.relayDriverId, session.id].filter(
+          (id): id is number => typeof id === "number" && id > 0
+        )
+      )
+    );
+    if (activeDriverIds.length > 0) {
+      await db
+        .update(schema.users)
+        .set({ dutyStatus: "on_duty" })
+        .where(inArray(schema.users.id, activeDriverIds));
+    }
 
     await logTripRequestActivity({
       tripRequestId: tt.tripRequestId,
       actionType: "dispatched",
       actorName: session.fullName,
       actorRole: "Driver",
-      summary: "Trip Started by Driver",
-      note: `${tt.tripTicketNumber} departed from motorpool`,
+      summary: isAfterHoursDeparture
+        ? "Trip Started by Driver (After-Hours)"
+        : "Trip Started by Driver",
+      note: isAfterHoursDeparture
+        ? `${tt.tripTicketNumber} departed after 5:00 PM Capitol office hours`
+        : `${tt.tripTicketNumber} departed from motorpool`,
     });
   }
 
@@ -142,6 +157,23 @@ export async function submitDriverFieldLogAction(input: SubmitDriverFieldLogInpu
     tt.relayDriverId !== session.id
   ) {
     return { success: false as const, error: "You are not assigned to this trip ticket." };
+  }
+
+  if (tt.status === "scheduled") {
+    return {
+      success: false as const,
+      error: "Start this trip first before submitting field logs.",
+    };
+  }
+
+  if (
+    tt.status === "cancelled_pre_issuance" ||
+    tt.status === "voided_post_issuance"
+  ) {
+    return {
+      success: false as const,
+      error: "This Trip Ticket has been cancelled and can no longer accept logs.",
+    };
   }
 
   if (tt.status === "liquidated_closed") {
@@ -247,10 +279,38 @@ export async function submitDriverFieldLogAction(input: SubmitDriverFieldLogInpu
   }
 
   if (data.markCompleted) {
-    await db
-      .update(schema.users)
-      .set({ dutyStatus: "standby" })
-      .where(eq(schema.users.id, session.id));
+    const driverIds = Array.from(
+      new Set(
+        [tt.driverId, tt.relayDriverId, session.id].filter(
+          (id): id is number => typeof id === "number" && id > 0
+        )
+      )
+    );
+    for (const drvId of driverIds) {
+      const remaining = await db
+        .select({ id: schema.tripTickets.id })
+        .from(schema.tripTickets)
+        .where(
+          and(
+            or(
+              eq(schema.tripTickets.driverId, drvId),
+              eq(schema.tripTickets.relayDriverId, drvId)
+            ),
+            eq(schema.tripTickets.status, "in_transit")
+          )
+        );
+      if (remaining.length === 0) {
+        await db
+          .update(schema.users)
+          .set({ dutyStatus: "standby" })
+          .where(
+            and(
+              eq(schema.users.id, drvId),
+              eq(schema.users.dutyStatus, "on_duty")
+            )
+          );
+      }
+    }
 
     const netKm = data.odometerDamaged
       ? data.estimatedDistanceKm || 0

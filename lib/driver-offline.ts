@@ -241,11 +241,15 @@ export async function syncOfflineDriverQueue(
   const queue = getOfflineDriverQueue(userId);
   if (queue.length === 0) return { syncedCount: 0, failedCount: 0 };
 
+  const orderedQueue = [...queue].sort((a, b) =>
+    a.type === b.type ? 0 : a.type === "start_trip" ? -1 : 1
+  );
+
   const remaining: OfflineDriverQueueItem[] = [];
   let syncedCount = 0;
   let failedCount = 0;
 
-  for (const item of queue) {
+  for (const item of orderedQueue) {
     try {
       if (item.type === "start_trip") {
         const res = await startDriverTripAction({ tripTicketId: item.tripTicketId });

@@ -35,7 +35,7 @@ export function ApprovalTimelineCard({
           const isLast = idx === timeline.length - 1;
           const dotClass =
             step.tone === "done"
-              ? "bg-emerald-500 border-emerald-500 text-white"
+              ? "bg-primary border-primary text-white"
               : step.tone === "active"
                 ? "bg-primary border-primary text-white ring-4 ring-primary/15"
                 : step.tone === "error"
@@ -82,15 +82,11 @@ export function ApprovalTimelineCard({
               const dotColor =
                 log.actionType === "returned" || log.actionType === "cancelled"
                   ? "bg-rose-500"
-                  : log.actionType === "resubmitted" || log.actionType === "updated"
-                    ? "bg-blue-600"
-                    : log.actionType === "dispatched" ||
-                        log.actionType === "liquidated" ||
-                        log.actionType === "endorsed" ||
-                        log.actionType === "executive_approved" ||
-                        log.actionType === "completed"
-                      ? "bg-emerald-500"
-                      : "bg-primary";
+                  : log.actionType === "dispatched" ||
+                      log.actionType === "liquidated" ||
+                      log.actionType === "completed"
+                    ? "bg-emerald-500"
+                    : "bg-primary";
 
               return (
                 <div key={log.id} className="flex gap-2.5">

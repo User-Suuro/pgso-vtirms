@@ -1,7 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useUnsavedChangesGuard } from "@/hooks/use-unsaved-changes-guard";
+import { DiscardLeaveDialog } from "@/components/shared/discard-leave-dialog";
+import { ConfirmationModal } from "@/components/shared/confirmation-modal";
 import {
   ArrowLeft,
   ArrowRight,
@@ -34,9 +37,19 @@ import { DestinationSearchField } from "@/components/trip-tickets/new/destinatio
 import { TripScheduleCalendar } from "@/components/trip-tickets/new/trip-schedule-calendar";
 import { PassengerManifestField } from "@/components/trip-tickets/new/passenger-manifest-field";
 import { WalkinConvoyUnitCard } from "@/components/trip-tickets/new/walkin-convoy-unit-card";
+import {
+  isPositiveFuelLiters,
+  isValidOfficeOrAgencyName,
+  isValidPersonName,
+  isValidPlateNumber,
+  isValidVehicleModel,
+} from "@/lib/validation-patterns";
 import { WalkinCompletionView } from "@/components/trip-tickets/new/walkin-completion-view";
 import { WalkinFileUploadBox } from "@/components/trip-tickets/new/walkin-file-upload-box";
-import { createWalkInRequestAction } from "@/actions/trip-ticket.actions";
+import {
+  createWalkInRequestAction,
+  getCreateTripTicketOptionsAction,
+} from "@/actions/trip-ticket.actions";
 import type { CreateTripTicketOptions } from "@/types/trip-ticket.types";
 import type {
   UploadedScanMeta,
@@ -78,7 +91,7 @@ const FUEL_TYPE_ITEMS = [
 
 function createEmptyUnit(
   defaultLiters = "25.0",
-  defaultHighLevel: WalkInUnitDraft["highLevelSource"] = "pool"
+  defaultHighLevel: WalkInUnitDraft["highLevelSource"] = "own"
 ): WalkInUnitDraft {
   return {
     uid: `unit-${Math.random().toString(36).slice(2, 9)}`,
@@ -115,6 +128,9 @@ export function CreateTripTicketForm({
   const [counterMode, setCounterMode] = useState<WalkInCounterMode>("with-to");
   const [approvalMode, setApprovalMode] = useState<"paper" | "digital">("paper");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [pendingDisposition, setPendingDisposition] = useState<
+    "print-pending" | "issued" | "emergency" | null
+  >(null);
   const [doneSummary, setDoneSummary] = useState<WalkInDoneSummary | null>(null);
 
   // Step 1 fields
@@ -147,9 +163,117 @@ export function CreateTripTicketForm({
   const [step1Errors, setStep1Errors] = useState<Record<string, string>>({});
 
   // Step 2 & 3 units
+  const [liveOptions, setLiveOptions] = useState<CreateTripTicketOptions>(options);
+  const didInitScheduleRef = useRef(false);
   const [units, setUnits] = useState<WalkInUnitDraft[]>(() => [
-    createEmptyUnit("25.0", "pool"),
+    createEmptyUnit("25.0", "own"),
   ]);
+
+  const hasUnsavedWalkinChanges =
+    !doneSummary &&
+    Boolean(
+      requesterName.trim() ||
+        civilianOrgName.trim() ||
+        travelOrderNo.trim() ||
+        destination.trim() ||
+        purpose.trim() ||
+        toScan ||
+        step > 1 ||
+        units.length > 1
+    );
+
+  const resetWalkinForm = useCallback(() => {
+    setDoneSummary(null);
+    setStep(1);
+    setRequesterName("");
+    setCivilianOrgName("");
+    setCivilianRepContact("");
+    setUrgentReason("");
+    setTravelOrderNo("");
+    setTrackingSlipNo("");
+    setDestination("");
+    setRouteCoords({});
+    setDistanceKm(0);
+    setBaselineLiters("25.0");
+    setPurpose("");
+    setToScan(null);
+    setStep1Errors({});
+    setUnits([createEmptyUnit("25.0", "own")]);
+  }, []);
+
+  const {
+    discardDialogOpen,
+    setDiscardDialogOpen,
+    confirmDiscardAndLeave,
+    cancelLeave,
+  } = useUnsavedChangesGuard({
+    hasUnsavedChanges: hasUnsavedWalkinChanges,
+    currentPath: "/trip-tickets/new",
+    onDiscard: resetWalkinForm,
+  });
+
+  useEffect(() => {
+    if (!didInitScheduleRef.current) {
+      didInitScheduleRef.current = true;
+      return;
+    }
+
+    let cancelled = false;
+    const dep = departureDate || getTodayIso();
+    const ret = returnDate && returnDate >= dep ? returnDate : dep;
+    const cleanTo = travelOrderNo.trim() || null;
+
+    getCreateTripTicketOptionsAction({
+      departureDate: dep,
+      returnDate: ret,
+      travelOrderNo: cleanTo,
+    })
+      .then((fresh) => {
+        if (cancelled) return;
+        setLiveOptions(fresh);
+
+        const validVehicleIds = new Set(fresh.vehicles.map((v) => v.id));
+        const validDriverIds = new Set(fresh.drivers.map((d) => d.id));
+        let clearedAny = false;
+
+        setUnits((prev) =>
+          prev.map((u) => {
+            let next = u;
+            if (u.assignedVehicleId && !validVehicleIds.has(u.assignedVehicleId)) {
+              clearedAny = true;
+              next = { ...next, assignedVehicleId: undefined };
+            }
+            if (u.assignedDriverId && !validDriverIds.has(u.assignedDriverId)) {
+              clearedAny = true;
+              next = {
+                ...next,
+                assignedDriverId: undefined,
+                roDriverName: undefined,
+              };
+            }
+            if (u.relayDriverId && !validDriverIds.has(u.relayDriverId)) {
+              clearedAny = true;
+              next = { ...next, relayDriverId: undefined };
+            }
+            return next;
+          })
+        );
+
+        if (clearedAny) {
+          toast.warning("Schedule conflict detected", {
+            description:
+              "A previously selected vehicle or driver is already booked or on leave for these dates and was cleared.",
+          });
+        }
+      })
+      .catch((err) => {
+        console.error("Failed to refresh vehicle/driver availability:", err);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [departureDate, returnDate, travelOrderNo]);
 
   // Step 4 signatory checkboxes
   const [headSigned, setHeadSigned] = useState(false);
@@ -230,10 +354,14 @@ export function CreateTripTicketForm({
         );
       }
       if (u.highLevelSource === "own") {
-        return Boolean(u.assignedVehicleId && u.roDriverName?.trim());
+        return Boolean(
+          u.assignedVehicleId && (u.assignedDriverId || u.roDriverName?.trim())
+        );
       }
       if (u.poolSubmode === "vehicle-only") {
-        return Boolean(u.assignedVehicleId && u.roDriverName?.trim());
+        return Boolean(
+          u.assignedVehicleId && (u.assignedDriverId || u.roDriverName?.trim())
+        );
       }
       return Boolean(u.assignedVehicleId && u.assignedDriverId);
     });
@@ -245,7 +373,7 @@ export function CreateTripTicketForm({
       setUnits((prev) =>
         prev.map((u) => ({
           ...u,
-          highLevelSource: "pool",
+          highLevelSource: "own",
           poolSubmode: "vehicle-and-driver",
           sourceType: "pgso_pool_both",
         }))
@@ -263,20 +391,32 @@ export function CreateTripTicketForm({
       if (counterMode === "civilian" && !civilianOrgName.trim()) {
         nextErrors.civilianOrgName = "Enter Beneficiary Organization / Barangay.";
       }
-      if (!requesterName.trim() || requesterName.trim().length < 2) {
-        nextErrors.requesterName = "Enter Head of Party / Requesting Official (min 2 characters).";
+      if (!isValidPersonName(requesterName)) {
+        nextErrors.requesterName =
+          "Enter full name (First and Last name, e.g. Juan Dela Cruz).";
       }
       const cleanTo = travelOrderNo.trim();
       if (counterMode === "with-to") {
         if (!cleanTo || cleanTo.length < 4) {
           nextErrors.travelOrderNo =
             "Enter a valid Travel Order No. (minimum 4 characters, e.g. TO-2026-0435).";
-        } else if (cleanTo.length > 60 || !/^[A-Za-z0-9][A-Za-z0-9\-/_.\s]{2,59}$/.test(cleanTo)) {
+        } else if (
+          cleanTo.length > 60 ||
+          !/^[A-Za-z0-9][A-Za-z0-9\-/_.\s]{2,59}$/.test(cleanTo) ||
+          !/\d/.test(cleanTo)
+        ) {
           nextErrors.travelOrderNo =
-            "Travel Order No. may only contain letters, numbers, hyphens, or slashes.";
+            "Enter a valid Travel Order No. containing letters and numbers (e.g. TO-2026-0435).";
         }
       } else if (counterMode === "civilian" && cleanTo && (cleanTo.length < 4 || cleanTo.length > 60)) {
         nextErrors.travelOrderNo = "Enter a valid GO Endorsement Memo No. (4 to 60 characters).";
+      }
+      if (counterMode === "with-to" && !toScan?.fileId) {
+        nextErrors.toScan =
+          "Attach the scanned signed Travel Order before proceeding to Step 2.";
+      } else if (counterMode === "civilian" && !toScan?.fileId) {
+        nextErrors.toScan =
+          "Attach the signed Governor's Endorsement Memo scan before proceeding to Step 2.";
       }
       if (counterMode === "urgent-no-to" && (!urgentReason.trim() || urgentReason.trim().length < 5)) {
         nextErrors.urgentReason = "Enter Urgent Dispatch Reason (minimum 5 characters).";
@@ -310,9 +450,52 @@ export function CreateTripTicketForm({
       }
     }
 
-    if (targetStep > 2 && !allUnitsAssignedForDispatch) {
-      toast.error("Complete vehicle & driver details for every unit in Step 2");
-      return false;
+    if (targetStep > 2) {
+      if (!allUnitsAssignedForDispatch) {
+        toast.error("Complete vehicle & driver details for every unit in Step 2");
+        return false;
+      }
+      for (let i = 0; i < units.length; i++) {
+        const u = units[i];
+        const unitNum = i + 1;
+        if (u.highLevelSource === "external") {
+          if (!isValidOfficeOrAgencyName(u.borrowedLendingOffice || "")) {
+            toast.error(`Unit #${unitNum}: Enter full lending office or agency name (e.g. DPWH Camarines Norte).`);
+            return false;
+          }
+          if (!isValidPlateNumber(u.borrowedPlateNo || "")) {
+            toast.error(`Unit #${unitNum}: Enter a valid plate number with letters and numbers (e.g. SAA-1021).`);
+            return false;
+          }
+          if (u.borrowedModel && !isValidVehicleModel(u.borrowedModel)) {
+            toast.error(`Unit #${unitNum}: Enter full vehicle make & model (e.g. Mitsubishi Strada 4x4).`);
+            return false;
+          }
+          if (!isValidPersonName(u.borrowedDriverName || "")) {
+            toast.error(`Unit #${unitNum}: Enter driver's full name (First and Last name, e.g. Danilo Ramos).`);
+            return false;
+          }
+        }
+        if (
+          (u.highLevelSource === "own" ||
+            (u.highLevelSource === "pool" && u.poolSubmode === "vehicle-only")) &&
+          u.roDriverName &&
+          !isValidPersonName(u.roDriverName)
+        ) {
+          toast.error(`Unit #${unitNum}: Enter staff driver's full name (First and Last name).`);
+          return false;
+        }
+      }
+    }
+
+    if (targetStep > 3) {
+      for (let i = 0; i < units.length; i++) {
+        const u = units[i];
+        if (!u.noFuelNeeded && !isPositiveFuelLiters(u.allocatedFuelLiters || "")) {
+          toast.error(`Unit #${i + 1}: Enter a valid fuel quantity between 0.1 and 5,000 liters.`);
+          return false;
+        }
+      }
     }
 
     return true;
@@ -335,7 +518,7 @@ export function CreateTripTicketForm({
       );
       return;
     }
-    setUnits((prev) => [...prev, createEmptyUnit(baselineLiters, "pool")]);
+    setUnits((prev) => [...prev, createEmptyUnit(baselineLiters, "own")]);
   };
 
   const handleRemoveUnit = (uid: string) => {
@@ -343,7 +526,7 @@ export function CreateTripTicketForm({
     setUnits((prev) => prev.filter((u) => u.uid !== uid));
   };
 
-  const handleSubmitCounter = async (
+  const handleSubmitCounter = (
     disposition: "print-pending" | "issued" | "emergency"
   ) => {
     if (!validateStep(4)) return;
@@ -354,6 +537,13 @@ export function CreateTripTicketForm({
       );
       return;
     }
+
+    setPendingDisposition(disposition);
+  };
+
+  const executeConfirmedCounterSubmit = async () => {
+    if (!pendingDisposition) return;
+    const disposition = pendingDisposition;
 
     const immediateDispatch =
       disposition === "issued" || disposition === "emergency";
@@ -447,7 +637,7 @@ export function CreateTripTicketForm({
         if (u.highLevelSource === "external") {
           return `${u.borrowedPlateNo || "External"} (${u.borrowedModel || "Borrowed"})`;
         }
-        const v = options.vehicles.find((item) => item.id === u.assignedVehicleId);
+        const v = liveOptions.vehicles.find((item) => item.id === u.assignedVehicleId);
         return v ? `${v.plateNo} (${v.brand} ${v.model})` : "Pool Vehicle";
       });
 
@@ -459,10 +649,11 @@ export function CreateTripTicketForm({
           u.highLevelSource === "own" ||
           (u.highLevelSource === "pool" && u.poolSubmode === "vehicle-only")
         ) {
-          return u.roDriverName || "RO Staff Driver";
+          const dMatch = liveOptions.drivers.find((item) => item.id === u.assignedDriverId);
+          return u.roDriverName || dMatch?.fullName || "Assigned Driver";
         }
-        const d = options.drivers.find((item) => item.id === u.assignedDriverId);
-        const rel = options.drivers.find((item) => item.id === u.relayDriverId);
+        const d = liveOptions.drivers.find((item) => item.id === u.assignedDriverId);
+        const rel = liveOptions.drivers.find((item) => item.id === u.relayDriverId);
         return d
           ? rel
             ? `${d.fullName} + Relief: ${rel.fullName}`
@@ -490,8 +681,10 @@ export function CreateTripTicketForm({
         immediateDispatched: immediateDispatch && (res.risNumbers?.length || 0) > 0,
       });
 
+      setPendingDisposition(null);
       toast.success(res.message || "Counter request saved");
     } catch (err: unknown) {
+      setPendingDisposition(null);
       toast.error("Submission Error", {
         description:
           err instanceof Error ? err.message : "Unexpected network or database error.",
@@ -514,7 +707,7 @@ export function CreateTripTicketForm({
           setToScan(null);
           setHeadSigned(false);
           setExecSigned(false);
-          setUnits([createEmptyUnit(baselineLiters, "pool")]);
+          setUnits([createEmptyUnit(baselineLiters, "own")]);
         }}
       />
     );
@@ -704,17 +897,38 @@ export function CreateTripTicketForm({
 
             {counterMode === "civilian" && (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-border/70">
-                <div>
-                  <label className="block text-xs font-bold text-foreground mb-1.5">
+                <div className="space-y-1">
+                  <label
+                    htmlFor="walkin-field-civilianOrgName"
+                    className={`block text-xs font-bold mb-1 ${
+                      step1Errors.civilianOrgName ? "text-destructive" : "text-foreground"
+                    }`}
+                  >
                     Beneficiary Organization / Barangay{" "}
                     <span className="text-destructive">*</span>
                   </label>
                   <Input
+                    id="walkin-field-civilianOrgName"
                     value={civilianOrgName}
-                    onChange={(e) => setCivilianOrgName(e.target.value)}
+                    aria-invalid={Boolean(step1Errors.civilianOrgName)}
+                    onChange={(e) => {
+                      setCivilianOrgName(e.target.value);
+                      if (step1Errors.civilianOrgName) {
+                        setStep1Errors((prev) => ({ ...prev, civilianOrgName: "" }));
+                      }
+                    }}
                     placeholder="e.g. Brgy. Camambugan Senior Citizens"
-                    className="h-9 text-xs"
+                    className={`h-9 text-xs ${
+                      step1Errors.civilianOrgName
+                        ? "border-destructive focus-visible:ring-destructive"
+                        : ""
+                    }`}
                   />
+                  {step1Errors.civilianOrgName && (
+                    <p className="text-xs text-destructive font-medium">
+                      {step1Errors.civilianOrgName}
+                    </p>
+                  )}
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-foreground mb-1.5">
@@ -741,11 +955,27 @@ export function CreateTripTicketForm({
                   </span>
                 </div>
                 <Input
+                  id="walkin-field-urgentReason"
                   value={urgentReason}
-                  onChange={(e) => setUrgentReason(e.target.value)}
+                  aria-invalid={Boolean(step1Errors.urgentReason)}
+                  onChange={(e) => {
+                    setUrgentReason(e.target.value);
+                    if (step1Errors.urgentReason) {
+                      setStep1Errors((prev) => ({ ...prev, urgentReason: "" }));
+                    }
+                  }}
                   placeholder="Flash flood emergency response — formal TO being routed separately..."
-                  className="h-9 text-xs bg-background"
+                  className={`h-9 text-xs bg-background ${
+                    step1Errors.urgentReason
+                      ? "border-destructive focus-visible:ring-destructive"
+                      : ""
+                  }`}
                 />
+                {step1Errors.urgentReason && (
+                  <p className="text-xs text-destructive font-medium">
+                    {step1Errors.urgentReason}
+                  </p>
+                )}
               </div>
             )}
 
@@ -877,17 +1107,38 @@ export function CreateTripTicketForm({
 
             {/* Head of Party + Passenger Roster */}
             <div className="space-y-4 pt-3 border-t border-border/70">
-              <div>
-                <label className="block text-xs font-bold text-foreground mb-1.5">
+              <div className="space-y-1">
+                <label
+                  htmlFor="walkin-field-requesterName"
+                  className={`block text-xs font-bold mb-1 ${
+                    step1Errors.requesterName ? "text-destructive" : "text-foreground"
+                  }`}
+                >
                   Head of Party / Official Directed to Travel{" "}
                   <span className="text-destructive">*</span>
                 </label>
                 <Input
+                  id="walkin-field-requesterName"
                   value={requesterName}
-                  onChange={(e) => setRequesterName(e.target.value)}
+                  aria-invalid={Boolean(step1Errors.requesterName)}
+                  onChange={(e) => {
+                    setRequesterName(e.target.value);
+                    if (step1Errors.requesterName) {
+                      setStep1Errors((prev) => ({ ...prev, requesterName: "" }));
+                    }
+                  }}
                   placeholder="e.g. Divine Mae S. Ponciano (Social Welfare Officer III)"
-                  className="h-9 text-xs"
+                  className={`h-9 text-xs ${
+                    step1Errors.requesterName
+                      ? "border-destructive focus-visible:ring-destructive"
+                      : ""
+                  }`}
                 />
+                {step1Errors.requesterName && (
+                  <p className="text-xs text-destructive font-medium">
+                    {step1Errors.requesterName}
+                  </p>
+                )}
               </div>
               <PassengerManifestField
                 value={passengerNames}
@@ -911,13 +1162,21 @@ export function CreateTripTicketForm({
                   }
                 }}
                 onCoordinatesChange={(lat, lon) => setRouteCoords({ lat, lon })}
-                onDistanceCalculated={(info) =>
-                  setDistanceKm(info.roundTripKm || info.distanceKm)
-                }
-                onApplyFuelEstimate={(liters) => {
+                onTripTypeChange={(isRoundTrip, info) => {
+                  const km = isRoundTrip
+                    ? info.roundTripKm || info.distanceKm
+                    : info.distanceKm;
+                  const liters = (
+                    isRoundTrip
+                      ? info.estimatedFuelLiters.roundTrip
+                      : info.estimatedFuelLiters.oneWay
+                  ).toFixed(1);
+                  setDistanceKm(km);
                   setBaselineLiters(liters);
                   setUnits((prev) =>
-                    prev.map((u) => ({ ...u, allocatedFuelLiters: liters }))
+                    prev.map((u) =>
+                      u.fuelManuallyEdited ? u : { ...u, allocatedFuelLiters: liters }
+                    )
                   );
                 }}
               />
@@ -1068,8 +1327,9 @@ export function CreateTripTicketForm({
             </div>
 
             {/* Real Upload Button: Signed TO / Paper Packet / GO Memo */}
-            <div className="pt-3 border-t border-border/70">
+            <div id="walkin-field-toScan" className="pt-3 border-t border-border/70 space-y-1.5">
               <WalkinFileUploadBox
+                required={counterMode === "with-to" || counterMode === "civilian"}
                 label={
                   counterMode === "civilian"
                     ? "Governor's Endorsement Memo Scan"
@@ -1077,9 +1337,19 @@ export function CreateTripTicketForm({
                 }
                 placeholder="Attach scanned signed Travel Order, GO Memo, or Paper Packet (PDF/JPG/PNG)"
                 value={toScan}
-                onUploaded={setToScan}
+                onUploaded={(meta) => {
+                  setToScan(meta);
+                  if (step1Errors.toScan) {
+                    setStep1Errors((prev) => ({ ...prev, toScan: "" }));
+                  }
+                }}
                 onClear={() => setToScan(null)}
               />
+              {step1Errors.toScan && (
+                <p className="text-xs text-destructive font-medium">
+                  {step1Errors.toScan}
+                </p>
+              )}
             </div>
           </div>
 
@@ -1177,11 +1447,11 @@ export function CreateTripTicketForm({
                     .flatMap((other) => [other.assignedDriverId, other.relayDriverId])
                     .filter((id): id is number => typeof id === "number" && id > 0)
                 );
-                const unitVehicles = options.vehicles.filter(
+                const unitVehicles = liveOptions.vehicles.filter(
                   (v) =>
                     v.id === unit.assignedVehicleId || !siblingVehicleIds.has(v.id)
                 );
-                const unitDrivers = options.drivers.filter(
+                const unitDrivers = liveOptions.drivers.filter(
                   (d) =>
                     d.id === unit.assignedDriverId ||
                     d.id === unit.relayDriverId ||
@@ -1194,6 +1464,8 @@ export function CreateTripTicketForm({
                     unit={unit}
                     index={idx}
                     unitCode={`${officeShort}-${yearShort}-${String(idx + 1).padStart(4, "0")}`}
+                    officeId={officeId}
+                    officeName={selectedOffice?.name}
                     officeShort={officeShort}
                     isCivilian={counterMode === "civilian"}
                     offices={options.offices}
@@ -1326,7 +1598,7 @@ export function CreateTripTicketForm({
 
             <div className="space-y-4">
               {units.map((u, idx) => {
-                const veh = options.vehicles.find(
+                const veh = liveOptions.vehicles.find(
                   (v) => v.id === u.assignedVehicleId
                 );
                 const isExt = u.highLevelSource === "external";
@@ -1449,10 +1721,27 @@ export function CreateTripTicketForm({
                           </div>
 
                           <div>
-                            <label className="block text-xs font-bold text-foreground mb-1.5">
-                              Quantity Requested (Liters){" "}
-                              <span className="text-destructive">*</span>
-                            </label>
+                            <div className="flex items-center justify-between gap-2 mb-1.5">
+                              <label className="block text-xs font-bold text-foreground">
+                                Quantity Requested (Liters){" "}
+                                <span className="text-destructive">*</span>
+                              </label>
+                              {distanceKm > 0 && u.fuelManuallyEdited && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const rec = (distanceKm / 8.5).toFixed(1);
+                                    handleUpdateUnit(u.uid, {
+                                      allocatedFuelLiters: rec,
+                                      fuelManuallyEdited: false,
+                                    });
+                                  }}
+                                  className="text-[11px] font-semibold text-primary hover:underline cursor-pointer"
+                                >
+                                  Use Est. ({(distanceKm / 8.5).toFixed(1)} L)
+                                </button>
+                              )}
+                            </div>
                             <Input
                               type="number"
                               min={0}
@@ -1461,10 +1750,17 @@ export function CreateTripTicketForm({
                               onChange={(e) =>
                                 handleUpdateUnit(u.uid, {
                                   allocatedFuelLiters: e.target.value,
+                                  fuelManuallyEdited: true,
                                 })
                               }
                               className="h-9 font-mono text-xs font-bold"
                             />
+                            {distanceKm > 0 && (
+                              <p className="text-[11px] text-muted-foreground mt-1">
+                                Recommended ~{(distanceKm / 8.5).toFixed(1)} L for{" "}
+                                {distanceKm.toFixed(1)} km (@ 8.5 km/L) &bull; editable
+                              </p>
+                            )}
                           </div>
 
                           <div>
@@ -1657,8 +1953,8 @@ export function CreateTripTicketForm({
 
             <div className="space-y-2.5 text-xs">
               {units.map((u, idx) => {
-                const v = options.vehicles.find((item) => item.id === u.assignedVehicleId);
-                const d = options.drivers.find((item) => item.id === u.assignedDriverId);
+                const v = liveOptions.vehicles.find((item) => item.id === u.assignedVehicleId);
+                const d = liveOptions.drivers.find((item) => item.id === u.assignedDriverId);
                 const vLabel =
                   u.highLevelSource === "external"
                     ? `${u.borrowedPlateNo || "External"} — ${u.borrowedModel || "Borrowed"}`
@@ -1670,7 +1966,7 @@ export function CreateTripTicketForm({
                     ? u.borrowedDriverName || "External Driver"
                     : u.highLevelSource === "own" ||
                       (u.highLevelSource === "pool" && u.poolSubmode === "vehicle-only")
-                      ? u.roDriverName || "RO Driver"
+                      ? u.roDriverName || d?.fullName || "Assigned Driver"
                       : d?.fullName || "Pool Driver";
 
                 return (
@@ -1705,7 +2001,7 @@ export function CreateTripTicketForm({
                     3. Requisition and Issue Slips (RIS)
                   </h3>
                   <p className="text-[11px] text-muted-foreground">
-                    COA Appendix 63 fuel vouchers for provincial motorpool depot withdrawal
+                    COA Appendix 63 fuel vouchers for partner gas station issuance
                   </p>
                 </div>
               </div>
@@ -1888,6 +2184,47 @@ export function CreateTripTicketForm({
           </div>
         </section>
       )}
+
+      <DiscardLeaveDialog
+        open={discardDialogOpen}
+        onOpenChange={setDiscardDialogOpen}
+        title="Discard Unsaved Walk-In Request?"
+        description="This walk-in Trip Ticket request has not been submitted yet. Leaving now will clear all entered details and uploaded scans."
+        stayLabel="Stay on Form"
+        onConfirmLeave={() => confirmDiscardAndLeave("/trip-tickets")}
+        onCancel={cancelLeave}
+      />
+
+      <ConfirmationModal
+        isOpen={pendingDisposition !== null}
+        onOpenChange={(open) => {
+          if (!open && !isSubmitting) setPendingDisposition(null);
+        }}
+        title={
+          pendingDisposition === "issued"
+            ? `Issue RIS #${nextRisCounter} & Dispatch?`
+            : pendingDisposition === "emergency"
+              ? `Confirm Immediate Emergency Release (RIS #${nextRisCounter})?`
+              : "Save & Print Pending Walk-In Request?"
+        }
+        description={
+          pendingDisposition === "issued"
+            ? `Issue sequential RIS #${nextRisCounter} (${fuelMetrics.totalLiters.toFixed(1)} L total) and dispatch ${units.length} unit(s) for ${selectedOffice?.name || "selected office"} to ${destination}?`
+            : pendingDisposition === "emergency"
+              ? `Issue urgent RIS #${nextRisCounter} immediately without a final Travel Order for ${selectedOffice?.name || "selected office"} (${units.length} unit(s))? Follow-up TO will remain required.`
+              : `Save this walk-in packet for ${selectedOffice?.name || "selected office"} as Pending Paper Signatures (0 RIS # consumed) so slips can be printed for signatories?`
+        }
+        confirmText={
+          pendingDisposition === "issued"
+            ? "Confirm & Issue RIS"
+            : pendingDisposition === "emergency"
+              ? "Confirm Emergency Release"
+              : "Confirm & Save Pending"
+        }
+        variant={pendingDisposition === "emergency" ? "warning" : "primary"}
+        isLoading={isSubmitting}
+        onConfirm={executeConfirmedCounterSubmit}
+      />
     </div>
   );
 }

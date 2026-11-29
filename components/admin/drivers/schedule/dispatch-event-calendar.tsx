@@ -45,13 +45,17 @@ export function DispatchEventCalendar({
   timelineItems,
   monthOverview,
   initialMode = "hours",
-  initialDate = "2026-10-17",
+  initialDate,
   className = "",
 }: DispatchEventCalendarProps) {
   const [viewMode, setViewMode] = useState<DispatchViewMode>(initialMode);
-  const [currentDate, setCurrentDate] = useState<string>(initialDate);
+  const [currentDate, setCurrentDate] = useState<string>(
+    () => initialDate || formatDateISO(new Date())
+  );
   const [items, setItems] = useState<DriverScheduleTimelineItem[]>(timelineItems);
+  const [monthDays, setMonthDays] = useState<MonthOverviewDay[]>(monthOverview);
   const [prevTimelineItems, setPrevTimelineItems] = useState(timelineItems);
+  const [prevMonthOverview, setPrevMonthOverview] = useState(monthOverview);
   const [isPending, startTransition] = useTransition();
 
   const [searchQuery, setSearchQuery] = useState("");
@@ -63,6 +67,10 @@ export function DispatchEventCalendar({
     setPrevTimelineItems(timelineItems);
     setItems(timelineItems);
   }
+  if (prevMonthOverview !== monthOverview) {
+    setPrevMonthOverview(monthOverview);
+    setMonthDays(monthOverview);
+  }
 
   // Date manipulation handlers
   const handleDateChange = (newDateStr: string) => {
@@ -73,6 +81,9 @@ export function DispatchEventCalendar({
         const data = await getDispatchScheduleAction(newDateStr);
         if (data?.timelineItems) {
           setItems(data.timelineItems);
+        }
+        if (data?.monthOverview) {
+          setMonthDays(data.monthOverview);
         }
       } catch (err) {
         console.error("Failed to fetch dispatch schedule for date:", newDateStr, err);
@@ -462,7 +473,7 @@ export function DispatchEventCalendar({
       )}
       {viewMode === "month" && (
         <DispatchMonthlyOverview
-          days={monthOverview}
+          days={monthDays}
           onSwitchToDayView={(dayNum) => {
             const d = parseDateISO(currentDate);
             d.setDate(dayNum);

@@ -10,7 +10,6 @@ import {
   Clock,
   ArrowsClockwise,
   Check,
-  Sparkle,
   Database,
 } from "@phosphor-icons/react/dist/ssr";
 import { Input } from "@/components/ui/input";
@@ -38,7 +37,7 @@ interface DestinationSearchFieldProps {
   value: string;
   onChange: (destination: string) => void;
   onDistanceCalculated?: (info: RouteDistanceInfo) => void;
-  onApplyFuelEstimate?: (liters: string) => void;
+  onTripTypeChange?: (isRoundTrip: boolean, info: RouteDistanceInfo) => void;
   onCoordinatesChange?: (lat?: number, lon?: number) => void;
   error?: boolean;
 }
@@ -64,7 +63,7 @@ export function DestinationSearchField({
   value,
   onChange,
   onDistanceCalculated,
-  onApplyFuelEstimate,
+  onTripTypeChange,
   onCoordinatesChange,
   error = false,
 }: DestinationSearchFieldProps) {
@@ -77,7 +76,6 @@ export function DestinationSearchField({
   const [selectedCoords, setSelectedCoords] = useState<{ lat: number; lon: number } | null>(null);
   const [isCalculatingDistance, setIsCalculatingDistance] = useState(false);
   const [isRoundTrip, setIsRoundTrip] = useState(true);
-  const [fuelApplied, setFuelApplied] = useState(false);
 
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -125,7 +123,6 @@ export function DestinationSearchField({
   // Fetch route distance calculation
   const fetchRouteDistance = async (lat: number, lon: number, destName: string) => {
     setIsCalculatingDistance(true);
-    setFuelApplied(false);
     try {
       const res = await fetch(
         `/api/geo/distance?lat=${lat}&lon=${lon}&destName=${encodeURIComponent(destName)}`
@@ -143,9 +140,8 @@ export function DestinationSearchField({
             destinationName: destName,
           };
           setDistanceInfo(info);
-          if (onDistanceCalculated) {
-            onDistanceCalculated(info);
-          }
+          onDistanceCalculated?.(info);
+          onTripTypeChange?.(isRoundTrip, info);
         }
       }
     } catch {
@@ -181,16 +177,13 @@ export function DestinationSearchField({
     setDistanceInfo(null);
     setSelectedCoords(null);
     onCoordinatesChange?.(undefined, undefined);
-    setFuelApplied(false);
   };
 
-  const handleApplyFuel = () => {
-    if (!distanceInfo || !onApplyFuelEstimate) return;
-    const liters = isRoundTrip
-      ? distanceInfo.estimatedFuelLiters.roundTrip.toFixed(1)
-      : distanceInfo.estimatedFuelLiters.oneWay.toFixed(1);
-    onApplyFuelEstimate(liters);
-    setFuelApplied(true);
+  const handleSetTripMode = (nextRoundTrip: boolean) => {
+    setIsRoundTrip(nextRoundTrip);
+    if (distanceInfo) {
+      onTripTypeChange?.(nextRoundTrip, distanceInfo);
+    }
   };
 
   return (
@@ -217,7 +210,9 @@ export function DestinationSearchField({
           />
           <MapPin className="size-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
 
-          {inputValue ? (
+          {isLoading ? (
+            <ArrowsClockwise className="size-4 absolute right-3 top-1/2 -translate-y-1/2 text-primary animate-spin pointer-events-none" />
+          ) : inputValue ? (
             <button
               type="button"
               onClick={handleClear}
@@ -233,7 +228,7 @@ export function DestinationSearchField({
 
         {/* Autocomplete Dropdown */}
         {isOpen && (
-          <div className="absolute left-0 right-0 top-full mt-1.5 z-50 rounded-xl border border-border bg-popover text-popover-foreground shadow-lg overflow-hidden animate-in fade-in-50 zoom-in-95 duration-150">
+          <div className="absolute left-0 right-0 top-full mt-1.5 z-30 rounded-xl border border-border bg-popover text-popover-foreground shadow-lg overflow-hidden animate-in fade-in-50 zoom-in-95 duration-150">
             <div className="p-2 border-b border-border/60 bg-muted/20 flex items-center justify-between text-[11px] text-muted-foreground">
               <span className="flex items-center gap-1 font-semibold text-foreground">
                 <Compass className="size-3.5 text-primary" />
@@ -253,7 +248,14 @@ export function DestinationSearchField({
             </div>
 
             <div className="max-h-72 overflow-y-auto p-1.5 space-y-1">
-              {results.length > 0 ? (
+              {isLoading ? (
+                <div className="py-5 px-3 flex flex-col items-center justify-center gap-2 text-center">
+                  <ArrowsClockwise className="size-4 text-primary animate-spin" />
+                  <p className="text-xs font-medium text-muted-foreground">
+                    Searching locations{inputValue.trim() ? ` for "${inputValue.trim()}"` : ""}...
+                  </p>
+                </div>
+              ) : results.length > 0 ? (
                 results.map((loc) => (
                   <button
                     key={loc.id}
@@ -369,7 +371,7 @@ export function DestinationSearchField({
             <div className="inline-flex items-center p-0.5 rounded-lg border border-border bg-background text-[11px] font-semibold self-start sm:self-auto">
               <button
                 type="button"
-                onClick={() => setIsRoundTrip(true)}
+                onClick={() => handleSetTripMode(true)}
                 className={cn(
                   "px-2.5 py-1 rounded-md transition-colors cursor-pointer",
                   isRoundTrip
@@ -381,7 +383,7 @@ export function DestinationSearchField({
               </button>
               <button
                 type="button"
-                onClick={() => setIsRoundTrip(false)}
+                onClick={() => handleSetTripMode(false)}
                 className={cn(
                   "px-2.5 py-1 rounded-md transition-colors cursor-pointer",
                   !isRoundTrip
@@ -446,33 +448,9 @@ export function DestinationSearchField({
                   <span className="text-xs font-semibold text-muted-foreground">Liters</span>
                 </div>
               </div>
-
-              {onApplyFuelEstimate && (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant={fuelApplied ? "outline" : "default"}
-                  onClick={handleApplyFuel}
-                  className={cn(
-                    "text-[10px] h-6 px-2 mt-1 gap-1 font-semibold cursor-pointer transition-colors",
-                    fuelApplied
-                      ? "border-emerald-500/40 text-emerald-600 bg-emerald-500/10 hover:bg-emerald-500/20"
-                      : "bg-primary text-primary-foreground hover:bg-primary/90"
-                  )}
-                >
-                  {fuelApplied ? (
-                    <>
-                      <Check className="size-3" />
-                      <span>Applied to Fuel Slip</span>
-                    </>
-                  ) : (
-                    <>
-                      <Sparkle className="size-3" />
-                      <span>Apply to Request</span>
-                    </>
-                  )}
-                </Button>
-              )}
+              <span className="text-[10px] text-muted-foreground block mt-0.5">
+                Auto-applied to RIS estimate
+              </span>
             </div>
           </div>
         </div>

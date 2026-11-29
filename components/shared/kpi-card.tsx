@@ -18,7 +18,7 @@ interface KpiCardProps {
 export function KpiCardSkeleton({ className = "" }: { className?: string }) {
   return (
     <Card
-      className={`border-border bg-card shadow-2xs flex flex-col justify-between p-4 sm:p-6 ${className}`}
+      className={`border-border bg-card shadow-2xs flex flex-col justify-start p-4 sm:p-6 ${className}`}
     >
       <CardHeader className="p-0 flex flex-row items-center justify-between pb-2">
         <Skeleton className="h-3.5 w-28" />
@@ -41,10 +41,10 @@ export function KpiCard({ item, className = "", isLoading = false }: KpiCardProp
 
   return (
     <Card
-      className={`border-border bg-card shadow-2xs transition-all duration-150 hover:shadow-xs flex flex-col justify-between p-4 sm:p-6 ${className}`}
+      className={`border-border bg-card shadow-2xs transition-all duration-150 hover:shadow-xs flex flex-col justify-start p-4 sm:p-6 ${className}`}
     >
-      <CardHeader className="p-0 flex flex-row items-center justify-between pb-2">
-        <CardTitle className="text-xs font-semibold text-muted-foreground">
+      <CardHeader className="p-0 flex flex-row items-center justify-between gap-2 pb-2">
+        <CardTitle className="text-xs font-semibold text-muted-foreground leading-snug">
           {item.label}
         </CardTitle>
         <div className="flex items-center gap-2 shrink-0">
@@ -68,11 +68,11 @@ export function KpiCard({ item, className = "", isLoading = false }: KpiCardProp
         </div>
       </CardHeader>
 
-      <CardContent className="p-0 space-y-1 pt-1">
+      <CardContent className="p-0 flex-1 flex flex-col pt-1">
         <div className="text-3xl font-bold tracking-tight text-foreground font-mono tabular-nums">
           {item.value}
         </div>
-        <CardDescription className="text-xs text-muted-foreground">
+        <CardDescription className="text-xs text-muted-foreground mt-1.5 leading-relaxed">
           {item.description}
         </CardDescription>
       </CardContent>

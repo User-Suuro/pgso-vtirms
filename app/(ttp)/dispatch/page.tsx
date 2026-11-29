@@ -27,7 +27,7 @@ export default async function DispatchPage() {
   if (!session) {
     redirect("/");
   }
-  if (session.role !== "ttp") {
+  if (session.role !== "ttp" && session.role !== "admin") {
     redirect("/unauthorized");
   }
 

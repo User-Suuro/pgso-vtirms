@@ -7,6 +7,7 @@ import {
 } from "./event-calendar-header";
 import { LtoRenewalCycleMatrixCard } from "./lto-renewal-cycle-matrix-card";
 import { GsisPolicyTrackingCard } from "./gsis-policy-tracking-card";
+import { BatchTransmittalView } from "./batch-transmittal-view";
 import { VehicleCalendarView } from "@/components/insurance/vehicles/calendar/vehicle-calendar-view";
 import type { VehicleWithDetails } from "@/types/vehicle.types";
 
@@ -41,6 +42,8 @@ export function EventCalendarView({ vehicles }: EventCalendarViewProps) {
 
       {viewMode === "calendar" ? (
         <VehicleCalendarView vehicles={vehicles} />
+      ) : viewMode === "transmittal" ? (
+        <BatchTransmittalView vehicles={vehicles} />
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 items-start">
           <LtoRenewalCycleMatrixCard vehicles={vehicles} />

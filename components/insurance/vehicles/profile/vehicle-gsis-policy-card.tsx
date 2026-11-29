@@ -21,19 +21,28 @@ export function VehicleGsisPolicyCard({ vehicle, onViewCertificate }: VehicleGsi
   const isPending = ins?.documentStatus === "pending_documents";
   const activeRecord = isPending ? (vehicle.expiringInsurance || ins) : ins;
 
-  let formattedExpiry = "None recorded";
-  if (activeRecord?.expiryDate) {
-    const parsed = new Date(activeRecord.expiryDate);
-    if (!isNaN(parsed.getTime())) {
-      formattedExpiry = parsed.toLocaleDateString("en-US", {
-        month: "long",
-        day: "numeric",
-        year: "numeric",
-      });
-    } else {
-      formattedExpiry = activeRecord.expiryDate;
-    }
+  const gsisInProgressAttached = isPending
+    ? [
+        ins?.transmittalMethod || ins?.quotationFileId ? "Transmittal/Quote" : null,
+        ins?.voucherFileId && ins?.obrFileId ? "DV & OBR" : null,
+        ins?.receiptFileId ? "GSIS OR" : null,
+        ins?.policyFileId ? "Policy/COC" : null,
+      ].filter((item): item is string => Boolean(item))
+    : [];
+
+  function formatRecordDate(val: string | null | undefined): string {
+    if (!val) return "None recorded";
+    const parsed = new Date(val);
+    if (isNaN(parsed.getTime())) return val;
+    return parsed.toLocaleDateString("en-US", {
+      month: "long",
+      day: "numeric",
+      year: "numeric",
+    });
   }
+
+  const formattedInsured = formatRecordDate(activeRecord?.dateInsured);
+  const formattedExpiry = formatRecordDate(activeRecord?.expiryDate);
 
   const deadline = formatDeadlineDuration(activeRecord?.expiryDate, activeRecord?.daysRemaining);
   const isExpired = deadline.isExpired || activeRecord?.status === "expired";
@@ -109,8 +118,27 @@ export function VehicleGsisPolicyCard({ vehicle, onViewCertificate }: VehicleGsi
           </div>
 
           <div className="flex items-center justify-between py-2">
+            <span className="text-muted-foreground font-medium">COC Number:</span>
+            <span className="font-mono font-bold text-foreground">
+              {activeRecord?.cocNo || "None recorded"}
+            </span>
+          </div>
+
+          <div className="flex items-center justify-between py-2">
+            <span className="text-muted-foreground font-medium">GSIS OR #:</span>
+            <span className="font-mono font-bold text-foreground">
+              {activeRecord?.gsisOrNo || "None recorded"}
+            </span>
+          </div>
+
+          <div className="flex items-center justify-between py-2">
             <span className="text-muted-foreground font-medium">Coverage Type:</span>
             <span className="font-bold text-foreground">{coverageType}</span>
+          </div>
+
+          <div className="flex items-center justify-between py-2">
+            <span className="text-muted-foreground font-medium">Date Insured:</span>
+            <span className="font-semibold text-foreground">{formattedInsured}</span>
           </div>
 
           <div className="flex items-center justify-between py-2">
@@ -137,9 +165,22 @@ export function VehicleGsisPolicyCard({ vehicle, onViewCertificate }: VehicleGsi
           </div>
 
           <div className="flex items-center justify-between py-2">
-            <span className="text-muted-foreground font-medium">Insured Sum:</span>
+            <span className="text-muted-foreground font-medium">Premium / Amount:</span>
             <span className="font-mono font-bold text-foreground">{insuredSum}</span>
           </div>
+
+          {isPending && (
+            <div className="py-2">
+              <div className="p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/20 text-[11px] text-amber-900 dark:text-amber-200 space-y-1">
+                <p className="font-semibold">
+                  Renewal Draft: {gsisInProgressAttached.length > 0 ? gsisInProgressAttached.join(", ") + " attached" : "Started"}
+                </p>
+                {ins?.remarks && (
+                  <p className="text-muted-foreground line-clamp-2">{ins.remarks}</p>
+                )}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Action Buttons */}

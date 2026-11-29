@@ -72,6 +72,16 @@ export async function dispatchTripTicketAction(input: DispatchTripTicketInput) {
     };
   }
 
+  const dispatchEndIso = toISODateOnly(request.returnDate) || toISODateOnly(request.departureDate);
+  const currentTodayIso = toISODateOnly(new Date());
+  if (!request.isEmergency && dispatchEndIso && dispatchEndIso < currentTodayIso) {
+    return {
+      success: false,
+      error:
+        "Invalidated Request: This request's scheduled travel date has already passed without dispatch and can no longer be issued an RIS.",
+    };
+  }
+
   // Enforce Travel Order requirement (waived for emergency missions; PGSO reads RO TO)
   const travelOrderNo = (request.travelOrderNo || data.travelOrderNo || "").trim();
   if (!travelOrderNo && !request.isEmergency) {
@@ -150,7 +160,25 @@ export async function dispatchTripTicketAction(input: DispatchTripTicketInput) {
     }
   }
 
-  // Enforce Driver License validity before issuing dispatch
+  // Enforce Driver License validity & leave availability before issuing dispatch
+  const reqStartIso = toISODateOnly(request.departureDate);
+  const reqEndIso = toISODateOnly(request.returnDate) || reqStartIso;
+
+  const isDriverOnLeaveForTrip = (drv: typeof schema.users.$inferSelect) => {
+    const leaveStart = drv.leaveStartDate ? toISODateOnly(drv.leaveStartDate) : "";
+    const leaveEnd = drv.leaveReturnDate ? toISODateOnly(drv.leaveReturnDate) : "";
+    if (!leaveStart && !leaveEnd) {
+      return drv.dutyStatus === "on_leave";
+    }
+    const effectiveStart = leaveStart || reqStartIso;
+    const effectiveEnd = leaveEnd || "9999-12-31";
+    return (
+      (drv.dutyStatus === "on_leave" || Boolean(leaveStart && leaveEnd)) &&
+      effectiveStart <= reqEndIso &&
+      effectiveEnd >= reqStartIso
+    );
+  };
+
   if (selectedDriverId) {
     const [selectedDriver] = await db
       .select()
@@ -169,6 +197,44 @@ export async function dispatchTripTicketAction(input: DispatchTripTicketInput) {
         error: `Driver Lockout: ${selectedDriver.fullName}'s license expired on ${formatDate(drvExpiryIso)} and cannot be dispatched.`,
       };
     }
+    if (isDriverOnLeaveForTrip(selectedDriver)) {
+      const returnLabel = selectedDriver.leaveReturnDate
+        ? ` until ${formatDate(toISODateOnly(selectedDriver.leaveReturnDate))}`
+        : "";
+      return {
+        success: false,
+        error: `Driver Leave Conflict: ${selectedDriver.fullName} is on leave${returnLabel} during this travel window.`,
+      };
+    }
+  }
+
+  if (data.relayDriverId) {
+    const [relayDriver] = await db
+      .select()
+      .from(schema.users)
+      .where(eq(schema.users.id, data.relayDriverId));
+    if (!relayDriver || !relayDriver.isActive) {
+      return { success: false, error: "Selected relief co-driver account is inactive or missing." };
+    }
+    const todayIso = toISODateOnly(new Date());
+    const relayExpiryIso = relayDriver.licenseExpiry
+      ? toISODateOnly(relayDriver.licenseExpiry)
+      : "";
+    if (relayExpiryIso && relayExpiryIso < todayIso) {
+      return {
+        success: false,
+        error: `Driver Lockout: ${relayDriver.fullName}'s license expired on ${formatDate(relayExpiryIso)} and cannot be dispatched.`,
+      };
+    }
+    if (isDriverOnLeaveForTrip(relayDriver)) {
+      const returnLabel = relayDriver.leaveReturnDate
+        ? ` until ${formatDate(toISODateOnly(relayDriver.leaveReturnDate))}`
+        : "";
+      return {
+        success: false,
+        error: `Relief Driver Leave Conflict: ${relayDriver.fullName} is on leave${returnLabel} during this travel window.`,
+      };
+    }
   }
 
   if (selectedDriverId && data.relayDriverId && selectedDriverId === data.relayDriverId) {
@@ -180,25 +246,51 @@ export async function dispatchTripTicketAction(input: DispatchTripTicketInput) {
 
   // Enforce Convoy & Overlapping Schedule Availability Lock for both Vehicle and Driver
   if (selectedVehicleId || selectedDriverId || data.relayDriverId) {
-    const reqStartIso = toISODateOnly(request.departureDate);
-    const reqEndIso = toISODateOnly(request.returnDate) || reqStartIso;
     const cleanToLower = travelOrderNo.toLowerCase();
 
-    const activeTicketRows = await db
-      .select({
-        tt: schema.tripTickets,
-        req: schema.tripRequests,
-        veh: schema.vehicles,
-        drv: schema.users,
-      })
-      .from(schema.tripTickets)
-      .innerJoin(
-        schema.tripRequests,
-        eq(schema.tripTickets.tripRequestId, schema.tripRequests.id)
-      )
-      .leftJoin(schema.vehicles, eq(schema.tripTickets.vehicleId, schema.vehicles.id))
-      .leftJoin(schema.users, eq(schema.tripTickets.driverId, schema.users.id))
-      .where(inArray(schema.tripTickets.status, ["in_transit", "scheduled"]));
+    const [activeTicketRows, queuedRequestRows] = await Promise.all([
+      db
+        .select({
+          tt: schema.tripTickets,
+          req: schema.tripRequests,
+          veh: schema.vehicles,
+          drv: schema.users,
+        })
+        .from(schema.tripTickets)
+        .innerJoin(
+          schema.tripRequests,
+          eq(schema.tripTickets.tripRequestId, schema.tripRequests.id)
+        )
+        .leftJoin(schema.vehicles, eq(schema.tripTickets.vehicleId, schema.vehicles.id))
+        .leftJoin(schema.users, eq(schema.tripTickets.driverId, schema.users.id))
+        .where(inArray(schema.tripTickets.status, ["in_transit", "scheduled"])),
+
+      db
+        .select({
+          req: schema.tripRequests,
+          veh: schema.vehicles,
+          drv: schema.users,
+        })
+        .from(schema.tripRequests)
+        .leftJoin(
+          schema.vehicles,
+          eq(schema.tripRequests.requestedVehicleId, schema.vehicles.id)
+        )
+        .leftJoin(
+          schema.users,
+          eq(schema.tripRequests.requestedDriverId, schema.users.id)
+        )
+        .where(
+          inArray(schema.tripRequests.status, [
+            "pending_office_head",
+            "pending_executive",
+            "pending_dispatch",
+            "approved",
+          ])
+        ),
+    ]);
+
+    const ticketReqIds = new Set(activeTicketRows.map((r) => r.tt.tripRequestId));
 
     for (const other of activeTicketRows) {
       if (existingTt && other.tt.id === existingTt.id) continue;
@@ -256,6 +348,50 @@ export async function dispatchTripTicketAction(input: DispatchTripTicketInput) {
         };
       }
     }
+
+    for (const otherReq of queuedRequestRows) {
+      if (otherReq.req.id === data.requestId) continue;
+      if (ticketReqIds.has(otherReq.req.id)) continue;
+
+      const otherStart = toISODateOnly(otherReq.req.departureDate);
+      const otherEnd = toISODateOnly(otherReq.req.returnDate) || otherStart;
+      const otherTo = (otherReq.req.travelOrderNo || "").trim().toLowerCase();
+
+      const sameConvoyTo =
+        Boolean(cleanToLower) &&
+        cleanToLower !== "follow-up to due" &&
+        cleanToLower !== "emergency-dispatch-pending" &&
+        otherTo === cleanToLower;
+      const overlapsDates = Boolean(
+        reqStartIso &&
+          otherStart &&
+          otherStart <= reqEndIso &&
+          otherEnd >= reqStartIso
+      );
+
+      if (!sameConvoyTo && !overlapsDates) continue;
+
+      if (selectedVehicleId && otherReq.req.requestedVehicleId === selectedVehicleId) {
+        return {
+          success: false,
+          error: `Vehicle Availability Conflict: ${otherReq.veh?.plateNo || "Selected vehicle"} is already queued on request ${otherReq.req.requestNumber}.`,
+        };
+      }
+
+      if (selectedDriverId && otherReq.req.requestedDriverId === selectedDriverId) {
+        return {
+          success: false,
+          error: `Driver Availability Conflict: ${otherReq.drv?.fullName || "Selected driver"} is already assigned to queued request ${otherReq.req.requestNumber}.`,
+        };
+      }
+
+      if (data.relayDriverId && otherReq.req.requestedDriverId === data.relayDriverId) {
+        return {
+          success: false,
+          error: `Relief Driver Conflict: Selected co-driver is already assigned to queued request ${otherReq.req.requestNumber}.`,
+        };
+      }
+    }
   }
 
   // Calculate net fuel from RO's approved request estimate (read-only for PGSO)
@@ -265,6 +401,7 @@ export async function dispatchTripTicketAction(input: DispatchTripTicketInput) {
   const deduction = parseFloat(deductionStr) || 0;
   const netLiters = Math.max(0, allocated - deduction).toFixed(1);
   const initialTicketStatus = request.isEmergency ? "in_transit" : "scheduled";
+  const normalizedTicketNo = data.tripTicketNumber.trim().toUpperCase();
 
   // Insert or update trip ticket
   let ttId: number;
@@ -290,7 +427,7 @@ export async function dispatchTripTicketAction(input: DispatchTripTicketInput) {
     const [ttResult] = await db.insert(schema.tripTickets).values({
       officeId: request.officeId || null,
       ticketYear: new Date().getFullYear(),
-      tripTicketNumber: data.tripTicketNumber,
+      tripTicketNumber: normalizedTicketNo,
       tripRequestId: data.requestId,
       isEmergency: Boolean(request.isEmergency),
       vehicleId: selectedVehicleId,
@@ -312,7 +449,7 @@ export async function dispatchTripTicketAction(input: DispatchTripTicketInput) {
   const nextSeq = await allocateNextRisSequence();
 
   // Insert RIS issuance mapped directly from trip ticket number
-  const risNumber = `RIS-${data.tripTicketNumber.replace("TT-", "")}`;
+  const risNumber = `RIS-${normalizedTicketNo.replace("TT-", "")}`;
   await db.insert(schema.risIssuances).values({
     risSequenceNo: nextSeq,
     risNumber,
@@ -352,14 +489,17 @@ export async function dispatchTripTicketAction(input: DispatchTripTicketInput) {
     });
   }
 
-  // Update driver duty status immediately only when starting in_transit right away (emergency)
-  if (selectedDriverId && initialTicketStatus === "in_transit") {
+  // Update driver & relief co-driver duty status immediately only when starting in_transit right away (emergency)
+  const emergencyDriverIds = [selectedDriverId, data.relayDriverId].filter(
+    (id): id is number => typeof id === "number" && id > 0
+  );
+  if (emergencyDriverIds.length > 0 && initialTicketStatus === "in_transit") {
     await db
       .update(schema.users)
       .set({ dutyStatus: "on_duty" })
       .where(
         and(
-          eq(schema.users.id, selectedDriverId),
+          inArray(schema.users.id, emergencyDriverIds),
           eq(schema.users.dutyStatus, "standby")
         )
       );
@@ -393,6 +533,8 @@ export async function dispatchTripTicketAction(input: DispatchTripTicketInput) {
   revalidatePath("/ro/approvals");
   revalidatePath("/ro/fleet");
   revalidatePath("/drivers");
+  revalidatePath("/vehicles");
+  revalidatePath("/dispatch");
   return {
     success: true,
     tripTicketNumber: data.tripTicketNumber,
@@ -450,7 +592,7 @@ export async function getRequestForDispatchAction(identifier: string) {
       fuelBalanceLiters: schema.vehicles.fuelBalanceLiters,
     })
     .from(schema.vehicles)
-    .where(inArray(schema.vehicles.status, ["compliant_active", "exempt_active"]))
+    .where(inArray(schema.vehicles.status, ["compliant_active", "exempt_active", "expiring_soon"]))
     .orderBy(schema.vehicles.plateNo);
 
   const availableDriversRaw = await db

@@ -27,6 +27,7 @@ export const users = mysqlTable("users", {
     .default("ro"),
   isDriver: boolean("is_driver").notNull().default(false),
   isOfficeHead: boolean("is_office_head").notNull().default(false),
+  avatarImageId: int("avatar_image_id").references(() => files.id, { onDelete: "set null" }),
   signatureImageId: int("signature_image_id").references(() => files.id, { onDelete: "set null" }),
   licenseNo: varchar("license_no", { length: 50 }),
   licenseType: varchar("license_type", { length: 50 }),
@@ -67,5 +68,41 @@ export const officeHeadDelegations = mysqlTable("office_head_delegations", {
     .notNull()
     .default("scheduled"),
   revokedAt: timestamp("revoked_at"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const passwordResetTokens = mysqlTable("password_reset_tokens", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  tokenHash: varchar("token_hash", { length: 64 }).notNull().unique(),
+  expiresAt: timestamp("expires_at").notNull(),
+  usedAt: timestamp("used_at"),
+  remarks: varchar("remarks", { length: 160 }),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const userActivityLogs = mysqlTable("user_activity_logs", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  module: mysqlEnum("module", [
+    "users",
+    "offices",
+    "vehicles",
+    "registration",
+    "security",
+  ])
+    .notNull()
+    .default("security"),
+  action: varchar("action", { length: 80 }).notNull(),
+  performedBy: varchar("performed_by", { length: 150 }).notNull(),
+  targetEntity: varchar("target_entity", { length: 180 }).notNull(),
+  details: text("details").notNull(),
+  severity: mysqlEnum("severity", ["info", "success", "warning", "critical"])
+    .notNull()
+    .default("info"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });

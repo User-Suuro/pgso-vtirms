@@ -208,9 +208,16 @@ export function DriverManagementView({
         <DriverTable
           drivers={scopedDrivers}
           isLoading={isLoading}
+          isReadOnly={isReadOnly}
           onRefresh={() => router.refresh()}
           onViewDetails={(driver) =>
             router.push(`/drivers/${encodeURIComponent(driver.employeeId)}`)
+          }
+          onEditDriver={
+            !isReadOnly
+              ? (driver) =>
+                  router.push(`/drivers/${encodeURIComponent(driver.employeeId)}/edit`)
+              : undefined
           }
         />
       ) : (

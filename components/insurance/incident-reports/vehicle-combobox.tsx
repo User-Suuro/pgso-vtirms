@@ -139,7 +139,7 @@ export function VehicleCombobox({
 
       {/* Dropdown Popover */}
       {isOpen && (
-        <div className="absolute top-full left-0 right-0 mt-1.5 z-50 rounded-xl border border-border bg-popover text-popover-foreground shadow-lg overflow-hidden animate-in fade-in-0 zoom-in-95 duration-100">
+        <div className="absolute top-full left-0 right-0 mt-1.5 z-30 rounded-xl border border-border bg-popover text-popover-foreground shadow-lg overflow-hidden animate-in fade-in-0 zoom-in-95 duration-100">
           {/* Search Box Header */}
           <div className="p-2 border-b border-border bg-muted/20 flex items-center gap-2">
             <MagnifyingGlass className="size-4 text-muted-foreground shrink-0 ml-1" />

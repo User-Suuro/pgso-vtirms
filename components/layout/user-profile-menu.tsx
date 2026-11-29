@@ -21,6 +21,7 @@ import {
 } from "@/components/layout/profile-contact-modal";
 import { UserPreferencesModal } from "@/components/layout/user-preferences-modal";
 import { startRouteProgress } from "@/components/layout/progressive-loading-bar";
+import { UserAvatar } from "@/components/shared/user-avatar";
 import type { TopHeaderUser } from "@/types/dashboard.types";
 
 interface UserProfileMenuProps {
@@ -74,9 +75,14 @@ export function UserProfileMenu({
           aria-label="Open driver profile"
           className="flex items-center gap-2 px-1.5 sm:px-2 py-1 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-foreground min-h-10 shrink-0"
         >
-          <div className="size-8 rounded-full bg-primary-foreground text-primary font-bold text-xs flex items-center justify-center shadow-xs shrink-0">
-            {avatarInitials}
-          </div>
+          <UserAvatar
+            name={user.name}
+            avatarText={avatarInitials}
+            avatarUrl={user.avatarUrl}
+            syncKey={user.employeeId || user.email}
+            className="size-8 text-xs shadow-xs border border-primary-foreground/20"
+            fallbackClassName="bg-primary-foreground text-primary"
+          />
           <div className="text-left hidden sm:block max-w-44">
             <p className="text-xs font-bold text-primary-foreground leading-tight truncate">
               {user.name}
@@ -105,9 +111,14 @@ export function UserProfileMenu({
             aria-label="Open profile menu"
             className="flex items-center gap-2 px-2 py-1 rounded-lg hover:bg-primary-foreground/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-foreground min-h-10"
           >
-            <div className="size-8 rounded-full bg-primary-foreground text-primary font-bold text-xs flex items-center justify-center shadow-xs shrink-0">
-              {avatarInitials}
-            </div>
+            <UserAvatar
+              name={user.name}
+              avatarText={avatarInitials}
+              avatarUrl={user.avatarUrl}
+              syncKey={user.employeeId || user.email}
+              className="size-8 text-xs shadow-xs border border-primary-foreground/20"
+              fallbackClassName="bg-primary-foreground text-primary"
+            />
             <div className="text-left hidden sm:block max-w-44">
               <p className="text-xs font-bold text-primary-foreground leading-tight truncate">
                 {user.name}
@@ -127,9 +138,14 @@ export function UserProfileMenu({
           {/* User Identity Summary */}
           <div className="p-4 space-y-3 bg-card">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="size-10 rounded-full bg-primary text-primary-foreground font-bold text-sm flex items-center justify-center shadow-xs shrink-0">
-                {avatarInitials}
-              </div>
+              <UserAvatar
+                name={user.name}
+                avatarText={avatarInitials}
+                avatarUrl={user.avatarUrl}
+                syncKey={user.employeeId || user.email}
+                className="size-10 text-sm shadow-xs border border-border"
+                fallbackClassName="bg-primary text-primary-foreground"
+              />
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-bold text-foreground truncate">
                   {user.name}
@@ -256,6 +272,7 @@ export function UserProfileMenu({
       />
 
       <UserPreferencesModal
+        user={user}
         open={preferencesModalOpen}
         onOpenChange={setPreferencesModalOpen}
       />

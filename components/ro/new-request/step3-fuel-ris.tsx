@@ -61,7 +61,7 @@ export function Step3FuelRis({
             title: veh
               ? `${veh.plateNo} — ${veh.brand} ${veh.model}`
               : `Office Unit #${idx + 1}`,
-            driverLabel: drv?.fullName || "Office Chauffeur",
+            driverLabel: drv?.fullName || "No Certified Driver Selected",
             fuelType,
             rate: fuelType.toLowerCase().includes("gas")
               ? options.gasolineRate
@@ -109,7 +109,7 @@ export function Step3FuelRis({
               }`,
               driverLabel:
                 u.driverSource === "own"
-                  ? drv?.fullName || "Office Chauffeur"
+                  ? drv?.fullName || "No Certified Driver Selected"
                   : u.externalDriverName || "External Chauffeur",
               fuelType: "Diesel",
               rate: options.dieselRate,
@@ -140,7 +140,7 @@ export function Step3FuelRis({
                 Step 3: Requisition and Issue Slip (RIS) Details
               </h2>
               <p className="text-xs text-muted-foreground truncate">
-                Official COA Appendix 63 fuel voucher for provincial motorpool depot withdrawal.
+                Official COA Appendix 63 fuel voucher for partner gas station issuance.
               </p>
             </div>
           </div>
@@ -211,7 +211,7 @@ export function Step3FuelRis({
                 Fuel Requisition Allocation by Vehicle
               </h3>
               <p className="text-[11px] text-muted-foreground">
-                COA Appendix 63 individual vehicle depot withdrawal specifications.
+                COA Appendix 63 individual vehicle fuel allocation specifications.
               </p>
             </div>
             <span className="text-[10px] font-bold text-primary bg-primary/10 border border-primary/20 px-2.5 py-0.5 rounded-full">
@@ -249,7 +249,7 @@ export function Step3FuelRis({
                     <div className="relative">
                       <Input
                         readOnly
-                        value={`${unit.fuelType} (Provincial Motorpool Depot)`}
+                        value={`${unit.fuelType} (Partner Gas Station)`}
                         className="h-10 bg-muted/60 text-xs font-semibold pr-24 cursor-not-allowed"
                       />
                       <span className="absolute right-3 top-2.5 text-[10px] font-bold text-primary bg-primary/10 px-1.5 py-0.5 rounded">
@@ -272,9 +272,9 @@ export function Step3FuelRis({
                             <Input
                               {...field}
                               type="number"
-                              min={1}
-                              max={300}
-                              step="0.5"
+                              min={0.1}
+                              max={5000}
+                              step="0.1"
                               className="h-10 pr-14 text-xs font-bold font-mono"
                             />
                             <span className="absolute right-3 top-2.5 text-xs text-muted-foreground font-semibold pointer-events-none">

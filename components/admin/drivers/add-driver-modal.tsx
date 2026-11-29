@@ -26,6 +26,15 @@ import { DatePicker } from "@/components/ui/date-picker";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/lib/toast";
 import { formatPhContactNumber } from "@/lib/format-phone";
+import { formatPhLtoLicenseNo } from "@/lib/validation-patterns";
+import { DRIVER_RANK_OPTIONS } from "@/types/driver.types";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { driverSchema, type DriverFormData } from "@/schemas/driver.schema";
 import { createDriverAction } from "@/actions/driver.actions";
 
@@ -50,7 +59,7 @@ export function AddDriverModal({
       email: "",
       contactNumber: "",
       capitolOffice: "Provincial General Services Office (PGSO)",
-      position: "Heavy Equipment / Chauffeur Driver",
+      position: "Driver II",
       employmentType: "Regular / Plantilla",
       medicalStatus: "Annual Physical Passed",
       licenseNo: "",
@@ -230,9 +239,13 @@ export function AddDriverModal({
                     </FormLabel>
                     <FormControl>
                       <Input
-                        placeholder="e.g. D02-14-082910"
-                        className="h-9 text-xs sm:text-sm font-mono uppercase"
                         {...field}
+                        maxLength={14}
+                        placeholder="D02-14-089123"
+                        onChange={(e) =>
+                          field.onChange(formatPhLtoLicenseNo(e.target.value))
+                        }
+                        className="h-9 text-xs sm:text-sm font-mono uppercase"
                       />
                     </FormControl>
                     <FormMessage className="text-[11px]" />
@@ -288,13 +301,27 @@ export function AddDriverModal({
                 name="position"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-xs font-semibold">Designation</FormLabel>
+                    <FormLabel className="text-xs font-semibold">
+                      Designation / Official Rank <span className="text-destructive">*</span>
+                    </FormLabel>
                     <FormControl>
-                      <Input
-                        placeholder="e.g. Heavy Equipment Driver"
-                        className="h-9 text-xs sm:text-sm"
-                        {...field}
-                      />
+                      <Select
+                        value={field.value}
+                        onValueChange={(val) => {
+                          if (val !== null) field.onChange(val);
+                        }}
+                      >
+                        <SelectTrigger className="h-9 text-xs sm:text-sm">
+                          <SelectValue placeholder="Select official rank" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {DRIVER_RANK_OPTIONS.map((rank) => (
+                            <SelectItem key={rank} value={rank} className="text-xs">
+                              {rank}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     </FormControl>
                     <FormMessage className="text-[11px]" />
                   </FormItem>

@@ -211,3 +211,51 @@
     background-color: rgba(100, 116, 139, 0.7);
   }
 }
+
+/* Driver Portal Accessibility Modes (Large Text & High Contrast Sunlight Mode) */
+.driver-large-text {
+  font-size: 1.0625rem;
+}
+.driver-large-text .text-\[10px\],
+.driver-large-text .text-\[11px\] {
+  font-size: 0.8125rem !important;
+  line-height: 1.4 !important;
+}
+.driver-large-text .text-xs {
+  font-size: 0.9375rem !important;
+  line-height: 1.45 !important;
+}
+.driver-large-text .text-sm {
+  font-size: 1.0625rem !important;
+  line-height: 1.45 !important;
+}
+.driver-large-text .whitespace-nowrap {
+  white-space: normal;
+}
+
+.driver-high-contrast {
+  --muted-foreground: #1e293b;
+  --border: #64748b;
+}
+.dark .driver-high-contrast {
+  --muted-foreground: #e2e8f0;
+  --border: #94a3b8;
+}
+.driver-high-contrast section,
+.driver-high-contrast [data-slot="button"] {
+  border-width: 1.5px;
+}
+
+@media print {
+  @page {
+    size: auto;
+    margin: 8mm;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

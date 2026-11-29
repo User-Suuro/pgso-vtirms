@@ -36,6 +36,12 @@ export interface DriverFieldLogData {
   submittedAt: string | null;
 }
 
+export interface DriverConvoyCompanion {
+  tripTicketNumber: string;
+  vehicleLabel: string;
+  driverName: string;
+}
+
 export interface DriverPortalTrip {
   tripTicketId: number;
   tripRequestId: number;
@@ -53,6 +59,8 @@ export interface DriverPortalTrip {
   startTimeLabel: string;
   returnTimeLabel: string;
   returnDateLabel: string;
+  actualDepartureLabel?: string | null;
+  actualArrivalLabel?: string | null;
   isStartLocked?: boolean;
   scheduleFlag?:
     | "none"
@@ -73,6 +81,9 @@ export interface DriverPortalTrip {
   statusTone: "primary" | "amber" | "emerald" | "destructive" | "muted";
   isEmergency: boolean;
   isRelayDriver: boolean;
+  primaryDriverName?: string | null;
+  relayDriverName?: string | null;
+  convoyCompanions?: DriverConvoyCompanion[];
   vehicleId: number | null;
   vehicleLabel: string;
   vehiclePlate: string;
@@ -80,6 +91,7 @@ export interface DriverPortalTrip {
   risNumber: string | null;
   allocatedFuelLabel: string;
   allocatedFuelLiters: number;
+  risNetIssuedNote?: string | null;
   passengerCount: number;
   passengersList: string[];
   stops: DriverStopRecord[];
@@ -97,6 +109,7 @@ export interface DriverPortalProfile {
   employeeId: string;
   fullName: string;
   avatarText: string;
+  avatarUrl: string | null;
   capitolOffice: string;
   position: string;
   employmentType: string;

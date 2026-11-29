@@ -64,8 +64,10 @@ export interface TripRequestWithDetails {
   isCivilianLending?: boolean;
   officeHeadApprovedAt?: string | null;
   officeHeadSignerName?: string | null;
+  officeHeadSignatureUrl?: string | null;
   executiveApprovedAt?: string | null;
   executiveApprovedByTitle?: string | null;
+  executiveSignatureUrl?: string | null;
   isWalkIn: boolean;
   isEmergency: boolean;
   status: TripRequestStatus;
@@ -81,6 +83,7 @@ export interface ActiveDispatchRecord {
   tripRequestId: number;
   requestNumber: string;
   requestingOffice: string;
+  isCivilianLending?: boolean;
   purpose: string;
   destination: string;
   
@@ -115,6 +118,7 @@ export interface LiquidationDueRecord {
   requestNumber: string;
   travelOrderNo?: string | null;
   requestingOffice: string;
+  isCivilianLending?: boolean;
   destination: string;
   purpose: string;
   
@@ -132,6 +136,7 @@ export interface LiquidationDueRecord {
   departureDateTime: string | null;
   returnDateTime: string | null;
   odometerKm?: number;
+  hasRoSubmission?: boolean;
   itineraryStops?: ItineraryStopRecord[];
 }
 
@@ -169,6 +174,7 @@ export interface ItineraryStopRecord {
   tripTicketId?: number;
   tripRequestId?: number;
   orderIndex: number;
+  tripDate?: string;
   fromPlace: string;
   toPlace: string;
   departureTime?: string;
@@ -186,9 +192,11 @@ export interface AvailableVehicleOption {
   vehicleType: string;
   fuelType: string;
   status: string;
+  officeId?: number | null;
   assignedOffice: string;
   odometerKm: number;
   fuelBalanceLiters: string;
+  upcomingScheduleLabel?: string | null;
 }
 
 export interface AvailableDriverOption {
@@ -196,9 +204,14 @@ export interface AvailableDriverOption {
   fullName: string;
   employeeId: string;
   dutyStatus: string;
+  officeId?: number | null;
+  capitolOffice?: string | null;
   licenseNo: string | null;
   licenseExpiry: string | null;
   employmentType: string | null;
+  leaveStartDate?: string | null;
+  leaveReturnDate?: string | null;
+  upcomingScheduleLabel?: string | null;
 }
 
 export interface TripTicketsPageData {
@@ -259,8 +272,10 @@ export interface TripTicketDetailRecord {
   isCivilianLending?: boolean;
   officeHeadApprovedAt?: string | null;
   officeHeadSignerName?: string | null;
+  officeHeadSignatureUrl?: string | null;
   executiveApprovedAt?: string | null;
   executiveApprovedByTitle?: string | null;
+  executiveSignatureUrl?: string | null;
   isWalkIn: boolean;
   isEmergency: boolean;
   travelOrderNo?: string | null;
@@ -322,6 +337,7 @@ export interface TripTicketDetailRecord {
     netIssuedLiters: string;
     issuedAt: string;
     issuedByName?: string | null;
+    issuedBySignatureUrl?: string | null;
     remarks?: string | null;
   } | null;
   
@@ -346,6 +362,7 @@ export interface TripTicketDetailRecord {
     driverRatingSafety?: number | null;
     driverRatingProfessionalism?: number | null;
     driverRatingRemarks?: string | null;
+    boardedPassengers?: string[] | null;
   } | null;
   
   // Itinerary Stops
@@ -359,6 +376,8 @@ export interface TripTicketDetailRecord {
     estimatedDistanceKm?: number | null;
     fuelConsumedLiters?: string | null;
     fuelReceiptNo?: string | null;
+    fuelReceiptFileId?: number | null;
+    fuelReceiptFileName?: string | null;
     odometerPhotoUrl?: string | null;
     fuelReceiptUrl?: string | null;
     notes?: string | null;
@@ -415,6 +434,10 @@ export interface TripTicketDocuments {
   tripTicketFileId?: number | null;
   tripTicketFileName?: string | null;
   tripTicketFileUrl?: string | null;
+
+  physicalTicketFileId?: number | null;
+  physicalTicketFileName?: string | null;
+  physicalTicketFileUrl?: string | null;
 
   disbursementVoucherNo?: string | null;
   disbursementVoucherFileId?: number | null;

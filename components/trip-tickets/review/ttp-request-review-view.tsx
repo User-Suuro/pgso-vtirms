@@ -35,6 +35,7 @@ import { VehicleComboboxField } from "@/components/trip-tickets/new/vehicle-comb
 import { DriverComboboxField } from "@/components/trip-tickets/new/driver-combobox-field";
 import { LiquidationAuditCard } from "@/components/trip-tickets/shared/liquidation-audit-card";
 import { FollowUpToCard } from "@/components/trip-tickets/shared/follow-up-to-card";
+import { PassengerChips } from "@/components/shared/passenger-chips";
 import { DeficiencyNoticeModal } from "@/components/trip-tickets/modals/deficiency-notice-modal";
 import { RejectRequestModal } from "@/components/trip-tickets/modals/reject-request-modal";
 import { ConfirmationModal } from "@/components/shared/confirmation-modal";
@@ -49,6 +50,7 @@ import {
 import { startRouteProgress } from "@/components/layout/progressive-loading-bar";
 import { formatDate, formatTime } from "@/lib/format-date";
 import { getOfficeShortcut } from "@/lib/format-office";
+import { isSinglePassLiquidation } from "@/lib/trip-liquidation-mode";
 import type {
   AvailableDriverOption,
   AvailableVehicleOption,
@@ -63,6 +65,7 @@ interface TtpRequestReviewViewProps {
   nextRisCounter: number;
   fuelPriceDiesel: string;
   fuelPriceGasoline: string;
+  todayIso?: string;
 }
 
 type DocFocusType =
@@ -82,40 +85,67 @@ export function TtpRequestReviewView({
   nextRisCounter,
   fuelPriceDiesel,
   fuelPriceGasoline,
+  todayIso,
 }: TtpRequestReviewViewProps) {
   const router = useRouter();
   const officeShort = getOfficeShortcut(record.requestingOffice);
 
-  const isEarlyPreview = record.requestStatus === "pending_executive";
-  const isDeficiencyLocked = record.requestStatus === "deficiency_flagged";
-  const isPaperChannel = record.approvalMode === "paper" || record.isWalkIn;
-
-  const isPendingDispatch =
-    !record.isTripTicket ||
-    record.requestStatus === "pending_executive" ||
-    record.requestStatus === "pending_dispatch" ||
-    record.requestStatus === "approved" ||
-    record.requestStatus === "deficiency_flagged";
-
-  const isEditablePendingDispatch = isPendingDispatch && !isEarlyPreview;
-
   const isLiquidatedOrClosed =
     record.ticketStatus === "liquidated_closed" ||
-    record.requestStatus === "liquidated" ||
-    Boolean(record.liquidation);
+    record.requestStatus === "liquidated";
 
   const isCancelledOrVoided =
     record.ticketStatus === "cancelled_pre_issuance" ||
     record.ticketStatus === "voided_post_issuance" ||
     record.requestStatus === "cancelled";
 
+  const isAlreadyDispatchedOrClosed =
+    isLiquidatedOrClosed ||
+    (record.isTripTicket &&
+      (record.ticketStatus === "scheduled" ||
+        record.ticketStatus === "in_transit" ||
+        record.ticketStatus === "completed_awaiting_liquidation" ||
+        Boolean(record.ris)));
+
+  const isEarlyPreview =
+    !isAlreadyDispatchedOrClosed && record.requestStatus === "pending_executive";
+  const isDeficiencyLocked =
+    !isAlreadyDispatchedOrClosed && record.requestStatus === "deficiency_flagged";
+  const isPaperChannel = record.approvalMode === "paper" || record.isWalkIn;
+
+  const isPendingDispatch =
+    !isAlreadyDispatchedOrClosed &&
+    !isCancelledOrVoided &&
+    (!record.isTripTicket ||
+      record.requestStatus === "pending_executive" ||
+      record.requestStatus === "pending_dispatch" ||
+      record.requestStatus === "approved" ||
+      record.requestStatus === "deficiency_flagged");
+
+  const effectiveTodayIso = useMemo(() => {
+    if (todayIso) return todayIso;
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(
+      now.getDate()
+    ).padStart(2, "0")}`;
+  }, [todayIso]);
+
+  const effectiveEndDate = record.returnDate || record.departureDate;
+  const isInvalidatedPastDue =
+    isPendingDispatch &&
+    !record.isEmergency &&
+    Boolean(effectiveEndDate && effectiveTodayIso && effectiveEndDate < effectiveTodayIso);
+
+  const isEditablePendingDispatch =
+    isPendingDispatch && !isEarlyPreview && !isInvalidatedPastDue;
+
   // Control number derived from RO request (read-only — never edited by PGSO)
   const tripTicketNumber = useMemo(() => {
-    if (record.tripTicketNumber) return record.tripTicketNumber;
-    const raw = record.requestNumber || "";
+    if (record.tripTicketNumber) return record.tripTicketNumber.toUpperCase();
+    const raw = (record.requestNumber || "").toUpperCase();
     if (raw.startsWith("REQ-")) {
       const suffix = raw.split("-").pop() || String(record.id).padStart(4, "0");
-      return `${officeShort}-26-${suffix.padStart(4, "0")}`;
+      return `${officeShort.toUpperCase()}-26-${suffix.padStart(4, "0")}`;
     }
     return raw;
   }, [record.tripTicketNumber, record.requestNumber, record.id, officeShort]);
@@ -164,6 +194,7 @@ export function TtpRequestReviewView({
     record.returnTime || "17:00"
   );
   const [rescheduleError, setRescheduleError] = useState<string | null>(null);
+  const [isDispatchConfirmOpen, setIsDispatchConfirmOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const isPoolRequest =
@@ -216,10 +247,14 @@ export function TtpRequestReviewView({
   const activeFuelRate = fuelTypeLabel.toLowerCase().includes("gas")
     ? parseFloat(fuelPriceGasoline) || 66.2
     : parseFloat(fuelPriceDiesel) || 68.5;
+  const allocatedLitersNum = parseFloat(allocatedLitersStr || "0") || 0;
   const netIssuedLiters = record.ris
     ? parseFloat(record.ris.netIssuedLiters || "0") || 0
-    : parseFloat(allocatedLitersStr || "0") || 0;
-  const estimatedFuelCost = (netIssuedLiters * activeFuelRate).toLocaleString(
+    : allocatedLitersNum;
+  const displayFuelLiters = allocatedLitersNum > 0 ? allocatedLitersNum : netIssuedLiters;
+  const hasTankDeduction =
+    Boolean(record.ris) && Math.abs(netIssuedLiters - displayFuelLiters) >= 0.05;
+  const estimatedFuelCost = (displayFuelLiters * activeFuelRate).toLocaleString(
     "en-US",
     {
       minimumFractionDigits: 2,
@@ -227,13 +262,15 @@ export function TtpRequestReviewView({
     }
   );
 
-  // 4-circle stepper calculation matching 02-ttp-request-review.html
+  // 5-circle stepper calculation (fixed 5 steps: Submitted -> Signed -> PGSO Verify -> In Transit -> Post-Trip Audit)
   const activeStepNumber = useMemo(() => {
-    if (isLiquidatedOrClosed) return 4;
+    if (isLiquidatedOrClosed || record.ticketStatus === "completed_awaiting_liquidation") {
+      return 5;
+    }
     if (!isPendingDispatch) return 4;
     if (isEarlyPreview) return 2;
     return 3;
-  }, [isLiquidatedOrClosed, isPendingDispatch, isEarlyPreview]);
+  }, [isLiquidatedOrClosed, record.ticketStatus, isPendingDispatch, isEarlyPreview]);
 
   const manualVerifyCount = isPaperChannel
     ? (requiresManualToVerify ? 1 : 0) + 2
@@ -331,47 +368,47 @@ export function TtpRequestReviewView({
       },
       ...(record.documents.goEndorsementMemoFileUrl
         ? [
-            {
-              key: "memo" as const,
-              label: "GO Endorsement Memo",
-              refNo: record.travelOrderNo || "Public Lending",
-              fileName: record.documents.goEndorsementMemoFileName,
-              url: record.documents.goEndorsementMemoFileUrl,
-            },
-          ]
+          {
+            key: "memo" as const,
+            label: "GO Endorsement Memo",
+            refNo: record.travelOrderNo || "Public Lending",
+            fileName: record.documents.goEndorsementMemoFileName,
+            url: record.documents.goEndorsementMemoFileUrl,
+          },
+        ]
         : []),
       ...(record.documents.borrowedAgreementFileUrl
         ? [
-            {
-              key: "borrowed" as const,
-              label: "Borrowed Consent / MOA",
-              refNo: record.borrowedDetails?.lendingOffice || "N/A",
-              fileName: record.documents.borrowedAgreementFileName,
-              url: record.documents.borrowedAgreementFileUrl,
-            },
-          ]
+          {
+            key: "borrowed" as const,
+            label: "Borrowed Consent / MOA",
+            refNo: record.borrowedDetails?.lendingOffice || "N/A",
+            fileName: record.documents.borrowedAgreementFileName,
+            url: record.documents.borrowedAgreementFileUrl,
+          },
+        ]
         : []),
       ...(record.documents.borrowedOrcrFileUrl
         ? [
-            {
-              key: "borrowed_orcr" as const,
-              label: "External LTO OR/CR",
-              refNo: record.borrowedDetails?.plateNo || "N/A",
-              fileName: record.documents.borrowedOrcrFileName,
-              url: record.documents.borrowedOrcrFileUrl,
-            },
-          ]
+          {
+            key: "borrowed_orcr" as const,
+            label: "External LTO OR/CR",
+            refNo: record.borrowedDetails?.plateNo || "N/A",
+            fileName: record.documents.borrowedOrcrFileName,
+            url: record.documents.borrowedOrcrFileUrl,
+          },
+        ]
         : []),
       ...(record.documents.borrowedDriverLicenseFileUrl
         ? [
-            {
-              key: "borrowed_lic" as const,
-              label: "External Driver License",
-              refNo: record.borrowedDetails?.driverName || "N/A",
-              fileName: record.documents.borrowedDriverLicenseFileName,
-              url: record.documents.borrowedDriverLicenseFileUrl,
-            },
-          ]
+          {
+            key: "borrowed_lic" as const,
+            label: "External Driver License",
+            refNo: record.borrowedDetails?.driverName || "N/A",
+            fileName: record.documents.borrowedDriverLicenseFileName,
+            url: record.documents.borrowedDriverLicenseFileUrl,
+          },
+        ]
         : []),
     ];
     return items;
@@ -426,7 +463,7 @@ export function TtpRequestReviewView({
         relayDriverId,
         allocatedLiters: allocatedLitersStr,
         fuelType: fuelTypeLabel,
-        depotSource: "Motorpool Fuel Depot",
+        depotSource: "Partner Gas Station",
         tankDeductionLiters: tankDeductionStr,
         remarks: "",
       });
@@ -547,47 +584,53 @@ export function TtpRequestReviewView({
       cls: "bg-muted text-muted-foreground border-border",
       dot: "bg-muted-foreground",
     }
-    : isLiquidatedOrClosed
+    : isInvalidatedPastDue
       ? {
-        label: "COA Audited & Closed",
-        cls: "bg-emerald-500/10 text-emerald-700 border-emerald-500/30",
-        dot: "bg-emerald-600",
+        label: "Invalidated • Past Travel Date",
+        cls: "bg-destructive/10 text-destructive border-destructive/30",
+        dot: "bg-destructive",
       }
-      : record.ticketStatus === "completed_awaiting_liquidation"
+      : isLiquidatedOrClosed
         ? {
-          label: "Awaiting Liquidation Audit",
-          cls: "bg-primary/10 text-primary border-primary/25",
-          dot: "bg-primary",
+          label: "COA Audited & Closed",
+          cls: "bg-emerald-500/10 text-emerald-700 border-emerald-500/30",
+          dot: "bg-emerald-600",
         }
-        : record.ticketStatus === "scheduled"
+        : record.ticketStatus === "completed_awaiting_liquidation"
           ? {
-            label: "Dispatched • Scheduled",
-            cls: "bg-emerald-500/10 text-emerald-700 border-emerald-500/30",
-            dot: "bg-emerald-600",
+            label: "Awaiting Liquidation Audit",
+            cls: "bg-primary/10 text-primary border-primary/25",
+            dot: "bg-primary",
           }
-          : record.isTripTicket
+          : record.ticketStatus === "scheduled"
             ? {
-              label: "Dispatched / In Transit",
+              label: "Dispatched • Scheduled",
               cls: "bg-emerald-500/10 text-emerald-700 border-emerald-500/30",
               dot: "bg-emerald-600",
             }
-          : record.requestStatus === "deficiency_flagged"
-            ? {
-              label: "Returned with Deficiency",
-              cls: "bg-destructive/10 text-destructive border-destructive/30",
-              dot: "bg-destructive",
-            }
-            : isEarlyPreview
+            : record.isTripTicket
               ? {
-                label: "Waiting GO / PA Sign-Off (View-Only)",
-                cls: "bg-primary/10 text-primary border-primary/25",
-                dot: "bg-primary",
+                label: "Dispatched / In Transit",
+                cls: "bg-emerald-500/10 text-emerald-700 border-emerald-500/30",
+                dot: "bg-emerald-600",
               }
-              : {
-                label: "Ready for PGSO Verification",
-                cls: "bg-amber-500/10 text-amber-800 border-amber-500/30",
-                dot: "bg-amber-500",
-              };
+              : record.requestStatus === "deficiency_flagged"
+                ? {
+                  label: "Returned with Deficiency",
+                  cls: "bg-destructive/10 text-destructive border-destructive/30",
+                  dot: "bg-destructive",
+                }
+                : isEarlyPreview
+                  ? {
+                    label: "Waiting GO / PA Sign-Off (View-Only)",
+                    cls: "bg-primary/10 text-primary border-primary/25",
+                    dot: "bg-primary",
+                  }
+                  : {
+                    label: "Ready for PGSO Verification",
+                    cls: "bg-amber-500/10 text-amber-800 border-amber-500/30",
+                    dot: "bg-amber-500",
+                  };
 
   return (
     <div className="space-y-5 pb-12 w-full">
@@ -650,18 +693,18 @@ export function TtpRequestReviewView({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* LEFT 8 COLUMNS */}
         <div className="lg:col-span-8 space-y-5">
-          {/* A. 4-Circle Progress Stepper with Connected Blue Track */}
+          {/* A. 5-Circle Progress Stepper with Connected Blue Track */}
           <section className="rounded-xl border border-border bg-card p-4 sm:p-6 shadow-2xs">
-            <div className="relative grid grid-cols-4 gap-2 max-w-4xl mx-auto">
+            <div className="relative grid grid-cols-5 gap-2 max-w-4xl mx-auto">
               <div
                 aria-hidden="true"
-                className="hidden sm:block absolute top-5 left-[12.5%] right-[12.5%] h-0.5 bg-border z-0"
+                className="hidden sm:block absolute top-5 left-[10%] right-[10%] h-0.5 bg-border z-0"
               />
               <div
                 aria-hidden="true"
-                className="hidden sm:block absolute top-5 left-[12.5%] h-0.5 bg-primary z-0 transition-all duration-300"
+                className="hidden sm:block absolute top-5 left-[10%] h-0.5 bg-primary z-0 transition-all duration-300"
                 style={{
-                  width: `${(((Math.max(1, Math.min(4, activeStepNumber)) - 1) / 3) * 75).toFixed(2)}%`,
+                  width: `${(((Math.max(1, Math.min(5, activeStepNumber)) - 1) / 4) * 80).toFixed(2)}%`,
                 }}
               />
               {[
@@ -670,14 +713,22 @@ export function TtpRequestReviewView({
                 { step: 3, label: "3. PGSO Verify & RIS #" },
                 {
                   step: 4,
+                  label:
+                    record.ticketStatus === "in_transit" || activeStepNumber >= 5
+                      ? "4. In Transit"
+                      : "4. Ready / Dispatched",
+                },
+                {
+                  step: 5,
                   label: isLiquidatedOrClosed
-                    ? "4. Audited & Closed"
-                    : "4. Ready / Dispatched",
+                    ? "5. Audited & Closed"
+                    : "5. Post-Trip Audit",
                 },
               ].map((s) => {
                 const isCompleted =
                   s.step < activeStepNumber ||
-                  (s.step === 4 && (isLiquidatedOrClosed || !isPendingDispatch));
+                  (s.step === 4 && !isPendingDispatch) ||
+                  (s.step === 5 && isLiquidatedOrClosed);
                 const isCurrent = s.step === activeStepNumber && !isCompleted;
                 return (
                   <div
@@ -708,8 +759,20 @@ export function TtpRequestReviewView({
             </div>
           </section>
 
-          {/* Contextual Gate Banner (Red for Deficiency, Amber for Early Preview / Emergency Priority) */}
-          {record.requestStatus === "deficiency_flagged" ? (
+          {/* Contextual Gate Banner (Red for Invalidated / Deficiency, Amber for Early Preview / Emergency Priority) */}
+          {isInvalidatedPastDue ? (
+            <div className="p-4 rounded-xl border border-destructive/30 bg-destructive/10 text-rose-900 dark:text-rose-200 flex items-start gap-3">
+              <WarningCircle className="size-5 text-destructive shrink-0 mt-0.5" />
+              <div className="text-xs">
+                <p className="font-bold text-destructive">
+                  Invalidated Request &mdash; Past Travel Date ({formatDate(record.departureDate)})
+                </p>
+                <p className="mt-0.5 text-rose-800/90 dark:text-rose-200/90">
+                  The scheduled travel date for this pending request has already passed without dispatch. Issuing an RIS or dispatching this record is locked.
+                </p>
+              </div>
+            </div>
+          ) : record.requestStatus === "deficiency_flagged" ? (
             <div className="p-4 rounded-xl border border-destructive/30 bg-destructive/10 text-rose-900 dark:text-rose-200 flex items-start gap-3">
               <WarningCircle className="size-5 text-destructive shrink-0 mt-0.5" />
               <div className="text-xs">
@@ -724,16 +787,11 @@ export function TtpRequestReviewView({
               </div>
             </div>
           ) : isEarlyPreview ? (
-            <div className="p-4 rounded-xl border border-amber-500/20 bg-amber-500/10 text-amber-800 dark:text-amber-300 flex items-start gap-3">
-              <WarningCircle className="size-5 text-amber-600 shrink-0 mt-0.5" />
-              <div className="text-xs">
-                <p className="font-bold">
-                  Early Preview Only &mdash; Not Editable Until Governor / Prov. Admin Signs
-                </p>
-                <p className="mt-0.5 opacity-90">
-                  PGSO can view upcoming requests right after Office Head approval for awareness, but assignment and RIS numbering stay locked and read-only until Governor or Provincial Administrator signs.
-                </p>
-              </div>
+            <div className="p-4 rounded-xl border border-amber-500/20 bg-amber-500/10 text-amber-800 dark:text-amber-300 flex items-center gap-3">
+              <WarningCircle className="size-5 text-amber-600 shrink-0" />
+              <p className="text-xs font-bold">
+                Early Preview Only &mdash; Not Editable Until Governor / Prov. Admin Signs
+              </p>
             </div>
           ) : record.isEmergency &&
             (!record.travelOrderNo ||
@@ -956,16 +1014,18 @@ export function TtpRequestReviewView({
                   </p>
                 </div>
               </div>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setScanFocus("tt")}
-                className="h-9 px-3.5 text-xs font-semibold gap-1.5 cursor-pointer shrink-0"
-              >
-                <Eye className="size-4 text-muted-foreground" />
-                <span>View Uploaded TT</span>
-              </Button>
+              {Boolean(record.documents.tripTicketFileUrl) && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setScanFocus("tt")}
+                  className="h-9 px-3.5 text-xs font-semibold gap-1.5 cursor-pointer shrink-0"
+                >
+                  <Eye className="size-4 text-muted-foreground" />
+                  <span>View Uploaded TT</span>
+                </Button>
+              )}
             </div>
 
             <div className="p-5 sm:p-6 space-y-5">
@@ -1136,11 +1196,18 @@ export function TtpRequestReviewView({
                             <span className="text-destructive">*</span>
                           </label>
                           <DriverComboboxField
+                            hideHeader
                             drivers={drivers}
+                            excludeIds={relayDriverId ? [relayDriverId] : []}
                             value={selectedDriverId}
-                            onChange={(dId) => setSelectedDriverId(dId)}
+                            onChange={(dId) => {
+                              setSelectedDriverId(dId);
+                              if (relayDriverId === dId) {
+                                setRelayDriverId(undefined);
+                              }
+                            }}
                             onClear={() => setSelectedDriverId(0)}
-                            label="Assign Primary Driver"
+                            placeholder="Search available driver..."
                           />
                         </div>
 
@@ -1149,15 +1216,17 @@ export function TtpRequestReviewView({
                             PGSO Decision: Add Relief / Co-Driver?
                           </label>
                           <DriverComboboxField
-                            drivers={drivers.filter(
-                              (d) =>
-                                d.id === relayDriverId || d.id !== selectedDriverId
-                            )}
-                            value={relayDriverId}
-                            onChange={(dId) => setRelayDriverId(dId)}
+                            hideHeader
+                            drivers={drivers}
+                            excludeIds={selectedDriverId ? [selectedDriverId] : []}
+                            value={relayDriverId === selectedDriverId ? undefined : relayDriverId}
+                            onChange={(dId) => {
+                              if (dId !== selectedDriverId) {
+                                setRelayDriverId(dId);
+                              }
+                            }}
                             onClear={() => setRelayDriverId(undefined)}
                             placeholder="1 Driver Only (Sufficient)"
-                            label="Relief Driver (Optional)"
                           />
                         </div>
                       </div>
@@ -1192,10 +1261,13 @@ export function TtpRequestReviewView({
                   <dt className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                     Authorized Passengers
                   </dt>
-                  <dd className="mt-1 text-sm font-semibold text-foreground">
-                    {record.passengerNames || record.requesterName}
+                  <dd className="mt-1">
+                    <PassengerChips
+                      raw={record.passengerNames}
+                      fallbackName={record.requesterName}
+                    />
                   </dd>
-                  <dd className="mt-0.5 text-xs text-muted-foreground">
+                  <dd className="mt-1.5 text-xs text-muted-foreground">
                     Driver &amp; passengers sign physically on TT pickup
                   </dd>
                 </div>
@@ -1219,16 +1291,18 @@ export function TtpRequestReviewView({
                   </p>
                 </div>
               </div>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setScanFocus("ris")}
-                className="h-9 px-3.5 text-xs font-semibold gap-1.5 cursor-pointer shrink-0"
-              >
-                <Eye className="size-4 text-muted-foreground" />
-                <span>View Uploaded RIS</span>
-              </Button>
+              {Boolean(record.documents.risFileUrl) && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setScanFocus("ris")}
+                  className="h-9 px-3.5 text-xs font-semibold gap-1.5 cursor-pointer shrink-0"
+                >
+                  <Eye className="size-4 text-muted-foreground" />
+                  <span>View Uploaded RIS</span>
+                </Button>
+              )}
             </div>
 
             <div className="p-5 sm:p-6 space-y-5">
@@ -1252,8 +1326,11 @@ export function TtpRequestReviewView({
                       : ""}
                   </div>
                   <p className="text-xs text-muted-foreground">
-                    Issued at {record.ris.depotSource} on{" "}
-                    {formatDate(record.ris.issuedAt)}
+                    Issued via{" "}
+                    {/motorpool.*depot/i.test(record.ris.depotSource || "")
+                      ? "Partner Gas Station"
+                      : record.ris.depotSource || "Partner Gas Station"}{" "}
+                    on {formatDate(record.ris.issuedAt)}
                   </p>
                 </div>
               ) : (
@@ -1282,9 +1359,14 @@ export function TtpRequestReviewView({
                     Fuel Type &amp; Qty
                   </dt>
                   <dd className="mt-1 text-sm font-bold font-mono text-foreground">
-                    {netIssuedLiters.toFixed(1)} Liters
+                    {displayFuelLiters.toFixed(1)} Liters
                   </dd>
-                  <dd className="text-xs text-muted-foreground">{fuelTypeLabel}</dd>
+                  <dd className="text-xs text-muted-foreground">
+                    {fuelTypeLabel}
+                    {hasTankDeduction
+                      ? ` • Net RIS: ${netIssuedLiters.toFixed(1)} L`
+                      : ""}
+                  </dd>
                 </div>
                 <div>
                   <dt className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
@@ -1632,23 +1714,27 @@ export function TtpRequestReviewView({
                     <Button
                       type="button"
                       disabled={isSubmitting || !canGenerateRis}
-                      onClick={handleApproveAndIssueRis}
+                      onClick={() => setIsDispatchConfirmOpen(true)}
                       className="w-full h-10 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-xs gap-2 cursor-pointer shadow-xs"
                     >
                       <CheckCircle className="size-4" />
                       <span>
-                        {isSubmitting
-                          ? "Generating RIS & Dispatching..."
-                          : `Generate RIS #${nextRisCounter} & Approve`}
+                        {isInvalidatedPastDue
+                          ? "Invalidated (Travel Date Passed)"
+                          : isSubmitting
+                            ? "Generating RIS & Dispatching..."
+                            : `Generate RIS #${nextRisCounter} & Approve`}
                       </span>
                     </Button>
                     {!canGenerateRis && (
                       <p className="text-[11px] text-center text-muted-foreground">
-                        {isEarlyPreview
-                          ? "Locked in Early Preview until Governor or Provincial Administrator digitally signs."
-                          : isDeficiencyLocked
-                            ? "Locked until the Requesting Office fixes and resubmits the returned items."
-                            : "Check all required items above before generating RIS #."}
+                        {isInvalidatedPastDue
+                          ? "Invalidated past-due request cannot be dispatched or issued an RIS."
+                          : isEarlyPreview
+                            ? "Locked in Early Preview until Governor or Provincial Administrator digitally signs."
+                            : isDeficiencyLocked
+                              ? "Locked until the Requesting Office fixes and resubmits the returned items."
+                              : "Check all required items above before generating RIS #."}
                       </p>
                     )}
 
@@ -1696,27 +1782,53 @@ export function TtpRequestReviewView({
 
                     {record.ticketStatus === "in_transit" ||
                       record.ticketStatus === "scheduled" ? (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        disabled={isSubmitting}
-                        onClick={handleMarkReturned}
-                        className="w-full h-9 text-xs font-semibold gap-1.5 cursor-pointer"
-                      >
-                        <CheckCircle className="size-4 text-primary" />
-                        <span>Mark Returned &amp; Audit Liquidation</span>
-                      </Button>
+                      isSinglePassLiquidation(record) ? (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          disabled={isSubmitting}
+                          onClick={handleMarkReturned}
+                          className="w-full h-9 text-xs font-semibold gap-1.5 cursor-pointer"
+                        >
+                          <CheckCircle className="size-4 text-primary" />
+                          <span>Mark Returned &amp; Liquidate</span>
+                        </Button>
+                      ) : (
+                        <div className="w-full rounded-lg border border-border bg-muted/30 px-3 py-2.5 text-xs text-muted-foreground">
+                          <p className="font-semibold text-foreground">
+                            Awaiting {officeShort} RO
+                          </p>
+                          <p className="mt-0.5">
+                            The requesting office marks this trip returned together with the initial liquidation. PGSO audits it afterwards.
+                          </p>
+                        </div>
+                      )
                     ) : record.ticketStatus ===
                       "completed_awaiting_liquidation" ? (
-                      <Link
-                        href={`/trip-tickets/liquidate/${encodeURIComponent(
-                          record.tripTicketNumber || record.businessIdentifier
-                        )}`}
-                        className="w-full h-9 px-4 rounded-lg border border-border bg-card hover:bg-muted text-foreground font-semibold text-xs inline-flex items-center justify-center gap-2 transition-colors"
-                      >
-                        <FileText className="size-4 text-primary" />
-                        <span>Open Post-Trip Liquidation Audit</span>
-                      </Link>
+                      !record.liquidation && !isSinglePassLiquidation(record) ? (
+                        <div className="w-full rounded-lg border border-border bg-muted/30 px-3 py-2.5 text-xs text-muted-foreground">
+                          <p className="font-semibold text-foreground">
+                            Awaiting {officeShort} RO liquidation
+                          </p>
+                          <p className="mt-0.5">
+                            Final PGSO audit opens once the requesting office submits the initial liquidation.
+                          </p>
+                        </div>
+                      ) : (
+                        <Link
+                          href={`/trip-tickets/liquidate/${encodeURIComponent(
+                            record.tripTicketNumber || record.businessIdentifier
+                          )}`}
+                          className="w-full h-9 px-4 rounded-lg border border-border bg-card hover:bg-muted text-foreground font-semibold text-xs inline-flex items-center justify-center gap-2 transition-colors"
+                        >
+                          <FileText className="size-4 text-primary" />
+                          <span>
+                            {isSinglePassLiquidation(record)
+                              ? "Open Post-Trip Liquidation"
+                              : "Open Post-Trip Liquidation Audit"}
+                          </span>
+                        </Link>
+                      )
                     ) : null}
 
                     <p className="text-[11px] text-center text-muted-foreground">
@@ -1743,17 +1855,17 @@ export function TtpRequestReviewView({
             <div className="space-y-3.5 text-xs max-h-80 overflow-y-auto minimal-scrollbar pr-1">
               {(!record.activityLogs ||
                 !record.activityLogs.some((l) => l.actionType === "submitted")) && (
-                <div className="flex gap-2.5">
-                  <span className="size-2 rounded-full bg-primary mt-1.5 shrink-0" />
-                  <div>
-                    <p className="font-semibold text-foreground">Request Recorded</p>
-                    <p className="text-[11px] text-muted-foreground">
-                      {formatDate(record.createdAt)} &bull; {record.requesterName} (
-                      {officeShort})
-                    </p>
+                  <div className="flex gap-2.5">
+                    <span className="size-2 rounded-full bg-primary mt-1.5 shrink-0" />
+                    <div>
+                      <p className="font-semibold text-foreground">Request Recorded</p>
+                      <p className="text-[11px] text-muted-foreground">
+                        {formatDate(record.createdAt)} &bull; {record.requesterName} (
+                        {officeShort})
+                      </p>
+                    </div>
                   </div>
-                </div>
-              )}
+                )}
 
               {(record.activityLogs || []).map((log) => {
                 const dotColor =
@@ -1762,10 +1874,10 @@ export function TtpRequestReviewView({
                     : log.actionType === "resubmitted" || log.actionType === "updated"
                       ? "bg-blue-600"
                       : log.actionType === "dispatched" ||
-                          log.actionType === "liquidated" ||
-                          log.actionType === "endorsed" ||
-                          log.actionType === "executive_approved" ||
-                          log.actionType === "completed"
+                        log.actionType === "liquidated" ||
+                        log.actionType === "endorsed" ||
+                        log.actionType === "executive_approved" ||
+                        log.actionType === "completed"
                         ? "bg-emerald-500"
                         : "bg-primary";
 
@@ -2008,6 +2120,22 @@ export function TtpRequestReviewView({
         confirmText="Open Deficiency / Return Notice"
         onConfirm={handleConfirmVoid}
         variant="destructive"
+      />
+
+      <ConfirmationModal
+        isOpen={isDispatchConfirmOpen}
+        onOpenChange={(open) => {
+          if (!open && !isSubmitting) setIsDispatchConfirmOpen(false);
+        }}
+        title={`Generate RIS #${nextRisCounter} & Approve Dispatch?`}
+        description={`Issue central sequential RIS #${nextRisCounter} (${netIssuedLiters.toFixed(1)} L ${fuelTypeLabel}) and approve Trip Ticket ${tripTicketNumber} for ${record.requestingOffice}?`}
+        confirmText={`Confirm & Issue RIS #${nextRisCounter}`}
+        variant="primary"
+        isLoading={isSubmitting}
+        onConfirm={async () => {
+          setIsDispatchConfirmOpen(false);
+          await handleApproveAndIssueRis();
+        }}
       />
     </div>
   );

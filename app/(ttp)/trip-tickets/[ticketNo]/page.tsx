@@ -49,7 +49,7 @@ export default async function TripTicketDetailsPage({
   if (!session) {
     redirect("/");
   }
-  if (session.role !== "ttp") {
+  if (session.role !== "ttp" && session.role !== "admin") {
     redirect("/unauthorized");
   }
 

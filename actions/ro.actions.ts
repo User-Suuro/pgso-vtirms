@@ -6,6 +6,7 @@ export {
 } from "./ro/approvals.actions";
 export {
   getRoNewRequestOptionsAction,
+  getRoScheduleAvailabilityAction,
   submitRoRequestAction,
 } from "./ro/new-request.actions";
 export {

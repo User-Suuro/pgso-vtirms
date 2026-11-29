@@ -5,6 +5,7 @@ export {
 } from "./driver/queries.actions";
 export {
   createDriverAction,
+  updateDriverAction,
   updateDriverDutyStatusAction,
   toggleDriverDutyAction,
 } from "./driver/mutations.actions";

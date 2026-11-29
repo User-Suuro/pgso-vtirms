@@ -179,7 +179,7 @@ export function CreateOfficeModal({
                     <Input
                       {...field}
                       type="text"
-                      maxLength={60}
+                      maxLength={80}
                       placeholder="e.g. Provincial Health Office (PHO)"
                       className="h-10 px-3 text-xs md:text-xs bg-card border-input placeholder:text-muted-foreground/70 rounded-lg focus-visible:ring-primary/30"
                     />
@@ -273,7 +273,7 @@ export function CreateOfficeModal({
                     <Input
                       {...field}
                       type="text"
-                      maxLength={100}
+                      maxLength={140}
                       placeholder="e.g. Primary health administration and hospital services"
                       className="h-10 px-3 text-xs md:text-xs bg-card border-input placeholder:text-muted-foreground/70 rounded-lg focus-visible:ring-primary/30"
                     />

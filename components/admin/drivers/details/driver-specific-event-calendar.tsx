@@ -38,10 +38,23 @@ export function DriverSpecificEventCalendar({
 }: DriverSpecificEventCalendarProps) {
   const [viewMode, setViewMode] = useState<DispatchViewMode>("month");
 
-  // Reference date: March 27, 2026 (Today)
-  const defaultDate = useMemo(() => new Date(2026, 2, 27), []);
+  // Reference date: actual today
+  const defaultDate = useMemo(() => {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  }, []);
+  const todayJumpLabel = useMemo(
+    () =>
+      new Intl.DateTimeFormat("en-US", {
+        month: "short",
+        day: "numeric",
+      }).format(defaultDate),
+    [defaultDate]
+  );
   const [selectedDate, setSelectedDate] = useState<Date>(defaultDate);
-  const [activeMonth, setActiveMonth] = useState<Date>(new Date(2026, 2, 1));
+  const [activeMonth, setActiveMonth] = useState<Date>(
+    () => new Date(defaultDate.getFullYear(), defaultDate.getMonth(), 1)
+  );
 
   // Format helpers
   const formatISO = (d: Date) => {
@@ -85,16 +98,48 @@ export function DriverSpecificEventCalendar({
       }
     }
 
-    // 2. Check if schedule has a travel mission or specific assignment for this date
-    const trip = schedule.find((s) => s.date === iso);
+    // 2. Check if schedule has a travel mission or specific assignment overlapping this date
+    const activeTrips = schedule.filter((s) => {
+      if (s.status === "on_leave" || s.status === "off_duty" || s.status === "standby") {
+        return false;
+      }
+      const startIso = s.date;
+      const endIso = s.endDate || s.date;
+      return Boolean(startIso && iso >= startIso && iso <= endIso);
+    });
+    const trip =
+      activeTrips.find((s) => s.status === "in_transit" || s.status === "scheduled") ||
+      activeTrips[0] ||
+      schedule.find((s) => {
+        const startIso = s.date;
+        const endIso = s.endDate || s.date;
+        return Boolean(startIso && iso >= startIso && iso <= endIso);
+      });
+
     if (trip) {
-      if (trip.tripRef.startsWith("TT-") || trip.status === "in_transit" || trip.status === "scheduled") {
+      if (
+        trip.status === "in_transit" ||
+        trip.status === "scheduled" ||
+        trip.status === "completed"
+      ) {
+        const isActiveBooking =
+          trip.status === "in_transit" || trip.status === "scheduled";
         return {
           type: "travel" as const,
-          isUnavailable: true,
-          label: "Unavailable (In Travel)",
-          title: `In Travel: ${trip.destination}`,
-          details: `${trip.notes || "Driver dispatched on official provincial travel."} Ref: ${trip.tripRef} (${trip.startTime} – ${trip.endTime}).`,
+          isUnavailable: isActiveBooking,
+          label: isActiveBooking
+            ? trip.status === "in_transit"
+              ? "Unavailable (On Trip)"
+              : "Unavailable (Scheduled)"
+            : "Completed Trip",
+          title: `${
+            trip.status === "in_transit"
+              ? "On Trip"
+              : trip.status === "scheduled"
+                ? "Scheduled Trip"
+                : "Completed"
+          }: ${trip.destination}`,
+          details: `${trip.notes || "Driver assigned to official provincial travel."} Ref: ${trip.tripRef} (${trip.startTime} – ${trip.endTime}).`,
           badgeColor: "orange",
           trip,
         };
@@ -154,8 +199,10 @@ export function DriverSpecificEventCalendar({
   };
 
   const handleJumpToToday = () => {
-    setActiveMonth(new Date(2026, 2, 1));
-    setSelectedDate(new Date(2026, 2, 27));
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    setActiveMonth(new Date(today.getFullYear(), today.getMonth(), 1));
+    setSelectedDate(today);
   };
 
   // Day navigation handlers
@@ -390,7 +437,7 @@ export function DriverSpecificEventCalendar({
                   onClick={handleJumpToToday}
                   className="h-8 px-3 text-xs font-semibold text-primary hover:bg-primary/10 cursor-pointer"
                 >
-                  Jump to Today (Mar 27)
+                  Jump to Today ({todayJumpLabel})
                 </Button>
               </div>
             </div>
@@ -460,8 +507,14 @@ export function DriverSpecificEventCalendar({
                           Unavailable (Leave)
                         </div>
                       ) : st.type === "travel" ? (
-                        <div className="w-full py-1 px-1 rounded-md bg-amber-500/15 border border-amber-500/30 text-amber-800 dark:text-amber-200 text-center font-semibold text-[10px] leading-tight truncate">
-                          Unavailable (Travel)
+                        <div
+                          className={`w-full py-1 px-1 rounded-md border text-center font-semibold text-[10px] leading-tight truncate ${
+                            st.isUnavailable
+                              ? "bg-amber-500/15 border-amber-500/30 text-amber-800 dark:text-amber-200"
+                              : "bg-emerald-500/10 border-emerald-500/25 text-emerald-700 dark:text-emerald-300"
+                          }`}
+                        >
+                          {st.label}
                         </div>
                       ) : st.type === "rest_day" ? (
                         <div className="w-full py-1 px-1 rounded-md bg-muted/60 text-muted-foreground text-center font-medium text-[10px] leading-tight truncate">
@@ -855,7 +908,7 @@ export function DriverSpecificEventCalendar({
                 onClick={handleJumpToToday}
                 className="h-8 px-3 text-xs font-semibold text-primary hover:bg-primary/10 cursor-pointer"
               >
-                Jump to Today (Mar 27)
+                Jump to Today ({todayJumpLabel})
               </Button>
             </div>
 

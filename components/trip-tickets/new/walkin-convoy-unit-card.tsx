@@ -3,7 +3,6 @@
 import {
   Plus,
   Trash,
-  User,
   WarningCircle,
 } from "@phosphor-icons/react/dist/ssr";
 import { Badge } from "@/components/ui/badge";
@@ -28,6 +27,8 @@ interface WalkinConvoyUnitCardProps {
   unit: WalkInUnitDraft;
   index: number;
   unitCode: string;
+  officeId?: number;
+  officeName?: string;
   officeShort: string;
   isCivilian: boolean;
   offices: OfficeOptionItem[];
@@ -53,6 +54,8 @@ export function WalkinConvoyUnitCard({
   unit,
   index,
   unitCode,
+  officeId,
+  officeName,
   officeShort,
   isCivilian,
   offices,
@@ -61,6 +64,15 @@ export function WalkinConvoyUnitCard({
   onChange,
   onRemove,
 }: WalkinConvoyUnitCardProps) {
+  const officeDrivers = drivers.filter((d) => {
+    if (officeId && d.officeId) return d.officeId === officeId;
+    if (officeName && d.capitolOffice) {
+      return d.capitolOffice.toLowerCase() === officeName.toLowerCase();
+    }
+    return false;
+  });
+  const ownScopedDrivers = officeDrivers.length > 0 ? officeDrivers : drivers;
+
   const selectedVehicle = vehicles.find((v) => v.id === unit.assignedVehicleId);
   const selectedDriver = drivers.find((d) => d.id === unit.assignedDriverId);
 
@@ -68,12 +80,12 @@ export function WalkinConvoyUnitCard({
   const isComplianceOk = isExternal ? unit.extIrpCleared : Boolean(selectedVehicle);
 
   const handleSwitchHighLevel = (src: WalkInUnitHighLevelSource) => {
-    if (isCivilian && src !== "pool") return;
+    if (isCivilian && src !== "own") return;
     const nextSubmode = isCivilian ? "vehicle-and-driver" : unit.poolSubmode;
     onChange({
       highLevelSource: src,
       poolSubmode: nextSubmode,
-      sourceType: mapSourceType(src, nextSubmode),
+      sourceType: isCivilian ? "pgso_pool_both" : mapSourceType(src, nextSubmode),
     });
   };
 
@@ -86,9 +98,8 @@ export function WalkinConvoyUnitCard({
 
   return (
     <div
-      className={`p-4 sm:p-5 rounded-xl border ${
-        index === 0 ? "border-border" : "border-primary/30"
-      } bg-card space-y-5 shadow-2xs`}
+      className={`p-4 sm:p-5 rounded-xl border ${index === 0 ? "border-border" : "border-primary/30"
+        } bg-card space-y-5 shadow-2xs`}
     >
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-border">
@@ -119,30 +130,24 @@ export function WalkinConvoyUnitCard({
         </div>
       </div>
 
-      {/* 4-Column Visual Vehicle Source Switcher */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      {/* 3-Column Visual Vehicle Source Switcher */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         {[
           {
             id: "own" as const,
-            disabled: isCivilian,
+            disabled: false,
             title: isCivilian
-              ? "Office Own Vehicle (N/A)"
+              ? "PGSO Own Assigned Fleet"
               : `${officeShort}’s Own Assigned Vehicle`,
             sub: isCivilian
-              ? "Civilian uses PGSO Pool"
-              : `Units permanently assigned to ${officeShort}`,
+              ? "Assign PGSO vehicle & driver for Civilian Lending"
+              : `Units assigned to ${officeShort} (select PGSO office for borrowed PGSO fleet)`,
           },
           {
             id: "capitol" as const,
             disabled: isCivilian,
             title: "Capitol Inter-Office Borrowed",
             sub: "Borrow another Capitol office’s unit",
-          },
-          {
-            id: "pool" as const,
-            disabled: false,
-            title: "PGSO Central Pool",
-            sub: "Pool Vehicle + Driver OR Driver(s) Only",
           },
           {
             id: "external" as const,
@@ -158,13 +163,12 @@ export function WalkinConvoyUnitCard({
               type="button"
               disabled={card.disabled}
               onClick={() => handleSwitchHighLevel(card.id)}
-              className={`text-left rounded-xl p-3.5 transition-all space-y-1 ${
-                card.disabled
-                  ? "opacity-45 cursor-not-allowed border border-border bg-muted/40"
-                  : active
-                    ? "border-2 border-primary bg-primary/5 cursor-pointer shadow-2xs"
-                    : "border border-border bg-card hover:border-primary/40 cursor-pointer"
-              }`}
+              className={`text-left rounded-xl p-3.5 transition-all space-y-1 ${card.disabled
+                ? "opacity-45 cursor-not-allowed border border-border bg-muted/40"
+                : active
+                  ? "border-2 border-primary bg-primary/5 cursor-pointer shadow-2xs"
+                  : "border border-border bg-card hover:border-primary/40 cursor-pointer"
+                }`}
             >
               <span className="text-xs font-bold text-foreground block">
                 {card.title}
@@ -204,21 +208,33 @@ export function WalkinConvoyUnitCard({
               Designated {officeShort} Driver{" "}
               <span className="text-destructive">*</span>
             </label>
-            <div className="relative">
-              <User className="size-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <Input
-                value={unit.roDriverName || ""}
-                onChange={(e) => onChange({ roDriverName: e.target.value })}
-                placeholder={`e.g. Danilo Ramos (${officeShort} Staff Driver)`}
-                className="h-9 pl-9 text-xs"
-              />
-            </div>
+            <DriverComboboxField
+              hideHeader
+              drivers={ownScopedDrivers}
+              excludeIds={unit.relayDriverId ? [unit.relayDriverId] : []}
+              value={unit.assignedDriverId}
+              onChange={(driverId, drv) =>
+                onChange({
+                  assignedDriverId: driverId,
+                  roDriverName: drv.fullName,
+                  ...(unit.relayDriverId === driverId
+                    ? { relayDriverId: undefined }
+                    : {}),
+                })
+              }
+              onClear={() =>
+                onChange({ assignedDriverId: undefined, roDriverName: undefined })
+              }
+              placeholder={`Search ${officeShort} driver...`}
+            />
             <DriverBadges
-              driverName={unit.roDriverName}
-              isCompliant={Boolean(unit.roDriverName?.trim())}
+              driverName={selectedDriver?.fullName || unit.roDriverName}
+              assignedDriverId={unit.assignedDriverId}
+              licenseNo={selectedDriver?.licenseNo || undefined}
+              isCompliant={Boolean(selectedDriver || unit.roDriverName?.trim())}
               reliefEnabled={unit.reliefEnabled}
               relayDriverId={unit.relayDriverId}
-              drivers={drivers}
+              drivers={ownScopedDrivers}
               onToggleRelief={(enabled) =>
                 onChange({
                   reliefEnabled: enabled,
@@ -280,11 +296,20 @@ export function WalkinConvoyUnitCard({
                 Capitol Staff Driver <span className="text-destructive">*</span>
               </label>
               <DriverComboboxField
+                hideHeader
                 drivers={drivers}
+                excludeIds={unit.relayDriverId ? [unit.relayDriverId] : []}
                 value={unit.assignedDriverId}
-                onChange={(driverId) => onChange({ assignedDriverId: driverId })}
+                onChange={(driverId) =>
+                  onChange({
+                    assignedDriverId: driverId,
+                    ...(unit.relayDriverId === driverId
+                      ? { relayDriverId: undefined }
+                      : {}),
+                  })
+                }
                 onClear={() => onChange({ assignedDriverId: undefined })}
-                label="Capitol Chauffeur"
+                placeholder="Search Capitol chauffeur..."
               />
             </div>
           </div>
@@ -332,11 +357,10 @@ export function WalkinConvoyUnitCard({
               <button
                 type="button"
                 onClick={() => handleSwitchPoolSubmode("vehicle-and-driver")}
-                className={`px-3 py-1.5 rounded-md transition-all cursor-pointer ${
-                  unit.poolSubmode === "vehicle-and-driver"
-                    ? "bg-primary text-primary-foreground shadow-xs font-bold"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
+                className={`px-3 py-1.5 rounded-md transition-all cursor-pointer ${unit.poolSubmode === "vehicle-and-driver"
+                  ? "bg-primary text-primary-foreground shadow-xs font-bold"
+                  : "text-muted-foreground hover:text-foreground"
+                  }`}
               >
                 Both Vehicle &amp; Driver
               </button>
@@ -345,22 +369,20 @@ export function WalkinConvoyUnitCard({
                   <button
                     type="button"
                     onClick={() => handleSwitchPoolSubmode("vehicle-only")}
-                    className={`px-3 py-1.5 rounded-md transition-all cursor-pointer ${
-                      unit.poolSubmode === "vehicle-only"
-                        ? "bg-primary text-primary-foreground shadow-xs font-bold"
-                        : "text-muted-foreground hover:text-foreground"
-                    }`}
+                    className={`px-3 py-1.5 rounded-md transition-all cursor-pointer ${unit.poolSubmode === "vehicle-only"
+                      ? "bg-primary text-primary-foreground shadow-xs font-bold"
+                      : "text-muted-foreground hover:text-foreground"
+                      }`}
                   >
                     Pool Vehicle Only ({officeShort} Driver)
                   </button>
                   <button
                     type="button"
                     onClick={() => handleSwitchPoolSubmode("driver-only")}
-                    className={`px-3 py-1.5 rounded-md transition-all cursor-pointer ${
-                      unit.poolSubmode === "driver-only"
-                        ? "bg-primary text-primary-foreground shadow-xs font-bold"
-                        : "text-muted-foreground hover:text-foreground"
-                    }`}
+                    className={`px-3 py-1.5 rounded-md transition-all cursor-pointer ${unit.poolSubmode === "driver-only"
+                      ? "bg-primary text-primary-foreground shadow-xs font-bold"
+                      : "text-muted-foreground hover:text-foreground"
+                      }`}
                   >
                     Driver / Drivers Only (RO Vehicle)
                   </button>
@@ -397,21 +419,33 @@ export function WalkinConvoyUnitCard({
                   Designated {officeShort} Driver{" "}
                   <span className="text-destructive">*</span>
                 </label>
-                <div className="relative">
-                  <User className="size-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                  <Input
-                    value={unit.roDriverName || ""}
-                    onChange={(e) => onChange({ roDriverName: e.target.value })}
-                    placeholder={`e.g. Danilo Ramos (${officeShort} Staff)`}
-                    className="h-9 pl-9 text-xs"
-                  />
-                </div>
+                <DriverComboboxField
+                  hideHeader
+                  drivers={ownScopedDrivers}
+                  excludeIds={unit.relayDriverId ? [unit.relayDriverId] : []}
+                  value={unit.assignedDriverId}
+                  onChange={(driverId, drv) =>
+                    onChange({
+                      assignedDriverId: driverId,
+                      roDriverName: drv.fullName,
+                      ...(unit.relayDriverId === driverId
+                        ? { relayDriverId: undefined }
+                        : {}),
+                    })
+                  }
+                  onClear={() =>
+                    onChange({ assignedDriverId: undefined, roDriverName: undefined })
+                  }
+                  placeholder={`Search ${officeShort} driver...`}
+                />
                 <DriverBadges
-                  driverName={unit.roDriverName}
-                  isCompliant={Boolean(unit.roDriverName?.trim())}
+                  driverName={selectedDriver?.fullName || unit.roDriverName}
+                  assignedDriverId={unit.assignedDriverId}
+                  licenseNo={selectedDriver?.licenseNo || undefined}
+                  isCompliant={Boolean(selectedDriver || unit.roDriverName?.trim())}
                   reliefEnabled={unit.reliefEnabled}
                   relayDriverId={unit.relayDriverId}
-                  drivers={drivers}
+                  drivers={ownScopedDrivers}
                   onToggleRelief={(enabled) =>
                     onChange({
                       reliefEnabled: enabled,
@@ -430,14 +464,24 @@ export function WalkinConvoyUnitCard({
                   <span className="text-destructive">*</span>
                 </label>
                 <DriverComboboxField
+                  hideHeader
                   drivers={drivers}
+                  excludeIds={unit.relayDriverId ? [unit.relayDriverId] : []}
                   value={unit.assignedDriverId}
-                  onChange={(driverId) => onChange({ assignedDriverId: driverId })}
+                  onChange={(driverId) =>
+                    onChange({
+                      assignedDriverId: driverId,
+                      ...(unit.relayDriverId === driverId
+                        ? { relayDriverId: undefined }
+                        : {}),
+                    })
+                  }
                   onClear={() => onChange({ assignedDriverId: undefined })}
-                  label="Primary Pool Chauffeur"
+                  placeholder="Search available driver..."
                 />
                 <DriverBadges
                   driverName={selectedDriver?.fullName}
+                  assignedDriverId={unit.assignedDriverId}
                   licenseNo={selectedDriver?.licenseNo || undefined}
                   isCompliant={Boolean(selectedDriver)}
                   reliefEnabled={unit.reliefEnabled}
@@ -475,11 +519,10 @@ export function WalkinConvoyUnitCard({
             <button
               type="button"
               onClick={() => onChange({ extIrpCleared: !unit.extIrpCleared })}
-              className={`h-8 px-3 rounded-lg text-[11px] font-bold cursor-pointer shrink-0 whitespace-nowrap transition-colors ${
-                unit.extIrpCleared
-                  ? "bg-emerald-600 text-white"
-                  : "bg-card border border-amber-400 text-amber-900 hover:bg-amber-100"
-              }`}
+              className={`h-8 px-3 rounded-lg text-[11px] font-bold cursor-pointer shrink-0 whitespace-nowrap transition-colors ${unit.extIrpCleared
+                ? "bg-emerald-600 text-white"
+                : "bg-card border border-amber-400 text-amber-900 hover:bg-amber-100"
+                }`}
             >
               {unit.extIrpCleared
                 ? "✓ IRP Verified at Counter"
@@ -502,22 +545,20 @@ export function WalkinConvoyUnitCard({
               <button
                 type="button"
                 onClick={() => onChange({ extDriverMode: "own" })}
-                className={`px-3 py-1.5 rounded-md transition-all cursor-pointer ${
-                  unit.extDriverMode !== "external"
-                    ? "bg-primary text-primary-foreground shadow-xs font-bold"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
+                className={`px-3 py-1.5 rounded-md transition-all cursor-pointer ${unit.extDriverMode !== "external"
+                  ? "bg-primary text-primary-foreground shadow-xs font-bold"
+                  : "text-muted-foreground hover:text-foreground"
+                  }`}
               >
                 Office’s Own Driver ({officeShort} Staff)
               </button>
               <button
                 type="button"
                 onClick={() => onChange({ extDriverMode: "external" })}
-                className={`px-3 py-1.5 rounded-md transition-all cursor-pointer ${
-                  unit.extDriverMode === "external"
-                    ? "bg-primary text-primary-foreground shadow-xs font-bold"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
+                className={`px-3 py-1.5 rounded-md transition-all cursor-pointer ${unit.extDriverMode === "external"
+                  ? "bg-primary text-primary-foreground shadow-xs font-bold"
+                  : "text-muted-foreground hover:text-foreground"
+                  }`}
               >
                 External Driver (Lending Agency)
               </button>
@@ -531,10 +572,11 @@ export function WalkinConvoyUnitCard({
               </label>
               <Input
                 value={unit.borrowedLendingOffice || ""}
+                maxLength={120}
                 onChange={(e) =>
                   onChange({ borrowedLendingOffice: e.target.value })
                 }
-                placeholder="e.g. DPWH Camarines Norte DEO"
+                placeholder="e.g. DPWH Camarines Norte"
                 className="h-9 text-xs"
               />
             </div>
@@ -544,17 +586,21 @@ export function WalkinConvoyUnitCard({
               </label>
               <Input
                 value={unit.borrowedPlateNo || ""}
-                onChange={(e) => onChange({ borrowedPlateNo: e.target.value })}
-                placeholder="e.g. SJA-9920"
-                className="h-9 text-xs font-mono"
+                maxLength={15}
+                onChange={(e) =>
+                  onChange({ borrowedPlateNo: e.target.value.toUpperCase() })
+                }
+                placeholder="e.g. SAA-1021"
+                className="h-9 text-xs font-mono uppercase"
               />
             </div>
             <div>
               <label className="block text-xs font-bold text-foreground mb-1">
-                Vehicle Make &amp; Model
+                Vehicle Make &amp; Model <span className="text-destructive">*</span>
               </label>
               <Input
                 value={unit.borrowedModel || ""}
+                maxLength={100}
                 onChange={(e) => onChange({ borrowedModel: e.target.value })}
                 placeholder="e.g. Mitsubishi Strada 4x4"
                 className="h-9 text-xs"
@@ -569,10 +615,11 @@ export function WalkinConvoyUnitCard({
               </label>
               <Input
                 value={unit.borrowedDriverName || ""}
+                maxLength={100}
                 onChange={(e) =>
                   onChange({ borrowedDriverName: e.target.value })
                 }
-                placeholder="e.g. D. Cruz (DPWH Chauffeur)"
+                placeholder="e.g. Danilo Ramos"
                 className="h-9 text-xs"
               />
             </div>
@@ -580,11 +627,10 @@ export function WalkinConvoyUnitCard({
 
           {/* 2 or 3 Real External Upload Dropzones */}
           <div
-            className={`grid grid-cols-1 ${
-              unit.extDriverMode === "external"
-                ? "lg:grid-cols-3"
-                : "sm:grid-cols-2"
-            } gap-3`}
+            className={`grid grid-cols-1 ${unit.extDriverMode === "external"
+              ? "lg:grid-cols-3"
+              : "sm:grid-cols-2"
+              } gap-3`}
           >
             <WalkinFileUploadBox
               compact
@@ -680,16 +726,14 @@ export function WalkinConvoyUnitCard({
             Compliance Status:
           </span>
           <span
-            className={`font-bold flex items-center gap-1.5 ${
-              isComplianceOk
-                ? "text-emerald-700 dark:text-emerald-400"
-                : "text-amber-700 dark:text-amber-400"
-            }`}
+            className={`font-bold flex items-center gap-1.5 ${isComplianceOk
+              ? "text-emerald-700 dark:text-emerald-400"
+              : "text-amber-700 dark:text-amber-400"
+              }`}
           >
             <span
-              className={`size-1.5 rounded-full ${
-                isComplianceOk ? "bg-emerald-500" : "bg-amber-500"
-              }`}
+              className={`size-1.5 rounded-full ${isComplianceOk ? "bg-emerald-500" : "bg-amber-500"
+                }`}
             />
             <span>
               {isExternal
@@ -731,6 +775,7 @@ function VehicleBadges({ vehicle }: { vehicle: AvailableVehicleOption }) {
 
 function DriverBadges({
   driverName,
+  assignedDriverId,
   licenseNo,
   isCompliant,
   reliefEnabled,
@@ -740,6 +785,7 @@ function DriverBadges({
   onSelectRelay,
 }: {
   driverName?: string;
+  assignedDriverId?: number;
   licenseNo?: string;
   isCompliant: boolean;
   reliefEnabled: boolean;
@@ -754,11 +800,10 @@ function DriverBadges({
         <div className="flex items-center gap-1.5 flex-wrap">
           <Badge
             variant="outline"
-            className={`text-[11px] font-bold ${
-              isCompliant
-                ? "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300"
-                : "bg-amber-50 text-amber-800 border-amber-300"
-            }`}
+            className={`text-[11px] font-bold ${isCompliant
+              ? "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300"
+              : "bg-amber-50 text-amber-800 border-amber-300"
+              }`}
           >
             Cleared &amp; Eligible
           </Badge>
@@ -795,8 +840,13 @@ function DriverBadges({
           </div>
           <DriverComboboxField
             drivers={drivers}
-            value={relayDriverId}
-            onChange={(dId) => onSelectRelay(dId)}
+            excludeIds={assignedDriverId ? [assignedDriverId] : []}
+            value={relayDriverId === assignedDriverId ? undefined : relayDriverId}
+            onChange={(dId) => {
+              if (dId !== assignedDriverId) {
+                onSelectRelay(dId);
+              }
+            }}
             onClear={() => onSelectRelay(undefined)}
             placeholder="Search alternate / relief driver..."
             label="Relief Chauffeur"

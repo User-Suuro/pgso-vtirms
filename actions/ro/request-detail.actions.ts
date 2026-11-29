@@ -149,7 +149,7 @@ export async function getRoRequestDetailByIdentifierAction(
   const officeHeadApproverRole = headUser
     ? headUser.isOfficeHead
       ? "Office Head"
-      : "Acting OIC"
+      : "Acting Head"
     : endorsedLog?.actorRole || (req.officeHeadApprovedAt ? "Office Head" : null);
 
   const executiveApproverName =
@@ -194,6 +194,17 @@ export async function getRoRequestDetailByIdentifierAction(
     borrowedDriverName: req.borrowedDriverName,
   });
 
+  const isReturnedByHead =
+    req.status === "deficiency_flagged" &&
+    (req.deficiencyReason || "").toLowerCase().includes("head");
+  const isReturnedByGo =
+    req.status === "deficiency_flagged" &&
+    ((req.deficiencyReason || "").toLowerCase().includes("go") ||
+      (req.deficiencyReason || "").toLowerCase().includes("governor") ||
+      (req.deficiencyReason || "").toLowerCase().includes("executive"));
+  const isReturnedByPgso =
+    req.status === "deficiency_flagged" && !isReturnedByHead && !isReturnedByGo;
+
   const timeline: RoRequestDetailViewData["timeline"] = [
     {
       label: "Staff Submitted",
@@ -204,50 +215,65 @@ export async function getRoRequestDetailByIdentifierAction(
       label: "Office Head Sign-Off",
       detail: req.officeHeadApprovedAt
         ? `Endorsed${officeHeadApproverName ? ` by ${officeHeadApproverName}` : ""} on ${formatDate(req.officeHeadApprovedAt)}`
-        : req.status === "deficiency_flagged" &&
-            (req.deficiencyReason || "").toLowerCase().includes("head")
+        : isReturnedByHead
           ? `Returned by Head: ${req.deficiencyRemarks || "Correction needed"}`
-          : "Pending Department Head / OIC review",
+          : "Pending Department Head / Acting Head review",
       tone: req.officeHeadApprovedAt
         ? "done"
-        : req.status === "deficiency_flagged" &&
-            (req.deficiencyReason || "").toLowerCase().includes("head")
+        : isReturnedByHead
           ? "error"
           : req.status === "pending_office_head"
             ? "active"
             : "pending",
     },
     {
-      label: "PGSO TTP / Executive Sign-Off",
-      detail: linkedTt?.tt
-        ? `Issued ${linkedTt.tt.tripTicketNumber}${ttpDispatchedByName ? ` by ${ttpDispatchedByName}` : ""}`
-        : req.executiveApprovedAt
-          ? `Signed${executiveApproverName ? ` by ${executiveApproverName}` : ""} (${formatDate(req.executiveApprovedAt)}) → Ready for PGSO TTP`
-          : req.status === "deficiency_flagged"
-            ? req.deficiencyRemarks || "Returned for correction"
-            : req.status === "pending_executive"
-              ? "Waiting Governor / PA executive sign-off"
-              : "Waiting PGSO TTP queue",
+      label: "Executive Sign-Off",
+      detail:
+        req.executiveApprovedAt || linkedTt?.tt
+          ? `Signed${executiveApproverName ? ` by ${executiveApproverName}` : ""}${req.executiveApprovedAt ? ` on ${formatDate(req.executiveApprovedAt)}` : ""}`
+          : isReturnedByGo
+            ? `Returned by GO / PA: ${req.deficiencyRemarks || "Correction needed"}`
+            : req.approvalMode === "paper"
+              ? "Wet-ink paper signature verified on dispatch"
+              : "Waiting Governor / PA executive sign-off",
       tone:
-        linkedTt?.tt || req.executiveApprovedAt
+        req.executiveApprovedAt || linkedTt?.tt
           ? "done"
-          : req.status === "deficiency_flagged"
+          : isReturnedByGo
             ? "error"
-            : req.status === "pending_executive" || req.status === "pending_dispatch"
+            : req.status === "pending_executive"
               ? "active"
               : "pending",
     },
     {
-      label: "Print, Dispatch & Liquidation",
+      label: "PGSO Dispatch & RIS",
+      detail: linkedTt?.tt
+        ? `Issued ${linkedTt.tt.tripTicketNumber}${ttpDispatchedByName ? ` by ${ttpDispatchedByName}` : ""}`
+        : isReturnedByPgso
+          ? req.deficiencyRemarks || "Returned by PGSO TTP for correction"
+          : req.status === "pending_dispatch" || req.status === "approved"
+            ? "Waiting PGSO TTP verification & RIS numbering"
+            : "Awaiting prior approvals",
+      tone: linkedTt?.tt
+        ? "done"
+        : isReturnedByPgso
+          ? "error"
+          : req.status === "pending_dispatch" || req.status === "approved"
+            ? "active"
+            : "pending",
+    },
+    {
+      label: "Post-Trip Liquidation",
       detail: linkedTt?.liq
         ? `Liquidated on ${formatDate(linkedTt.liq.liquidatedAt)}`
         : linkedTt?.tt
-          ? `Ticket ${linkedTt.tt.tripTicketNumber} (${linkedTt.tt.status.replace(/_/g, " ")})`
-          : "Awaiting ticket release",
-      tone: linkedTt?.liq
-        ? "done"
-        : linkedTt?.tt
-          ? "active"
+          ? `Ticket ${linkedTt.tt.tripTicketNumber} (${linkedTt.tt.status.replace(/_/g, " ")}) — submit odometer & fuel`
+          : "Greyed out until trip ticket is dispatched",
+      tone:
+        linkedTt?.liq ||
+        linkedTt?.tt.status === "liquidated_closed" ||
+        req.status === "liquidated"
+          ? "done"
           : "pending",
     },
   ];
@@ -602,10 +628,35 @@ export async function resubmitRoFullRequestAction(
     officeHeadApprovedAt: req.officeHeadApprovedAt,
     executiveApprovedAt: req.executiveApprovedAt,
   };
-  const nextStatus =
-    req.status === "deficiency_flagged" || req.status === "draft"
-      ? resolveDraftNextStatus(updatedReqSnapshot)
-      : req.status;
+  let nextStatus = req.status;
+  if (req.status === "deficiency_flagged") {
+    if (data.approvalMode === "paper") {
+      nextStatus = "pending_dispatch";
+    } else {
+      const existingLogs = await getTripRequestActivityLogs(req.id);
+      const lastReturnLog = existingLogs.find((l) => l.actionType === "returned");
+      const actorRoleLower = (lastReturnLog?.actorRole || "").toLowerCase();
+      const reasonLower = (req.deficiencyReason || "").toLowerCase();
+
+      if (actorRoleLower.includes("office head") || reasonLower.includes("head")) {
+        nextStatus = "pending_office_head";
+      } else if (
+        actorRoleLower.includes("go / pa") ||
+        actorRoleLower.includes("executive") ||
+        reasonLower.includes("go / pa") ||
+        reasonLower.includes("governor") ||
+        reasonLower.includes("executive")
+      ) {
+        nextStatus = "pending_executive";
+      } else if (actorRoleLower.includes("pgso") || Boolean(req.deficiencyReason)) {
+        nextStatus = "pending_dispatch";
+      } else {
+        nextStatus = resolveDraftNextStatus(updatedReqSnapshot);
+      }
+    }
+  } else if (req.status === "draft") {
+    nextStatus = resolveDraftNextStatus(updatedReqSnapshot);
+  }
 
   // Capture old vehicle/driver labels and compute exact field-level changes for audit log
   let oldVehicleLabel = "PGSO Central Pool Request";
@@ -722,9 +773,9 @@ export async function resubmitRoFullRequestAction(
       requestType: unitResolved.mappedType,
       purpose: unitResolved.fullPurpose,
       destination: data.destination.trim(),
-      departureDate: new Date(data.departureDate),
+      departureDate: new Date(`${data.departureDate}T12:00:00`),
       departureTime: data.departureTime,
-      returnDate: new Date(data.returnDate),
+      returnDate: new Date(`${data.returnDate}T12:00:00`),
       returnTime: data.returnTime,
       passengerCount: data.officials.length,
       passengerNames,

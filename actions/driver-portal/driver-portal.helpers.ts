@@ -235,10 +235,10 @@ export function evaluateDriverScheduleWindow(params: {
       startTimeLabel,
       returnTimeLabel,
       departureTimeLabel,
-      isStartLocked: true,
+      isStartLocked: false,
       scheduleFlag: "after_hours_locked",
-      scheduleFlagLabel: "Beyond Office Hours (Past 5:00 PM) — Locked",
-      scheduleFlagReason: `Scheduled for ${params.departureDateLabel} (${departureTimeLabel}), which is now beyond 5:00 PM Capitol dispatch hours. Starting this trip is locked until PGSO TTP reschedules the travel date.`,
+      scheduleFlagLabel: "After-Hours Departure (Past 5:00 PM)",
+      scheduleFlagReason: `Scheduled for ${params.departureDateLabel} (${departureTimeLabel}). Departure is past 5:00 PM Capitol office hours — permitted and logged in the PGSO audit trail.`,
     };
   }
 

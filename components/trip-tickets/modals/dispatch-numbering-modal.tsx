@@ -84,7 +84,7 @@ export function DispatchNumberingModal({
       driverId: drivers[0]?.id || 0,
       allocatedLiters: "",
       fuelType: "Diesel",
-      depotSource: "Motorpool Fuel Depot",
+      depotSource: "Partner Gas Station",
       tankDeductionLiters: "0.0",
       remarks: "",
     },
@@ -104,7 +104,7 @@ export function DispatchNumberingModal({
         driverId: request.requestedDriverId || drivers[0]?.id || 0,
         allocatedLiters: request.estimatedFuelLiters || "",
         fuelType: request.fuelType || "Diesel",
-        depotSource: "Motorpool Fuel Depot",
+        depotSource: "Partner Gas Station",
         tankDeductionLiters: "0.0",
         remarks: "",
       });

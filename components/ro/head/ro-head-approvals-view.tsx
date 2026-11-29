@@ -29,6 +29,11 @@ import {
   type RoHeadActionTarget,
 } from "@/components/ro/head/ro-head-decision-modals";
 import { RoCancelRequestModal } from "@/components/ro/requests/ro-cancel-request-modal";
+import {
+  clusterByTravelOrder,
+  getGroupableTravelOrderKey,
+  type WithConvoyGroupMeta,
+} from "@/lib/convoy-grouping";
 import type {
   RoApprovalQueueItem,
   RoApprovalsPageData,
@@ -53,41 +58,78 @@ export function RoHeadApprovalsView({ data }: RoHeadApprovalsViewProps) {
   const [cancelOpen, setCancelOpen] = useState(false);
 
   const filteredItems = useMemo(() => {
-    return data.items.filter((item) => {
+    const filtered = data.items.filter((item) => {
       if (item.headBucket !== activeBucket) return false;
       if (channelFilter === "digital" && item.approvalMode !== "digital") return false;
       if (channelFilter === "urgent" && !item.isEmergency) return false;
       return true;
     });
+    return clusterByTravelOrder(filtered, (r) => r.travelOrderNo);
   }, [data.items, activeBucket, channelFilter]);
 
-  const columns: DataGridColumn<RoApprovalQueueItem>[] = [
+  const columns: DataGridColumn<WithConvoyGroupMeta<RoApprovalQueueItem>>[] = [
     {
       id: "identifier",
       header: "Request #",
       accessorKey: "identifier",
       sortable: true,
-      className: "w-[32%] sm:w-[21%]",
-      cell: (item) => (
-        <div className="min-w-0 space-y-1">
-          <Link
-            href={`/ro/requests/${encodeURIComponent(item.identifier)}`}
-            onClick={(e) => e.stopPropagation()}
-            className="font-mono font-semibold text-xs sm:text-sm text-primary hover:underline block truncate"
-          >
-            {item.identifier}
-          </Link>
-          <div className="text-[11px] text-muted-foreground font-mono truncate">
-            TO: {item.travelOrderNo}
-          </div>
-          <div className="pt-0.5">
-            <RoRequestCategoryBadges
-              requestType={item.requestType}
-              approvalMode={item.approvalMode}
-            />
-          </div>
-        </div>
-      ),
+      cellOverflowVisible: true,
+      className: "relative w-[32%] sm:w-[21%]",
+      cell: (item, _index, visibleRows) => {
+        const myTo = getGroupableTravelOrderKey(item.travelOrderNo);
+        const idx = visibleRows ? visibleRows.indexOf(item) : -1;
+        const prevTo =
+          idx > 0 && visibleRows
+            ? getGroupableTravelOrderKey(visibleRows[idx - 1].travelOrderNo)
+            : "";
+        const nextTo =
+          idx >= 0 && visibleRows && idx < visibleRows.length - 1
+            ? getGroupableTravelOrderKey(visibleRows[idx + 1].travelOrderNo)
+            : "";
+        const hasAbove = Boolean(myTo && prevTo === myTo);
+        const hasBelow = Boolean(myTo && nextTo === myTo);
+        const isConnected = hasAbove || hasBelow;
+
+        return (
+          <>
+            {isConnected && (
+              <span
+                className={`absolute left-2 sm:left-3 w-0.5 bg-primary z-10 pointer-events-none ${
+                  hasAbove && hasBelow
+                    ? "-top-px -bottom-px"
+                    : hasBelow
+                      ? "top-4 -bottom-px"
+                      : "-top-px bottom-4"
+                }`}
+                aria-hidden="true"
+              />
+            )}
+            <div className={isConnected ? "pl-3 min-w-0 space-y-1" : "min-w-0 space-y-1"}>
+              <Link
+                href={`/ro/requests/${encodeURIComponent(item.identifier)}`}
+                onClick={(e) => e.stopPropagation()}
+                className="font-mono font-semibold text-xs sm:text-sm text-primary hover:underline block truncate"
+              >
+                {item.identifier}
+              </Link>
+              <div className="text-[11px] text-muted-foreground font-mono truncate">
+                TO: {item.travelOrderNo}
+              </div>
+              <div className="pt-0.5 flex items-center gap-1.5 flex-wrap">
+                {item.convoyBadge ? (
+                  <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-blue-50 text-primary border border-blue-200 dark:bg-blue-500/10 dark:border-blue-500/20 whitespace-nowrap shrink-0">
+                    {item.convoyBadge}
+                  </span>
+                ) : null}
+                <RoRequestCategoryBadges
+                  requestType={item.convoyBadge && item.requestType === "convoy" ? "own_vehicle" : item.requestType}
+                  approvalMode={item.approvalMode}
+                />
+              </div>
+            </div>
+          </>
+        );
+      },
     },
     {
       id: "departureDateLabel",
@@ -107,7 +149,7 @@ export function RoHeadApprovalsView({ data }: RoHeadApprovalsViewProps) {
       header: "Destination & Purpose",
       accessorKey: "destination",
       sortable: true,
-      className: "w-[38%] sm:w-[34%]",
+      className: "w-[34%] sm:w-[30%]",
       cell: (item) => (
         <div className="min-w-0 space-y-0.5">
           <div className="text-xs font-medium text-foreground truncate" title={item.destination}>
@@ -124,7 +166,7 @@ export function RoHeadApprovalsView({ data }: RoHeadApprovalsViewProps) {
       header: "Vehicle & Driver",
       accessorKey: "plateNo",
       sortable: true,
-      className: "hidden lg:table-cell lg:w-[19%]",
+      className: "hidden lg:table-cell lg:w-[17%]",
       headerClassName: "hidden lg:table-cell",
       cell: (item) => (
         <div className="min-w-0 space-y-0.5">
@@ -143,7 +185,7 @@ export function RoHeadApprovalsView({ data }: RoHeadApprovalsViewProps) {
       accessorKey: "statusLabel",
       sortable: true,
       align: "right",
-      className: "w-[30%] sm:w-[14%] text-right",
+      className: "w-[34%] sm:w-[20%] text-right",
       cell: (item) => (
         <RoRequestStatusPill
           label={item.statusLabel}
@@ -307,6 +349,7 @@ export function RoHeadApprovalsView({ data }: RoHeadApprovalsViewProps) {
           )}
           <Link
             href="/ro/requests/new"
+            prefetch={false}
             className="h-10 px-4 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-2 shadow-xs transition-colors"
           >
             <Plus className="size-4" />

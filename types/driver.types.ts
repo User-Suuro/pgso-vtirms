@@ -1,5 +1,25 @@
 export type DriverDutyStatus = "on_duty" | "standby" | "on_leave";
 
+export const DRIVER_RANK_OPTIONS = [
+  "Driver I",
+  "Driver II",
+  "Driver III",
+  "Driver IV",
+  "Heavy Vehicle Driver II",
+  "Utility Vehicle Driver I",
+  "Executive Driver I",
+  "Heavy Equipment Operator I",
+  "Heavy Equipment Operator II",
+  "Heavy Equipment Operator III",
+  "Light Equipment Operator",
+  "Ambulance Driver Specialist",
+  "Administrative Aide I (Driver)",
+  "Administrative Aide III (Driver I)",
+  "Administrative Aide IV (Driver II)",
+  "Provincial Fleet Chauffeur",
+  "Chauffeur / Contract Driver",
+] as const;
+
 export interface DriverItem {
   id: number;
   employeeId: string;
@@ -27,6 +47,7 @@ export interface DriverItem {
   licenseFrontImageUrl: string | null;
   licenseBackImageId: number | null;
   licenseBackImageUrl: string | null;
+  avatarUrl?: string | null;
   isActive: boolean;
   createdAt: Date;
 }
@@ -49,6 +70,7 @@ export interface DispatchScheduleItem {
   tripRef: string;
   destination: string;
   date: string; // YYYY-MM-DD
+  endDate?: string; // YYYY-MM-DD (for multi-day trips / leave)
   dayLabel: string; // e.g. "MON • MAR 23"
   dayShort: string; // "MON"
   startTime: string; // "07:00"

@@ -8,7 +8,6 @@ import {
   Check,
   CaretUpDown,
   X,
-  Calendar,
   ArrowSquareOut,
 } from "@phosphor-icons/react/dist/ssr";
 import { Badge } from "@/components/ui/badge";
@@ -26,6 +25,7 @@ import type { AvailableDriverOption } from "@/types/trip-ticket.types";
 interface DriverComboboxFieldProps {
   drivers: AvailableDriverOption[];
   value?: number;
+  excludeIds?: number[];
   onChange: (driverId: number, driver: AvailableDriverOption) => void;
   onClear?: () => void;
   disabled?: boolean;
@@ -40,10 +40,11 @@ interface DriverComboboxFieldProps {
 export function DriverComboboxField({
   drivers = [],
   value,
+  excludeIds = [],
   onChange,
   onClear,
   disabled = false,
-  placeholder = "Search available on-duty driver...",
+  placeholder = "Search available driver...",
   error = false,
   label = "Designated Chauffeur",
   hideHeader = false,
@@ -60,17 +61,23 @@ export function DriverComboboxField({
   const containerRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
-  // Requirement: ONLY display available drivers (on_duty / active)
+  // ONLY display available drivers (exclude on_leave, off_duty, suspended, on_duty, and excluded IDs)
   const availableDrivers = useMemo(() => {
+    const excluded = new Set(excludeIds);
     return drivers.filter((d) => {
+      if (excluded.has(d.id)) return false;
       const status = (d.dutyStatus || "").toLowerCase();
-      // Exclude on_leave, off_duty, suspended
-      if (status === "on_leave" || status === "off_duty" || status === "suspended") {
+      if (
+        status === "on_leave" ||
+        status === "off_duty" ||
+        status === "suspended" ||
+        status === "on_duty"
+      ) {
         return false;
       }
       return true;
     });
-  }, [drivers]);
+  }, [drivers, excludeIds]);
 
   const selectedDriver = useMemo(() => {
     return drivers.find((d) => d.id === value);
@@ -114,25 +121,6 @@ export function DriverComboboxField({
             <User className="size-3.5 text-primary" />
             <span>{label}</span>
           </label>
-
-          {/* View Schedule & Details Button */}
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={!selectedDriver}
-            onClick={() => setScheduleOpen(true)}
-            className={cn(
-              "h-6 px-2 text-[11px] font-semibold gap-1 transition-all cursor-pointer",
-              selectedDriver
-                ? "border-primary/40 text-primary hover:bg-primary/10 shadow-2xs"
-                : "opacity-40 cursor-not-allowed"
-            )}
-            title={selectedDriver ? "View Driver Schedule & Credentials" : "Select a driver to view schedule"}
-          >
-            <Calendar className="size-3" />
-            <span>View Schedule / Details</span>
-          </Button>
         </div>
       )}
 
@@ -197,7 +185,7 @@ export function DriverComboboxField({
 
         {/* Dropdown Popover */}
         {isOpen && (
-          <div className="absolute z-50 left-0 top-full mt-1 w-full rounded-xl border border-border bg-card shadow-lg p-2 space-y-2 animate-in fade-in-0 zoom-in-95 duration-100">
+          <div className="absolute z-30 left-0 top-full mt-1 w-full rounded-xl border border-border bg-card shadow-lg p-2 space-y-2 animate-in fade-in-0 zoom-in-95 duration-100">
             {/* Search Box */}
             <div className="relative">
               <MagnifyingGlass className="size-3.5 absolute left-2.5 top-2.5 text-muted-foreground" />
@@ -222,7 +210,7 @@ export function DriverComboboxField({
 
             {/* Subtext info */}
             <div className="px-1 text-[11px] text-muted-foreground flex items-center justify-between">
-              <span>Showing Available / On-Duty Motorpool Drivers:</span>
+              <span>Showing Available Drivers:</span>
               <span className="font-mono font-bold">{filteredDrivers.length} available</span>
             </div>
 
@@ -260,6 +248,11 @@ export function DriverComboboxField({
                           <span className="text-[11px] text-muted-foreground block truncate font-mono">
                             {driver.employeeId} • License: {driver.licenseNo || "Verified"}
                           </span>
+                          {driver.upcomingScheduleLabel && (
+                            <span className="text-[10px] text-amber-600 dark:text-amber-400 block truncate font-medium mt-0.5">
+                              Upcoming: {driver.upcomingScheduleLabel}
+                            </span>
+                          )}
                         </div>
                       </div>
 
@@ -268,7 +261,7 @@ export function DriverComboboxField({
                           variant="outline"
                           className="text-[10px] font-medium border-emerald-500/30 text-emerald-600 bg-emerald-500/10 px-1.5 py-0"
                         >
-                          On-Duty
+                          Available
                         </Badge>
                         {isSelected && <Check className="size-3.5 text-primary" />}
                       </div>
@@ -277,7 +270,7 @@ export function DriverComboboxField({
                 })
               ) : (
                 <div className="p-3 text-center text-xs text-muted-foreground">
-                  No available on-duty drivers found matching search.
+                  No available drivers found matching search.
                 </div>
               )}
             </div>
@@ -342,6 +335,14 @@ export function DriverComboboxField({
                     {selectedDriver.employmentType || "PGSO Permanent Motorpool"}
                   </span>
                 </div>
+                {selectedDriver.upcomingScheduleLabel && (
+                  <div className="flex justify-between py-1 border-t border-border/40">
+                    <span className="text-muted-foreground">Next Scheduled Trip</span>
+                    <span className="font-mono font-semibold text-amber-600 dark:text-amber-400">
+                      {selectedDriver.upcomingScheduleLabel}
+                    </span>
+                  </div>
+                )}
               </div>
             </div>
 

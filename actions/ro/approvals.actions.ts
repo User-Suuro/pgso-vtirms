@@ -71,6 +71,21 @@ export async function endorseRoOfficeHeadAction(input: { requestId: number }) {
   const approvedAt = new Date();
   const cleanTo = (req.travelOrderNo || "").trim();
 
+  const siblingsToEndorse = cleanTo
+    ? await db
+        .select({ id: schema.tripRequests.id })
+        .from(schema.tripRequests)
+        .where(
+          and(
+            eq(schema.tripRequests.travelOrderNo, cleanTo),
+            eq(schema.tripRequests.requestingOffice, req.requestingOffice),
+            eq(schema.tripRequests.status, "pending_office_head")
+          )
+        )
+    : [{ id: req.id }];
+
+  const endorsedIds = siblingsToEndorse.length > 0 ? siblingsToEndorse.map((s) => s.id) : [req.id];
+
   await db
     .update(schema.tripRequests)
     .set({
@@ -97,17 +112,19 @@ export async function endorseRoOfficeHeadAction(input: { requestId: number }) {
   revalidatePath("/trip-tickets");
   revalidatePath(`/ro/requests/${encodeURIComponent(req.requestNumber)}`);
 
-  await logTripRequestActivity({
-    tripRequestId: req.id,
-    actionType: "endorsed",
-    actorName: session.fullName,
-    actorRole: "Office Head",
-    summary: "Endorsed by Office Head",
-    note:
-      nextStatus === "pending_dispatch"
-        ? "Forwarded to PGSO TTP Queue (Paper Routing)"
-        : "Forwarded to Governor / PA Executive Queue",
-  });
+  for (const endorsedId of endorsedIds) {
+    await logTripRequestActivity({
+      tripRequestId: endorsedId,
+      actionType: "endorsed",
+      actorName: session.fullName,
+      actorRole: "Office Head",
+      summary: "Endorsed by Office Head",
+      note:
+        nextStatus === "pending_dispatch"
+          ? "Forwarded to PGSO TTP Queue (Paper Routing)"
+          : "Forwarded to Governor / PA Executive Queue",
+    });
+  }
 
   return {
     success: true,

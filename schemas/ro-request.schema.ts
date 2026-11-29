@@ -1,10 +1,21 @@
 import { z } from "zod";
+import {
+  hasControlDigits,
+  isPositiveFuelLiters,
+  isValidLtoLicenseNo,
+  isValidOfficeOrAgencyName,
+  isValidPersonName,
+  isValidPlateNumber,
+  isValidVehicleModel,
+} from "@/lib/validation-patterns";
 
 export const roOfficialItemSchema = z.object({
   name: z
     .string()
     .trim()
-    .min(2, { message: "Enter official full name (minimum 2 characters)" }),
+    .refine(isValidPersonName, {
+      message: "Enter full name (First and Last name, e.g. Divine Ponciano)",
+    }),
   designation: z
     .string()
     .trim()
@@ -15,7 +26,12 @@ export const roOwnUnitSchema = z.object({
   vehicleId: z.number().int().nonnegative(),
   driverId: z.number().int().nonnegative(),
   relayDriverId: z.number().int().nullable().optional(),
-  fuelLiters: z.string().min(1, { message: "Enter fuel quantity in liters" }),
+  fuelLiters: z
+    .string()
+    .trim()
+    .refine(isPositiveFuelLiters, {
+      message: "Enter valid fuel quantity between 0.1 and 5,000 liters",
+    }),
 });
 
 export const roPoolUnitSchema = z.object({
@@ -25,7 +41,12 @@ export const roPoolUnitSchema = z.object({
   vehicleId: z.number().int().nullable().optional(),
   driverId: z.number().int().nullable().optional(),
   relayDriverId: z.number().int().nullable().optional(),
-  fuelLiters: z.string().min(1, { message: "Enter fuel quantity in liters" }),
+  fuelLiters: z
+    .string()
+    .trim()
+    .refine(isPositiveFuelLiters, {
+      message: "Enter valid fuel quantity between 0.1 and 5,000 liters",
+    }),
 });
 
 export const roBorrowedUnitSchema = z.object({
@@ -40,7 +61,12 @@ export const roBorrowedUnitSchema = z.object({
   agreementFileId: z.number().int().nullable().optional(),
   orcrFileId: z.number().int().nullable().optional(),
   driverLicenseFileId: z.number().int().nullable().optional(),
-  fuelLiters: z.string().min(1, { message: "Enter fuel quantity in liters" }),
+  fuelLiters: z
+    .string()
+    .trim()
+    .refine(isPositiveFuelLiters, {
+      message: "Enter valid fuel quantity between 0.1 and 5,000 liters",
+    }),
 });
 
 export const roNewRequestSchema = z
@@ -105,12 +131,15 @@ export const roNewRequestSchema = z
           path: ["travelOrderNo"],
           message: "Travel Order number cannot exceed 60 characters.",
         });
-      } else if (!/^[A-Za-z0-9][A-Za-z0-9\-/_.\s]{2,59}$/.test(cleanTo)) {
+      } else if (
+        !/^[A-Za-z0-9][A-Za-z0-9\-/_.\s]{2,59}$/.test(cleanTo) ||
+        !hasControlDigits(cleanTo)
+      ) {
         ctx.addIssue({
           code: "custom",
           path: ["travelOrderNo"],
           message:
-            "Travel Order number may only contain letters, numbers, hyphens, or slashes (e.g. TO-2026-0418).",
+            "Enter a valid Travel Order number containing letters and numbers (e.g. TO-2026-0418).",
         });
       }
       if (!data.travelOrderDateIssued || data.travelOrderDateIssued.trim().length < 1) {
@@ -211,25 +240,28 @@ export const roNewRequestSchema = z
       });
     } else if (data.vehicleSource === "borrowed") {
       data.borrowedUnits.forEach((u, idx) => {
-        if (!u.lendingOffice || u.lendingOffice.trim().length < 2) {
+        if (!isValidOfficeOrAgencyName(u.lendingOffice || "")) {
           ctx.addIssue({
             code: "custom",
             path: ["borrowedUnits", idx, "lendingOffice"],
-            message: "Enter lending office or external agency name",
+            message:
+              "Enter the full lending office or agency name (e.g. DPWH Camarines Norte)",
           });
         }
-        if (!u.plateNo || u.plateNo.trim().length < 3) {
+        if (!isValidPlateNumber(u.plateNo || "")) {
           ctx.addIssue({
             code: "custom",
             path: ["borrowedUnits", idx, "plateNo"],
-            message: "Enter registered vehicle plate number",
+            message:
+              "Enter a valid plate number with letters and numbers (e.g. SAA-1021 or ABC 1234)",
           });
         }
-        if (!u.model || u.model.trim().length < 2) {
+        if (!isValidVehicleModel(u.model || "")) {
           ctx.addIssue({
             code: "custom",
             path: ["borrowedUnits", idx, "model"],
-            message: "Enter vehicle make & model",
+            message:
+              "Enter full vehicle make & model (e.g. Toyota HiAce GL or Mitsubishi L300)",
           });
         }
         if (u.driverSource === "own" && (!u.driverId || u.driverId <= 0)) {
@@ -240,18 +272,20 @@ export const roNewRequestSchema = z
           });
         }
         if (u.driverSource === "external") {
-          if (!u.externalDriverName || u.externalDriverName.trim().length < 2) {
+          if (!isValidPersonName(u.externalDriverName || "")) {
             ctx.addIssue({
               code: "custom",
               path: ["borrowedUnits", idx, "externalDriverName"],
-              message: "Enter external driver full name",
+              message:
+                "Enter external driver's full name (First and Last name, e.g. Danilo Ramos)",
             });
           }
-          if (!u.externalDriverLicense || u.externalDriverLicense.trim().length < 3) {
+          if (!isValidLtoLicenseNo(u.externalDriverLicense || "")) {
             ctx.addIssue({
               code: "custom",
               path: ["borrowedUnits", idx, "externalDriverLicense"],
-              message: "Enter external driver license number",
+              message:
+                "Enter a valid LTO license number (e.g. D02-14-089123 or D02-91-88219 (Prof))",
             });
           }
         }

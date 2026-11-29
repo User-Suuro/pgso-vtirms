@@ -8,7 +8,9 @@ import { checkDatabaseConnection } from "@/lib/db-health";
 import { formatDate } from "@/lib/format-date";
 import { getOfficeShortcut } from "@/lib/format-office";
 import { getEncryptedFileUrl } from "@/lib/file-security";
+import { getGroupableTravelOrderKey } from "@/lib/convoy-grouping";
 import type {
+  DriverConvoyCompanion,
   DriverPortalData,
   DriverPortalProfile,
   DriverPortalTrip,
@@ -76,6 +78,21 @@ export async function getDriverPortalDataAction(): Promise<DriverPortalData | nu
   ]);
 
   const ttIds = ttRows.map((row) => row.tt.id);
+  const reqIds = ttRows.map((row) => row.req.id);
+  const driverUserIds = Array.from(
+    new Set(
+      ttRows
+        .flatMap((r) => [r.tt.driverId, r.tt.relayDriverId])
+        .filter((id): id is number => typeof id === "number" && id > 0)
+    )
+  );
+  const travelOrderNumbers = Array.from(
+    new Set(
+      ttRows
+        .map((r) => (r.tt.travelOrderNo || r.req.travelOrderNo || "").trim())
+        .filter((to) => Boolean(getGroupableTravelOrderKey(to)))
+    )
+  );
   const fileIds = Array.from(
     new Set(
       ttRows
@@ -84,7 +101,7 @@ export async function getDriverPortalDataAction(): Promise<DriverPortalData | nu
     )
   );
 
-  const [allStops, linkedFiles] = await Promise.all([
+  const [allStops, linkedFiles, driverUsers, convoyRows, startActivityRows] = await Promise.all([
     ttIds.length > 0
       ? db
           .select()
@@ -95,7 +112,75 @@ export async function getDriverPortalDataAction(): Promise<DriverPortalData | nu
     fileIds.length > 0
       ? db.select().from(schema.files).where(inArray(schema.files.id, fileIds))
       : Promise.resolve([]),
+    driverUserIds.length > 0
+      ? db
+          .select({ id: schema.users.id, fullName: schema.users.fullName })
+          .from(schema.users)
+          .where(inArray(schema.users.id, driverUserIds))
+      : Promise.resolve([]),
+    travelOrderNumbers.length > 0
+      ? db
+          .select({
+            ttId: schema.tripTickets.id,
+            tripTicketNumber: schema.tripTickets.tripTicketNumber,
+            travelOrderNo: schema.tripTickets.travelOrderNo,
+            reqTravelOrderNo: schema.tripRequests.travelOrderNo,
+            officeId: schema.tripTickets.officeId,
+            plateNo: schema.vehicles.plateNo,
+            brand: schema.vehicles.brand,
+            model: schema.vehicles.model,
+            borrowedPlateNo: schema.tripRequests.borrowedPlateNo,
+            borrowedModel: schema.tripRequests.borrowedModel,
+            driverName: schema.users.fullName,
+            borrowedDriverName: schema.tripRequests.borrowedDriverName,
+          })
+          .from(schema.tripTickets)
+          .innerJoin(schema.tripRequests, eq(schema.tripTickets.tripRequestId, schema.tripRequests.id))
+          .leftJoin(schema.vehicles, eq(schema.tripTickets.vehicleId, schema.vehicles.id))
+          .leftJoin(schema.users, eq(schema.tripTickets.driverId, schema.users.id))
+          .where(
+            or(
+              inArray(schema.tripTickets.travelOrderNo, travelOrderNumbers),
+              inArray(schema.tripRequests.travelOrderNo, travelOrderNumbers)
+            )
+          )
+      : Promise.resolve([]),
+    reqIds.length > 0
+      ? db
+          .select({
+            tripRequestId: schema.tripRequestActivityLogs.tripRequestId,
+            actionType: schema.tripRequestActivityLogs.actionType,
+            summary: schema.tripRequestActivityLogs.summary,
+            createdAt: schema.tripRequestActivityLogs.createdAt,
+          })
+          .from(schema.tripRequestActivityLogs)
+          .where(inArray(schema.tripRequestActivityLogs.tripRequestId, reqIds))
+          .orderBy(asc(schema.tripRequestActivityLogs.createdAt))
+      : Promise.resolve([]),
   ]);
+
+  const driverNameById = new Map(driverUsers.map((u) => [u.id, u.fullName]));
+  const startedAtByReqId = new Map<number, Date>();
+  for (const log of startActivityRows) {
+    if (
+      log.actionType === "dispatched" &&
+      (log.summary || "").toLowerCase().includes("trip started by driver")
+    ) {
+      startedAtByReqId.set(log.tripRequestId, new Date(log.createdAt));
+    }
+  }
+
+  const formatManilaDateTime = (d: Date | null | undefined): string | null => {
+    if (!d || Number.isNaN(d.getTime())) return null;
+    return d.toLocaleString("en-US", {
+      timeZone: "Asia/Manila",
+      month: "short",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+      hour12: true,
+    });
+  };
 
   const fileNameById = new Map(linkedFiles.map((f) => [f.id, f.originalFilename]));
   const stopsByTicketId = new Map<number, DriverStopRecord[]>();
@@ -134,11 +219,51 @@ export async function getDriverPortalDataAction(): Promise<DriverPortalData | nu
 
     const odometerPhotoId = flog?.odometerPhotoId ?? liq?.odometerPhotoId ?? null;
     const fuelReceiptFileId = flog?.fuelReceiptFileId ?? null;
-    const allocatedLiters =
-      parseFloat(ris?.netIssuedLiters || req.estimatedFuelLiters || "0") || 0;
+    const requestedLiters =
+      parseFloat(req.estimatedFuelLiters || ris?.allocatedLiters || "0") || 0;
+    const netIssuedLiters = ris ? parseFloat(ris.netIssuedLiters || "0") || 0 : null;
+    const allocatedLiters = requestedLiters > 0 ? requestedLiters : netIssuedLiters || 0;
     const fuelType = ris?.fuelType || req.fuelType || veh?.fuelType || "Diesel";
+    const risNetIssuedNote =
+      ris && netIssuedLiters !== null && Math.abs(netIssuedLiters - allocatedLiters) >= 0.05
+        ? `RIS Net Issue: ${netIssuedLiters.toFixed(1)} L (tank deduction)`
+        : null;
 
+    const toKey = getGroupableTravelOrderKey(tt.travelOrderNo || req.travelOrderNo);
+    const convoyCompanions: DriverConvoyCompanion[] = toKey
+      ? convoyRows
+          .filter(
+            (c) =>
+              c.ttId !== tt.id &&
+              c.officeId === tt.officeId &&
+              getGroupableTravelOrderKey(c.travelOrderNo || c.reqTravelOrderNo) === toKey
+          )
+          .map((c) => ({
+            tripTicketNumber: c.tripTicketNumber,
+            vehicleLabel: c.plateNo
+              ? `${c.plateNo} (${c.brand || ""} ${c.model || ""})`.trim()
+              : c.borrowedPlateNo
+                ? `${c.borrowedPlateNo} (${c.borrowedModel || "Borrowed"})`
+                : "Motorpool Unit",
+            driverName: c.driverName || c.borrowedDriverName || "Assigned Driver",
+          }))
+      : [];
+
+    const primaryDriverName =
+      (tt.driverId ? driverNameById.get(tt.driverId) : null) ||
+      req.borrowedDriverName ||
+      null;
+    const relayDriverName = tt.relayDriverId ? driverNameById.get(tt.relayDriverId) || null : null;
     const stops = stopsByTicketId.get(tt.id) || [];
+    const actualDepartureLabel =
+      formatManilaDateTime(startedAtByReqId.get(req.id)) ||
+      (stops[0]?.departureTime ? `${formatDate(req.departureDate)} • ${stops[0].departureTime}` : null);
+    const actualArrivalLabel =
+      formatManilaDateTime(flog?.submittedAt ? new Date(flog.submittedAt) : null) ||
+      (stops.length > 0 && stops[stops.length - 1]?.arrivalTime
+        ? `${formatDate(req.returnDate)} • ${stops[stops.length - 1].arrivalTime}`
+        : null);
+
     const loggedKm =
       liq?.totalDistanceKm ??
       (flog?.odometerDamaged
@@ -195,23 +320,26 @@ export async function getDriverPortalDataAction(): Promise<DriverPortalData | nu
       startTimeLabel: scheduleEval.startTimeLabel,
       returnTimeLabel: scheduleEval.returnTimeLabel,
       returnDateLabel: retDateLabel,
+      actualDepartureLabel,
+      actualArrivalLabel,
       isStartLocked: scheduleEval.isStartLocked,
       scheduleFlag: scheduleEval.scheduleFlag,
       scheduleFlagLabel: scheduleEval.scheduleFlagLabel,
       scheduleFlagReason: scheduleEval.scheduleFlagReason,
       status,
       statusLabel:
-        scheduleEval.scheduleFlag === "after_hours_locked" ||
         scheduleEval.scheduleFlag === "lapsed_locked"
           ? "Schedule Lapsed"
           : badge.label,
       statusTone:
-        scheduleEval.scheduleFlag === "after_hours_locked" ||
         scheduleEval.scheduleFlag === "lapsed_locked"
           ? "amber"
           : badge.tone,
       isEmergency: isEmergencyFlag,
       isRelayDriver: tt.relayDriverId === session.id && tt.driverId !== session.id,
+      primaryDriverName,
+      relayDriverName,
+      convoyCompanions,
       vehicleId: veh?.id || null,
       vehicleLabel: veh
         ? `${veh.plateNo} (${veh.brand} ${veh.model})`
@@ -223,6 +351,7 @@ export async function getDriverPortalDataAction(): Promise<DriverPortalData | nu
       risNumber: ris?.risNumber || null,
       allocatedFuelLabel: `${allocatedLiters.toFixed(1)} L ${fuelType}`,
       allocatedFuelLiters: allocatedLiters,
+      risNetIssuedNote,
       passengerCount: Math.max(tt.passengerCount || req.passengerCount || 1, passengersList.length || 1),
       passengersList,
       stops,
@@ -255,11 +384,15 @@ export async function getDriverPortalDataAction(): Promise<DriverPortalData | nu
     };
   });
 
-  const activeCandidates = allTrips.filter(
-    (t) => t.status === "in_transit" || t.status === "scheduled"
-  );
+  const activeCandidates = allTrips
+    .filter((t) => t.status === "in_transit" || t.status === "scheduled")
+    .sort((a, b) => a.departureDateIso.localeCompare(b.departureDateIso));
   const activeTrip =
-    activeCandidates.find((t) => t.status === "in_transit") || activeCandidates[0] || null;
+    activeCandidates.find((t) => t.status === "in_transit") ||
+    activeCandidates.find(
+      (t) => t.status === "scheduled" && t.scheduleFlag !== "upcoming_future"
+    ) ||
+    null;
   const upcomingTrips = activeCandidates.filter(
     (t) => !activeTrip || t.tripTicketId !== activeTrip.tripTicketId
   );
@@ -287,6 +420,7 @@ export async function getDriverPortalDataAction(): Promise<DriverPortalData | nu
     employeeId: dbUser.employeeId,
     fullName: dbUser.fullName,
     avatarText: dbUser.fullName.slice(0, 2).toUpperCase(),
+    avatarUrl: getEncryptedFileUrl(dbUser.avatarImageId, { scope: "user_avatar" }),
     capitolOffice: dbUser.capitolOffice,
     position: dbUser.position || "Motorpool Driver",
     employmentType: dbUser.employmentType || "Regular / Plantilla",

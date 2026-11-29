@@ -7,6 +7,7 @@ import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import { getSession } from "@/lib/auth";
+import { logUserActivity } from "@/lib/user-activity";
 import * as schema from "@/db/schema";
 import {
   userProvisioningSchema,
@@ -33,6 +34,14 @@ export interface ProvisionUserResult {
 export async function provisionUserAction(
   data: UserProvisioningFormData
 ): Promise<ProvisionUserResult> {
+  const session = await getSession();
+  if (!session || session.role !== "admin") {
+    return {
+      success: false,
+      error: "Unauthorized: Administrator privileges are required to provision user accounts.",
+    };
+  }
+
   const parseResult = userProvisioningSchema.safeParse(data);
   if (!parseResult.success) {
     const issue = parseResult.error.issues[0];
@@ -283,6 +292,19 @@ export async function toggleUserStatusAction(
       })
       .where(eq(schema.users.id, userId));
 
+    await logUserActivity({
+      userId,
+      module: "security",
+      action: isActive ? "ACCOUNT_REACTIVATED" : "ACCOUNT_DEACTIVATED",
+      performedBy: `${session.fullName} (${session.employeeId})`,
+      targetEntity: `${existing.fullName} (${existing.employeeId})`,
+      details: isActive
+        ? `Administrator reactivated account access for ${existing.fullName}.`
+        : `Administrator deactivated account access and terminated active sessions for ${existing.fullName}.`,
+      severity: isActive ? "success" : "warning",
+    });
+
+    revalidatePath("/", "layout");
     revalidatePath("/users");
     revalidatePath(`/users/${existing.employeeId}`);
     revalidatePath(`/users/${userId}`);

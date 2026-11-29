@@ -43,9 +43,11 @@ export function RoleCard({ role, isSelected, onSelect }: RoleCardProps) {
 
         <ul className="space-y-1.5 text-xs text-muted-foreground">
           {role.features.map((feature) => (
-            <li key={feature} className="flex items-start gap-2 leading-snug">
-              <span className="text-primary">•</span>
-              <span>{feature}</span>
+            <li key={feature} className="flex items-center gap-2 leading-snug min-w-0">
+              <span className="text-primary shrink-0">&bull;</span>
+              <span className="truncate" title={feature}>
+                {feature}
+              </span>
             </li>
           ))}
         </ul>

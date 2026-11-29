@@ -164,18 +164,22 @@ export function extractExpirationEvents(
   const startOfToday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
 
   for (const v of vehicles) {
-    // 1. LTO Registration Expiration
-    if (v.latestRegistration?.expiryDate) {
-      const date = parseLocalDate(v.latestRegistration.expiryDate);
+    const isExemptLto = v.ownershipType === "donated" || v.status === "exempt_active";
+    const activeReg = v.expiringRegistration || v.latestRegistration;
+    const activeIns = v.expiringInsurance || v.latestInsurance;
+
+    // 1. LTO Registration Expiration (skip donated/perpetual units)
+    if (!isExemptLto && activeReg?.expiryDate) {
+      const date = parseLocalDate(activeReg.expiryDate);
       if (date) {
         const daysRemaining =
-          v.latestRegistration.daysRemaining ??
+          activeReg.daysRemaining ??
           Math.ceil((date.getTime() - startOfToday.getTime()) / (1000 * 60 * 60 * 24));
 
         let status: "expired" | "expiring_soon" | "valid" = "valid";
-        if (daysRemaining <= 0 || v.latestRegistration.status === "expired") {
+        if (daysRemaining <= 0 || activeReg.status === "expired") {
           status = "expired";
-        } else if (daysRemaining <= 30 || v.latestRegistration.status === "expiring_soon") {
+        } else if (daysRemaining <= 30 || activeReg.status === "expiring_soon") {
           status = "expiring_soon";
         }
 
@@ -198,26 +202,26 @@ export function extractExpirationEvents(
           }),
           daysRemaining,
           status,
-          documentNo: v.latestRegistration.registrationOrNo || undefined,
-          secondaryDocNo: v.latestRegistration.crNo || undefined,
-          disbursementVoucherNo: v.latestRegistration.disbursementVoucherNo || undefined,
+          documentNo: activeReg.registrationOrNo || undefined,
+          secondaryDocNo: activeReg.crNo || undefined,
+          disbursementVoucherNo: activeReg.disbursementVoucherNo || undefined,
           vehicle: v,
         });
       }
     }
 
     // 2. GSIS Insurance Expiration
-    if (v.latestInsurance?.expiryDate) {
-      const date = parseLocalDate(v.latestInsurance.expiryDate);
+    if (activeIns?.expiryDate) {
+      const date = parseLocalDate(activeIns.expiryDate);
       if (date) {
         const daysRemaining =
-          v.latestInsurance.daysRemaining ??
+          activeIns.daysRemaining ??
           Math.ceil((date.getTime() - startOfToday.getTime()) / (1000 * 60 * 60 * 24));
 
         let status: "expired" | "expiring_soon" | "valid" = "valid";
-        if (daysRemaining <= 0 || v.latestInsurance.status === "expired") {
+        if (daysRemaining <= 0 || activeIns.status === "expired") {
           status = "expired";
-        } else if (daysRemaining <= 30 || v.latestInsurance.status === "expiring_soon") {
+        } else if (daysRemaining <= 30 || activeIns.status === "expiring_soon") {
           status = "expiring_soon";
         }
 
@@ -240,9 +244,9 @@ export function extractExpirationEvents(
           }),
           daysRemaining,
           status,
-          documentNo: v.latestInsurance.policyNo || undefined,
-          secondaryDocNo: v.latestInsurance.cocNo || undefined,
-          disbursementVoucherNo: v.latestInsurance.disbursementVoucherNo || undefined,
+          documentNo: activeIns.policyNo || undefined,
+          secondaryDocNo: activeIns.cocNo || undefined,
+          disbursementVoucherNo: activeIns.disbursementVoucherNo || undefined,
           vehicle: v,
         });
       }

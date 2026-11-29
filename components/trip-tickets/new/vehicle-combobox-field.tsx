@@ -9,6 +9,7 @@ import type { AvailableVehicleOption } from "@/types/trip-ticket.types";
 interface VehicleComboboxFieldProps {
   vehicles: AvailableVehicleOption[];
   value?: number;
+  excludeIds?: number[];
   onChange: (vehicleId: number, vehicle: AvailableVehicleOption) => void;
   onClear?: () => void;
   disabled?: boolean;
@@ -16,9 +17,16 @@ interface VehicleComboboxFieldProps {
   error?: boolean;
 }
 
+const AVAILABLE_VEHICLE_STATUSES = new Set([
+  "compliant_active",
+  "exempt_active",
+  "expiring_soon",
+]);
+
 export function VehicleComboboxField({
   vehicles = [],
   value,
+  excludeIds = [],
   onChange,
   onClear,
   disabled = false,
@@ -52,11 +60,18 @@ export function VehicleComboboxField({
     };
   }, [isOpen]);
 
+  const availableVehicles = useMemo(() => {
+    const excluded = new Set(excludeIds);
+    return vehicles.filter(
+      (v) => !excluded.has(v.id) && AVAILABLE_VEHICLE_STATUSES.has(v.status)
+    );
+  }, [vehicles, excludeIds]);
+
   // Filter vehicles
   const filteredVehicles = useMemo(() => {
-    if (!searchQuery.trim()) return vehicles;
+    if (!searchQuery.trim()) return availableVehicles;
     const q = searchQuery.toLowerCase().trim();
-    return vehicles.filter((v) => {
+    return availableVehicles.filter((v) => {
       const matchPlate = v.plateNo.toLowerCase().includes(q);
       const matchBrand = v.brand.toLowerCase().includes(q);
       const matchModel = v.model.toLowerCase().includes(q);
@@ -64,7 +79,7 @@ export function VehicleComboboxField({
       const matchOffice = (v.assignedOffice || "").toLowerCase().includes(q);
       return matchPlate || matchBrand || matchModel || matchType || matchOffice;
     });
-  }, [vehicles, searchQuery]);
+  }, [availableVehicles, searchQuery]);
 
   return (
     <div ref={containerRef} className="relative w-full">
@@ -125,7 +140,7 @@ export function VehicleComboboxField({
 
       {/* Dropdown Popover */}
       {isOpen && (
-        <div className="absolute z-50 left-0 top-full mt-1 w-full rounded-xl border border-border bg-card shadow-lg p-2 space-y-2 animate-in fade-in-0 zoom-in-95 duration-100">
+        <div className="absolute z-30 left-0 top-full mt-1 w-full rounded-xl border border-border bg-card shadow-lg p-2 space-y-2 animate-in fade-in-0 zoom-in-95 duration-100">
           {/* Search Box */}
           <div className="relative">
             <MagnifyingGlass className="size-3.5 absolute left-2.5 top-2.5 text-muted-foreground" />
@@ -182,6 +197,11 @@ export function VehicleComboboxField({
                         <span className="text-[11px] text-muted-foreground block truncate">
                           {veh.vehicleType} • {veh.assignedOffice || "PGSO Motorpool Pool"}
                         </span>
+                        {veh.upcomingScheduleLabel && (
+                          <span className="text-[10px] text-amber-600 dark:text-amber-400 block truncate font-medium mt-0.5">
+                            Scheduled: {veh.upcomingScheduleLabel}
+                          </span>
+                        )}
                       </div>
                     </div>
 

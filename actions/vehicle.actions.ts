@@ -13,4 +13,5 @@ export {
 export {
   updateVehicleStatusAction,
   createVehicleAction,
+  updateVehicleAction,
 } from "./vehicle/mutations.actions";

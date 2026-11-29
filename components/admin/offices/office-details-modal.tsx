@@ -157,8 +157,8 @@ export function OfficeDetailsModal({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl sm:max-w-3xl p-6 bg-card border-border max-h-[90vh] flex flex-col">
         <DialogHeader className="space-y-1 pb-2 border-b border-border shrink-0">
-          <div className="flex items-center justify-between gap-3 pr-6">
-            <div className="flex items-center gap-3 text-primary font-bold">
+          <div className="flex items-center justify-between gap-3 pr-6 min-w-0">
+            <div className="flex items-center gap-3 text-primary font-bold min-w-0 flex-1">
               {office.logoUrl ? (
                 <div className="size-10 rounded-lg overflow-hidden border border-border bg-white flex items-center justify-center shrink-0 p-1 shadow-2xs">
                   <Image
@@ -185,12 +185,12 @@ export function OfficeDetailsModal({
                   <Buildings className="size-5" />
                 </div>
               )}
-              <DialogTitle className="text-lg">
+              <DialogTitle className="text-lg truncate" title={office.officeName}>
                 {office.officeName}
               </DialogTitle>
             </div>
             {office.shortCode && (
-              <Badge variant="secondary" className="font-bold text-xs">
+              <Badge variant="secondary" className="font-bold text-xs shrink-0">
                 {office.shortCode}
               </Badge>
             )}

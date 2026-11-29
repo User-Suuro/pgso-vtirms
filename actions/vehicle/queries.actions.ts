@@ -7,6 +7,7 @@ import * as schema from "@/db/schema";
 import { checkDatabaseConnection } from "@/lib/db-health";
 import { VEHICLE_BRANDS } from "@/schemas/vehicle.schema";
 import { sanitizeFileUrl } from "@/lib/file-security";
+import { getVehicleActivityLogs } from "@/lib/vehicle-activity";
 import type { VehicleWithDetails, VehicleStatus } from "@/types/vehicle.types";
 import {
   calculateDaysRemaining,
@@ -280,19 +281,31 @@ export async function getVehicleByChassisOrIdAction(
     if (latestReg?.receiptFileId) fileIds.push(latestReg.receiptFileId);
     if (latestReg?.crFileId) fileIds.push(latestReg.crFileId);
     if (latestReg?.voucherFileId) fileIds.push(latestReg.voucherFileId);
+    if (latestReg?.obrFileId) fileIds.push(latestReg.obrFileId);
+    if (latestReg?.quotationFileId) fileIds.push(latestReg.quotationFileId);
     if (latestReg?.emissionFileId) fileIds.push(latestReg.emissionFileId);
     if (latestReg?.mvisrFileId) fileIds.push(latestReg.mvisrFileId);
     if (expiringReg?.receiptFileId) fileIds.push(expiringReg.receiptFileId);
     if (expiringReg?.crFileId) fileIds.push(expiringReg.crFileId);
     if (expiringReg?.voucherFileId) fileIds.push(expiringReg.voucherFileId);
+    if (expiringReg?.obrFileId) fileIds.push(expiringReg.obrFileId);
+    if (expiringReg?.quotationFileId) fileIds.push(expiringReg.quotationFileId);
     if (expiringReg?.emissionFileId) fileIds.push(expiringReg.emissionFileId);
     if (expiringReg?.mvisrFileId) fileIds.push(expiringReg.mvisrFileId);
     if (latestIns?.policyFileId) fileIds.push(latestIns.policyFileId);
     if (latestIns?.receiptFileId) fileIds.push(latestIns.receiptFileId);
     if (latestIns?.voucherFileId) fileIds.push(latestIns.voucherFileId);
+    if (latestIns?.obrFileId) fileIds.push(latestIns.obrFileId);
+    if (latestIns?.transmittalFileId) fileIds.push(latestIns.transmittalFileId);
+    if (latestIns?.quotationFileId) fileIds.push(latestIns.quotationFileId);
+    if (latestIns?.bankTransferFileId) fileIds.push(latestIns.bankTransferFileId);
     if (expiringIns?.policyFileId) fileIds.push(expiringIns.policyFileId);
     if (expiringIns?.receiptFileId) fileIds.push(expiringIns.receiptFileId);
     if (expiringIns?.voucherFileId) fileIds.push(expiringIns.voucherFileId);
+    if (expiringIns?.obrFileId) fileIds.push(expiringIns.obrFileId);
+    if (expiringIns?.transmittalFileId) fileIds.push(expiringIns.transmittalFileId);
+    if (expiringIns?.quotationFileId) fileIds.push(expiringIns.quotationFileId);
+    if (expiringIns?.bankTransferFileId) fileIds.push(expiringIns.bankTransferFileId);
 
     const fileMap = new Map<number, typeof schema.files.$inferSelect>();
     if (fileIds.length > 0) {
@@ -315,11 +328,19 @@ export async function getVehicleByChassisOrIdAction(
     const isInsComplete = expiringIns?.documentStatus === "complete" && (expiringIns?.status === "valid" || (insDaysRemaining !== undefined && insDaysRemaining > 0));
 
     let effectiveStatus: VehicleStatus = v.status as VehicleStatus;
-    if (v.status !== "under_repair" && v.status !== "inactive" && !isExempt) {
+    if (
+      v.status !== "under_repair" &&
+      v.status !== "inactive" &&
+      v.status !== "unserviceable" &&
+      v.status !== "condemned" &&
+      !isExempt
+    ) {
       if (!isRegComplete || !isInsComplete) {
         effectiveStatus = "expiring_soon";
       }
     }
+
+    const activityLogs = await getVehicleActivityLogs(v.id);
 
     return {
       id: v.id,
@@ -356,6 +377,7 @@ export async function getVehicleByChassisOrIdAction(
       latestInsurance: formatInsuranceInfo(latestIns, fileMap),
       expiringRegistration: formatRegistrationInfo(expiringReg, fileMap),
       expiringInsurance: formatInsuranceInfo(expiringIns, fileMap),
+      activityLogs,
     };
   } catch (err: unknown) {
     if (

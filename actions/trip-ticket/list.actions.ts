@@ -108,6 +108,7 @@ export async function getTripTicketsAction(): Promise<TripTicketsPageData> {
       tripRequestId: tt.tripRequestId,
       requestNumber: req.requestNumber,
       requestingOffice: req.requestingOffice,
+      isCivilianLending: Boolean(req.isCivilianLending),
       purpose: tt.purpose,
       destination: tt.destination,
       vehicleId: tt.vehicleId,
@@ -158,12 +159,14 @@ export async function getTripTicketsAction(): Promise<TripTicketsPageData> {
       veh: schema.vehicles,
       drv: schema.users,
       ris: schema.risIssuances,
+      liq: schema.tripLiquidations,
     })
     .from(schema.tripTickets)
     .innerJoin(schema.tripRequests, eq(schema.tripTickets.tripRequestId, schema.tripRequests.id))
     .leftJoin(schema.vehicles, eq(schema.tripTickets.vehicleId, schema.vehicles.id))
     .leftJoin(schema.users, eq(schema.tripTickets.driverId, schema.users.id))
     .leftJoin(schema.risIssuances, eq(schema.risIssuances.tripTicketId, schema.tripTickets.id))
+    .leftJoin(schema.tripLiquidations, eq(schema.tripLiquidations.tripTicketId, schema.tripTickets.id))
     .where(eq(schema.tripTickets.status, "completed_awaiting_liquidation"))
     .orderBy(desc(schema.tripTickets.updatedAt));
 
@@ -185,7 +188,7 @@ export async function getTripTicketsAction(): Promise<TripTicketsPageData> {
       : [];
 
   const liquidationDues: LiquidationDueRecord[] = liquidationDuesRaw.map(
-    ({ tt, req, veh, drv, ris }) => {
+    ({ tt, req, veh, drv, ris, liq }) => {
       const stops = stopsForDues
         .filter((s) => s.tripTicketId === tt.id || (s.tripRequestId && s.tripRequestId === tt.tripRequestId))
         .map((s) => ({
@@ -193,6 +196,7 @@ export async function getTripTicketsAction(): Promise<TripTicketsPageData> {
           tripTicketId: s.tripTicketId || tt.id,
           tripRequestId: s.tripRequestId || tt.tripRequestId || undefined,
           orderIndex: s.orderIndex,
+          tripDate: s.tripDate || undefined,
           fromPlace: s.fromPlace,
           toPlace: s.toPlace,
           departureTime: s.departureTime || undefined,
@@ -208,6 +212,7 @@ export async function getTripTicketsAction(): Promise<TripTicketsPageData> {
         requestNumber: req.requestNumber,
         travelOrderNo: tt.travelOrderNo || req.travelOrderNo || null,
         requestingOffice: req.requestingOffice,
+        isCivilianLending: Boolean(req.isCivilianLending),
         destination: tt.destination,
         purpose: tt.purpose,
         plateNo: veh?.plateNo || req.borrowedPlateNo || "Official Vehicle",
@@ -222,6 +227,7 @@ export async function getTripTicketsAction(): Promise<TripTicketsPageData> {
         departureDateTime: tt.departureDateTime ? new Date(tt.departureDateTime).toISOString() : null,
         returnDateTime: tt.returnDateTime ? new Date(tt.returnDateTime).toISOString() : null,
         odometerKm: veh?.odometerKm || 0,
+        hasRoSubmission: Boolean(liq),
         itineraryStops: stops,
       };
     }
@@ -304,6 +310,7 @@ export async function getTripTicketsAction(): Promise<TripTicketsPageData> {
       inArray(schema.vehicles.status, [
         "compliant_active",
         "exempt_active",
+        "expiring_soon",
       ])
     )
     .orderBy(schema.vehicles.plateNo);
@@ -375,6 +382,14 @@ export async function getTripTicketsAction(): Promise<TripTicketsPageData> {
  * Automatically filters out vehicles and drivers already assigned to sibling
  * convoy units or overlapping scheduled / in-transit dispatches.
  */
+function formatShortIsoLabel(iso: string): string {
+  if (!iso) return "";
+  const [y, m, d] = iso.split("-").map(Number);
+  if (!y || !m || !d) return iso;
+  const parsed = new Date(y, m - 1, d, 12, 0, 0);
+  return parsed.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+}
+
 export async function getCreateTripTicketOptionsAction(scheduleFilter?: {
   departureDate?: string;
   returnDate?: string;
@@ -388,49 +403,97 @@ export async function getCreateTripTicketOptionsAction(scheduleFilter?: {
     throw new Error("Database connection unavailable");
   }
 
-  const [officesRaw, vehiclesRaw, driversRaw, activeTickets] = await Promise.all([
-    db
-      .select({
-        id: schema.offices.id,
-        name: schema.offices.officeName,
-        shortCode: schema.offices.shortCode,
-      })
-      .from(schema.offices),
+  const [officesRaw, vehiclesRaw, driversRaw, activeTickets, queuedRequests] =
+    await Promise.all([
+      db
+        .select({
+          id: schema.offices.id,
+          name: schema.offices.officeName,
+          shortCode: schema.offices.shortCode,
+        })
+        .from(schema.offices),
 
-    db.select().from(schema.vehicles),
+      db.select().from(schema.vehicles),
 
-    db
-      .select()
-      .from(schema.users)
-      .where(
-        and(
-          eq(schema.users.role, "driver"),
-          eq(schema.users.isActive, true)
+      db
+        .select()
+        .from(schema.users)
+        .where(
+          and(
+            eq(schema.users.role, "driver"),
+            eq(schema.users.isActive, true)
+          )
+        ),
+
+      db
+        .select({
+          tt: schema.tripTickets,
+          req: schema.tripRequests,
+        })
+        .from(schema.tripTickets)
+        .innerJoin(
+          schema.tripRequests,
+          eq(schema.tripTickets.tripRequestId, schema.tripRequests.id)
         )
-      ),
+        .where(inArray(schema.tripTickets.status, ["in_transit", "scheduled"])),
 
-    db
-      .select({
-        tt: schema.tripTickets,
-        req: schema.tripRequests,
-      })
-      .from(schema.tripTickets)
-      .innerJoin(
-        schema.tripRequests,
-        eq(schema.tripTickets.tripRequestId, schema.tripRequests.id)
-      )
-      .where(inArray(schema.tripTickets.status, ["in_transit", "scheduled"])),
-  ]);
+      db
+        .select({
+          req: schema.tripRequests,
+        })
+        .from(schema.tripRequests)
+        .where(
+          inArray(schema.tripRequests.status, [
+            "pending_office_head",
+            "pending_executive",
+            "pending_dispatch",
+            "approved",
+          ])
+        ),
+    ]);
 
   const todayIso = toISODateOnly(new Date());
   const targetStart = scheduleFilter?.departureDate || todayIso;
-  const targetEnd = scheduleFilter?.returnDate || targetStart;
+  const targetEnd =
+    scheduleFilter?.returnDate && scheduleFilter.returnDate >= targetStart
+      ? scheduleFilter.returnDate
+      : targetStart;
   const cleanTargetTo = (scheduleFilter?.travelOrderNo || "").trim().toLowerCase();
 
   const busyVehicleIds = new Set<number>();
   const busyDriverIds = new Set<number>();
+  const ticketReqIds = new Set<number>();
+
+  const upcomingVehicleEntries = new Map<number, { start: string; label: string }[]>();
+  const upcomingDriverEntries = new Map<number, { start: string; label: string }[]>();
+
+  const pushUpcoming = (
+    map: Map<number, { start: string; label: string }[]>,
+    id: number | null | undefined,
+    startIso: string,
+    endIso: string,
+    refLabel: string
+  ) => {
+    if (!id || !startIso || endIso < todayIso) return;
+    const rangeText =
+      endIso > startIso
+        ? `${formatShortIsoLabel(startIso)}–${formatShortIsoLabel(endIso)}`
+        : formatShortIsoLabel(startIso);
+    const list = map.get(id) ?? [];
+    list.push({ start: startIso, label: `${rangeText} • ${refLabel}` });
+    map.set(id, list);
+  };
 
   for (const { tt, req } of activeTickets) {
+    ticketReqIds.add(tt.tripRequestId);
+
+    const otherStart = toISODateOnly(tt.departureDateTime || req.departureDate);
+    const otherEnd = toISODateOnly(tt.returnDateTime || req.returnDate) || otherStart;
+
+    pushUpcoming(upcomingVehicleEntries, tt.vehicleId, otherStart, otherEnd, tt.tripTicketNumber);
+    pushUpcoming(upcomingDriverEntries, tt.driverId, otherStart, otherEnd, tt.tripTicketNumber);
+    pushUpcoming(upcomingDriverEntries, tt.relayDriverId, otherStart, otherEnd, tt.tripTicketNumber);
+
     if (
       scheduleFilter?.excludeRequestId &&
       tt.tripRequestId === scheduleFilter.excludeRequestId
@@ -438,8 +501,6 @@ export async function getCreateTripTicketOptionsAction(scheduleFilter?: {
       continue;
     }
 
-    const otherStart = toISODateOnly(tt.departureDateTime || req.departureDate);
-    const otherEnd = toISODateOnly(tt.returnDateTime || req.returnDate) || otherStart;
     const otherTo = (tt.travelOrderNo || req.travelOrderNo || "")
       .trim()
       .toLowerCase();
@@ -450,17 +511,71 @@ export async function getCreateTripTicketOptionsAction(scheduleFilter?: {
       cleanTargetTo !== "emergency-dispatch-pending" &&
       otherTo === cleanTargetTo;
 
-    const overlapsSchedule = scheduleFilter
-      ? Boolean(otherStart && otherStart <= targetEnd && otherEnd >= targetStart)
-      : tt.status === "in_transit" &&
-        Boolean(otherStart && otherStart <= todayIso && otherEnd >= todayIso);
+    const overlapsSchedule = otherStart
+      ? otherStart <= targetEnd && otherEnd >= targetStart
+      : tt.status === "in_transit";
 
-    if (isSameConvoyTo || overlapsSchedule) {
+    if (tt.status === "in_transit" || isSameConvoyTo || overlapsSchedule) {
       if (tt.vehicleId) busyVehicleIds.add(tt.vehicleId);
       if (tt.driverId) busyDriverIds.add(tt.driverId);
       if (tt.relayDriverId) busyDriverIds.add(tt.relayDriverId);
     }
   }
+
+  for (const { req } of queuedRequests) {
+    if (ticketReqIds.has(req.id)) continue;
+
+    const otherStart = toISODateOnly(req.departureDate);
+    const otherEnd = toISODateOnly(req.returnDate) || otherStart;
+
+    pushUpcoming(
+      upcomingVehicleEntries,
+      req.requestedVehicleId,
+      otherStart,
+      otherEnd,
+      `${req.requestNumber} (Queued)`
+    );
+    pushUpcoming(
+      upcomingDriverEntries,
+      req.requestedDriverId,
+      otherStart,
+      otherEnd,
+      `${req.requestNumber} (Queued)`
+    );
+
+    if (
+      scheduleFilter?.excludeRequestId &&
+      req.id === scheduleFilter.excludeRequestId
+    ) {
+      continue;
+    }
+
+    const otherTo = (req.travelOrderNo || "").trim().toLowerCase();
+    const isSameConvoyTo =
+      Boolean(cleanTargetTo) &&
+      cleanTargetTo !== "follow-up to due" &&
+      cleanTargetTo !== "emergency-dispatch-pending" &&
+      otherTo === cleanTargetTo;
+
+    const overlapsSchedule = Boolean(
+      otherStart && otherStart <= targetEnd && otherEnd >= targetStart
+    );
+
+    if (isSameConvoyTo || overlapsSchedule) {
+      if (req.requestedVehicleId) busyVehicleIds.add(req.requestedVehicleId);
+      if (req.requestedDriverId) busyDriverIds.add(req.requestedDriverId);
+    }
+  }
+
+  const getNextLabel = (
+    map: Map<number, { start: string; label: string }[]>,
+    id: number
+  ): string | null => {
+    const list = map.get(id);
+    if (!list || list.length === 0) return null;
+    list.sort((a, b) => a.start.localeCompare(b.start));
+    return list[0].label;
+  };
 
   const compliantStatuses = new Set([
     "compliant_active",
@@ -484,9 +599,11 @@ export async function getCreateTripTicketOptionsAction(scheduleFilter?: {
       vehicleType: v.vehicleType,
       fuelType: v.fuelType,
       status: v.status,
+      officeId: v.officeId ?? null,
       assignedOffice: v.assignedOffice,
       odometerKm: v.odometerKm,
       fuelBalanceLiters: v.fuelBalanceLiters,
+      upcomingScheduleLabel: getNextLabel(upcomingVehicleEntries, v.id),
     }));
 
   const drivers: AvailableDriverOption[] = driversRaw
@@ -494,9 +611,19 @@ export async function getCreateTripTicketOptionsAction(scheduleFilter?: {
       if (scheduleFilter?.currentDriverId && d.id === scheduleFilter.currentDriverId) {
         return true;
       }
-      if (d.dutyStatus === "on_leave") return false;
+      const leaveStart = d.leaveStartDate ? toISODateOnly(d.leaveStartDate) : "";
+      const leaveEnd = d.leaveReturnDate ? toISODateOnly(d.leaveReturnDate) : "";
+      const isLeaveBlocked =
+        (d.dutyStatus === "on_leave" || Boolean(leaveStart && leaveEnd)) &&
+        (!leaveStart && !leaveEnd
+          ? true
+          : (!leaveStart || leaveStart <= targetEnd) &&
+            (!leaveEnd || leaveEnd >= targetStart));
+      if (isLeaveBlocked) return false;
+
       const expIso = d.licenseExpiry ? toISODateOnly(d.licenseExpiry) : "";
       if (expIso && expIso < todayIso) return false;
+      if (d.dutyStatus === "on_duty") return false;
       return !busyDriverIds.has(d.id);
     })
     .map((d) => ({
@@ -504,9 +631,14 @@ export async function getCreateTripTicketOptionsAction(scheduleFilter?: {
       fullName: d.fullName,
       employeeId: d.employeeId,
       dutyStatus: d.dutyStatus,
+      officeId: d.officeId ?? null,
+      capitolOffice: d.capitolOffice,
       licenseNo: d.licenseNo,
       licenseExpiry: d.licenseExpiry ? String(d.licenseExpiry) : null,
       employmentType: d.employmentType,
+      leaveStartDate: d.leaveStartDate ? toISODateOnly(d.leaveStartDate) : null,
+      leaveReturnDate: d.leaveReturnDate ? toISODateOnly(d.leaveReturnDate) : null,
+      upcomingScheduleLabel: getNextLabel(upcomingDriverEntries, d.id),
     }));
 
   return {

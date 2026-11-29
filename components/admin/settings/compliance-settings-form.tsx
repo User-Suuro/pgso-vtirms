@@ -102,6 +102,8 @@ export function ComplianceSettingsForm({
   onSettingsUpdated,
 }: ComplianceSettingsFormProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [pendingSettingsData, setPendingSettingsData] =
+    useState<SystemSettingsFormData | null>(null);
   const [isResetting, setIsResetting] = useState(false);
   const [isResetModalOpen, setIsResetModalOpen] = useState(false);
 
@@ -157,7 +159,13 @@ export function ComplianceSettingsForm({
     }
   }
 
-  async function onSubmit(data: SystemSettingsFormData) {
+  function onSubmit(data: SystemSettingsFormData) {
+    setPendingSettingsData(data);
+  }
+
+  async function executeConfirmedSettingsSave() {
+    if (!pendingSettingsData) return;
+    const data = pendingSettingsData;
     setIsSubmitting(true);
     const toastId = toast.loading("Saving settings...", {
       description: "Applying compliance window policies...",
@@ -165,6 +173,7 @@ export function ComplianceSettingsForm({
 
     try {
       const result = await updateSystemSettingsAction(data);
+      setPendingSettingsData(null);
 
       if (!result.success) {
         toast.dismiss(toastId);
@@ -183,6 +192,7 @@ export function ComplianceSettingsForm({
         onSettingsUpdated(result.settings);
       }
     } catch (error: unknown) {
+      setPendingSettingsData(null);
       toast.dismiss(toastId);
       toast.error("Unexpected Error", {
         description:
@@ -872,6 +882,19 @@ export function ComplianceSettingsForm({
           cancelText="Cancel"
           isLoading={isResetting}
           onConfirm={handleResetToDefaults}
+        />
+
+        <ConfirmationModal
+          isOpen={pendingSettingsData !== null}
+          onOpenChange={(open) => {
+            if (!open && !isSubmitting) setPendingSettingsData(null);
+          }}
+          title="Save System Settings?"
+          description={`Apply compliance windows (${pendingSettingsData?.renewalWindowMonths ?? 3} mo renewal window, ${pendingSettingsData?.expiringThresholdDays ?? 30}d warning, max ${pendingSettingsData?.maxConvoyVehicles ?? 5} convoy units) and Daet fuel pricing (Diesel ₱${pendingSettingsData?.fuelPriceDiesel ?? defaultDiesel}/L, Gas ₱${pendingSettingsData?.fuelPriceGasoline ?? defaultGasoline}/L)?`}
+          confirmText="Confirm & Save Settings"
+          variant="primary"
+          isLoading={isSubmitting}
+          onConfirm={executeConfirmedSettingsSave}
         />
       </CardContent>
     </Card>

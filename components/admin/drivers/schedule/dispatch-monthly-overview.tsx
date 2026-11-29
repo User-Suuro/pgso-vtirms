@@ -38,8 +38,10 @@ export function DispatchMonthlyOverview({
   days: initialDays,
   onSwitchToDayView,
 }: DispatchMonthlyOverviewProps) {
-  // Default: October 2026 (matching system current local time)
-  const [activeMonth, setActiveMonth] = useState<Date>(new Date(2026, 9, 1));
+  const todayDate = useMemo(() => new Date(), []);
+  const [activeMonth, setActiveMonth] = useState<Date>(
+    () => new Date(todayDate.getFullYear(), todayDate.getMonth(), 1)
+  );
   const [selectedDay, setSelectedDay] = useState<{
     dayNumber: number;
     monthName: string;
@@ -66,7 +68,8 @@ export function DispatchMonthlyOverview({
   };
 
   const handleJumpToToday = () => {
-    setActiveMonth(new Date(2026, 9, 1));
+    const now = new Date();
+    setActiveMonth(new Date(now.getFullYear(), now.getMonth(), 1));
   };
 
   const monthData = useMemo(() => {
@@ -76,14 +79,13 @@ export function DispatchMonthlyOverview({
     const firstDayOfWeek = new Date(year, month, 1).getDay(); // 0 = Sun
     const monthName = new Intl.DateTimeFormat("en-US", { month: "long" }).format(activeMonth);
 
-    const isCurrentOctober2026 = year === 2026 && month === 9;
+    const isCurrentMonth =
+      year === todayDate.getFullYear() && month === todayDate.getMonth();
 
     const days = [];
     for (let d = 1; d <= totalDays; d++) {
-      const isToday = isCurrentOctober2026 && d === 17;
-      const matchedInitial = isCurrentOctober2026
-        ? initialDays.find((item) => item.dayNumber === d)
-        : null;
+      const isToday = isCurrentMonth && d === todayDate.getDate();
+      const matchedInitial = initialDays.find((item) => item.dayNumber === d);
       const tripCount = matchedInitial?.tripCount || 0;
       const missions = matchedInitial?.missions || [];
       const standbyDrivers = matchedInitial?.standbyDrivers || [];
@@ -171,7 +173,12 @@ export function DispatchMonthlyOverview({
             onClick={handleJumpToToday}
             className="h-8 px-3 text-xs font-semibold text-primary hover:bg-primary/10 cursor-pointer"
           >
-            Jump to Current Month (October 2026)
+            Jump to Current Month (
+            {new Intl.DateTimeFormat("en-US", {
+              month: "long",
+              year: "numeric",
+            }).format(todayDate)}
+            )
           </Button>
         </div>
 

@@ -37,7 +37,7 @@ import {
   returnGoExecutiveSchema,
   type ReturnGoExecutiveInput,
 } from "@/schemas/go.schema";
-import type { GoQueueRecord } from "@/types/go.types";
+import type { GoPendingConvoyNotice, GoQueueRecord } from "@/types/go.types";
 
 interface ApproveModalProps {
   item: GoQueueRecord | null;
@@ -46,7 +46,7 @@ interface ApproveModalProps {
   signatureImageUrl?: string | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSuccess?: () => void;
+  onSuccess?: (pendingConvoyNotice?: GoPendingConvoyNotice | null) => void;
 }
 
 export function GoApproveSignModal({
@@ -88,7 +88,7 @@ export function GoApproveSignModal({
       }
       toast.success("Executive Sign-Off Recorded", { description: res.message });
       onOpenChange(false);
-      onSuccess?.();
+      onSuccess?.(res.pendingConvoyNotice ?? null);
       router.refresh();
     } finally {
       setIsSubmitting(false);
@@ -436,8 +436,8 @@ export function GoSignatureStampModal({
           <WalkinFileUploadBox
             compact
             imageOnly
-            label="Upload Transparent Signature Stamp (PNG, JPG, WEBP)"
-            placeholder="Attach digital e-signature image (PNG/JPG/WEBP only)"
+            label="Signature Photo"
+            placeholder="Upload photo on paper — crop & auto-clean included"
             value={uploadedScan}
             onUploaded={(meta) => setUploadedScan(meta)}
             onClear={() => setUploadedScan(null)}
@@ -482,6 +482,80 @@ export function GoSignatureStampModal({
               </Button>
             )}
           </div>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+interface ConvoyPendingModalProps {
+  notice: GoPendingConvoyNotice | null;
+  onClose: () => void;
+}
+
+export function GoConvoyPendingModal({ notice, onClose }: ConvoyPendingModalProps) {
+  const router = useRouter();
+  if (!notice || notice.remainingUnits.length === 0) return null;
+
+  const firstNext = notice.remainingUnits[0];
+  const remainingCount = notice.remainingUnits.length;
+
+  return (
+    <Dialog
+      open={Boolean(notice)}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+    >
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle className="text-base font-bold">
+            Other Convoy Vehicle{remainingCount > 1 ? "s" : ""} Still Pending Sign-Off
+          </DialogTitle>
+          <DialogDescription className="text-xs">
+            Travel Order <span className="font-mono font-bold text-primary">{notice.travelOrderNo}</span>{" "}
+            still has {remainingCount} companion convoy unit{remainingCount > 1 ? "s" : ""} awaiting Governor&apos;s Office / PA signature.
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="space-y-2 text-xs">
+          {notice.remainingUnits.map((unit) => (
+            <div
+              key={unit.requestId}
+              className="p-3 rounded-lg border border-border bg-muted/20 flex items-center justify-between gap-2"
+            >
+              <div className="min-w-0">
+                <p className="font-mono font-bold text-primary">{unit.identifier}</p>
+                <p className="text-[11px] text-muted-foreground truncate">{unit.vehicleLabel}</p>
+              </div>
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/10 text-amber-700 border border-amber-500/20 shrink-0">
+                Pending Sign-Off
+              </span>
+            </div>
+          ))}
+        </div>
+
+        <DialogFooter className="gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={onClose}
+            className="text-xs font-semibold cursor-pointer"
+          >
+            Dismiss / Stay Here
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            onClick={() => {
+              onClose();
+              router.push(firstNext.href);
+            }}
+            className="text-xs font-bold cursor-pointer"
+          >
+            Review Next Unit ({firstNext.identifier})
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

@@ -1,21 +1,28 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useSingleFormError } from "@/hooks/use-single-form-error";
 import {
+  Camera,
+  CircleNotch,
   Eye,
   EyeSlash,
   Key,
   Phone,
+  Trash,
   UserCircle,
   WarningCircle,
 } from "@phosphor-icons/react/dist/ssr";
 import { toast } from "@/lib/toast";
 import { formatPhContactNumber } from "@/lib/format-phone";
 import { Button } from "@/components/ui/button";
+import {
+  notifyOwnAvatarUpdated,
+  UserAvatar,
+} from "@/components/shared/user-avatar";
 import {
   Dialog,
   DialogContent,
@@ -35,9 +42,13 @@ import {
 import { Input } from "@/components/ui/input";
 import {
   changeOwnPasswordAction,
+  removeOwnAvatarAction,
   updateOwnContactAction,
+  uploadOwnAvatarAction,
 } from "@/actions/auth.actions";
 import {
+  ALLOWED_AVATAR_MIME_TYPES,
+  AVATAR_MAX_BYTES,
   changeOwnPasswordSchema,
   updateOwnContactSchema,
   type ChangeOwnPasswordInput,
@@ -52,6 +63,7 @@ interface ProfileContactModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   defaultTab?: ProfileModalTab;
+  passwordOnly?: boolean;
 }
 
 /**
@@ -63,20 +75,24 @@ export function ProfileContactModal({
   open,
   onOpenChange,
   defaultTab = "contact",
+  passwordOnly = false,
 }: ProfileContactModalProps) {
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState<ProfileModalTab>(defaultTab);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [tabOverride, setTabOverride] = useState<ProfileModalTab | null>(null);
   const [showCurrentPassword, setShowCurrentPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [passwordAlert, setPasswordAlert] = useState<string | null>(null);
+  const [avatarOverride, setAvatarOverride] = useState<string | null | undefined>(
+    undefined
+  );
+  const [avatarError, setAvatarError] = useState<string | null>(null);
+  const [isAvatarUpdating, setIsAvatarUpdating] = useState(false);
 
-  useEffect(() => {
-    if (open) {
-      setActiveTab(defaultTab);
-      setPasswordAlert(null);
-    }
-  }, [open, defaultTab]);
+  const activeTab = passwordOnly ? "password" : (tabOverride ?? defaultTab);
+  const avatarUrlState =
+    avatarOverride !== undefined ? avatarOverride : (user.avatarUrl ?? null);
 
   const contactForm = useForm<UpdateOwnContactInput>({
     resolver: zodResolver(updateOwnContactSchema),
@@ -100,13 +116,95 @@ export function ProfileContactModal({
 
   const isContactSubmitting = contactForm.formState.isSubmitting;
   const isPasswordSubmitting = passwordForm.formState.isSubmitting;
-  const isBusy = isContactSubmitting || isPasswordSubmitting;
+  const isBusy = isContactSubmitting || isPasswordSubmitting || isAvatarUpdating;
+
+  const handleAvatarSelected = async (
+    event: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+
+    setAvatarError(null);
+
+    if (
+      !ALLOWED_AVATAR_MIME_TYPES.includes(
+        file.type as (typeof ALLOWED_AVATAR_MIME_TYPES)[number]
+      )
+    ) {
+      setAvatarError("Upload a JPG, PNG, or WEBP profile picture.");
+      return;
+    }
+
+    if (file.size > AVATAR_MAX_BYTES) {
+      setAvatarError("Profile picture must be 2 MB or smaller.");
+      return;
+    }
+
+    setIsAvatarUpdating(true);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      const res = await uploadOwnAvatarAction(formData);
+      if (!res.success) {
+        const msg = res.error || "Unable to update profile picture.";
+        setAvatarError(msg);
+        toast.error("Upload Failed", { description: msg });
+        return;
+      }
+
+      setAvatarOverride(res.avatarUrl ?? null);
+      notifyOwnAvatarUpdated(
+        user.employeeId || user.email,
+        res.avatarUrl ?? null
+      );
+      toast.success("Profile Picture Updated", {
+        description: res.message || "Your profile photo has been saved.",
+      });
+      router.refresh();
+    } catch {
+      const msg = "Unable to upload profile picture right now.";
+      setAvatarError(msg);
+      toast.error("Upload Failed", { description: msg });
+    } finally {
+      setIsAvatarUpdating(false);
+    }
+  };
+
+  const handleAvatarRemove = async () => {
+    setAvatarError(null);
+    setIsAvatarUpdating(true);
+    try {
+      const res = await removeOwnAvatarAction();
+      if (!res.success) {
+        const msg = res.error || "Unable to remove profile picture.";
+        setAvatarError(msg);
+        toast.error("Remove Failed", { description: msg });
+        return;
+      }
+      setAvatarOverride(null);
+      notifyOwnAvatarUpdated(user.employeeId || user.email, null);
+      toast.success("Profile Picture Removed", {
+        description: res.message || "Profile picture reset to initials.",
+      });
+      router.refresh();
+    } catch {
+      const msg = "Unable to remove profile picture right now.";
+      setAvatarError(msg);
+      toast.error("Remove Failed", { description: msg });
+    } finally {
+      setIsAvatarUpdating(false);
+    }
+  };
 
   const handleClose = (nextOpen: boolean) => {
     if (!nextOpen) {
       contactForm.clearErrors();
       passwordForm.reset();
+      setTabOverride(null);
       setPasswordAlert(null);
+      setAvatarOverride(undefined);
+      setAvatarError(null);
       setShowCurrentPassword(false);
       setShowNewPassword(false);
       setShowConfirmPassword(false);
@@ -186,46 +284,124 @@ export function ProfileContactModal({
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-base font-bold">
-            <UserCircle className="size-5 text-primary shrink-0" />
-            <span>Profile &amp; Account Security</span>
+            {passwordOnly ? (
+              <Key className="size-5 text-primary shrink-0" />
+            ) : (
+              <UserCircle className="size-5 text-primary shrink-0" />
+            )}
+            <span>
+              {passwordOnly
+                ? "Change Account Password"
+                : "Profile & Account Security"}
+            </span>
           </DialogTitle>
           <DialogDescription className="text-xs">
-            Manage your provincial contact details and sign-in password.
+            {passwordOnly
+              ? "Update your sign-in password for security."
+              : "Manage your provincial contact details and sign-in password."}
           </DialogDescription>
         </DialogHeader>
 
-        <div className="grid grid-cols-2 gap-1 p-1 rounded-lg bg-muted border border-border">
-          <button
-            type="button"
-            onClick={() => setActiveTab("contact")}
-            disabled={isBusy}
-            className={`h-9 px-3 rounded-md text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer ${
-              activeTab === "contact"
+        {!passwordOnly && (
+          <div className="grid grid-cols-2 gap-1 p-1 rounded-lg bg-muted border border-border">
+            <button
+              type="button"
+              onClick={() => setTabOverride("contact")}
+              disabled={isBusy}
+              className={`h-9 px-3 rounded-md text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer ${activeTab === "contact"
                 ? "bg-card text-foreground shadow-2xs"
                 : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            <Phone className="size-4 shrink-0" />
-            <span>Profile &amp; Contact</span>
-          </button>
+                }`}
+            >
+              <Phone className="size-4 shrink-0" />
+              <span>Profile &amp; Contact</span>
+            </button>
 
-          <button
-            type="button"
-            onClick={() => setActiveTab("password")}
-            disabled={isBusy}
-            className={`h-9 px-3 rounded-md text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer ${
-              activeTab === "password"
+            <button
+              type="button"
+              onClick={() => setTabOverride("password")}
+              disabled={isBusy}
+              className={`h-9 px-3 rounded-md text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer ${activeTab === "password"
                 ? "bg-card text-foreground shadow-2xs"
                 : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            <Key className="size-4 shrink-0" />
-            <span>Change Password</span>
-          </button>
-        </div>
+                }`}
+            >
+              <Key className="size-4 shrink-0" />
+              <span>Change Password</span>
+            </button>
+          </div>
+        )}
 
         {activeTab === "contact" ? (
           <div className="space-y-4 text-xs">
+            {/* Profile Picture Upload */}
+            <div className="p-3 rounded-lg border border-border bg-card flex items-center gap-4">
+              <UserAvatar
+                name={user.name}
+                avatarText={user.avatarText}
+                avatarUrl={avatarUrlState}
+                className="size-16 text-lg border border-border shadow-xs"
+                fallbackClassName="bg-primary text-primary-foreground"
+              />
+              <div className="flex-1 min-w-0 space-y-2">
+                <div>
+                  <p className="text-xs font-bold text-foreground">
+                    Profile Picture
+                  </p>
+                  <p className="text-[11px] text-muted-foreground">
+                    JPG, PNG, or WEBP &bull; Max 2 MB
+                  </p>
+                </div>
+
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={handleAvatarSelected}
+                  disabled={isBusy}
+                  className="hidden"
+                />
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={isBusy}
+                    onClick={() => fileInputRef.current?.click()}
+                    className="h-8 px-3 text-xs font-semibold gap-1.5 cursor-pointer"
+                  >
+                    {isAvatarUpdating ? (
+                      <CircleNotch className="size-3.5 animate-spin" />
+                    ) : (
+                      <Camera className="size-3.5" />
+                    )}
+                    <span>{avatarUrlState ? "Change Photo" : "Upload Photo"}</span>
+                  </Button>
+
+                  {avatarUrlState && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      disabled={isBusy}
+                      onClick={handleAvatarRemove}
+                      className="h-8 px-2.5 text-xs font-semibold text-destructive hover:text-destructive hover:bg-destructive/10 gap-1 cursor-pointer"
+                    >
+                      <Trash className="size-3.5" />
+                      <span>Remove</span>
+                    </Button>
+                  )}
+                </div>
+
+                {avatarError && (
+                  <p className="text-xs font-medium text-destructive">
+                    {avatarError}
+                  </p>
+                )}
+              </div>
+            </div>
+
             <div className="p-3 rounded-lg border border-border bg-muted/30 grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1">
                 <p className="text-muted-foreground font-medium">Full Name</p>

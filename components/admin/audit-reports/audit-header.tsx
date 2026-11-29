@@ -3,16 +3,12 @@
 import Link from "next/link";
 import { ClipboardText, Download, CaretRight, ChartBar } from "@phosphor-icons/react/dist/ssr";
 import { Button } from "@/components/ui/button";
+import { exportCsvAndOpenPrintTab } from "@/lib/export-print";
 import { toast } from "@/lib/toast";
 import type { AuditEventItem } from "@/types/audit.types";
 
 interface AuditHeaderProps {
   events?: AuditEventItem[];
-}
-
-function escapeCsvCell(value: string): string {
-  const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
-  return `"${safe.replace(/"/g, '""')}"`;
 }
 
 export function AuditHeader({ events = [] }: AuditHeaderProps) {
@@ -25,35 +21,35 @@ export function AuditHeader({ events = [] }: AuditHeaderProps) {
     }
 
     const headers = ["Event ID", "Timestamp", "Module", "Severity", "Action", "Performed By", "Target Entity", "Details"];
-    const rows = events.map((event) =>
-      [
-        event.id,
-        event.timestamp,
-        event.module,
-        event.severity,
-        event.action,
-        event.performedBy,
-        event.targetEntity,
-        event.details,
-      ]
-        .map((cell) => escapeCsvCell(String(cell ?? "")))
-        .join(",")
-    );
+    const rows = events.map((event) => [
+      event.id,
+      event.timestamp,
+      event.module,
+      event.severity,
+      event.action,
+      event.performedBy,
+      event.targetEntity,
+      event.details,
+    ]);
 
-    const csvContent = [headers.map(escapeCsvCell).join(","), ...rows].join("\n");
-    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `pgso-vtirms-audit-log-${new Date().toISOString().slice(0, 10)}.csv`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-
-    toast.success("Audit Log Exported", {
-      description: `Downloaded ${events.length} audit log records as CSV.`,
+    const { openedPrintTab } = exportCsvAndOpenPrintTab({
+      filename: `pgso-vtirms-audit-log-${new Date().toISOString().slice(0, 10)}.csv`,
+      title: "System Audit Reports & Security Ledger",
+      subtitle: `${events.length} recorded administrative and compliance operations`,
+      headers,
+      rows,
+      orientation: "landscape",
     });
+
+    if (openedPrintTab) {
+      toast.success("Audit Report Preview Opened", {
+        description: `Opened ${events.length} audit log records in a new tab with Download PDF and Download CSV options.`,
+      });
+    } else {
+      toast.info("Pop-ups Blocked", {
+        description: "Allow pop-ups for this site to open the audit report preview tab.",
+      });
+    }
   }
 
   return (
@@ -102,7 +98,7 @@ export function AuditHeader({ events = [] }: AuditHeaderProps) {
             className="h-10 px-4 text-xs font-semibold gap-2 border-border bg-card hover:bg-muted text-foreground cursor-pointer shrink-0"
           >
             <Download className="size-4" />
-            <span>Export CSV</span>
+            <span>Export Report</span>
           </Button>
         </div>
       </div>

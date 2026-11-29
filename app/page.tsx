@@ -7,7 +7,14 @@ import { hasSuperAdminAction } from "@/actions/auth.actions";
 
 export const instant = false;
 
-export default async function Home() {
+export default async function Home({
+  searchParams,
+}: {
+  searchParams?: Promise<{ deactivated?: string }>;
+}) {
+  const params = searchParams ? await searchParams : {};
+  const deactivatedNotice = params?.deactivated === "1";
+
   const dbStatus = await checkDatabaseConnection();
   if (!dbStatus.isConnected) {
     redirect("/unavailable");
@@ -42,7 +49,10 @@ export default async function Home() {
       <div className="h-1.5 w-full bg-primary shrink-0" aria-hidden="true" />
       <div className="flex-1 flex flex-col items-center justify-center p-4 sm:p-6">
         {hasSuperAdmin ? (
-          <LoginForm initialRememberedUsername={rememberedUsername} />
+          <LoginForm
+            initialRememberedUsername={rememberedUsername}
+            deactivatedNotice={deactivatedNotice}
+          />
         ) : (
           <SetupAdminForm />
         )}

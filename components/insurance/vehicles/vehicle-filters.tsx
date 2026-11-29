@@ -71,7 +71,7 @@ export function VehicleFilters({
           value={selectedCategory}
           items={CATEGORY_ITEMS}
           onValueChange={(val) => {
-            if (val !== null) onCategoryChange(val);
+            if (val && val !== selectedCategory) onCategoryChange(val);
           }}
         >
           <SelectTrigger aria-label="Filter by vehicle category">
@@ -93,7 +93,7 @@ export function VehicleFilters({
           value={selectedStatus}
           items={STATUS_ITEMS}
           onValueChange={(val) => {
-            if (val !== null) onStatusChange(val);
+            if (val && val !== selectedStatus) onStatusChange(val);
           }}
         >
           <SelectTrigger aria-label="Filter by vehicle status">

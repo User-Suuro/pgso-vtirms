@@ -196,6 +196,7 @@ export interface RoRequestRecord {
   fuelLabel: string;
   fuelLiters: number;
   fuelType?: string;
+  risNetIssuedNote?: string | null;
   risNumber: string | null;
   hasFuelIssued: boolean;
   travelOrderFileId?: number | null;
@@ -264,6 +265,7 @@ export interface RoFleetDriverRecord {
   id: number;
   fullName: string;
   employeeId: string;
+  avatarUrl?: string | null;
   employmentType: string;
   dutyStatus: string;
   dutyLabel: string;

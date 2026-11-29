@@ -114,7 +114,12 @@ export function FileUpload({
       return false;
     }
 
-    if (fileType === "document" && file.type.startsWith("image/")) {
+    const allowsImages =
+      fileType === "image" ||
+      fileType === "any" ||
+      Boolean(effectiveAccept?.includes("image"));
+
+    if (fileType === "document" && !allowsImages && file.type.startsWith("image/")) {
       const msg = `Please select a document file (.pdf, .docx, .xlsx, .csv).`;
       setLocalError(msg);
       toast.error("Invalid Document Format", { description: msg });
@@ -133,6 +138,7 @@ export function FileUpload({
       setPreviewUrl(null);
     }
 
+    setImageLoadError(false);
     setInternalFile(file);
     onChange(file);
     return true;
@@ -169,9 +175,24 @@ export function FileUpload({
   }
 
   const activeError = externalError || localError;
-  const currentFileName = internalFile?.name || (existingUrl ? "Current Attached Asset" : null);
+  const hasNewFile = Boolean(internalFile);
+  const isPdfLoadFallback =
+    (fileType === "any" || fileType === "document") &&
+    !hasNewFile &&
+    Boolean(existingUrl) &&
+    imageLoadError;
+  const showMissingWarning =
+    imageLoadError &&
+    !isPdfLoadFallback &&
+    !hasNewFile &&
+    fileType === "image";
+  const currentFileName =
+    internalFile?.name ||
+    (existingUrl ? (fileType === "image" ? "Current Attached Asset" : "Current Attached Document") : null);
   const currentFileSize = internalFile ? formatBytes(internalFile.size) : null;
-  const isImage = fileType === "image" || Boolean(internalFile?.type.startsWith("image/")) || Boolean(existingUrl);
+  const shouldRenderImagePreview = hasNewFile
+    ? Boolean(internalFile?.type.startsWith("image/") && previewUrl)
+    : Boolean(existingUrl && fileType === "image");
 
   const defaultPlaceholder =
     placeholder ||
@@ -220,7 +241,7 @@ export function FileUpload({
             activeError && "border-destructive/60 bg-destructive/5"
           )}
         >
-          {isImage && (previewUrl || existingUrl) ? (
+          {shouldRenderImagePreview ? (
             <div
               className={cn(
                 "rounded-lg overflow-hidden border border-border bg-muted/40 flex items-center justify-center shrink-0 shadow-2xs p-0.5",
@@ -234,7 +255,7 @@ export function FileUpload({
                 </div>
               ) : (
                 <Image
-                  src={previewUrl || existingUrl || ""}
+                  src={(hasNewFile ? previewUrl : existingUrl) || ""}
                   alt="File preview"
                   width={compact ? 48 : 64}
                   height={compact ? 48 : 64}
@@ -259,17 +280,17 @@ export function FileUpload({
             <p
               className={cn(
                 "text-xs sm:text-sm font-bold truncate",
-                imageLoadError ? "text-amber-600 dark:text-amber-400" : "text-foreground"
+                showMissingWarning ? "text-amber-600 dark:text-amber-400" : "text-foreground"
               )}
             >
-              {imageLoadError ? "Uploaded File Missing on Storage" : currentFileName}
+              {showMissingWarning ? "Uploaded File Missing on Storage" : currentFileName}
             </p>
             <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
               {currentFileSize && (
                 <span className="font-mono">{currentFileSize}</span>
               )}
               {currentFileSize && <span>•</span>}
-              {imageLoadError ? (
+              {showMissingWarning ? (
                 <span className="text-amber-600 dark:text-amber-400 font-medium">Re-upload to replace</span>
               ) : (
                 <span className="text-primary font-medium">Ready</span>

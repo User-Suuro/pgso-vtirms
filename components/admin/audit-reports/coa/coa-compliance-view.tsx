@@ -26,6 +26,8 @@ import {
 import { CoaHeader } from "@/components/admin/audit-reports/coa/coa-header";
 import { CoaKpis } from "@/components/admin/audit-reports/coa/coa-kpis";
 import { CoaReportDetailDialog } from "@/components/admin/audit-reports/coa/coa-report-detail-dialog";
+import { exportCsvAndOpenPrintTab } from "@/lib/export-print";
+import { toast } from "@/lib/toast";
 import type {
   CoaDriverLogRow,
   CoaExpiryForecastRow,
@@ -137,46 +139,197 @@ export function CoaComplianceView({ data }: CoaComplianceViewProps) {
       : data.availableMonths.find((m) => m.value === selectedMonth)?.label || selectedMonth;
 
   function handleExportCsv() {
-    const headers = [
-      "Plate No",
-      "Vehicle",
-      "Office",
-      "Fiscal Month",
-      "Fuel (L)",
-      "Est Outlay (PHP)",
-      "Distance (km)",
-      "Efficiency (km/L)",
-      "Trip Tickets / RIS",
-    ];
-    const rows = filteredFuel.map((row) => {
-      const rate = row.fuelType.toLowerCase().includes("gas")
-        ? data.gasolineRate
-        : data.dieselRate;
-      const cost = (row.litersConsumed * rate).toFixed(2);
-      const eff = row.litersConsumed > 0 ? (row.distanceKm / row.litersConsumed).toFixed(2) : "0.00";
-      return [
-        row.plateNo,
-        `"${row.vehicleLabel}"`,
-        `"${row.officeName}"`,
-        `"${row.monthLabel}"`,
-        row.litersConsumed.toFixed(1),
-        cost,
-        String(row.distanceKm),
-        eff,
-        `"${row.tripTicketRef} (${row.risRef})"`,
-      ].join(",");
-    });
+    if (activeTab === "fuel") {
+      if (filteredFuel.length === 0) {
+        toast.info("No Fuel Rows to Export", {
+          description: "Adjust your filters or Fiscal Period to include records.",
+        });
+        return;
+      }
+      const headers = [
+        "Plate No",
+        "Vehicle",
+        "Office",
+        "Fiscal Month",
+        "Fuel (L)",
+        "Est Outlay (PHP)",
+        "Distance (km)",
+        "Efficiency (km/L)",
+        "Trip Tickets / RIS",
+      ];
+      const rows = filteredFuel.map((row) => {
+        const rate = row.fuelType.toLowerCase().includes("gas")
+          ? data.gasolineRate
+          : data.dieselRate;
+        const cost = (row.litersConsumed * rate).toFixed(2);
+        const eff = row.litersConsumed > 0 ? (row.distanceKm / row.litersConsumed).toFixed(2) : "0.00";
+        return [
+          row.plateNo,
+          row.vehicleLabel,
+          row.officeName,
+          row.monthLabel,
+          row.litersConsumed.toFixed(1),
+          cost,
+          String(row.distanceKm),
+          eff,
+          `${row.tripTicketRef} (${row.risRef})`,
+        ];
+      });
+      const { openedPrintTab } = exportCsvAndOpenPrintTab({
+        filename: `coa-fleet-fuel-report-${selectedMonth}.csv`,
+        title: "COA Monthly Fuel Consumption & Distance Report",
+        subtitle: `Period: ${activeMonthLabel} • COA Circular 75-6`,
+        metrics: [
+          { label: "Total Fuel", value: `${fuelSummary.totalLiters.toFixed(1)} L` },
+          { label: "Est. Outlay", value: formatPeso(fuelSummary.totalCost) },
+          { label: "Distance Logged", value: `${fuelSummary.totalKm.toLocaleString()} km` },
+          { label: "Fleet Efficiency", value: `${fuelSummary.avgEfficiency} km/L` },
+        ],
+        headers,
+        rows,
+        orientation: "landscape",
+      });
+      if (openedPrintTab) {
+        toast.success("COA Fuel Report Preview Opened", {
+          description: "Opened preview in a new tab with Download PDF and Download CSV options.",
+        });
+      } else {
+        toast.info("Pop-ups Blocked", {
+          description: "Allow pop-ups for this site to open the report preview tab.",
+        });
+      }
+      return;
+    }
 
-    const csv = [headers.join(","), ...rows].join("\n");
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `coa-fleet-fuel-report-${selectedMonth}.csv`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    if (activeTab === "expiry") {
+      if (filteredExpiry.length === 0) {
+        toast.info("No Renewal Forecast Rows to Export");
+        return;
+      }
+      const headers = [
+        "Renewal Window",
+        "Scheduled Units",
+        "Plate Numbers",
+        "Est. LTO MVUC (PHP)",
+        "Est. GSIS Premium (PHP)",
+        "Projected Total (PHP)",
+        "Status",
+      ];
+      const rows = filteredExpiry.map((row) => [
+        row.windowLabel,
+        `${row.vehicleCount} Units`,
+        row.platesSummary,
+        row.estimatedLtoCost.toFixed(2),
+        row.estimatedGsisCost.toFixed(2),
+        (row.estimatedLtoCost + row.estimatedGsisCost).toFixed(2),
+        row.statusLabel,
+      ]);
+      const { openedPrintTab } = exportCsvAndOpenPrintTab({
+        filename: `coa-lto-gsis-renewal-forecast.csv`,
+        title: "COA LTO Registration & GSIS Insurance Budget Forecast",
+        subtitle: "Projected statutory fleet renewal outlays",
+        headers,
+        rows,
+        orientation: "landscape",
+      });
+      if (openedPrintTab) {
+        toast.success("Renewal Forecast Preview Opened", {
+          description: "Opened preview in a new tab with Download PDF and Download CSV options.",
+        });
+      } else {
+        toast.info("Pop-ups Blocked", {
+          description: "Allow pop-ups for this site to open the report preview tab.",
+        });
+      }
+      return;
+    }
+
+    if (activeTab === "office") {
+      if (filteredOffices.length === 0) {
+        toast.info("No Office Utilization Rows to Export");
+        return;
+      }
+      const headers = [
+        "Office Code",
+        "Capitol Requesting Office",
+        "Missions",
+        "Fuel (L)",
+        "Est. Outlay (PHP)",
+        "Utilization",
+        "Sample Trip Tickets",
+      ];
+      const rows = filteredOffices.map((row) => [
+        row.officeCode,
+        row.officeName,
+        String(row.tripsCount),
+        row.litersConsumed.toFixed(1),
+        (row.litersConsumed * data.dieselRate).toFixed(2),
+        row.statusLabel,
+        row.sampleTripTickets,
+      ]);
+      const { openedPrintTab } = exportCsvAndOpenPrintTab({
+        filename: `coa-office-utilization-report.csv`,
+        title: "Capitol Office Travel Frequency & Fuel Outlay",
+        subtitle: `Period: ${activeMonthLabel}`,
+        headers,
+        rows,
+        orientation: "landscape",
+      });
+      if (openedPrintTab) {
+        toast.success("Office Utilization Preview Opened", {
+          description: "Opened preview in a new tab with Download PDF and Download CSV options.",
+        });
+      } else {
+        toast.info("Pop-ups Blocked", {
+          description: "Allow pop-ups for this site to open the report preview tab.",
+        });
+      }
+      return;
+    }
+
+    if (filteredDrivers.length === 0) {
+      toast.info("No Driver Logs to Export");
+      return;
+    }
+    const headers = [
+      "Employee ID",
+      "Driver Name",
+      "Station",
+      "Assigned Unit",
+      "Missions",
+      "Duty Hours",
+      "Distance (km)",
+      "Rating",
+      "Duty Status",
+    ];
+    const rows = filteredDrivers.map((row) => [
+      row.employeeId,
+      row.driverName,
+      row.stationLabel,
+      row.assignedUnit,
+      String(row.missionsCount),
+      String(row.dutyHours),
+      String(row.distanceKm),
+      row.ratingAverage !== null ? `${row.ratingAverage.toFixed(1)} (${row.ratingCount})` : "No ratings",
+      row.dutyStatusLabel,
+    ]);
+    const { openedPrintTab } = exportCsvAndOpenPrintTab({
+      filename: `coa-driver-operational-logs.csv`,
+      title: "Driver Operational Hours, Mileage & Ratings",
+      subtitle: "COA Circular 75-6 Personnel Utilization Summary",
+      headers,
+      rows,
+      orientation: "landscape",
+    });
+    if (openedPrintTab) {
+      toast.success("Driver Log Preview Opened", {
+        description: "Opened preview in a new tab with Download PDF and Download CSV options.",
+      });
+    } else {
+      toast.info("Pop-ups Blocked", {
+        description: "Allow pop-ups for this site to open the report preview tab.",
+      });
+    }
   }
 
   // Columns: Tab 1 (COA Monthly Fuel & Distance)

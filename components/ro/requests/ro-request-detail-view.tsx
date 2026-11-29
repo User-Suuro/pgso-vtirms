@@ -22,6 +22,7 @@ import { Button } from "@/components/ui/button";
 import { ApprovalTimelineCard } from "@/components/shared/approval-timeline-card";
 import { DocumentPreviewModal } from "@/components/shared/document-preview-modal";
 import { ReadinessPills } from "@/components/shared/readiness-pills";
+import { PassengerChips } from "@/components/shared/passenger-chips";
 import {
   RoHeadApproveModal,
   RoHeadReturnModal,
@@ -57,8 +58,12 @@ export function RoRequestDetailView({ data }: RoRequestDetailViewProps) {
   ]
     .filter(Boolean)
     .join(" • ");
+  const totalSteps = Math.max(2, data.timeline.length);
   const doneCount = data.timeline.filter((t) => t.tone === "done").length;
-  const progressWidth = `${Math.min(100, Math.max(12, Math.round((doneCount / 4) * 100)))}%`;
+  const progressWidth = `${Math.min(
+    100,
+    Math.max(0, Math.round((Math.max(0, doneCount - 1) / (totalSteps - 1)) * 100))
+  )}%`;
 
   return (
     <div className="space-y-6">
@@ -177,14 +182,15 @@ export function RoRequestDetailView({ data }: RoRequestDetailViewProps) {
       {/* 2-Column Detail Workspace */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <div className="lg:col-span-8 space-y-5">
-          {/* 4-Step Progress Stepper */}
+          {/* 5-Step Progress Stepper */}
           <section className="rounded-xl border border-border bg-card p-4 sm:p-6 shadow-2xs">
-            <div className="relative grid grid-cols-4 gap-2 max-w-4xl mx-auto">
-              <div className="absolute top-5 left-[12%] right-[12%] h-0.5 bg-border z-0" />
-              <div
-                className="absolute top-5 left-[12%] h-0.5 bg-primary z-0 transition-all duration-300"
-                style={{ width: progressWidth }}
-              />
+            <div className="relative grid grid-cols-5 gap-2 max-w-4xl mx-auto">
+              <div className="absolute top-5 left-[10%] right-[10%] h-0.5 bg-border z-0 overflow-hidden">
+                <div
+                  className="h-full bg-primary transition-all duration-300"
+                  style={{ width: progressWidth }}
+                />
+              </div>
               {data.timeline.map((step, idx) => (
                 <div key={step.label} className="relative z-10 flex flex-col items-center gap-2">
                   <div className="rounded-full bg-card">
@@ -242,7 +248,9 @@ export function RoRequestDetailView({ data }: RoRequestDetailViewProps) {
               <div className="space-y-1">
                 <p className="text-muted-foreground font-medium">Travel Schedule</p>
                 <p className="font-semibold font-mono text-foreground">
-                  {data.departureDateLabel} &bull; {data.departureTimeLabel}
+                  {data.returnDateIso && data.returnDateIso !== data.departureDateIso
+                    ? `${data.departureDateLabel} (${data.departureTimeRaw}) → ${data.returnDateLabel} (${data.returnTimeRaw})`
+                    : `${data.departureDateLabel} • ${data.departureTimeLabel}`}
                 </p>
               </div>
               <div className="space-y-1">
@@ -266,11 +274,10 @@ export function RoRequestDetailView({ data }: RoRequestDetailViewProps) {
                   Purpose &amp; Authorized Passengers ({data.passengerCount})
                 </p>
                 <p className="text-foreground leading-relaxed">{data.purpose}</p>
-                {data.passengerNames && (
-                  <p className="text-muted-foreground text-[11px]">
-                    Passengers: {data.passengerNames}
-                  </p>
-                )}
+                <PassengerChips
+                  raw={data.passengerNames}
+                  fallbackName={data.requesterName}
+                />
               </div>
             </div>
             {/* Official Approval & Sign-Off Chain */}
@@ -287,7 +294,7 @@ export function RoRequestDetailView({ data }: RoRequestDetailViewProps) {
                     <span
                       className={`size-2 rounded-full ${
                         data.officeHeadApprovedAtLabel
-                          ? "bg-emerald-500"
+                          ? "bg-primary"
                           : "bg-amber-500"
                       }`}
                     />
@@ -313,7 +320,7 @@ export function RoRequestDetailView({ data }: RoRequestDetailViewProps) {
                     <span
                       className={`size-2 rounded-full ${
                         data.executiveApprovedAtLabel || Boolean(data.tripTicketNumber)
-                          ? "bg-emerald-500"
+                          ? "bg-primary"
                           : "bg-amber-500"
                       }`}
                     />
@@ -340,7 +347,7 @@ export function RoRequestDetailView({ data }: RoRequestDetailViewProps) {
                     <span
                       className={`size-2 rounded-full ${
                         data.dispatchedAtLabel || Boolean(data.risNumber)
-                          ? "bg-emerald-500"
+                          ? "bg-primary"
                           : "bg-muted-foreground/40"
                       }`}
                     />
@@ -371,6 +378,11 @@ export function RoRequestDetailView({ data }: RoRequestDetailViewProps) {
                 <p className="font-mono font-bold text-base text-foreground">
                   {data.fuelLabel}
                 </p>
+                {data.risNetIssuedNote && (
+                  <p className="text-[11px] text-muted-foreground">
+                    {data.risNetIssuedNote}
+                  </p>
+                )}
               </div>
               <div className="p-3.5 rounded-lg border border-border bg-muted/20 space-y-1">
                 <p className="text-muted-foreground">

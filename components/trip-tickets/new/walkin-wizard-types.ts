@@ -21,6 +21,7 @@ export type WalkInUnitDraft = WalkInConvoyUnitInput & {
   extDriverMode: "own" | "external";
   extIrpCleared: boolean;
   reliefEnabled: boolean;
+  fuelManuallyEdited?: boolean;
   consentScan?: UploadedScanMeta | null;
   orcrScan?: UploadedScanMeta | null;
   licenseScan?: UploadedScanMeta | null;

@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { toast } from "@/lib/toast";
 import { getUserActivityStatus } from "@/lib/format-last-active";
 import { toggleUserStatusAction } from "@/actions/user.actions";
+import { UserAvatar } from "@/components/shared/user-avatar";
 
 interface UserDetailsHeaderProps {
   user: {
@@ -22,6 +23,7 @@ interface UserDetailsHeaderProps {
     updatedAt: string;
     createdAt?: string;
     capitolOffice?: string;
+    avatarUrl?: string | null;
   };
 }
 
@@ -161,9 +163,13 @@ export function UserDetailsHeader({ user }: UserDetailsHeaderProps) {
       {/* Profile Header Banner */}
       <div className="p-4 sm:p-5 rounded-xl border border-border bg-card shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-center gap-3.5 min-w-0">
-          <div className="size-11 sm:size-12 rounded-xl bg-muted text-muted-foreground border border-border flex items-center justify-center font-bold text-base uppercase shrink-0">
-            {user.fullName.slice(0, 2)}
-          </div>
+          <UserAvatar
+            name={user.fullName}
+            avatarText={user.fullName.slice(0, 2).toUpperCase()}
+            avatarUrl={user.avatarUrl}
+            className="size-11 sm:size-12 rounded-xl text-base border border-border"
+            fallbackClassName="bg-muted text-muted-foreground"
+          />
 
           <div className="space-y-1 min-w-0">
             <div className="flex flex-wrap items-center gap-2">

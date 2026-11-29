@@ -80,7 +80,7 @@ export function EmployeeCredentialsSection() {
                   type="tel"
                   inputMode="tel"
                   maxLength={20}
-                  placeholder="e.g. 0919-552-3341 or +63 919 552 3341"
+                  placeholder="e.g. 0919-552-3341 or +63-919-552-3341"
                   onChange={(event) => {
                     field.onChange(formatPhContactNumber(event.target.value));
                   }}

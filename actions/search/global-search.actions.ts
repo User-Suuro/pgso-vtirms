@@ -146,7 +146,11 @@ export async function globalSearchAction(rawQuery: string): Promise<GlobalSearch
       .limit(15);
 
     directDriverRows = directDriverRows
-      .filter((u) => u.isDriver || u.role === "driver")
+      .filter(
+        (u) =>
+          u.role === "driver" ||
+          (u.isDriver && Boolean(u.licenseNo && u.licenseNo.trim()))
+      )
       .slice(0, 8);
 
     for (const d of directDriverRows) {

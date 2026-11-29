@@ -14,6 +14,8 @@ export interface TopHeaderUser {
   name: string;
   role: string;
   avatarText?: string;
+  avatarUrl?: string | null;
+  signatureImageUrl?: string | null;
   roleKey?: AppUserRole;
   employeeId?: string;
   email?: string;
@@ -51,6 +53,8 @@ export interface DispatchRecord {
  */
 export const DEFAULT_ADMIN_NAV_LINKS: NavLinkItem[] = [
   { label: "Dashboard", href: "/dashboard" },
+  { label: "Trip Tickets", href: "/trip-tickets" },
+  { label: "Dispatch", href: "/dispatch" },
   { label: "User Management", href: "/users" },
   { label: "Vehicle Management", href: "/vehicles" },
   { label: "Driver Management", href: "/drivers" },

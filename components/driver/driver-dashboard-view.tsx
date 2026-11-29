@@ -18,6 +18,7 @@ import {
 import { toast } from "@/lib/toast";
 import { Button } from "@/components/ui/button";
 import { DriverPwaBridge } from "@/components/driver/driver-pwa-bridge";
+import { UserAvatar } from "@/components/shared/user-avatar";
 import { startDriverTripAction } from "@/actions/driver-portal.actions";
 import {
   enqueueOfflineDriverAction,
@@ -147,9 +148,14 @@ export function DriverDashboardView({
       {/* Driver Summary Strip */}
       <section className="rounded-xl border border-border bg-card p-4 sm:p-5 shadow-2xs flex items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="size-11 rounded-full bg-primary text-primary-foreground font-bold text-sm flex items-center justify-center shrink-0">
-            {profile.avatarText}
-          </div>
+          <UserAvatar
+            name={profile.fullName}
+            avatarText={profile.avatarText}
+            avatarUrl={profile.avatarUrl}
+            syncKey={profile.employeeId || profile.email}
+            className="size-11 text-sm border border-border shadow-2xs"
+            fallbackClassName="bg-primary text-primary-foreground"
+          />
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <p className="text-sm sm:text-base font-bold text-foreground truncate">
@@ -315,14 +321,10 @@ export function DriverDashboardView({
                 </Button>
               )}
 
-              {(activeIsStarted || activeIsQueuedCompleted || !activeTrip.isStartLocked) && (
+              {(activeIsStarted || activeIsQueuedCompleted) && (
                 <Link
                   href={`/driver/trips/${encodeURIComponent(activeTrip.tripTicketNumber)}/log`}
-                  className={`w-full h-11 px-4 rounded-lg font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-2 transition-colors ${
-                    activeIsStarted || activeIsQueuedCompleted
-                      ? "bg-primary text-primary-foreground hover:bg-primary/90 shadow-xs"
-                      : "border border-primary/30 bg-primary/5 text-primary hover:bg-primary/10"
-                  }`}
+                  className="w-full h-11 px-4 rounded-lg font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-2 transition-colors bg-primary text-primary-foreground hover:bg-primary/90 shadow-xs"
                 >
                   <ClipboardText className="size-4" />
                   <span>Log Stops, Odometer, Fuel &amp; Signatures</span>
@@ -343,10 +345,14 @@ export function DriverDashboardView({
         </section>
       ) : (
         <section className="rounded-xl border border-border bg-card p-6 text-center space-y-2 shadow-2xs">
-          <CheckCircle className="size-8 text-emerald-600 mx-auto" />
-          <p className="text-sm font-bold text-foreground">No Active Trip Right Now</p>
+          <CheckCircle className="size-8 text-primary mx-auto" />
+          <p className="text-sm font-bold text-foreground">
+            {upcomingTrips.length > 0 ? "No Active Trip Today" : "No Active Trip Right Now"}
+          </p>
           <p className="text-xs text-muted-foreground">
-            New Trip Tickets assigned to you by PGSO TTP will appear here automatically.
+            {upcomingTrips.length > 0
+              ? `Next scheduled dispatch starts on ${upcomingTrips[0].departureDateLabel} (${upcomingTrips[0].startTimeLabel}). View full trip details under My Upcoming Trips below.`
+              : "New Trip Tickets assigned to you by PGSO TTP will appear here automatically."}
           </p>
         </section>
       )}
@@ -416,13 +422,23 @@ export function DriverDashboardView({
                     </span>
                   </div>
                   <p className="text-xs text-muted-foreground font-mono truncate">
-                    {trip.tripTicketNumber} &bull; {trip.vehiclePlate}
+                    {trip.tripTicketNumber} &bull; {trip.vehiclePlate} &bull; {trip.allocatedFuelLabel}
                   </p>
                 </div>
 
                 <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-border bg-muted/40 text-[11px] font-semibold text-muted-foreground shrink-0">
-                  <Clock className="size-3" />
-                  <span>{trip.isRelayDriver ? "Relay" : "Standby"}</span>
+                  {trip.isStartLocked ? (
+                    <Lock className="size-3" />
+                  ) : (
+                    <Clock className="size-3" />
+                  )}
+                  <span>
+                    {trip.isRelayDriver
+                      ? "Relay"
+                      : trip.scheduleFlag === "upcoming_future"
+                        ? `Unlocks ${trip.departureDateLabel}`
+                        : "Standby"}
+                  </span>
                 </span>
               </Link>
             ))}

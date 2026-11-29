@@ -16,13 +16,20 @@ import {
 import { Button } from "@/components/ui/button";
 import {
   GoApproveSignModal,
+  GoConvoyPendingModal,
   GoReturnRequestModal,
   GoSignatureStampModal,
 } from "@/components/go/shared/go-decision-modals";
 import { RoRequestStatusPill } from "@/components/ro/shared/ro-request-badges";
+import {
+  clusterByTravelOrder,
+  getGroupableTravelOrderKey,
+  type WithConvoyGroupMeta,
+} from "@/lib/convoy-grouping";
 import type {
   GoApprovalsPageData,
   GoBucket,
+  GoPendingConvoyNotice,
   GoQueueRecord,
   GoRequestCategory,
 } from "@/types/go.types";
@@ -46,29 +53,73 @@ export function GoApprovalsView({
   const [returnTarget, setReturnTarget] = useState<GoQueueRecord | null>(null);
   const [returnOpen, setReturnOpen] = useState(false);
   const [stampOpen, setStampOpen] = useState(false);
+  const [convoyNotice, setConvoyNotice] = useState<GoPendingConvoyNotice | null>(null);
 
   const filteredItems = useMemo(() => {
-    return data.items.filter((item) => {
+    const filtered = data.items.filter((item) => {
       if (item.bucket !== activeBucket) return false;
       if (categoryFilter !== "all" && item.category !== categoryFilter) return false;
       return true;
     });
+    return clusterByTravelOrder(filtered, (r) => r.travelOrderNo);
   }, [data.items, activeBucket, categoryFilter]);
 
-  const columns: DataGridColumn<GoQueueRecord>[] = [
+  const columns: DataGridColumn<WithConvoyGroupMeta<GoQueueRecord>>[] = [
     {
       id: "identifier",
       header: "Ticket / Ref",
       accessorKey: "identifier",
       sortable: true,
-      cell: (item) => (
-        <div>
-          <div className="font-mono text-sm font-medium text-primary">
-            {item.identifier}
-          </div>
-          <div className="text-xs text-muted-foreground">{item.departureDateLabel}</div>
-        </div>
-      ),
+      cellOverflowVisible: true,
+      className: "relative",
+      cell: (item, _index, visibleRows) => {
+        const myTo = getGroupableTravelOrderKey(item.travelOrderNo);
+        const idx = visibleRows ? visibleRows.indexOf(item) : -1;
+        const prevTo =
+          idx > 0 && visibleRows
+            ? getGroupableTravelOrderKey(visibleRows[idx - 1].travelOrderNo)
+            : "";
+        const nextTo =
+          idx >= 0 && visibleRows && idx < visibleRows.length - 1
+            ? getGroupableTravelOrderKey(visibleRows[idx + 1].travelOrderNo)
+            : "";
+        const hasAbove = Boolean(myTo && prevTo === myTo);
+        const hasBelow = Boolean(myTo && nextTo === myTo);
+        const isConnected = hasAbove || hasBelow;
+
+        return (
+          <>
+            {isConnected && (
+              <span
+                className={`absolute left-2 sm:left-3 w-0.5 bg-primary z-10 pointer-events-none ${
+                  hasAbove && hasBelow
+                    ? "-top-px -bottom-px"
+                    : hasBelow
+                      ? "top-4 -bottom-px"
+                      : "-top-px bottom-4"
+                }`}
+                aria-hidden="true"
+              />
+            )}
+            <div className={isConnected ? "pl-3 min-w-0 space-y-0.5" : "min-w-0 space-y-0.5"}>
+              <div className="font-mono text-sm font-medium text-primary truncate">
+                {item.identifier}
+              </div>
+              <div className="text-[11px] font-mono text-muted-foreground truncate">
+                {item.travelOrderNo ? `TO: ${item.travelOrderNo} • ` : ""}
+                {item.departureDateLabel}
+              </div>
+              {item.convoyBadge && (
+                <div className="pt-0.5">
+                  <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-blue-50 text-primary border border-blue-200 dark:bg-blue-500/10 dark:border-blue-500/20 whitespace-nowrap">
+                    {item.convoyBadge}
+                  </span>
+                </div>
+              )}
+            </div>
+          </>
+        );
+      },
     },
     {
       id: "requestingOffice",
@@ -268,6 +319,16 @@ export function GoApprovalsView({
         signatureImageUrl={data.signatureImageUrl}
         open={approveOpen}
         onOpenChange={setApproveOpen}
+        onSuccess={(notice) => {
+          if (notice && notice.remainingUnits.length > 0) {
+            setConvoyNotice(notice);
+          }
+        }}
+      />
+
+      <GoConvoyPendingModal
+        notice={convoyNotice}
+        onClose={() => setConvoyNotice(null)}
       />
 
       <GoReturnRequestModal

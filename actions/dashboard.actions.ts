@@ -47,20 +47,26 @@ export async function getDashboardStatsAction(): Promise<DashboardStats> {
     const pendingAlerts = Math.max(alertVehicles.length, alertRegistrations.length);
 
     // Query real active dispatches from the database
-    const activeTtRows = await db
-      .select({
-        tt: schema.tripTickets,
-        req: schema.tripRequests,
-        veh: schema.vehicles,
-        drv: schema.users,
-      })
-      .from(schema.tripTickets)
-      .innerJoin(schema.tripRequests, eq(schema.tripTickets.tripRequestId, schema.tripRequests.id))
-      .leftJoin(schema.vehicles, eq(schema.tripTickets.vehicleId, schema.vehicles.id))
-      .leftJoin(schema.users, eq(schema.tripTickets.driverId, schema.users.id))
-      .where(inArray(schema.tripTickets.status, ["in_transit", "scheduled"]))
-      .orderBy(desc(schema.tripTickets.createdAt))
-      .limit(10);
+    const [activeTtCountRows, activeTtRows] = await Promise.all([
+      db
+        .select({ id: schema.tripTickets.id })
+        .from(schema.tripTickets)
+        .where(inArray(schema.tripTickets.status, ["in_transit", "scheduled"])),
+      db
+        .select({
+          tt: schema.tripTickets,
+          req: schema.tripRequests,
+          veh: schema.vehicles,
+          drv: schema.users,
+        })
+        .from(schema.tripTickets)
+        .innerJoin(schema.tripRequests, eq(schema.tripTickets.tripRequestId, schema.tripRequests.id))
+        .leftJoin(schema.vehicles, eq(schema.tripTickets.vehicleId, schema.vehicles.id))
+        .leftJoin(schema.users, eq(schema.tripTickets.driverId, schema.users.id))
+        .where(inArray(schema.tripTickets.status, ["in_transit", "scheduled"]))
+        .orderBy(desc(schema.tripTickets.createdAt))
+        .limit(10),
+    ]);
 
     const recentDispatches: DispatchRecord[] = activeTtRows.map(({ tt, req, veh, drv }) => ({
       tripTicketNumber: tt.tripTicketNumber,
@@ -75,7 +81,7 @@ export async function getDashboardStatsAction(): Promise<DashboardStats> {
     }));
 
     return {
-      activeDispatches: recentDispatches.length,
+      activeDispatches: activeTtCountRows.length,
       totalOffices: allOffices.length,
       pendingAlerts,
       totalUsers: allUsers.length,

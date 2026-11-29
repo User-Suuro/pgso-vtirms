@@ -9,6 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { exportCsvAndOpenPrintTab } from "@/lib/export-print";
 import { toast } from "@/lib/toast";
 import type { CoaInspectItem } from "@/types/coa-report.types";
 
@@ -20,10 +21,69 @@ interface CoaReportDetailDialogProps {
 export function CoaReportDetailDialog({ item, onClose }: CoaReportDetailDialogProps) {
   function handleExportItem() {
     if (!item) return;
-    toast.success("COA Record Summary Exported", {
-      description: `Prepared ${item.refCode} compliance extract for archival.`,
+    const safeSlug = (item.refCode || "record")
+      .toLowerCase()
+      .replace(/[^a-z0-9_-]+/g, "-");
+    const { openedPrintTab } = exportCsvAndOpenPrintTab({
+      filename: `coa-extract-${safeSlug}.csv`,
+      title: item.title,
+      subtitle: item.subtitle,
+      metrics: [
+        { label: item.metric1Label, value: item.metric1Value },
+        { label: item.metric2Label, value: item.metric2Value },
+        { label: item.metric3Label, value: item.metric3Value },
+        { label: "Audit Status", value: item.statusLabel },
+      ],
+      sections: [
+        {
+          heading: "COA Compliance Record Details",
+          rows: [
+            { label: "Record Title", value: item.title },
+            { label: "Period / Scope", value: item.subtitle },
+            { label: item.metric1Label, value: item.metric1Value },
+            { label: item.metric2Label, value: item.metric2Value },
+            { label: item.metric3Label, value: item.metric3Value },
+            { label: "Audit Status", value: item.statusLabel },
+          ],
+        },
+      ],
+      headers: [
+        "Title",
+        "Period / Scope",
+        item.metric1Label,
+        item.metric2Label,
+        item.metric3Label,
+        "Audit Status",
+        "COA Reference",
+        "Audit Basis & Notes",
+      ],
+      rows: [
+        [
+          item.title,
+          item.subtitle,
+          item.metric1Value,
+          item.metric2Value,
+          item.metric3Value,
+          item.statusLabel,
+          item.refCode,
+          item.notes,
+        ],
+      ],
+      notes: item.notes,
+      referenceLabel: "COA Circular 75-6 Reference",
+      referenceCode: item.refCode,
     });
-    onClose();
+
+    if (openedPrintTab) {
+      toast.success("COA Extract Preview Opened", {
+        description: `Opened ${item.refCode} preview in a new tab with Download PDF and Download CSV options.`,
+      });
+      onClose();
+    } else {
+      toast.info("Pop-ups Blocked", {
+        description: "Allow pop-ups for this site to open the extract preview tab.",
+      });
+    }
   }
 
   return (

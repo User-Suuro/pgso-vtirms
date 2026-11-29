@@ -1,6 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   ArrowRight,
@@ -9,13 +11,24 @@ import {
   CheckCircle,
   ClipboardText,
   Clock,
+  Eye,
   GasPump,
   Lock,
   MapPin,
+  Play,
   Users,
   WarningCircle,
 } from "@phosphor-icons/react/dist/ssr";
+import { toast } from "@/lib/toast";
+import { Button } from "@/components/ui/button";
+import { DocumentPreviewModal } from "@/components/shared/document-preview-modal";
 import { DriverPwaBridge } from "@/components/driver/driver-pwa-bridge";
+import { startDriverTripAction } from "@/actions/driver-portal.actions";
+import {
+  enqueueOfflineDriverAction,
+  useNetworkOnlineStatus,
+  useOfflineDriverQueue,
+} from "@/lib/driver-offline";
 import type { DriverPortalData, DriverPortalTrip } from "@/types/driver-portal.types";
 
 interface DriverTripDetailsViewProps {
@@ -32,10 +45,63 @@ export function DriverTripDetailsView({
   portalData,
   userId,
 }: DriverTripDetailsViewProps) {
+  const router = useRouter();
+  const isOnline = useNetworkOnlineStatus();
+  const queue = useOfflineDriverQueue(userId);
+  const [isStarting, setIsStarting] = useState(false);
+  const [previewDoc, setPreviewDoc] = useState<{
+    title: string;
+    url: string;
+    fileName?: string | null;
+  } | null>(null);
+
+  const isStartedOffline = queue.some(
+    (q) => q.type === "start_trip" && q.tripTicketId === trip.tripTicketId
+  );
+  const canLogFieldTrip = trip.status !== "scheduled" || isStartedOffline;
   const isLockedClosed =
+    trip.status === "completed_awaiting_liquidation" ||
     trip.status === "liquidated_closed" ||
     trip.status === "cancelled_pre_issuance" ||
     trip.status === "voided_post_issuance";
+
+  const handleStartTrip = async () => {
+    if (trip.isStartLocked) {
+      toast.error("Dispatch Window Locked", {
+        description:
+          trip.scheduleFlagReason ||
+          "Coordinate with PGSO TTP to reschedule the travel date before starting.",
+      });
+      return;
+    }
+
+    if (!isOnline) {
+      enqueueOfflineDriverAction(userId, {
+        id: `start-${trip.tripTicketId}`,
+        type: "start_trip",
+        tripTicketId: trip.tripTicketId,
+        tripTicketNumber: trip.tripTicketNumber,
+        createdAt: new Date().toISOString(),
+      });
+      toast.info("Trip Started Offline", {
+        description: `${trip.tripTicketNumber} queued locally. You can now log stops, odometer, fuel, and signatures.`,
+      });
+      return;
+    }
+
+    try {
+      setIsStarting(true);
+      const res = await startDriverTripAction({ tripTicketId: trip.tripTicketId });
+      if (!res.success) {
+        toast.error("Unable to Start Trip", { description: res.error });
+        return;
+      }
+      toast.success("Trip Started", { description: res.message });
+      router.refresh();
+    } finally {
+      setIsStarting(false);
+    }
+  };
 
   return (
     <div className="max-w-2xl mx-auto space-y-5 pb-10">
@@ -92,21 +158,21 @@ export function DriverTripDetailsView({
             </p>
           </div>
 
-          <div className="grid grid-cols-2 gap-3 p-3 rounded-lg border border-border bg-muted/20">
-            <div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-lg border border-border bg-muted/20">
+            <div className="flex flex-col justify-between gap-1">
               <span className="text-[11px] text-muted-foreground flex items-center gap-1">
-                <Clock className="size-3.5 text-primary" />
+                <Clock className="size-3.5 text-primary shrink-0" />
                 <span>Authorized Start Time</span>
               </span>
-              <span className="font-mono font-bold text-foreground text-sm block mt-0.5">
+              <span className="font-mono font-bold text-foreground text-sm">
                 {trip.startTimeLabel}
               </span>
             </div>
-            <div>
-              <span className="text-[11px] text-muted-foreground block">
+            <div className="flex flex-col justify-between gap-1">
+              <span className="text-[11px] text-muted-foreground">
                 Expected Return Time
               </span>
-              <span className="font-mono font-bold text-foreground text-sm block mt-0.5">
+              <span className="font-mono font-bold text-foreground text-sm">
                 {trip.returnTimeLabel}
               </span>
             </div>
@@ -152,28 +218,184 @@ export function DriverTripDetailsView({
 
         <div className="p-4 sm:p-6 divide-y divide-border text-xs">
           <div className="pb-3 flex items-center justify-between gap-3">
-            <span className="text-muted-foreground">Vehicle Unit</span>
-            <span className="font-semibold text-foreground text-right">
+            <span className="text-muted-foreground shrink-0">Vehicle Unit</span>
+            <span className="font-semibold text-foreground text-right min-w-0 truncate">
               {trip.vehicleLabel}
             </span>
           </div>
           <div className="py-3 flex items-center justify-between gap-3">
-            <span className="text-muted-foreground flex items-center gap-1.5">
-              <GasPump className="size-3.5" />
-              <span>Fuel (RIS {trip.risNumber ? `#${trip.risNumber}` : "Issued"})</span>
+            <span className="text-muted-foreground flex items-center gap-1.5 min-w-0">
+              <GasPump className="size-3.5 shrink-0" />
+              <span className="truncate">
+                Fuel ({trip.risNumber ? trip.risNumber : "RIS Issued"})
+              </span>
             </span>
-            <span className="font-mono font-bold text-emerald-700 dark:text-emerald-300">
-              {trip.allocatedFuelLabel}
-            </span>
+            <div className="text-right shrink-0">
+              <span className="font-mono font-bold text-emerald-700 dark:text-emerald-300 whitespace-nowrap block">
+                {trip.allocatedFuelLabel}
+              </span>
+              {trip.risNetIssuedNote && (
+                <span className="text-[11px] text-muted-foreground block">
+                  {trip.risNetIssuedNote}
+                </span>
+              )}
+            </div>
           </div>
-          <div className="pt-3 flex items-center justify-between gap-3">
-            <span className="text-muted-foreground">Starting Odometer</span>
-            <span className="font-mono font-bold text-foreground">
+          <div className="py-3 flex items-center justify-between gap-3">
+            <span className="text-muted-foreground shrink-0">Starting Odometer</span>
+            <span className="font-mono font-bold text-foreground text-right whitespace-nowrap shrink-0">
               {trip.startingOdometer.toLocaleString("en-US")} km
             </span>
           </div>
+          {trip.primaryDriverName && (
+            <div className="py-3 flex items-center justify-between gap-3">
+              <span className="text-muted-foreground shrink-0">Main Driver</span>
+              <span className="font-semibold text-foreground text-right min-w-0 truncate">
+                {trip.primaryDriverName}
+              </span>
+            </div>
+          )}
+          {trip.relayDriverName && (
+            <div className="pt-3 flex items-center justify-between gap-3">
+              <span className="text-muted-foreground shrink-0">Relief / Alternate Driver</span>
+              <span className="font-semibold text-foreground text-right min-w-0 truncate">
+                {trip.relayDriverName}
+              </span>
+            </div>
+          )}
         </div>
       </section>
+
+      {/* Companion Convoy Notice Card */}
+      {trip.convoyCompanions && trip.convoyCompanions.length > 0 && (
+        <section className="rounded-xl border border-primary/25 bg-primary/5 shadow-xs overflow-hidden">
+          <div className="px-4 sm:px-6 py-3.5 border-b border-primary/15 flex items-center justify-between gap-2">
+            <h2 className="text-sm font-bold text-primary flex items-center gap-2">
+              <Car className="size-4 shrink-0" />
+              <span>Convoy Companion ({trip.convoyCompanions.length})</span>
+            </h2>
+            <span className="text-[11px] font-mono font-semibold text-primary">
+              {trip.travelOrderNo}
+            </span>
+          </div>
+          <div className="p-4 sm:px-6 space-y-2 text-xs">
+            <p className="text-[11px] text-muted-foreground">
+              You are traveling in a convoy with {trip.convoyCompanions.length} other vehicle
+              {trip.convoyCompanions.length > 1 ? "s" : ""} on this Travel Order:
+            </p>
+            <div className="space-y-1.5">
+              {trip.convoyCompanions.map((comp) => (
+                <div
+                  key={comp.tripTicketNumber}
+                  className="p-2.5 rounded-lg border border-border bg-card flex flex-wrap items-center justify-between gap-2"
+                >
+                  <div className="min-w-0">
+                    <p className="font-semibold text-foreground truncate">
+                      {comp.vehicleLabel}
+                    </p>
+                    <p className="text-[11px] text-muted-foreground truncate">
+                      Driver: {comp.driverName}
+                    </p>
+                  </div>
+                  <span className="font-mono text-[11px] font-bold text-primary shrink-0">
+                    {comp.tripTicketNumber}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Completed / Pending Liquidation Field Summary */}
+      {(trip.status === "completed_awaiting_liquidation" ||
+        trip.status === "liquidated_closed") && (
+        <section className="rounded-xl border border-border bg-card shadow-xs overflow-hidden">
+          <div className="px-4 sm:px-6 py-4 border-b border-border flex items-center justify-between gap-2">
+            <h2 className="text-sm font-bold text-foreground flex items-center gap-2">
+              <ClipboardText className="size-4 text-primary" />
+              <span>Submitted Trip &amp; Field Log Summary</span>
+            </h2>
+          </div>
+
+          <div className="p-4 sm:p-6 divide-y divide-border text-xs">
+            <div className="pb-3 flex items-center justify-between gap-3">
+              <span className="text-muted-foreground shrink-0">Actual Departure</span>
+              <span className="font-mono font-semibold text-foreground text-right">
+                {trip.actualDepartureLabel || `${trip.departureDateLabel} • ${trip.startTimeLabel}`}
+              </span>
+            </div>
+            <div className="py-3 flex items-center justify-between gap-3">
+              <span className="text-muted-foreground shrink-0">Actual Arrival</span>
+              <span className="font-mono font-semibold text-foreground text-right">
+                {trip.actualArrivalLabel || `${trip.returnDateLabel} • ${trip.returnTimeLabel}`}
+              </span>
+            </div>
+            <div className="py-3 flex items-center justify-between gap-3">
+              <span className="text-muted-foreground shrink-0">Ending Odometer</span>
+              <span className="font-mono font-bold text-foreground text-right">
+                {trip.fieldLog.odometerDamaged
+                  ? `Override (${trip.fieldLog.estimatedDistanceKm ?? trip.liquidationSummary?.totalDistanceKm ?? 0} km est.)`
+                  : trip.fieldLog.arrivalOdometer !== null
+                    ? `${trip.fieldLog.arrivalOdometer.toLocaleString("en-US")} km`
+                    : "Not recorded"}
+              </span>
+            </div>
+            {trip.fieldLog.fuelConsumedLiters && (
+              <div className="py-3 flex items-center justify-between gap-3">
+                <span className="text-muted-foreground shrink-0">Fuel Logged</span>
+                <span className="font-mono font-semibold text-foreground text-right">
+                  {trip.fieldLog.fuelConsumedLiters} L
+                  {trip.fieldLog.fuelReceiptNo ? ` • OR #${trip.fieldLog.fuelReceiptNo}` : ""}
+                </span>
+              </div>
+            )}
+            {(trip.fieldLog.odometerPhotoUrl || trip.fieldLog.fuelReceiptUrl) && (
+              <div className="pt-3 space-y-2">
+                <p className="text-muted-foreground font-medium">Submitted Field Photos</p>
+                <div className="flex flex-wrap gap-2">
+                  {trip.fieldLog.odometerPhotoUrl && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() =>
+                        setPreviewDoc({
+                          title: "Submitted Odometer Photo",
+                          url: trip.fieldLog.odometerPhotoUrl as string,
+                          fileName: trip.fieldLog.odometerPhotoName,
+                        })
+                      }
+                      className="h-9 text-xs font-semibold gap-1.5 cursor-pointer"
+                    >
+                      <Eye className="size-4 text-primary" />
+                      <span>View Odometer Photo</span>
+                    </Button>
+                  )}
+                  {trip.fieldLog.fuelReceiptUrl && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() =>
+                        setPreviewDoc({
+                          title: "Submitted Fuel Receipt Photo",
+                          url: trip.fieldLog.fuelReceiptUrl as string,
+                          fileName: trip.fieldLog.fuelReceiptName,
+                        })
+                      }
+                      className="h-9 text-xs font-semibold gap-1.5 cursor-pointer"
+                    >
+                      <Eye className="size-4 text-primary" />
+                      <span>View Fuel Receipt</span>
+                    </Button>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+        </section>
+      )}
 
       {/* Authorized Passengers & Sign-Off Status */}
       <section className="rounded-xl border border-border bg-card shadow-xs overflow-hidden">
@@ -258,11 +480,32 @@ export function DriverTripDetailsView({
       {/* Actions */}
       <div className="space-y-2 pt-1">
         {!isLockedClosed &&
-          (trip.status === "scheduled" && trip.isStartLocked ? (
-            <div className="w-full h-11 px-4 rounded-lg border border-amber-500/40 bg-amber-500/10 text-amber-900 dark:text-amber-200 font-bold text-xs inline-flex items-center justify-center gap-2">
-              <Lock className="size-4 shrink-0" />
-              <span>Field Trip Log Locked — PGSO TTP Reschedule Required</span>
-            </div>
+          (!canLogFieldTrip ? (
+            trip.isStartLocked ? (
+              <div className="w-full h-11 px-4 rounded-lg border border-amber-500/40 bg-amber-500/10 text-amber-900 dark:text-amber-200 font-bold text-xs inline-flex items-center justify-center gap-2">
+                <Lock className="size-4 shrink-0" />
+                <span>Field Trip Log Locked — PGSO TTP Reschedule Required</span>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                <Button
+                  type="button"
+                  disabled={isStarting}
+                  onClick={() => void handleStartTrip()}
+                  className="w-full h-11 text-xs sm:text-sm font-bold gap-2 cursor-pointer"
+                >
+                  <Play className="size-4" />
+                  <span>
+                    {isStarting
+                      ? "Starting Trip..."
+                      : `Start Trip Now (${trip.startTimeLabel})`}
+                  </span>
+                </Button>
+                <p className="text-[11px] text-center text-muted-foreground">
+                  Start this trip first to unlock stops, odometer, fuel, and passenger signatures.
+                </p>
+              </div>
+            )
           ) : (
             <Link
               href={`/driver/trips/${encodeURIComponent(trip.tripTicketNumber)}/log`}
@@ -282,6 +525,16 @@ export function DriverTripDetailsView({
           <span>Back to Dashboard</span>
         </Link>
       </div>
+
+      <DocumentPreviewModal
+        open={Boolean(previewDoc)}
+        onOpenChange={(open) => {
+          if (!open) setPreviewDoc(null);
+        }}
+        title={previewDoc?.title || "Submitted Photo"}
+        url={previewDoc?.url || null}
+        fileName={previewDoc?.fileName}
+      />
     </div>
   );
 }

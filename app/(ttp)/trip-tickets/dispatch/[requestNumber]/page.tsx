@@ -8,6 +8,7 @@ import {
   getCreateTripTicketOptionsAction,
 } from "@/actions/trip-ticket.actions";
 import { getSystemSettingsAction } from "@/actions/settings.actions";
+import { toISODateOnly } from "@/actions/trip-ticket/trip-ticket.helpers";
 import { TtpRequestReviewView } from "@/components/trip-tickets/review/ttp-request-review-view";
 
 export async function generateMetadata({
@@ -42,7 +43,7 @@ export default async function DispatchTripTicketPage({
   if (!session) {
     redirect("/");
   }
-  if (session.role !== "ttp") {
+  if (session.role !== "ttp" && session.role !== "admin") {
     redirect("/unauthorized");
   }
 
@@ -77,6 +78,7 @@ export default async function DispatchTripTicketPage({
       nextRisCounter={settings.nextRisCounter ?? 3206}
       fuelPriceDiesel={settings.fuelPriceDiesel || "68.50"}
       fuelPriceGasoline={settings.fuelPriceGasoline || "66.20"}
+      todayIso={toISODateOnly(new Date())}
     />
   );
 }

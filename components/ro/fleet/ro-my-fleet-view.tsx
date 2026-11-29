@@ -11,10 +11,10 @@ import {
   NavigationArrow,
   Plus,
   Star,
-  User,
   Users,
 } from "@phosphor-icons/react/dist/ssr";
 import { KpiGrid, type KpiItem } from "@/components/shared/kpi-grid";
+import { UserAvatar } from "@/components/shared/user-avatar";
 import {
   DataGrid,
   type DataGridColumn,
@@ -259,9 +259,13 @@ export function RoMyFleetView({ data }: RoMyFleetViewProps) {
       className: "w-[46%] sm:w-[34%]",
       cell: (item) => (
         <div className="flex items-center gap-3 min-w-0">
-          <div className="size-10 rounded-lg bg-muted border border-border flex items-center justify-center shrink-0 text-muted-foreground">
-            <User className="size-5" />
-          </div>
+          <UserAvatar
+            name={item.fullName}
+            avatarText={item.fullName.slice(0, 2).toUpperCase()}
+            avatarUrl={item.avatarUrl}
+            className="size-10 text-xs border border-border"
+            fallbackClassName="bg-muted text-muted-foreground"
+          />
           <div className="min-w-0">
             <div className="text-sm font-semibold text-primary truncate">
               {item.fullName}
@@ -369,6 +373,7 @@ export function RoMyFleetView({ data }: RoMyFleetViewProps) {
 
         <Link
           href="/ro/requests/new"
+          prefetch={false}
           className="h-10 px-4 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-2 shadow-xs transition-colors shrink-0 self-start sm:self-center"
         >
           <Plus className="size-4" />

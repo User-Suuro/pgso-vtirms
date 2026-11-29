@@ -6,7 +6,7 @@ import { ProgressiveLoadingBar } from "@/components/layout/progressive-loading-b
 // Global styles
 import "@/styles/globals.css";
 
-const STRIP_EXTENSION_ATTRS_SCRIPT = `(function(){var A=["fdprocessedid","data-lt-tmp-id","data-gramm","data-gramm_editor","data-enable-grammarly","bis_skin_checked"];var S=A.map(function(a){return"["+a+"]"}).join(",");var seen=typeof WeakMap!=="undefined"?new WeakMap():null;function clean(el){if(!el||el.nodeType!==1)return;for(var i=0;i<A.length;i++){var a=A[i];if(el.hasAttribute(a)){if(seen){var c=(seen.get(el)||0)+1;if(c>5)continue;seen.set(el,c)}el.removeAttribute(a)}}}function sweep(root){if(!root)return;clean(root);if(root.querySelectorAll){var list=root.querySelectorAll(S);for(var i=0;i<list.length;i++)clean(list[i])}}sweep(document.documentElement);if(typeof MutationObserver!=="undefined"){var obs=new MutationObserver(function(ms){for(var i=0;i<ms.length;i++){if(ms[i].type==="attributes")clean(ms[i].target)}});obs.observe(document.documentElement,{subtree:true,attributes:true,attributeFilter:A});var stop=function(){setTimeout(function(){obs.disconnect()},10000)};if(document.readyState==="complete")stop();else window.addEventListener("load",stop,{once:true})}})();`;
+const STRIP_EXTENSION_ATTRS_SCRIPT = `(function(){var A=["fdprocessedid","data-lt-tmp-id","data-gramm","data-gramm_editor","data-enable-grammarly","bis_skin_checked"];var M={};for(var i=0;i<A.length;i++)M[A[i]]=true;var S=A.map(function(a){return"["+a+"]"}).join(",");function clean(el){if(!el||el.nodeType!==1)return;for(var i=0;i<A.length;i++){var a=A[i];if(el.hasAttribute(a))el.removeAttribute(a)}}function sweep(root){if(!root)return;clean(root);if(root.querySelectorAll){var list=root.querySelectorAll(S);for(var i=0;i<list.length;i++)clean(list[i])}}if(typeof Element!=="undefined"&&Element.prototype&&Element.prototype.setAttribute){var origSet=Element.prototype.setAttribute;Element.prototype.setAttribute=function(name,val){if(typeof name==="string"&&M[name.toLowerCase()])return;return origSet.apply(this,arguments)}}sweep(document.documentElement);if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",function(){sweep(document.documentElement)},{once:true})}if(typeof MutationObserver!=="undefined"){var obs=new MutationObserver(function(ms){for(var i=0;i<ms.length;i++){if(ms[i].type==="attributes")clean(ms[i].target);else if(ms[i].addedNodes){for(var j=0;j<ms[i].addedNodes.length;j++)sweep(ms[i].addedNodes[j])}}});obs.observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:A})}})();`;
 
 const plusJakartaSans = Plus_Jakarta_Sans({
   variable: "--font-sans",
@@ -33,7 +33,16 @@ export const metadata: Metadata = {
     statusBarStyle: "default",
   },
   icons: {
-    icon: logo.src
+    icon: [
+      { url: "/favicon-96x96.png", sizes: "96x96", type: "image/png" },
+      { url: "/web-app-manifest-192x192.png", sizes: "192x192", type: "image/png" },
+      { url: "/web-app-manifest-512x512.png", sizes: "512x512", type: "image/png" },
+      { url: logo.src },
+    ],
+    apple: [
+      { url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
+    ],
+    shortcut: [logo.src],
   },
 };
 

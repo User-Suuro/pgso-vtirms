@@ -424,7 +424,7 @@ export function RoOicDelegationView({ data }: RoOicDelegationViewProps) {
                     </p>
                     <p className="text-sm font-semibold text-foreground">
                       {selectedStaff
-                        ? `${selectedStaff.fullName} (Officer-in-Charge / Acting Head)`
+                        ? `${selectedStaff.fullName} (Acting Head)`
                         : "Select a department designee above"}
                     </p>
                     <p className="text-[11px] text-muted-foreground font-mono flex items-center gap-1.5">
@@ -497,8 +497,8 @@ export function RoOicDelegationView({ data }: RoOicDelegationViewProps) {
             <WalkinFileUploadBox
               compact
               imageOnly
-              label="Upload Signature Stamp (PNG, JPG, WEBP)"
-              placeholder="Attach transparent e-signature image (PNG/JPG/WEBP only)"
+              label="Signature Photo"
+              placeholder="Upload photo on paper — crop & auto-clean included"
               value={stampUpload}
               onUploaded={(meta) => {
                 setStampUpload(meta);

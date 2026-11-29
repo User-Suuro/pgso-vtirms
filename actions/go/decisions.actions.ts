@@ -1,10 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { getSession } from "@/lib/auth";
+import { getGroupableTravelOrderKey } from "@/lib/convoy-grouping";
 import { logTripRequestActivity } from "@/lib/trip-request-activity";
 import {
   approveGoExecutiveSchema,
@@ -66,7 +67,6 @@ export async function approveGoExecutiveAction(input: ApproveGoExecutiveInput) {
     });
 
   const signedAt = new Date();
-  const cleanTo = (req.travelOrderNo || "").trim();
 
   await db
     .update(schema.tripRequests)
@@ -78,15 +78,7 @@ export async function approveGoExecutiveAction(input: ApproveGoExecutiveInput) {
       deficiencyReason: null,
       deficiencyRemarks: null,
     })
-    .where(
-      cleanTo
-        ? and(
-            eq(schema.tripRequests.travelOrderNo, cleanTo),
-            eq(schema.tripRequests.requestingOffice, req.requestingOffice),
-            inArray(schema.tripRequests.status, ["pending_executive", "pending_office_head"])
-          )
-        : eq(schema.tripRequests.id, req.id)
-    );
+    .where(eq(schema.tripRequests.id, req.id));
 
   await logTripRequestActivity({
     tripRequestId: req.id,
@@ -96,6 +88,51 @@ export async function approveGoExecutiveAction(input: ApproveGoExecutiveInput) {
     summary: "Executive Approval Signed",
     note: `Signed by ${signerTitle} • Released to PGSO TTP`,
   });
+
+  const toKey = getGroupableTravelOrderKey(req.travelOrderNo);
+  let remainingConvoyUnits: {
+    requestId: number;
+    identifier: string;
+    vehicleLabel: string;
+    href: string;
+  }[] = [];
+
+  if (toKey) {
+    const siblingRows = await db
+      .select({
+        req: schema.tripRequests,
+        veh: schema.vehicles,
+      })
+      .from(schema.tripRequests)
+      .leftJoin(
+        schema.vehicles,
+        eq(schema.tripRequests.requestedVehicleId, schema.vehicles.id)
+      )
+      .where(
+        and(
+          eq(schema.tripRequests.travelOrderNo, req.travelOrderNo || ""),
+          eq(schema.tripRequests.status, "pending_executive"),
+          ne(schema.tripRequests.id, req.id)
+        )
+      );
+
+    remainingConvoyUnits = siblingRows
+      .filter((r) =>
+        req.officeId
+          ? r.req.officeId === req.officeId
+          : r.req.requestingOffice.toLowerCase() === req.requestingOffice.toLowerCase()
+      )
+      .map((r) => ({
+        requestId: r.req.id,
+        identifier: r.req.requestNumber,
+        vehicleLabel: r.veh
+          ? `${r.veh.plateNo} • ${r.veh.brand} ${r.veh.model}`
+          : r.req.borrowedPlateNo
+            ? `${r.req.borrowedPlateNo} • ${r.req.borrowedModel || "Borrowed Unit"}`
+            : "PGSO Central Pool",
+        href: `/go/approvals/${encodeURIComponent(r.req.requestNumber)}`,
+      }));
+  }
 
   revalidatePath("/dashboard");
   revalidatePath("/go/approvals");
@@ -108,6 +145,13 @@ export async function approveGoExecutiveAction(input: ApproveGoExecutiveInput) {
     message: req.isCivilianLending
       ? `Civilian GO Endorsement verified for ${req.requestNumber}. Released to PGSO TTP.`
       : `RIS executive approval signed for ${req.requestNumber}. Released to PGSO TTP for RIS numbering.`,
+    pendingConvoyNotice:
+      remainingConvoyUnits.length > 0
+        ? {
+            travelOrderNo: req.travelOrderNo || toKey,
+            remainingUnits: remainingConvoyUnits,
+          }
+        : null,
   };
 }
 

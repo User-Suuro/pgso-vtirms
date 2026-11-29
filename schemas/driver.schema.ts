@@ -1,4 +1,9 @@
 import { z } from "zod";
+import {
+  isValidLtoLicenseNo,
+  isValidPersonName,
+  isValidPhoneNumber,
+} from "@/lib/validation-patterns";
 
 export const driverSchema = z
   .object({
@@ -10,8 +15,10 @@ export const driverSchema = z
     fullName: z
       .string()
       .trim()
-      .min(3, "Enter the driver's full legal name")
-      .max(255, "Full name cannot exceed 255 characters"),
+      .max(255, "Full name cannot exceed 255 characters")
+      .refine(isValidPersonName, {
+        message: "Enter driver's full legal name (First and Last name, e.g. Danilo Ramos)",
+      }),
     email: z
       .string()
       .trim()
@@ -20,10 +27,8 @@ export const driverSchema = z
     contactNumber: z
       .string()
       .trim()
-      .min(7, "Enter a valid mobile / contact number")
-      .max(20, "Contact number cannot exceed 20 characters")
-      .regex(/^[0-9+()-\s]{7,20}$/, {
-        message: "Enter a valid phone number using digits only (e.g. 0917-842-1980)",
+      .refine(isValidPhoneNumber, {
+        message: "Enter a valid phone number (7-13 digits, e.g. 0917-842-1980)",
       }),
     capitolOffice: z
       .string()
@@ -42,7 +47,7 @@ export const driverSchema = z
     position: z
       .string()
       .trim()
-      .min(2, "Enter the driver's official designation / rank"),
+      .min(2, "Select the driver's official designation / rank"),
     employmentType: z
       .string()
       .trim()
@@ -54,8 +59,10 @@ export const driverSchema = z
     licenseNo: z
       .string()
       .trim()
-      .min(5, "Enter a valid LTO driver's license number (e.g. D02-14-089123)")
-      .max(50, "License number cannot exceed 50 characters"),
+      .max(50, "License number cannot exceed 50 characters")
+      .refine(isValidLtoLicenseNo, {
+        message: "Enter a valid Philippine LTO license number (e.g. D02-14-089123 or D02-15-2536662)",
+      }),
     licenseType: z
       .string()
       .trim()

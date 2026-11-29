@@ -169,13 +169,17 @@ export function VehicleScheduleCalendar({
   }, [tripData]);
 
   const initialDate = useMemo(() => {
+    const todayIso = toISODate(new Date().toISOString());
+    if (allBookings.some((b) => todayIso >= b.startDate && todayIso <= b.endDate)) {
+      return todayIso;
+    }
     if (allBookings.length > 0) {
       const sorted = [...allBookings].sort((a, b) =>
         a.startDate.localeCompare(b.startDate)
       );
       return sorted[0].startDate;
     }
-    return "2026-10-17";
+    return todayIso;
   }, [allBookings]);
 
   const [viewMode, setViewMode] = useState<ScheduleViewMode>("hours");

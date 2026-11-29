@@ -155,7 +155,7 @@ export function OfficeCombobox({
   return (
     <div
       ref={containerRef}
-      className={cn("relative w-full", isOpen && "z-50", className)}
+      className={cn("relative w-full", isOpen && "z-30", className)}
       onKeyDown={handleKeyDown}
     >
       {/* Trigger Button */}
@@ -250,7 +250,7 @@ export function OfficeCombobox({
 
       {/* Popover Dropdown with generous height (Always opens at bottom) */}
       {isOpen && (
-        <div className="absolute left-0 right-0 top-full mt-2 z-50 rounded-xl border border-border bg-card shadow-xl overflow-hidden animate-in fade-in-50 zoom-in-95 duration-100">
+        <div className="absolute left-0 right-0 top-full mt-2 z-30 rounded-xl border border-border bg-card shadow-xl overflow-hidden animate-in fade-in-50 zoom-in-95 duration-100">
           {/* Search Header */}
           <div className="p-2 border-b border-border bg-muted/20 flex items-center gap-2">
             <MagnifyingGlass className="size-4 text-muted-foreground shrink-0 ml-1" />
