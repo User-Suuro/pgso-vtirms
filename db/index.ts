@@ -21,10 +21,17 @@ const pool =
     user,
     password,
     database,
+    timezone: "Z",
     waitForConnections: true,
     connectionLimit: 25,
     queueLimit: 0,
   });
+
+if (!globalForDb.pool) {
+  pool.pool.on("connection", (conn) => {
+    conn.query("SET time_zone = '+00:00'");
+  });
+}
 
 if (process.env.NODE_ENV !== "production") {
   globalForDb.pool = pool;
