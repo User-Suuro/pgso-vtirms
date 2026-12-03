@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
   One-click launcher for PGSO-VTIRMS on the PGSO host workstation.
   1) Ensures XAMPP MySQL is running on port 3306

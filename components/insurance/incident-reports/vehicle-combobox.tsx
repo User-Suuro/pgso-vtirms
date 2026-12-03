@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect, useMemo } from "react";
 import { MagnifyingGlass, Car, Check, CaretUpDown, X, ShieldCheck } from "@phosphor-icons/react/dist/ssr";
 import { Badge } from "@/components/ui/badge";
+import { ensureDropdownVisible } from "@/lib/ensure-dropdown-visible";
 import type { InsuredVehicleWithIncident } from "@/types/incident.types";
 
 interface VehicleComboboxProps {
@@ -41,10 +42,11 @@ export function VehicleCombobox({
 
     if (isOpen) {
       document.addEventListener("mousedown", handleClickOutside);
-      // Focus search input on open
+      ensureDropdownVisible(containerRef.current, 360);
+      // Focus search input on open without cancelling smooth scroll
       setTimeout(() => {
-        searchInputRef.current?.focus();
-      }, 50);
+        searchInputRef.current?.focus({ preventScroll: true });
+      }, 60);
     }
 
     return () => {

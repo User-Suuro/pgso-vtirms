@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -146,6 +146,22 @@ export function VehicleRenewalView({
     initialType ?? defaultType
   );
   const [activeStage, setActiveStage] = useState<number>(1);
+  const pipelineContainerRef = useRef<HTMLDivElement>(null);
+
+  const scrollToPipelineTop = () => {
+    if (typeof window === "undefined") return;
+    window.requestAnimationFrame(() => {
+      pipelineContainerRef.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+    });
+  };
+
+  const handleStageChange = (stage: number) => {
+    setActiveStage(stage);
+    scrollToPipelineTop();
+  };
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isConfirmSaveOpen, setIsConfirmSaveOpen] = useState(false);
   const [saveOutcomeModal, setSaveOutcomeModal] = useState<{
@@ -160,10 +176,10 @@ export function VehicleRenewalView({
   const isLtoLockedBySequence = !isExemptVehicle && !isGsisCompletedOrSavedNow;
 
   // LTO Form State
-  const [ltoQuotationRefNo, setLtoQuotationRefNo] = useState(
+  const [ltoQuotationRefNo] = useState(
     isLtoRenewable ? "" : reg?.quotationRefNo || ""
   );
-  const [ltoQuotationAmount, setLtoQuotationAmount] = useState(
+  const [ltoQuotationAmount] = useState(
     isLtoRenewable ? "" : reg?.quotationAmount || ""
   );
   const [ltoDisbursementVoucherNo, setLtoDisbursementVoucherNo] = useState(
@@ -207,7 +223,6 @@ export function VehicleRenewalView({
     isLtoRenewable ? "" : extractManualRemarks(reg?.remarks)
   );
 
-  const [ltoQuotationFile, setLtoQuotationFile] = useState<File | null>(null);
   const [ltoVoucherFile, setLtoVoucherFile] = useState<File | null>(null);
   const [ltoObrFile, setLtoObrFile] = useState<File | null>(null);
   const [ltoReceiptFile, setLtoReceiptFile] = useState<File | null>(null);
@@ -280,13 +295,6 @@ export function VehicleRenewalView({
   const [gsisBankTransferFile, setGsisBankTransferFile] = useState<File | null>(null);
   const [gsisReceiptFile, setGsisReceiptFile] = useState<File | null>(null);
   const [gsisPolicyFile, setGsisPolicyFile] = useState<File | null>(null);
-
-  const handleLtoQuotationAmountChange = (val: string) => {
-    setLtoQuotationAmount(val);
-    if (!ltoAmount || ltoAmount === ltoQuotationAmount) {
-      setLtoAmount(val);
-    }
-  };
 
   const handleGsisQuotationAmountChange = (val: string) => {
     setGsisQuotationAmount(val);
@@ -366,6 +374,7 @@ export function VehicleRenewalView({
   const handleCategoryChange = (category: "lto" | "gsis") => {
     setRenewalType(category);
     setActiveStage(1);
+    scrollToPipelineTop();
   };
 
   async function handleSave() {
@@ -415,7 +424,6 @@ export function VehicleRenewalView({
           formData.set("ltoMvisrExistingFileId", String(reg.mvisrFileId));
         }
 
-        if (ltoQuotationFile) formData.set("ltoQuotationFile", ltoQuotationFile);
         if (ltoVoucherFile) formData.set("ltoVoucherFile", ltoVoucherFile);
         if (ltoObrFile) formData.set("ltoObrFile", ltoObrFile);
         if (ltoReceiptFile) formData.set("ltoReceiptFile", ltoReceiptFile);
@@ -540,7 +548,7 @@ export function VehicleRenewalView({
   }
 
   return (
-    <div className="space-y-6 max-w-4xl mx-auto pb-12">
+    <div className="space-y-6 max-w-6xl mx-auto pb-12">
       {/* Breadcrumbs */}
       <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs text-muted-foreground">
         <Link href="/dashboard" className="hover:text-foreground transition-colors">
@@ -831,6 +839,7 @@ export function VehicleRenewalView({
             </div>
           )}
 
+          <div ref={pipelineContainerRef} className="scroll-mt-24">
           {renewalType === "gsis" ? (
             <GsisRenewalPipeline
               ins={ins || null}
@@ -841,7 +850,7 @@ export function VehicleRenewalView({
               showPreviousRecord={showPreviousRecord}
               onShowPreviousRecordChange={setShowPreviousRecord}
               activeStage={activeStage}
-              onStageChange={setActiveStage}
+              onStageChange={handleStageChange}
               today={today}
               hasGsisTransmittal={hasGsisTransmittal}
               hasGsisPayment={hasGsisPayment}
@@ -906,7 +915,7 @@ export function VehicleRenewalView({
               showPreviousRecord={showPreviousRecord}
               onShowPreviousRecordChange={setShowPreviousRecord}
               activeStage={activeStage}
-              onStageChange={setActiveStage}
+              onStageChange={handleStageChange}
               today={today}
               hasLtoDv={hasLtoDv}
               hasLtoEmission={hasLtoEmission}
@@ -915,12 +924,6 @@ export function VehicleRenewalView({
               hasLtoMvisr={hasLtoMvisr}
               ltoCompletedStages={ltoCompletedStages}
               isLtoFullyComplete={isLtoFullyComplete}
-              ltoQuotationRefNo={ltoQuotationRefNo}
-              setLtoQuotationRefNo={setLtoQuotationRefNo}
-              ltoQuotationAmount={ltoQuotationAmount}
-              onQuotationAmountChange={handleLtoQuotationAmountChange}
-              ltoQuotationFile={ltoQuotationFile}
-              setLtoQuotationFile={setLtoQuotationFile}
               ltoDisbursementVoucherNo={ltoDisbursementVoucherNo}
               setLtoDisbursementVoucherNo={setLtoDisbursementVoucherNo}
               ltoVoucherFile={ltoVoucherFile}
@@ -961,6 +964,7 @@ export function VehicleRenewalView({
               setLtoRemarks={setLtoRemarks}
             />
           )}
+          </div>
 
           {/* Action Footer */}
           <div className="flex items-center justify-between gap-4 p-4 rounded-xl bg-card border border-border shadow-xs">

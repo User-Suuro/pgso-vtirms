@@ -8,7 +8,7 @@ export const vehicleSchema = z
       .trim()
       .max(50, { message: "Plate number cannot exceed 50 characters" })
       .refine(isValidPlateNumber, {
-        message: "Enter a valid plate number with letters and numbers (e.g. SAA-1021 or ABC 1234)",
+        message: "Enter a valid plate, conduction, or temporary MV File number (e.g. SAA-1021 or 0504-000012345)",
       }),
     chassisNo: z
       .string()
@@ -40,7 +40,9 @@ export const vehicleSchema = z
       .regex(/^(19|20)\d{2}$/, { message: "Enter a valid 4-digit year (e.g. 2024)" }),
     vehicleType: z
       .string()
-      .min(1, { message: "Select the vehicle category/type" }),
+      .trim()
+      .min(1, { message: "Select or enter the vehicle category/type" })
+      .max(100, { message: "Vehicle category/type cannot exceed 100 characters" }),
     fuelType: z.enum(["Diesel", "Gasoline", "Electric", "Hybrid"], {
       message: "Select a valid fuel type",
     }),
@@ -200,16 +202,21 @@ export const VEHICLE_BRANDS = [
 ] as const;
 
 export const VEHICLE_TYPES = [
-  "Pickup Truck",
-  "Pickup Utility",
+  "Shuttle",
+  "Coaster / Mini Bus",
+  "Passenger Van",
   "Utility Van",
   "Utility Vehicle",
+  "Utility Truck",
+  "Pickup Truck",
+  "Pickup Utility",
   "MPV",
   "Multi-Purpose Vehicle (MPV)",
   "Sports Utility Vehicle (SUV)",
-  "Passenger Van",
   "Executive Sedan",
   "Emergency Ambulance",
+  "Rescue Vehicle",
+  "Patrol Vehicle",
   "Heavy Dump Truck",
   "Heavy Equipment / Backhoe",
   "Motorcycle",

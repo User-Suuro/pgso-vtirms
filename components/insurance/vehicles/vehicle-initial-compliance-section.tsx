@@ -120,7 +120,7 @@ export function VehicleInitialComplianceSection({
                         <Input
                           {...field}
                           value={field.value ?? ""}
-                          placeholder="e.g. LTO-OR-2026-019482"
+                          placeholder="e.g. 0504-0000000353747"
                           className="h-10 px-3 text-xs sm:text-sm font-mono uppercase"
                         />
                       </FormControl>
@@ -141,7 +141,7 @@ export function VehicleInitialComplianceSection({
                         <Input
                           {...field}
                           value={field.value ?? ""}
-                          placeholder="e.g. CR-49102834"
+                          placeholder="e.g. 39903510-3"
                           className="h-10 px-3 text-xs sm:text-sm font-mono uppercase"
                         />
                       </FormControl>
@@ -229,7 +229,7 @@ export function VehicleInitialComplianceSection({
                         <Input
                           {...field}
                           value={field.value ?? ""}
-                          placeholder="e.g. CEC-2026-8812"
+                          placeholder="e.g. 14416"
                           className="h-10 px-3 text-xs sm:text-sm font-mono uppercase"
                         />
                       </FormControl>
@@ -251,7 +251,7 @@ export function VehicleInitialComplianceSection({
                           {...field}
                           value={field.value ?? ""}
                           inputMode="decimal"
-                          placeholder="e.g. 8487.18"
+                          placeholder="e.g. 2170.00"
                           className="h-10 px-3 text-xs sm:text-sm font-mono"
                         />
                       </FormControl>
@@ -355,7 +355,7 @@ export function VehicleInitialComplianceSection({
                         <Input
                           {...field}
                           value={field.value ?? ""}
-                          placeholder="e.g. GSIS-MV-2026-0912"
+                          placeholder="e.g. MV-CV-GSISNAG-0007010"
                           className="h-10 px-3 text-xs sm:text-sm font-mono uppercase"
                         />
                       </FormControl>
@@ -376,7 +376,7 @@ export function VehicleInitialComplianceSection({
                         <Input
                           {...field}
                           value={field.value ?? ""}
-                          placeholder="e.g. COC-102948"
+                          placeholder="e.g. 21E3-3302-C17C-81CS"
                           className="h-10 px-3 text-xs sm:text-sm font-mono uppercase"
                         />
                       </FormControl>
@@ -397,7 +397,7 @@ export function VehicleInitialComplianceSection({
                         <Input
                           {...field}
                           value={field.value ?? ""}
-                          placeholder="e.g. GSIS-OR-55210"
+                          placeholder="e.g. 5700029020"
                           className="h-10 px-3 text-xs sm:text-sm font-mono uppercase"
                         />
                       </FormControl>

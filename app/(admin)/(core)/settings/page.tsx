@@ -8,6 +8,7 @@ import { getEncryptedFileUrl } from "@/lib/file-security";
 import { getSession } from "@/lib/auth";
 import { checkDatabaseConnection } from "@/lib/db-health";
 import { getSystemSettingsAction } from "@/actions/settings.actions";
+import { getBackupStateAction } from "@/actions/backup.actions";
 import { SettingsView } from "@/components/admin/settings/settings-view";
 
 export const metadata: Metadata = {
@@ -33,8 +34,9 @@ export default async function SettingsPage() {
     redirect("/unauthorized");
   }
 
-  const [settings, dbUser] = await Promise.all([
+  const [settings, backupState, dbUser] = await Promise.all([
     getSystemSettingsAction(),
+    getBackupStateAction(),
     db
       .select({
         fullName: schema.users.fullName,
@@ -54,6 +56,7 @@ export default async function SettingsPage() {
   return (
     <SettingsView
       initialSettings={settings}
+      initialBackupState={backupState}
       adminName={dbUser?.fullName || session.fullName}
       adminSubtitle={dbUser?.position || dbUser?.capitolOffice || "PGSO System Administrator"}
       signatureImageUrl={signatureImageUrl}

@@ -2,7 +2,7 @@
 
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
-import { desc, eq } from "drizzle-orm";
+import { desc, eq, inArray, or } from "drizzle-orm";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { checkDatabaseConnection } from "@/lib/db-health";
@@ -54,22 +54,74 @@ export async function getUserWithLoggedActionsAction(codeOrId: string | number) 
       });
     }
 
-    const [relatedIncidents, dbActivityLogs] = await Promise.all([
+    const [relatedIncidents, dbActivityLogs, vehicleLogs, tripLogs] = await Promise.all([
       db.query.incidentReports.findMany({
-        where: (incidents, { or, eq: eqOp, sql }) =>
-          or(
+        where: (incidents, { or: orOp, eq: eqOp, sql }) =>
+          orOp(
             eqOp(incidents.reportedBy, user.fullName),
             sql`LOWER(${incidents.driverName}) LIKE ${`%${user.fullName.toLowerCase()}%`}`
           ),
-        limit: 10,
+        limit: 15,
       }),
       db
         .select()
         .from(schema.userActivityLogs)
-        .where(eq(schema.userActivityLogs.userId, user.id))
+        .where(
+          or(
+            eq(schema.userActivityLogs.userId, user.id),
+            eq(schema.userActivityLogs.performedBy, user.fullName)
+          )
+        )
         .orderBy(desc(schema.userActivityLogs.createdAt), desc(schema.userActivityLogs.id))
-        .limit(50),
+        .limit(60),
+      db
+        .select()
+        .from(schema.vehicleActivityLogs)
+        .where(
+          or(
+            eq(schema.vehicleActivityLogs.actorId, user.id),
+            eq(schema.vehicleActivityLogs.actorName, user.fullName)
+          )
+        )
+        .orderBy(desc(schema.vehicleActivityLogs.createdAt), desc(schema.vehicleActivityLogs.id))
+        .limit(60),
+      db
+        .select()
+        .from(schema.tripRequestActivityLogs)
+        .where(eq(schema.tripRequestActivityLogs.actorName, user.fullName))
+        .orderBy(desc(schema.tripRequestActivityLogs.createdAt), desc(schema.tripRequestActivityLogs.id))
+        .limit(60),
     ]);
+
+    const vehicleIds = Array.from(new Set(vehicleLogs.map((v) => v.vehicleId)));
+    const tripRequestIds = Array.from(new Set(tripLogs.map((t) => t.tripRequestId)));
+
+    const [referencedVehicles, referencedRequests] = await Promise.all([
+      vehicleIds.length > 0
+        ? db
+            .select({
+              id: schema.vehicles.id,
+              plateNo: schema.vehicles.plateNo,
+              brand: schema.vehicles.brand,
+              model: schema.vehicles.model,
+            })
+            .from(schema.vehicles)
+            .where(inArray(schema.vehicles.id, vehicleIds))
+        : Promise.resolve([]),
+      tripRequestIds.length > 0
+        ? db
+            .select({
+              id: schema.tripRequests.id,
+              requestNumber: schema.tripRequests.requestNumber,
+              destination: schema.tripRequests.destination,
+            })
+            .from(schema.tripRequests)
+            .where(inArray(schema.tripRequests.id, tripRequestIds))
+        : Promise.resolve([]),
+    ]);
+
+    const vehicleMap = new Map(referencedVehicles.map((v) => [v.id, v]));
+    const requestMap = new Map(referencedRequests.map((r) => [r.id, r]));
 
     const loggedActions: AuditEventItem[] = dbActivityLogs.map((row) => ({
       id: `ACT-LOG-${row.id}`,
@@ -81,6 +133,61 @@ export async function getUserWithLoggedActionsAction(codeOrId: string | number) 
       details: row.details,
       severity: row.severity,
     }));
+
+    for (const vlog of vehicleLogs) {
+      const veh = vehicleMap.get(vlog.vehicleId);
+      const vehLabel = veh
+        ? `${veh.plateNo} (${veh.brand} ${veh.model})`
+        : `Vehicle #${vlog.vehicleId}`;
+      let detailSuffix = "";
+      if (vlog.detailsJson) {
+        try {
+          const parsed = JSON.parse(vlog.detailsJson) as {
+            changes?: Array<{ field?: string; before?: string; after?: string }>;
+          };
+          if (Array.isArray(parsed.changes) && parsed.changes.length > 0) {
+            const first = parsed.changes[0];
+            if (first?.field && first?.after) {
+              detailSuffix = ` — ${first.field}: ${first.after}`;
+            }
+          }
+        } catch {
+          // Ignore non-JSON details
+        }
+      }
+      loggedActions.push({
+        id: `ACT-VLOG-${vlog.id}`,
+        timestamp: vlog.createdAt.toISOString(),
+        module: vlog.actionType === "renewal_logged" ? "registration" : "vehicles",
+        action: `VEHICLE_${vlog.actionType.toUpperCase()}`,
+        performedBy: vlog.actorName,
+        targetEntity: vehLabel,
+        details: `${vlog.summary} (${vehLabel})${detailSuffix}`,
+        severity: vlog.actionType === "renewal_logged" ? "success" : "info",
+      });
+    }
+
+    for (const tlog of tripLogs) {
+      const req = requestMap.get(tlog.tripRequestId);
+      const reqLabel = req
+        ? `${req.requestNumber} (${req.destination})`
+        : `Trip Request #${tlog.tripRequestId}`;
+      loggedActions.push({
+        id: `ACT-TLOG-${tlog.id}`,
+        timestamp: tlog.createdAt.toISOString(),
+        module: "vehicles",
+        action: `TRIP_${tlog.actionType.toUpperCase()}`,
+        performedBy: tlog.actorName,
+        targetEntity: reqLabel,
+        details: `${tlog.summary} — ${reqLabel}`,
+        severity:
+          tlog.actionType === "returned" || tlog.actionType === "cancelled"
+            ? "warning"
+            : tlog.actionType === "liquidated" || tlog.actionType === "dispatched"
+              ? "success"
+              : "info",
+      });
+    }
 
     const hasLoggedProvision = dbActivityLogs.some(
       (r) => r.action === "USER_ACCOUNT_PROVISIONED"

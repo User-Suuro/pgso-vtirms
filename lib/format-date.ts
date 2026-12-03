@@ -23,11 +23,13 @@ export function formatDateTime(date: Date | string | number | null | undefined):
     month: "short",
     day: "numeric",
     year: "numeric",
+    timeZone: "Asia/Manila",
   });
   const timeStr = d.toLocaleTimeString("en-US", {
     hour: "numeric",
     minute: "2-digit",
     hour12: true,
+    timeZone: "Asia/Manila",
   });
 
   return `${dateStr}, ${timeStr}`;

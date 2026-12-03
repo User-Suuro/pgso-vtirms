@@ -45,13 +45,7 @@ export interface LtoRenewalPipelineProps {
   ltoCompletedStages: number;
   isLtoFullyComplete: boolean;
 
-  // Stage 1: Quotation (Optional) & Payment Forms (DV & OBR)
-  ltoQuotationRefNo: string;
-  setLtoQuotationRefNo: (val: string) => void;
-  ltoQuotationAmount: string;
-  onQuotationAmountChange: (val: string) => void;
-  ltoQuotationFile: File | null;
-  setLtoQuotationFile: (file: File | null) => void;
+  // Stage 1: Payment Forms (DV & OBR)
   ltoDisbursementVoucherNo: string;
   setLtoDisbursementVoucherNo: (val: string) => void;
   ltoVoucherFile: File | null;
@@ -131,12 +125,6 @@ export function LtoRenewalPipeline({
   hasLtoMvisr,
   ltoCompletedStages,
   isLtoFullyComplete,
-  ltoQuotationRefNo,
-  setLtoQuotationRefNo,
-  ltoQuotationAmount,
-  onQuotationAmountChange,
-  ltoQuotationFile,
-  setLtoQuotationFile,
   ltoDisbursementVoucherNo,
   setLtoDisbursementVoucherNo,
   ltoVoucherFile,
@@ -521,13 +509,13 @@ export function LtoRenewalPipeline({
         </button>
       </div>
 
-      {/* Stage 1: Emission & LTO Quotation (Optional) + Payment Forms (DV & OBR) */}
+      {/* Stage 1: Payment Forms (DV & OBR) */}
       {activeStage === 1 && (
-        <div className="p-4 rounded-xl border border-border bg-muted/20 space-y-4">
+        <div className="p-4 sm:p-5 rounded-xl border border-border bg-muted/20 space-y-4">
           <div className="flex items-center justify-between gap-2">
             <h4 className="font-bold text-xs sm:text-sm text-foreground flex items-center gap-1.5">
               <FileText className="size-4 text-primary" />
-              Payment Forms (DV &amp; OBR), Cheque &amp; Quotation
+              Payment Forms (DV &amp; OBR) &amp; Cheque Details
             </h4>
             <Badge
               variant="outline"
@@ -537,65 +525,7 @@ export function LtoRenewalPipeline({
             </Badge>
           </div>
 
-          {/* Optional Emission & LTO Quotation */}
-          <div className="p-3.5 rounded-lg border border-border bg-card space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-foreground">
-                Emission &amp; LTO Assessment Quotation (Optional)
-              </span>
-              <span className="text-[11px] text-muted-foreground">
-                Pre-fills LTO Registration Fee below
-              </span>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <label className="text-xs font-semibold text-foreground">
-                  LTO / Emission Quotation Ref No.
-                </label>
-                <Input
-                  value={ltoQuotationRefNo}
-                  onChange={(e) => setLtoQuotationRefNo(e.target.value)}
-                  placeholder="e.g. LTO-QUOTE-2026-041"
-                  className="h-9 text-xs font-mono"
-                />
-              </div>
-              <div className="space-y-1">
-                <label className="text-xs font-semibold text-foreground">
-                  Quoted Total Amount (₱)
-                </label>
-                <Input
-                  value={ltoQuotationAmount}
-                  onChange={(e) => onQuotationAmountChange(e.target.value)}
-                  placeholder="Auto-prefills DV Amount"
-                  className="h-9 text-xs font-mono"
-                />
-              </div>
-            </div>
-            <FileUpload
-              label="Upload Quotation / Assessment Slip (Optional)"
-              helperText="Optional PETC + LTO assessment breakdown (PDF or image, Max 25MB)"
-              fileType="document"
-              accept=".pdf,application/pdf,image/*"
-              value={ltoQuotationFile}
-              onChange={setLtoQuotationFile}
-              existingUrl={isLtoRenewable ? undefined : reg?.quotationFileUrl}
-            />
-            {!isLtoRenewable && reg?.quotationFileUrl && (
-              <div className="pt-1 flex items-center gap-1.5 text-[11px] text-primary">
-                <ArrowSquareOut className="size-3" />
-                <a
-                  href={reg.quotationFileUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="hover:underline font-medium"
-                >
-                  View Attached Quotation: {reg.quotationFileName || "quotation"}
-                </a>
-              </div>
-            )}
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1">
               <label className="text-xs font-semibold text-foreground">
                 Disbursement Voucher (DV) No. <span className="text-destructive">*</span>
@@ -603,7 +533,7 @@ export function LtoRenewalPipeline({
               <Input
                 value={ltoDisbursementVoucherNo}
                 onChange={(e) => setLtoDisbursementVoucherNo(e.target.value)}
-                placeholder="e.g. DV-2026-0041"
+                placeholder="e.g. CF 2608-7875"
                 className="h-10 text-xs sm:text-sm font-mono"
               />
             </div>
@@ -615,7 +545,7 @@ export function LtoRenewalPipeline({
               <Input
                 value={ltoObligationRequestNo}
                 onChange={(e) => setLtoObligationRequestNo(e.target.value)}
-                placeholder="e.g. OBR-2026-0091"
+                placeholder="e.g. 101-608-7679-87740"
                 className="h-10 text-xs sm:text-sm font-mono"
               />
             </div>
@@ -627,7 +557,7 @@ export function LtoRenewalPipeline({
               <Input
                 value={ltoCheckNo}
                 onChange={(e) => setLtoCheckNo(e.target.value)}
-                placeholder="e.g. CHK-1693583"
+                placeholder="e.g. 1732576"
                 className="h-10 text-xs sm:text-sm font-mono"
               />
             </div>
@@ -651,7 +581,7 @@ export function LtoRenewalPipeline({
               <Input
                 value={ltoAmount}
                 onChange={(e) => setLtoAmount(e.target.value)}
-                placeholder="e.g. 8487.18"
+                placeholder="e.g. 2170.00"
                 className="h-10 text-xs sm:text-sm font-mono"
               />
             </div>
@@ -757,7 +687,7 @@ export function LtoRenewalPipeline({
               <Input
                 value={ltoEmissionOrNo}
                 onChange={(e) => setLtoEmissionOrNo(e.target.value)}
-                placeholder="e.g. PETC-2026-88192"
+                placeholder="e.g. 14416"
                 className="h-10 text-xs sm:text-sm font-mono"
               />
             </div>
@@ -834,7 +764,7 @@ export function LtoRenewalPipeline({
               <Input
                 value={ltoRegistrationOrNo}
                 onChange={(e) => setLtoRegistrationOrNo(e.target.value)}
-                placeholder="e.g. OR-2026-994812"
+                placeholder="e.g. 0504-0000000353747"
                 className="h-10 text-xs sm:text-sm font-mono"
               />
             </div>
@@ -926,7 +856,7 @@ export function LtoRenewalPipeline({
               <Input
                 value={ltoCrNo}
                 onChange={(e) => setLtoCrNo(e.target.value)}
-                placeholder="e.g. CR-8839120"
+                placeholder="e.g. 39903510-3"
                 className="h-10 text-xs sm:text-sm font-mono"
               />
             </div>

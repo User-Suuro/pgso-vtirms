@@ -6,7 +6,10 @@ export const officeSchema = z.object({
     .string()
     .trim()
     .min(3, { message: "Enter the complete official office name (minimum 3 characters)" })
-    .max(80, { message: "Office name cannot exceed 80 characters" }),
+    .max(80, { message: "Office name cannot exceed 80 characters" })
+    .regex(/^[A-Za-z(][A-Za-z0-9\s.,/&()-]*$/, {
+      message: "Office name must start with a letter or '(' (e.g. (GO) ProVet)",
+    }),
   shortCode: z
     .string()
     .trim()

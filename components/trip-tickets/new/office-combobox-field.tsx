@@ -4,6 +4,7 @@ import { useState, useRef, useEffect, useMemo } from "react";
 import { Buildings, MagnifyingGlass, Check, CaretUpDown, X } from "@phosphor-icons/react/dist/ssr";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "cn";
+import { ensureDropdownVisible } from "@/lib/ensure-dropdown-visible";
 
 export interface OfficeOptionItem {
   id: number;
@@ -46,9 +47,10 @@ export function OfficeComboboxField({
     }
     if (isOpen) {
       document.addEventListener("mousedown", handleClickOutside);
+      ensureDropdownVisible(containerRef.current, 340);
       setTimeout(() => {
-        searchInputRef.current?.focus();
-      }, 50);
+        searchInputRef.current?.focus({ preventScroll: true });
+      }, 60);
     }
     return () => {
       document.removeEventListener("mousedown", handleClickOutside);
