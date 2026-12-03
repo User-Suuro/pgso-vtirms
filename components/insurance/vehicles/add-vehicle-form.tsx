@@ -165,6 +165,45 @@ export function AddVehicleForm({
   });
 
   const [isOtherBrand, setIsOtherBrand] = useState(false);
+  const [isOtherVehicleType, setIsOtherVehicleType] = useState(false);
+
+  const [availableVehicleTypes, setAvailableVehicleTypes] = useState<string[]>(() => {
+    const typeMap = new Map<string, string>();
+    for (const t of VEHICLE_TYPES) {
+      typeMap.set(t.trim().toLowerCase(), t.trim());
+    }
+    const existingType = initialVehicle?.vehicleType?.trim();
+    if (existingType && !typeMap.has(existingType.toLowerCase())) {
+      typeMap.set(existingType.toLowerCase(), existingType);
+    }
+    return Array.from(typeMap.values());
+  });
+
+  function handleToggleOtherVehicleType(checked: boolean, currentType: string) {
+    setIsOtherVehicleType(checked);
+    if (!checked && currentType?.trim()) {
+      const trimmed = currentType.trim();
+      setAvailableVehicleTypes((prev) => {
+        if (!prev.some((t) => t.toLowerCase() === trimmed.toLowerCase())) {
+          return [...prev, trimmed];
+        }
+        return prev;
+      });
+    }
+  }
+
+  function handleCustomVehicleTypeInput(val: string, formOnChange: (v: string) => void) {
+    formOnChange(val);
+    if (val.trim()) {
+      const trimmed = val.trim();
+      setAvailableVehicleTypes((prev) => {
+        if (!prev.some((t) => t.toLowerCase() === trimmed.toLowerCase())) {
+          return [...prev, trimmed];
+        }
+        return prev;
+      });
+    }
+  }
 
   function handleToggleOtherBrand(checked: boolean, currentBrand: string) {
     setIsOtherBrand(checked);
@@ -268,14 +307,6 @@ export function AddVehicleForm({
     [initialVehicle, existingReg, existingIns, initialToday, initialNextYear]
   );
 
-  const vehicleTypeOptions = useMemo(() => {
-    const existingType = initialVehicle?.vehicleType?.trim();
-    if (existingType && !VEHICLE_TYPES.some((t) => t === existingType)) {
-      return [existingType, ...VEHICLE_TYPES];
-    }
-    return [...VEHICLE_TYPES];
-  }, [initialVehicle?.vehicleType]);
-
   const form = useForm<VehicleFormData>({
     resolver: zodResolver(vehicleSchema),
     mode: "onTouched",
@@ -314,6 +345,7 @@ export function AddVehicleForm({
   const resetVehicleForm = useCallback(() => {
     form.reset(initialFormValues);
     setIsOtherBrand(false);
+    setIsOtherVehicleType(false);
     setStatusOverride(getInitialStatusOverride(initialVehicle));
     setFrontImage(null);
     setFrontImageError(undefined);
@@ -638,7 +670,7 @@ export function AddVehicleForm({
                   <FormControl>
                     <Input
                       {...field}
-                      placeholder="e.g. SAB-3412"
+                      placeholder="e.g. SAB-3412 or 0504-000012345"
                       className="h-10 px-3 text-xs sm:text-sm uppercase font-mono tracking-wider"
                     />
                   </FormControl>
@@ -810,27 +842,59 @@ export function AddVehicleForm({
               name="vehicleType"
               render={({ field }) => (
                 <FormItem className="space-y-1.5">
-                  <FormLabel className="text-xs font-semibold">
-                    Vehicle Category / Type <span className="text-destructive">*</span>
-                  </FormLabel>
+                  <div className="flex items-center justify-between">
+                    <FormLabel className="text-xs font-semibold">
+                      Vehicle Category / Type <span className="text-destructive">*</span>
+                    </FormLabel>
+                    <label className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground cursor-pointer select-none transition-colors">
+                      <input
+                        type="checkbox"
+                        checked={isOtherVehicleType}
+                        onChange={(e) => handleToggleOtherVehicleType(e.target.checked, field.value)}
+                        className="size-4 rounded border-input text-primary focus:ring-primary/40 cursor-pointer accent-primary"
+                      />
+                      <span className="font-medium">Other type</span>
+                    </label>
+                  </div>
                   <FormControl>
-                    <Select
-                      value={field.value || ""}
-                      onValueChange={(val) => {
-                        if (val && val !== field.value) field.onChange(val);
-                      }}
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select Category" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {vehicleTypeOptions.map((type) => (
-                          <SelectItem key={type} value={type}>
-                            {type}
+                    {isOtherVehicleType ? (
+                      <Input
+                        value={field.value}
+                        onChange={(e) => handleCustomVehicleTypeInput(e.target.value, field.onChange)}
+                        placeholder="Type custom vehicle type (e.g. Shuttle, Water Tanker)..."
+                        className="h-10 px-3 text-xs sm:text-sm font-semibold"
+                        autoFocus
+                      />
+                    ) : (
+                      <Select
+                        value={field.value || ""}
+                        onValueChange={(val) => {
+                          if (val === "__OTHER_VEHICLE_TYPE__") {
+                            setIsOtherVehicleType(true);
+                            field.onChange("");
+                            return;
+                          }
+                          if (val && val !== field.value) field.onChange(val);
+                        }}
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select Category" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {availableVehicleTypes.map((type) => (
+                            <SelectItem key={type} value={type}>
+                              {type}
+                            </SelectItem>
+                          ))}
+                          <SelectItem
+                            value="__OTHER_VEHICLE_TYPE__"
+                            className="border-t border-border mt-1 pt-2 font-semibold text-primary"
+                          >
+                            + Other (Specify custom type)
                           </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                        </SelectContent>
+                      </Select>
+                    )}
                   </FormControl>
                   <FormMessage />
                 </FormItem>

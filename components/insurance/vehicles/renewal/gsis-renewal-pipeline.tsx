@@ -622,7 +622,7 @@ export function GsisRenewalPipeline({
               <Input
                 value={gsisDisbursementVoucherNo}
                 onChange={(e) => setGsisDisbursementVoucherNo(e.target.value)}
-                placeholder="e.g. DV-2026-0099"
+                placeholder="e.g. CF 2608-7875"
                 className="h-10 text-xs sm:text-sm font-mono"
               />
             </div>
@@ -634,7 +634,7 @@ export function GsisRenewalPipeline({
               <Input
                 value={gsisObligationRequestNo}
                 onChange={(e) => setGsisObligationRequestNo(e.target.value)}
-                placeholder="e.g. OBR-2026-0142"
+                placeholder="e.g. 101-608-7679-87740"
                 className="h-10 text-xs sm:text-sm font-mono"
               />
             </div>
@@ -670,7 +670,7 @@ export function GsisRenewalPipeline({
               <Input
                 value={gsisCheckNo}
                 onChange={(e) => setGsisCheckNo(e.target.value)}
-                placeholder="e.g. CK-9812401"
+                placeholder="e.g. 1732576"
                 className="h-10 text-xs sm:text-sm font-mono"
               />
             </div>
@@ -798,7 +798,7 @@ export function GsisRenewalPipeline({
               <Input
                 value={gsisOrNo}
                 onChange={(e) => setGsisOrNo(e.target.value)}
-                placeholder="e.g. GSIS-OR-772910"
+                placeholder="e.g. 5700029020"
                 className="h-10 text-xs sm:text-sm font-mono"
               />
             </div>
@@ -917,7 +917,7 @@ export function GsisRenewalPipeline({
               <Input
                 value={gsisPolicyNo}
                 onChange={(e) => setGsisPolicyNo(e.target.value)}
-                placeholder="e.g. POL-GSIS-2026-0041"
+                placeholder="e.g. MV-CV-GSISNAG-0007010"
                 className="h-10 text-xs sm:text-sm font-mono"
               />
             </div>
@@ -929,7 +929,7 @@ export function GsisRenewalPipeline({
               <Input
                 value={gsisCocNo}
                 onChange={(e) => setGsisCocNo(e.target.value)}
-                placeholder="e.g. COC-994120"
+                placeholder="e.g. 21E3-3302-C17C-81CS"
                 className="h-10 text-xs sm:text-sm font-mono"
               />
             </div>

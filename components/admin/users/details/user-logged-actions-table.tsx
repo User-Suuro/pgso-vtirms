@@ -180,29 +180,23 @@ export function UserLoggedActionsTable({
           borderless
           tableClassName="w-full table-fixed"
           rowActions={rowActions}
-          rowActionTitle={(row) => row.action}
+          rowActionTitle={(row) => formatActionLabel(row.action)}
           rowActionSubtitle={(row) =>
-            `${row.id} • ${new Date(row.timestamp).toLocaleString("en-US", {
-              month: "short",
-              day: "numeric",
-              year: "numeric",
-              hour: "numeric",
-              minute: "2-digit",
-              hour12: true,
-            })}`
+            `${row.id} • ${formatDateTime(row.timestamp)}`
           }
           renderActionItemSummary={(row) => (
             <div className="p-3 rounded-lg border border-border bg-muted/20 space-y-1 text-xs">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-bold text-foreground font-mono">{row.action}</span>
+                <span className="font-bold text-foreground font-mono">{formatActionLabel(row.action)}</span>
                 <span className="font-mono text-[10px] text-muted-foreground">
-                  {new Date(row.timestamp).toLocaleDateString("en-US", {
-                    month: "short",
-                    day: "numeric",
-                    year: "numeric",
-                  })}
+                  {formatDateTime(row.timestamp)}
                 </span>
               </div>
+              {row.targetEntity && (
+                <p className="text-[11px] font-medium text-foreground">
+                  Target: {row.targetEntity}
+                </p>
+              )}
               <p className="text-[11px] text-muted-foreground leading-relaxed">{row.details}</p>
             </div>
           )}

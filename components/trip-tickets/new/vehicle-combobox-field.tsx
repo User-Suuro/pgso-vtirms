@@ -4,6 +4,7 @@ import { useState, useRef, useEffect, useMemo } from "react";
 import { Car, MagnifyingGlass, Check, CaretUpDown, X, GasPump } from "@phosphor-icons/react/dist/ssr";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "cn";
+import { ensureDropdownVisible } from "@/lib/ensure-dropdown-visible";
 import type { AvailableVehicleOption } from "@/types/trip-ticket.types";
 
 interface VehicleComboboxFieldProps {
@@ -51,9 +52,10 @@ export function VehicleComboboxField({
     }
     if (isOpen) {
       document.addEventListener("mousedown", handleClickOutside);
+      ensureDropdownVisible(containerRef.current, 340);
       setTimeout(() => {
-        searchInputRef.current?.focus();
-      }, 50);
+        searchInputRef.current?.focus({ preventScroll: true });
+      }, 60);
     }
     return () => {
       document.removeEventListener("mousedown", handleClickOutside);

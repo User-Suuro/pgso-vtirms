@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect, useMemo } from "react";
 import { MagnifyingGlass, X, Check, User, Plus } from "@phosphor-icons/react/dist/ssr";
 import { Badge } from "@/components/ui/badge";
+import { ensureDropdownVisible } from "@/lib/ensure-dropdown-visible";
 
 interface DriverItem {
   id: number;
@@ -37,6 +38,12 @@ export function DriverMultiCombobox({
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
+
+  useEffect(() => {
+    if (isOpen) {
+      ensureDropdownVisible(containerRef.current, 260);
+    }
+  }, [isOpen]);
 
   const filteredDrivers = useMemo(() => {
     if (!query.trim()) return drivers;

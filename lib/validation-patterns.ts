@@ -4,7 +4,7 @@
  * Office, and User Provisioning schemas.
  */
 
-export const PLATE_NUMBER_REGEX = /^[A-Z0-9][A-Z0-9\s-]{2,13}[A-Z0-9]$/i;
+export const PLATE_NUMBER_REGEX = /^[A-Z0-9][A-Z0-9\s/-]{1,23}[A-Z0-9]$/i;
 
 export const LTO_LICENSE_NO_REGEX =
   /^[A-Z](?:\d{2}|[A-Z0-9]\d)-\d{2}-\d{5,7}(?:\s*(?:\([A-Za-z0-9,\s./-]+\)|Codes?\s*[A-Za-z0-9,\s./-]+|[A-Za-z0-9,\s./-]{1,24}))?$/i;
@@ -35,12 +35,10 @@ export const DECIMAL_AMOUNT_REGEX = /^\d+(\.\d{1,2})?$/;
 
 export function isValidPlateNumber(value: string): boolean {
   const clean = value.trim().toUpperCase();
+  if (clean.length < 3 || clean.length > 25) return false;
   if (!PLATE_NUMBER_REGEX.test(clean)) return false;
-  if (/(.)\1{3,}/.test(clean.replace(/[\s-]/g, ""))) return false;
-  const hasDigit = /\d/.test(clean);
-  const hasLetter = /[A-Z]/.test(clean);
-  const isGovNumericProtocol = /^\d{3,4}-\d{4,6}$/.test(clean);
-  return (hasDigit && hasLetter) || isGovNumericProtocol;
+  const alnumCount = clean.replace(/[^A-Z0-9]/g, "").length;
+  return alnumCount >= 2;
 }
 
 export function isValidLtoLicenseNo(value: string): boolean {
@@ -67,7 +65,7 @@ export function isValidVehicleModel(value: string): boolean {
 export function isValidOfficeOrAgencyName(value: string): boolean {
   const clean = value.trim().replace(/\s+/g, " ");
   if (clean.length < 4) return false;
-  if (!/^[A-Za-z0-9][A-Za-z0-9\s.,/&()-]+$/.test(clean)) return false;
+  if (!/^[A-Za-z(][A-Za-z0-9\s.,/&()-]+$/.test(clean)) return false;
   return !/(.)\1{3,}/i.test(clean.replace(/\s+/g, ""));
 }
 

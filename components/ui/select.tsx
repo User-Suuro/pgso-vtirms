@@ -4,6 +4,7 @@ import * as React from "react"
 import { Select as SelectPrimitive } from "@base-ui/react/select"
 import { CaretDown, Check, CaretUp } from "@phosphor-icons/react/dist/ssr"
 import { cn } from "cn"
+import { ensureDropdownVisible } from "@/lib/ensure-dropdown-visible"
 
 const Select = SelectPrimitive.Root
 
@@ -31,6 +32,7 @@ function SelectTrigger({
   className,
   size = "default",
   children,
+  onClick,
   ...props
 }: SelectPrimitive.Trigger.Props & {
   size?: "sm" | "default"
@@ -39,6 +41,12 @@ function SelectTrigger({
     <SelectPrimitive.Trigger
       data-slot="select-trigger"
       data-size={size}
+      onClick={(e) => {
+        if (e.currentTarget.getAttribute("aria-expanded") !== "true") {
+          ensureDropdownVisible(e.currentTarget, 280)
+        }
+        onClick?.(e)
+      }}
       className={cn(
         "flex w-full items-center justify-between gap-2 rounded-lg border border-input bg-card px-3 py-2 text-xs sm:text-sm font-medium text-foreground shadow-2xs transition-colors outline-none select-none cursor-pointer focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 data-placeholder:text-muted-foreground data-[size=default]:h-10 data-[size=sm]:h-8 *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-2 [&_svg]:pointer-events-none [&_svg]:shrink-0",
         className

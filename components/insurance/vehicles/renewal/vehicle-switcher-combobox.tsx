@@ -6,6 +6,7 @@ import { startRouteProgress } from "@/components/layout/progressive-loading-bar"
 import { MagnifyingGlass, Car, Check, CaretUpDown, X, ArrowsDownUp, ArrowUp, ArrowDown, SlidersHorizontal } from "@phosphor-icons/react/dist/ssr";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import { ensureDropdownVisible } from "@/lib/ensure-dropdown-visible";
 import type { VehicleWithDetails } from "@/types/vehicle.types";
 
 export type UrgencyCategory = "due_soon" | "expired" | "valid";
@@ -162,10 +163,11 @@ export function VehicleSwitcherCombobox({
 
     if (isOpen) {
       document.addEventListener("mousedown", handleClickOutside);
-      // Focus search input on open
+      ensureDropdownVisible(containerRef.current, 430);
+      // Focus search input on open without cancelling smooth scroll
       setTimeout(() => {
-        searchInputRef.current?.focus();
-      }, 50);
+        searchInputRef.current?.focus({ preventScroll: true });
+      }, 60);
     }
 
     return () => {

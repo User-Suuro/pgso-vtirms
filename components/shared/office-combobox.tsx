@@ -5,6 +5,7 @@ import Image from "next/image";
 import { MagnifyingGlass, Buildings, Check, CaretUpDown, X } from "@phosphor-icons/react/dist/ssr";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import { ensureDropdownVisible } from "@/lib/ensure-dropdown-visible";
 
 export interface OfficeOption {
   id?: number | string;
@@ -101,12 +102,13 @@ export function OfficeCombobox({
     );
   }, [searchQuery, normalizedOptions]);
 
-  // Focus search input on open
+  // Focus search input on open & ensure dropdown menu is visible on smaller screens
   useEffect(() => {
     if (isOpen) {
+      ensureDropdownVisible(containerRef.current, 360);
       const timer = setTimeout(() => {
-        searchInputRef.current?.focus();
-      }, 50);
+        searchInputRef.current?.focus({ preventScroll: true });
+      }, 60);
       return () => clearTimeout(timer);
     }
   }, [isOpen]);

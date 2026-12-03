@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect, useMemo } from "react";
 import { MagnifyingGlass, Check, CaretUpDown, X, Car, Plus } from "@phosphor-icons/react/dist/ssr";
 import { cn } from "cn";
+import { ensureDropdownVisible } from "@/lib/ensure-dropdown-visible";
 
 interface BrandComboboxProps {
   value: string;
@@ -60,12 +61,13 @@ export function BrandCombobox({
     return cleanedBrands.filter((b) => b.toLowerCase().includes(q));
   }, [searchQuery, cleanedBrands]);
 
-  // Focus search input on open
+  // Focus search input on open & ensure dropdown menu is visible on smaller screens
   useEffect(() => {
     if (isOpen) {
+      ensureDropdownVisible(containerRef.current, 360);
       const timer = setTimeout(() => {
-        searchInputRef.current?.focus();
-      }, 50);
+        searchInputRef.current?.focus({ preventScroll: true });
+      }, 60);
       return () => clearTimeout(timer);
     }
   }, [isOpen]);
