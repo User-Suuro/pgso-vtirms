@@ -1,0 +1,2793 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PGSO-VTIRMS — Easy-to-Read Role-Specific UAT Forms (7 Versions + Sign-Offs)</title>
+  <style>
+    :root {
+      --primary: #1e3a8a;
+      --primary-light: #eff6ff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
+      --surface: #f8fafc;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Segoe UI", Arial, Helvetica, sans-serif;
+      color: var(--ink);
+      background: #e2e8f0;
+      font-size: 9.5pt;
+      line-height: 1.38;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    .toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: var(--primary);
+      color: #ffffff;
+      padding: 10px 18px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.22);
+    }
+
+    .toolbar-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .toolbar h1 { font-size: 12pt; font-weight: 700; }
+    .toolbar p { font-size: 8.5pt; opacity: 0.92; margin-top: 2px; }
+
+    .print-btn {
+      background: #ffffff;
+      color: var(--primary);
+      border: none;
+      border-radius: 6px;
+      padding: 7px 14px;
+      font-weight: 700;
+      font-size: 9pt;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .print-btn:hover { background: var(--primary-light); }
+
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .pill {
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 8pt;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .pill:hover { background: rgba(255, 255, 255, 0.25); }
+    .pill.active {
+      background: #ffffff;
+      color: var(--primary);
+      border-color: #ffffff;
+    }
+
+    .page {
+      width: 210mm;
+      min-height: 297mm;
+      margin: 16px auto;
+      background: #ffffff;
+      padding: 11mm 11mm;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.12);
+      page-break-after: always;
+      break-after: page;
+      position: relative;
+    }
+
+    .page.hidden { display: none !important; }
+    .page.last-visible { page-break-after: auto; break-after: auto; }
+
+    .doc-header {
+      border-bottom: 2px solid var(--primary);
+      padding-bottom: 8px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 12px;
+    }
+
+    .doc-kicker {
+      font-size: 7.5pt;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--primary);
+    }
+
+    .doc-title { font-size: 13pt; font-weight: 800; color: var(--ink); margin-top: 2px; }
+    .doc-subtitle { font-size: 8.3pt; color: var(--muted); margin-top: 2px; }
+
+    .doc-badge {
+      font-size: 8pt;
+      font-weight: 700;
+      color: var(--primary);
+      background: var(--primary-light);
+      border: 1px solid #bfdbfe;
+      padding: 4px 8px;
+      border-radius: 4px;
+      white-space: nowrap;
+    }
+
+    h2 {
+      font-size: 9.8pt;
+      font-weight: 700;
+      color: var(--primary);
+      margin: 10px 0 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    p { margin-bottom: 6px; }
+
+    .meta-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 10px;
+      margin-bottom: 8px;
+      font-size: 8.8pt;
+    }
+
+    .meta-row {
+      display: flex;
+      gap: 14px;
+      margin-bottom: 5px;
+      flex-wrap: wrap;
+    }
+    .meta-row:last-child { margin-bottom: 0; }
+
+    .field-line {
+      flex: 1;
+      min-width: 150px;
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+    }
+    .field-line strong { white-space: nowrap; }
+    .line { flex: 1; border-bottom: 1px solid #64748b; height: 12px; }
+
+    .cb {
+      display: inline-block;
+      width: 11px;
+      height: 11px;
+      border: 1.2px solid #334155;
+      border-radius: 2px;
+      margin-right: 4px;
+      vertical-align: -1.5px;
+      background: #ffffff;
+    }
+
+    .scale-bar {
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+      background: var(--primary-light);
+      border: 1px solid #bfdbfe;
+      border-radius: 5px;
+      padding: 5px 8px;
+      margin-bottom: 8px;
+      font-size: 8.2pt;
+    }
+
+    table {
+      width: 100%;
+      table-layout: fixed;
+      border-collapse: collapse;
+      margin-bottom: 8px;
+      font-size: 8.5pt;
+    }
+
+    th, td {
+      border: 1px solid var(--border);
+      padding: 5px 6px;
+      vertical-align: middle;
+      word-wrap: break-word;
+    }
+
+    th { background: var(--surface); font-weight: 700; color: var(--ink); text-align: left; }
+    .center { text-align: center; }
+
+    .cat-row td {
+      background: var(--primary-light);
+      color: var(--primary);
+      font-weight: 700;
+      font-size: 8.5pt;
+      padding: 4.5px 6px;
+    }
+
+    .pass-fail {
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      font-weight: 600;
+    }
+
+    .write-lines { margin: 5px 0 9px; }
+    .write-line { border-bottom: 1px solid #94a3b8; height: 21px; width: 100%; }
+
+    .sign-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-top: 16px;
+    }
+    .sign-grid.two-col { grid-template-columns: repeat(2, 1fr); }
+
+    .sign-box { padding-top: 26px; text-align: center; font-size: 8.5pt; }
+    .sign-box .sig-line { border-top: 1px solid #334155; padding-top: 4px; font-weight: 700; }
+    .sign-box .sig-sub { color: var(--muted); font-size: 7.8pt; }
+
+    .card {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 9px 11px;
+      margin-bottom: 9px;
+      background: #ffffff;
+    }
+
+    ol { padding-left: 17px; margin-bottom: 6px; }
+    li { margin-bottom: 3.5px; }
+
+    .code-box {
+      background: #f1f5f9;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 6px 8px;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 7.8pt;
+      white-space: pre-wrap;
+      margin: 5px 0 8px;
+    }
+
+    .footer-note {
+      position: absolute;
+      bottom: 8mm;
+      left: 11mm;
+      right: 11mm;
+      border-top: 1px solid #e2e8f0;
+      padding-top: 4px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 7.5pt;
+      color: var(--muted);
+    }
+
+    .tall-rows td { height: 30px; }
+
+    @page { size: A4 portrait; margin: 0; }
+
+    @media print {
+      body { background: #ffffff; }
+      .toolbar { display: none !important; }
+      .page { margin: 0; box-shadow: none; width: 210mm; height: 297mm; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="toolbar">
+    <div class="toolbar-top">
+      <div>
+        <h1>PGSO-VTIRMS — 7 Easy-to-Read Role UAT Forms + Attendance &amp; Backup Sign-Off</h1>
+        <p>Pick a single role below to print ONLY that role's 1-sheet (Front &amp; Back) form, or select All. Enable "Background graphics".</p>
+      </div>
+      <button type="button" class="print-btn" onclick="window.print()">Print / Save as PDF</button>
+    </div>
+    <div class="filter-bar">
+        <button type="button" class="pill active" onclick="filterGroup('all', this)">All (16 Pages)</button>
+        <button type="button" class="pill" onclick="filterGroup('ro', this)">1. RO Staff</button>
+        <button type="button" class="pill" onclick="filterGroup('office-head', this)">2. Office Head / OIC</button>
+        <button type="button" class="pill" onclick="filterGroup('go', this)">3. GO / PA</button>
+        <button type="button" class="pill" onclick="filterGroup('ttp', this)">4. PGSO TTP</button>
+        <button type="button" class="pill" onclick="filterGroup('irp', this)">5. PGSO IRP</button>
+        <button type="button" class="pill" onclick="filterGroup('admin', this)">6. PGSO Admin</button>
+        <button type="button" class="pill" onclick="filterGroup('driver', this)">7. Mobile Driver</button>
+        <button type="button" class="pill" onclick="filterGroup('shared', this)">Attendance &amp; Backup</button>
+    </div>
+  </div>
+
+  <!-- ROLE 1: Requesting Office (RO Staff) — FRONT (FORM A) -->
+  <section class="page" data-group="ro">
+    <div class="doc-header">
+      <div>
+        <div class="doc-kicker">Provincial General Services Office (PGSO) · Camarines Norte</div>
+        <div class="doc-title">User Feedback &amp; Rating Form — Requesting Office (RO Staff)</div>
+        <div class="doc-subtitle">PGSO-VTIRMS User Acceptance Testing (ISO/IEC 25010) · Role Version 1 of 7</div>
+      </div>
+      <div class="doc-badge">V1 · FRONT</div>
+    </div>
+
+    <div class="meta-box">
+      <div class="meta-row">
+        <div class="field-line"><strong>Name (Optional):</strong><span class="line"></span></div>
+        <div class="field-line" style="max-width: 190px;"><strong>Date:</strong><span class="line"></span></div>
+      </div>
+      <div class="meta-row">
+        <div class="field-line"><strong>Office / Division:</strong><span class="line"></span></div>
+        <div class="field-line" style="max-width: 245px;"><strong>Device Used:</strong><span>Office Computer / Laptop</span></div>
+      </div>
+    </div>
+
+    <div class="scale-bar">
+      <span><strong>5</strong> = Strongly Agree</span>
+      <span><strong>4</strong> = Agree</span>
+      <span><strong>3</strong> = Neutral</span>
+      <span><strong>2</strong> = Disagree</span>
+      <span><strong>1</strong> = Strongly Disagree</span>
+    </div>
+
+    <p style="font-size: 8.3pt; color: var(--muted);">Instructions: After trying the <strong>Requesting Office (RO Staff)</strong> screen, put a check (&#10003;) under the number that matches how you feel (5 = best, 1 = needs most work). Please turn this page over to complete the short checklist and comments on the back.</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 5%;" class="center">#</th>
+          <th style="width: 70%;">Statement to Rate (Requesting Office (RO Staff))</th>
+          <th style="width: 5%;" class="center">5</th>
+          <th style="width: 5%;" class="center">4</th>
+          <th style="width: 5%;" class="center">3</th>
+          <th style="width: 5%;" class="center">2</th>
+          <th style="width: 5%;" class="center">1</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="cat-row"><td colspan="7">A. Does It Do What I Need? (Functionality)</td></tr>
+        
+        <tr>
+          <td class="center"><strong>F1</strong></td>
+          <td>Filling out a trip request step-by-step (using our own vehicle, asking PGSO for a vehicle, or borrowing one) is clear and easy to follow.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>F2</strong></td>
+          <td>The system automatically gives our office a Trip Ticket number with no repeats and stops us from picking expired or busy vehicles and drivers.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>F3</strong></td>
+          <td>I can easily choose between online signing (Digital) or printing blank forms to sign with a pen (Paper).</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>F4</strong></td>
+          <td>After a trip, it is easy to type the odometer and fuel used, upload a photo/scan of the signed trip ticket, and rate the driver.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr class="cat-row"><td colspan="7">B. Is It Easy to Use? (Usability)</td></tr>
+        
+        <tr>
+          <td class="center"><strong>U1</strong></td>
+          <td>The home screen, buttons, and status labels are clean and easy to understand even for first-time users.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>U2</strong></td>
+          <td>If I forget to fill in a box or attach a file, the form clearly points out what I need to fix.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>U3</strong></td>
+          <td>Finding My Requests, My Fleet, and Print Official Slips is quick and easy.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr class="cat-row"><td colspan="7">C. Is It Accurate and Dependable? (Reliability &amp; Accuracy)</td></tr>
+        
+        <tr>
+          <td class="center"><strong>R1</strong></td>
+          <td>Printed Trip Tickets and Fuel RIS slips show the right office name, passengers, fuel amount, and signatures.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>R2</strong></td>
+          <td>The status label (Pending, Returned, Approved, Ready to Print, Completed) accurately shows where our request is right now.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>R3</strong></td>
+          <td>My typed details save properly without disappearing or showing confusing errors.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr class="cat-row"><td colspan="7">D. Does It Save Time? (Efficiency)</td></tr>
+        
+        <tr>
+          <td class="center"><strong>E1</strong></td>
+          <td>Submitting, checking, and printing a trip request is noticeably faster than doing everything on paper.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>E2</strong></td>
+          <td>Seeing the live status on my screen saves me from having to message or visit PGSO repeatedly just to follow up.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr class="cat-row"><td colspan="7">E. Does It Fit Our Actual Office Work? (Relevance to PGSO Processes)</td></tr>
+        
+        <tr>
+          <td class="center"><strong>P1</strong></td>
+          <td>The steps match how our office really requests trips (attaching the Travel Order, typing the DTS tracking number, and keeping Paper as an option).</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>P2</strong></td>
+          <td>Overall, this system solves our office's trip request and tracking headaches and is ready for us to try.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="footer-note">
+      <span>IT 116: System Analysis and Design · Team GaDoWin (BSIT-3C)</span>
+      <span>Role 1 of 7 (Requesting Office (RO Staff)) · Turn over for Back &rarr;</span>
+    </div>
+  </section>
+
+  <!-- ROLE 1: Requesting Office (RO Staff) — BACK (FORM B) -->
+  <section class="page" data-group="ro">
+    <div class="doc-header">
+      <div>
+        <div class="doc-kicker">Provincial General Services Office (PGSO) · Camarines Norte</div>
+        <div class="doc-title">Try-It-Yourself Checklist &amp; Comments — Requesting Office (RO Staff)</div>
+        <div class="doc-subtitle">Hands-On Task Results &amp; User Feedback (Print on Back of Version 1 Front)</div>
+      </div>
+      <div class="doc-badge">V1 · BACK</div>
+    </div>
+
+    <h2>Part 1 — Tasks You Tried (Requesting Office (RO Staff))</h2>
+    <p style="font-size: 8.3pt; color: var(--muted);">For each step below, check whether you did it easily on your own, needed a little help, or ran into a problem. Write any quick note in the last column.</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 5%;" class="center">#</th>
+          <th style="width: 44%;">Step / Task to Try</th>
+          <th style="width: 10%;" class="center">Did It Easily</th>
+          <th style="width: 10%;" class="center">Needed Help</th>
+          <th style="width: 10%;" class="center">Had a Problem</th>
+          <th style="width: 21%;">Short Notes / Remarks</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="center"><strong>T1</strong></td>
+          <td>Log in with your email or Employee ID and check that your office's home screen opens properly.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>T2</strong></td>
+          <td>Click New Request and fill out a sample trip (attach a Travel Order photo/scan, pick a vehicle and driver, check the fuel estimate, choose Digital or Paper, and submit).</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>T3</strong></td>
+          <td>Go to My Requests, use the status filter, and click any row to view its full details and progress.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>T4</strong></td>
+          <td>Go to My Fleet and check whether your office's vehicles have valid or expiring LTO and GSIS papers.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>T5</strong></td>
+          <td>Open Print Official Slips on an approved (or Paper) request and check if the Trip Ticket and Fuel RIS look ready to print.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>T6</strong></td>
+          <td>Open a finished trip under For Liquidation, type the odometer and fuel used, upload a signed ticket photo/scan, rate the driver, and submit.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>Part 2 — Your Comments &amp; Suggestions</h2>
+
+    <div class="write-lines">
+      <p><strong>1. What did you like best, or what saved you the most time?</strong></p>
+      <div class="write-line"></div>
+      <div class="write-line"></div>
+      <div class="write-line"></div>
+    </div>
+
+    <div class="write-lines">
+      <p><strong>2. Was any button, screen, word, or step hard to understand or slow? Please tell us:</strong></p>
+      <div class="write-line"></div>
+      <div class="write-line"></div>
+      <div class="write-line"></div>
+    </div>
+
+    <div class="write-lines">
+      <p><strong>3. Is anything missing from the screen or printouts that our office needs?</strong></p>
+      <div class="write-line"></div>
+      <div class="write-line"></div>
+      <div class="write-line"></div>
+    </div>
+
+    <div class="meta-box" style="margin-top: 12px;">
+      <div class="meta-row">
+        <strong>Is this ready for our office to try using?</strong>
+        <span><span class="cb"></span>Yes, ready as-is</span>
+        <span><span class="cb"></span>Yes, with a few small fixes</span>
+        <span><span class="cb"></span>Needs more fixes first</span>
+      </div>
+    </div>
+
+    <div class="sign-grid">
+      <div class="sign-box">
+        <div class="sig-line">Signature Over Printed Name</div>
+        <div class="sig-sub">Requesting Office (RO Staff) Tester</div>
+      </div>
+      <div class="sign-box">
+        <div class="sig-line">Date Tested</div>
+        <div class="sig-sub">MM / DD / YYYY</div>
+      </div>
+      <div class="sign-box">
+        <div class="sig-line">Assisted By (Team GaDoWin)</div>
+        <div class="sig-sub">Student Facilitator</div>
+      </div>
+    </div>
+
+    <div class="footer-note">
+      <span>IT 116: System Analysis and Design · Team GaDoWin (BSIT-3C)</span>
+      <span>Role 1 of 7 (Requesting Office (RO Staff)) · Back</span>
+    </div>
+  </section>
+
+  <!-- ROLE 2: Office Head / Acting Head (OIC) — FRONT (FORM A) -->
+  <section class="page" data-group="office-head">
+    <div class="doc-header">
+      <div>
+        <div class="doc-kicker">Provincial General Services Office (PGSO) · Camarines Norte</div>
+        <div class="doc-title">User Feedback &amp; Rating Form — Office Head / Acting Head (OIC)</div>
+        <div class="doc-subtitle">PGSO-VTIRMS User Acceptance Testing (ISO/IEC 25010) · Role Version 2 of 7</div>
+      </div>
+      <div class="doc-badge">V2 · FRONT</div>
+    </div>
+
+    <div class="meta-box">
+      <div class="meta-row">
+        <div class="field-line"><strong>Name (Optional):</strong><span class="line"></span></div>
+        <div class="field-line" style="max-width: 190px;"><strong>Date:</strong><span class="line"></span></div>
+      </div>
+      <div class="meta-row">
+        <div class="field-line"><strong>Office / Division:</strong><span class="line"></span></div>
+        <div class="field-line" style="max-width: 245px;"><strong>Device Used:</strong><span>Office Computer / Laptop or Phone</span></div>
+      </div>
+    </div>
+
+    <div class="scale-bar">
+      <span><strong>5</strong> = Strongly Agree</span>
+      <span><strong>4</strong> = Agree</span>
+      <span><strong>3</strong> = Neutral</span>
+      <span><strong>2</strong> = Disagree</span>
+      <span><strong>1</strong> = Strongly Disagree</span>
+    </div>
+
+    <p style="font-size: 8.3pt; color: var(--muted);">Instructions: After trying the <strong>Office Head / Acting Head (OIC)</strong> screen, put a check (&#10003;) under the number that matches how you feel (5 = best, 1 = needs most work). Please turn this page over to complete the short checklist and comments on the back.</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 5%;" class="center">#</th>
+          <th style="width: 70%;">Statement to Rate (Office Head / Acting Head (OIC))</th>
+          <th style="width: 5%;" class="center">5</th>
+          <th style="width: 5%;" class="center">4</th>
+          <th style="width: 5%;" class="center">3</th>
+          <th style="width: 5%;" class="center">2</th>
+          <th style="width: 5%;" class="center">1</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="cat-row"><td colspan="7">A. Does It Do What I Need? (Functionality)</td></tr>
+        
+        <tr>
+          <td class="center"><strong>F1</strong></td>
+          <td>The For My Approval list clearly shows staff requests waiting for my signature, separate from other office requests.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>F2</strong></td>
+          <td>Clicking Approve adds my name and signature cleanly, and returning a request lets me write a short note explaining what my staff must fix.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>F3</strong></td>
+          <td>Uploading a photo of my handwritten signature (and cleaning the white paper background) is simple and looks neat on the printout.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>F4</strong></td>
+          <td>When I am on leave or travel, I can easily assign one staff member as Acting Head (OIC) for specific dates.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr class="cat-row"><td colspan="7">B. Is It Easy to Use? (Usability)</td></tr>
+        
+        <tr>
+          <td class="center"><strong>U1</strong></td>
+          <td>Checking the Travel Order, passenger list, vehicle status, and fuel amount on one screen is clear and easy to read.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>U2</strong></td>
+          <td>The Approve, Return to Staff, and Acting OIC buttons are easy to find and understand.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>U3</strong></td>
+          <td>The screen stays easy to use even when a staff member requests more than one vehicle for the same trip.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr class="cat-row"><td colspan="7">C. Is It Accurate and Dependable? (Reliability &amp; Accuracy)</td></tr>
+        
+        <tr>
+          <td class="center"><strong>R1</strong></td>
+          <td>My name, official title (or Acting Head title), signature, and approval date show up accurately on printed Trip Tickets and Fuel RIS slips.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>R2</strong></td>
+          <td>Every approval, return note, and Acting OIC assignment is saved in the record history for future COA checking.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>R3</strong></td>
+          <td>Only the Office Head (or active Acting Head) can approve requests—staff cannot approve their own requests.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr class="cat-row"><td colspan="7">D. Does It Save Time? (Efficiency)</td></tr>
+        
+        <tr>
+          <td class="center"><strong>E1</strong></td>
+          <td>Reviewing and approving trip requests on screen is much faster than waiting for paper folders to arrive on my desk.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>E2</strong></td>
+          <td>I can check attachments and approve urgent trips quickly without holding up my staff's schedule.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr class="cat-row"><td colspan="7">E. Does It Fit Our Actual Office Work? (Relevance to PGSO Processes)</td></tr>
+        
+        <tr>
+          <td class="center"><strong>P1</strong></td>
+          <td>The system respects my authority as Office Head and still allows traditional pen signing on paper whenever needed.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>P2</strong></td>
+          <td>Overall, this system makes overseeing my office's travel requests easier and is ready for us to try.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="footer-note">
+      <span>IT 116: System Analysis and Design · Team GaDoWin (BSIT-3C)</span>
+      <span>Role 2 of 7 (Office Head / Acting Head (OIC)) · Turn over for Back &rarr;</span>
+    </div>
+  </section>
+
+  <!-- ROLE 2: Office Head / Acting Head (OIC) — BACK (FORM B) -->
+  <section class="page" data-group="office-head">
+    <div class="doc-header">
+      <div>
+        <div class="doc-kicker">Provincial General Services Office (PGSO) · Camarines Norte</div>
+        <div class="doc-title">Try-It-Yourself Checklist &amp; Comments — Office Head / Acting Head (OIC)</div>
+        <div class="doc-subtitle">Hands-On Task Results &amp; User Feedback (Print on Back of Version 2 Front)</div>
+      </div>
+      <div class="doc-badge">V2 · BACK</div>
+    </div>
+
+    <h2>Part 1 — Tasks You Tried (Office Head / Acting Head (OIC))</h2>
+    <p style="font-size: 8.3pt; color: var(--muted);">For each step below, check whether you did it easily on your own, needed a little help, or ran into a problem. Write any quick note in the last column.</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 5%;" class="center">#</th>
+          <th style="width: 44%;">Step / Task to Try</th>
+          <th style="width: 10%;" class="center">Did It Easily</th>
+          <th style="width: 10%;" class="center">Needed Help</th>
+          <th style="width: 10%;" class="center">Had a Problem</th>
+          <th style="width: 21%;">Short Notes / Remarks</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="center"><strong>T1</strong></td>
+          <td>Log in as Office Head and check that you can see both My Office Requests and the For My Approval tab.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>T2</strong></td>
+          <td>Open Settings &amp; Preferences, upload a photo of your signature on white paper, crop it cleanly, and save your signature stamp.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>T3</strong></td>
+          <td>Open For My Approval and click a pending staff request to check the Travel Order, passengers, vehicle status, and fuel estimate.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>T4</strong></td>
+          <td>Click Approve &amp; Endorse, check how your signature preview looks, and confirm it sends the request forward.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>T5</strong></td>
+          <td>Open another pending request and test Return to Staff by typing a short note explaining what needs to be fixed.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>T6</strong></td>
+          <td>Open the Acting OIC tab, assign a staff member with start and end dates, and try ending (revoking) that assignment early.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>Part 2 — Your Comments &amp; Suggestions</h2>
+
+    <div class="write-lines">
+      <p><strong>1. What did you like best, or what saved you the most time?</strong></p>
+      <div class="write-line"></div>
+      <div class="write-line"></div>
+      <div class="write-line"></div>
+    </div>
+
+    <div class="write-lines">
+      <p><strong>2. Was any button, screen, word, or step hard to understand or slow? Please tell us:</strong></p>
+      <div class="write-line"></div>
+      <div class="write-line"></div>
+      <div class="write-line"></div>
+    </div>
+
+    <div class="write-lines">
+      <p><strong>3. Is anything missing from the screen or printouts that our office needs?</strong></p>
+      <div class="write-line"></div>
+      <div class="write-line"></div>
+      <div class="write-line"></div>
+    </div>
+
+    <div class="meta-box" style="margin-top: 12px;">
+      <div class="meta-row">
+        <strong>Is this ready for our office to try using?</strong>
+        <span><span class="cb"></span>Yes, ready as-is</span>
+        <span><span class="cb"></span>Yes, with a few small fixes</span>
+        <span><span class="cb"></span>Needs more fixes first</span>
+      </div>
+    </div>
+
+    <div class="sign-grid">
+      <div class="sign-box">
+        <div class="sig-line">Signature Over Printed Name</div>
+        <div class="sig-sub">Office Head / Acting Head (OIC) Tester</div>
+      </div>
+      <div class="sign-box">
+        <div class="sig-line">Date Tested</div>
+        <div class="sig-sub">MM / DD / YYYY</div>
+      </div>
+      <div class="sign-box">
+        <div class="sig-line">Assisted By (Team GaDoWin)</div>
+        <div class="sig-sub">Student Facilitator</div>
+      </div>
+    </div>
+
+    <div class="footer-note">
+      <span>IT 116: System Analysis and Design · Team GaDoWin (BSIT-3C)</span>
+      <span>Role 2 of 7 (Office Head / Acting Head (OIC)) · Back</span>
+    </div>
+  </section>
+
+  <!-- ROLE 3: Governor's Office / Provincial Administrator (GO / PA) — FRONT (FORM A) -->
+  <section class="page" data-group="go">
+    <div class="doc-header">
+      <div>
+        <div class="doc-kicker">Provincial General Services Office (PGSO) · Camarines Norte</div>
+        <div class="doc-title">User Feedback &amp; Rating Form — Governor's Office / Provincial Administrator (GO / PA)</div>
+        <div class="doc-subtitle">PGSO-VTIRMS User Acceptance Testing (ISO/IEC 25010) · Role Version 3 of 7</div>
+      </div>
+      <div class="doc-badge">V3 · FRONT</div>
+    </div>
+
+    <div class="meta-box">
+      <div class="meta-row">
+        <div class="field-line"><strong>Name (Optional):</strong><span class="line"></span></div>
+        <div class="field-line" style="max-width: 190px;"><strong>Date:</strong><span class="line"></span></div>
+      </div>
+      <div class="meta-row">
+        <div class="field-line"><strong>Office / Division:</strong><span class="line"></span></div>
+        <div class="field-line" style="max-width: 245px;"><strong>Device Used:</strong><span>Office Computer / Laptop</span></div>
+      </div>
+    </div>
+
+    <div class="scale-bar">
+      <span><strong>5</strong> = Strongly Agree</span>
+      <span><strong>4</strong> = Agree</span>
+      <span><strong>3</strong> = Neutral</span>
+      <span><strong>2</strong> = Disagree</span>
+      <span><strong>1</strong> = Strongly Disagree</span>
+    </div>
+
+    <p style="font-size: 8.3pt; color: var(--muted);">Instructions: After trying the <strong>Governor's Office / Provincial Administrator (GO / PA)</strong> screen, put a check (&#10003;) under the number that matches how you feel (5 = best, 1 = needs most work). Please turn this page over to complete the short checklist and comments on the back.</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 5%;" class="center">#</th>
+          <th style="width: 70%;">Statement to Rate (Governor's Office / Provincial Administrator (GO / PA))</th>
+          <th style="width: 5%;" class="center">5</th>
+          <th style="width: 5%;" class="center">4</th>
+          <th style="width: 5%;" class="center">3</th>
+          <th style="width: 5%;" class="center">2</th>
+          <th style="width: 5%;" class="center">1</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="cat-row"><td colspan="7">A. Does It Do What I Need? (Functionality)</td></tr>
+        
+        <tr>
+          <td class="center"><strong>F1</strong></td>
+          <td>The Executive Sign-Off list neatly groups requests waiting for signature (Digital RIS, Civilian Lending Memos, Paper Routing, and Out-of-Province).</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>F2</strong></td>
+          <td>When one Travel Order uses two or more vehicles (a convoy), it is easy to switch between each vehicle and sign them.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>F3</strong></td>
+          <td>Uploading and previewing the Governor / Provincial Administrator signature stamp works smoothly and prints clearly.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>F4</strong></td>
+          <td>Outside / civilian vehicle borrowing requests properly require a signed Governor's Office Endorsement Memo before going to PGSO.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr class="cat-row"><td colspan="7">B. Is It Easy to Use? (Usability)</td></tr>
+        
+        <tr>
+          <td class="center"><strong>U1</strong></td>
+          <td>The home screen and review page show all important details (Travel Order, destination, vehicle status, fuel amount) clearly without clutter.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>U2</strong></td>
+          <td>Switching between Pending Sign-Off, Signed History, and Returned / Disapproved is quick and simple.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>U3</strong></td>
+          <td>Approving or returning a request only takes a few clicks and asks for confirmation before finishing.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr class="cat-row"><td colspan="7">C. Is It Accurate and Dependable? (Reliability &amp; Accuracy)</td></tr>
+        
+        <tr>
+          <td class="center"><strong>R1</strong></td>
+          <td>Online approvals accurately place the signer's name, title (Governor or Provincial Administrator), date/time, and signature on the Fuel RIS.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>R2</strong></td>
+          <td>All signed and returned decisions stay saved in Signed History so they can be checked anytime for COA audits.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>R3</strong></td>
+          <td>Returning or disapproving a request requires a short reason and sends it back without wasting a PGSO RIS number.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr class="cat-row"><td colspan="7">D. Does It Save Time? (Efficiency)</td></tr>
+        
+        <tr>
+          <td class="center"><strong>E1</strong></td>
+          <td>Reviewing and signing Fuel RIS requests on screen is noticeably faster than passing physical folders between offices.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>E2</strong></td>
+          <td>Looking up past approvals or checking multi-vehicle trips takes seconds instead of flipping through paper logbooks.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr class="cat-row"><td colspan="7">E. Does It Fit Our Actual Office Work? (Relevance to PGSO Processes)</td></tr>
+        
+        <tr>
+          <td class="center"><strong>P1</strong></td>
+          <td>The system respects the Governor's / Provincial Administrator's final signing authority for fuel slips and civilian vehicle lending.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>P2</strong></td>
+          <td>Overall, this system fits how the Governor's Office reviews requests (both online and on paper) and is ready for us to try.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="footer-note">
+      <span>IT 116: System Analysis and Design · Team GaDoWin (BSIT-3C)</span>
+      <span>Role 3 of 7 (Governor's Office / Provincial Administrator (GO / PA)) · Turn over for Back &rarr;</span>
+    </div>
+  </section>
+
+  <!-- ROLE 3: Governor's Office / Provincial Administrator (GO / PA) — BACK (FORM B) -->
+  <section class="page" data-group="go">
+    <div class="doc-header">
+      <div>
+        <div class="doc-kicker">Provincial General Services Office (PGSO) · Camarines Norte</div>
+        <div class="doc-title">Try-It-Yourself Checklist &amp; Comments — Governor's Office / Provincial Administrator (GO / PA)</div>
+        <div class="doc-subtitle">Hands-On Task Results &amp; User Feedback (Print on Back of Version 3 Front)</div>
+      </div>
+      <div class="doc-badge">V3 · BACK</div>
+    </div>
+
+    <h2>Part 1 — Tasks You Tried (Governor's Office / Provincial Administrator (GO / PA))</h2>
+    <p style="font-size: 8.3pt; color: var(--muted);">For each step below, check whether you did it easily on your own, needed a little help, or ran into a problem. Write any quick note in the last column.</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 5%;" class="center">#</th>
+          <th style="width: 44%;">Step / Task to Try</th>
+          <th style="width: 10%;" class="center">Did It Easily</th>
+          <th style="width: 10%;" class="center">Needed Help</th>
+          <th style="width: 10%;" class="center">Had a Problem</th>
+          <th style="width: 21%;">Short Notes / Remarks</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="center"><strong>T1</strong></td>
+          <td>Log in as GO / PA and check the summary numbers on the home screen (Pending Sign-Off, Digital RIS, Civilian Memos, Signed This Month).</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>T2</strong></td>
+          <td>Open Configure Signature Stamp (or Settings &amp; Preferences) to set up or preview the executive signature stamp.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>T3</strong></td>
+          <td>Open Executive Sign-Off and click through the status tabs and quick filter buttons (Digital RIS, Civilian Memos, Paper Routing, Out-of-Province).</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>T4</strong></td>
+          <td>Open a pending request (and try switching between vehicles if it is a convoy) to check the Travel Order, passengers, and fuel amount.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>T5</strong></td>
+          <td>Click Sign &amp; Approve RIS (or Verify GO Endorsement Memo) and check that it moves to Signed History and goes to PGSO.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>T6</strong></td>
+          <td>Try clicking Disapprove / Return with a short reason on a sample request, and preview Print View on an approved Fuel RIS.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>Part 2 — Your Comments &amp; Suggestions</h2>
+
+    <div class="write-lines">
+      <p><strong>1. What did you like best, or what saved you the most time?</strong></p>
+      <div class="write-line"></div>
+      <div class="write-line"></div>
+      <div class="write-line"></div>
+    </div>
+
+    <div class="write-lines">
+      <p><strong>2. Was any button, screen, word, or step hard to understand or slow? Please tell us:</strong></p>
+      <div class="write-line"></div>
+      <div class="write-line"></div>
+      <div class="write-line"></div>
+    </div>
+
+    <div class="write-lines">
+      <p><strong>3. Is anything missing from the screen or printouts that our office needs?</strong></p>
+      <div class="write-line"></div>
+      <div class="write-line"></div>
+      <div class="write-line"></div>
+    </div>
+
+    <div class="meta-box" style="margin-top: 12px;">
+      <div class="meta-row">
+        <strong>Is this ready for our office to try using?</strong>
+        <span><span class="cb"></span>Yes, ready as-is</span>
+        <span><span class="cb"></span>Yes, with a few small fixes</span>
+        <span><span class="cb"></span>Needs more fixes first</span>
+      </div>
+    </div>
+
+    <div class="sign-grid">
+      <div class="sign-box">
+        <div class="sig-line">Signature Over Printed Name</div>
+        <div class="sig-sub">Governor's Office / Provincial Administrator (GO / PA) Tester</div>
+      </div>
+      <div class="sign-box">
+        <div class="sig-line">Date Tested</div>
+        <div class="sig-sub">MM / DD / YYYY</div>
+      </div>
+      <div class="sign-box">
+        <div class="sig-line">Assisted By (Team GaDoWin)</div>
+        <div class="sig-sub">Student Facilitator</div>
+      </div>
+    </div>
+
+    <div class="footer-note">
+      <span>IT 116: System Analysis and Design · Team GaDoWin (BSIT-3C)</span>
+      <span>Role 3 of 7 (Governor's Office / Provincial Administrator (GO / PA)) · Back</span>
+    </div>
+  </section>
+
+  <!-- ROLE 4: PGSO Trip Ticket Officer (TTP) — FRONT (FORM A) -->
+  <section class="page" data-group="ttp">
+    <div class="doc-header">
+      <div>
+        <div class="doc-kicker">Provincial General Services Office (PGSO) · Camarines Norte</div>
+        <div class="doc-title">User Feedback &amp; Rating Form — PGSO Trip Ticket Officer (TTP)</div>
+        <div class="doc-subtitle">PGSO-VTIRMS User Acceptance Testing (ISO/IEC 25010) · Role Version 4 of 7</div>
+      </div>
+      <div class="doc-badge">V4 · FRONT</div>
+    </div>
+
+    <div class="meta-box">
+      <div class="meta-row">
+        <div class="field-line"><strong>Name (Optional):</strong><span class="line"></span></div>
+        <div class="field-line" style="max-width: 190px;"><strong>Date:</strong><span class="line"></span></div>
+      </div>
+      <div class="meta-row">
+        <div class="field-line"><strong>Office / Division:</strong><span class="line"></span></div>
+        <div class="field-line" style="max-width: 245px;"><strong>Device Used:</strong><span>PGSO Office Computer</span></div>
+      </div>
+    </div>
+
+    <div class="scale-bar">
+      <span><strong>5</strong> = Strongly Agree</span>
+      <span><strong>4</strong> = Agree</span>
+      <span><strong>3</strong> = Neutral</span>
+      <span><strong>2</strong> = Disagree</span>
+      <span><strong>1</strong> = Strongly Disagree</span>
+    </div>
+
+    <p style="font-size: 8.3pt; color: var(--muted);">Instructions: After trying the <strong>PGSO Trip Ticket Officer (TTP)</strong> screen, put a check (&#10003;) under the number that matches how you feel (5 = best, 1 = needs most work). Please turn this page over to complete the short checklist and comments on the back.</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 5%;" class="center">#</th>
+          <th style="width: 70%;">Statement to Rate (PGSO Trip Ticket Officer (TTP))</th>
+          <th style="width: 5%;" class="center">5</th>
+          <th style="width: 5%;" class="center">4</th>
+          <th style="width: 5%;" class="center">3</th>
+          <th style="width: 5%;" class="center">2</th>
+          <th style="width: 5%;" class="center">1</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="cat-row"><td colspan="7">A. Does It Do What I Need? (Functionality)</td></tr>
+        
+        <tr>
+          <td class="center"><strong>F1</strong></td>
+          <td>The system automatically gives the next PGSO RIS number in order and completely prevents repeating the same number.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>F2</strong></td>
+          <td>The system automatically blocks sending out vehicles with expired LTO/GSIS or broken/condemned status, and blocks drivers who are on leave or already booked.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>F3</strong></td>
+          <td>When an office asks for a PGSO Pool vehicle or driver, the system suggests available ones while still letting me make the final choice.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>F4</strong></td>
+          <td>Walk-in encoding (including typing the DTS tracking number and attaching a GO endorsement memo for civilians) handles counter requests smoothly.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>F5</strong></td>
+          <td>After a trip, it is easy to check the odometer, uploaded photos and signatures (or paper copies), unusual fuel usage warnings, and driver ratings.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr class="cat-row"><td colspan="7">B. Is It Easy to Use? (Usability)</td></tr>
+        
+        <tr>
+          <td class="center"><strong>U1</strong></td>
+          <td>The Trip Tickets tabs (Pending, Active Trips, Liquidation Due, Walk-In, Archive) and Dispatch Schedule calendar are clear and easy to follow.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>U2</strong></td>
+          <td>The checklist on the right clearly shows which online signatures are already verified and which physical pen signatures I need to check.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>U3</strong></td>
+          <td>Printing official Trip Tickets and Fuel RIS slips (including marking extra copies as Reprint) is quick and easy.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr class="cat-row"><td colspan="7">C. Is It Accurate and Dependable? (Reliability &amp; Accuracy)</td></tr>
+        
+        <tr>
+          <td class="center"><strong>R1</strong></td>
+          <td>RIS numbers, fuel totals, remaining fuel in the tank, and printed triplicate copies are accurate and consistent.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>R2</strong></td>
+          <td>Every approval, return, rejection, date change, cancellation, and liquidation edit is saved in the history for COA checking.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>R3</strong></td>
+          <td>Trips logged by drivers on a phone AND trips done completely on paper can both be checked and closed without problems.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr class="cat-row"><td colspan="7">D. Does It Save Time? (Efficiency)</td></tr>
+        
+        <tr>
+          <td class="center"><strong>E1</strong></td>
+          <td>Checking requests, issuing RIS numbers, and printing slips is noticeably faster than PGSO's current ~2-hour manual process.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>E2</strong></td>
+          <td>The system can comfortably keep up with PGSO's normal daily workload of 25–30 trip tickets across the 15 Capitol offices.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>E3</strong></td>
+          <td>Finding an old Trip Ticket, RIS number, or overdue liquidation takes seconds instead of sorting through paper folders.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr class="cat-row"><td colspan="7">E. Does It Fit Our Actual Office Work? (Relevance to PGSO Processes)</td></tr>
+        
+        <tr>
+          <td class="center"><strong>P1</strong></td>
+          <td>Supporting both online and paper approvals, triplicate printouts, and vehicle safety checks matches real PGSO and COA rules, and the system is ready for us to try.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="footer-note">
+      <span>IT 116: System Analysis and Design · Team GaDoWin (BSIT-3C)</span>
+      <span>Role 4 of 7 (PGSO Trip Ticket Officer (TTP)) · Turn over for Back &rarr;</span>
+    </div>
+  </section>
+
+  <!-- ROLE 4: PGSO Trip Ticket Officer (TTP) — BACK (FORM B) -->
+  <section class="page" data-group="ttp">
+    <div class="doc-header">
+      <div>
+        <div class="doc-kicker">Provincial General Services Office (PGSO) · Camarines Norte</div>
+        <div class="doc-title">Try-It-Yourself Checklist &amp; Comments — PGSO Trip Ticket Officer (TTP)</div>
+        <div class="doc-subtitle">Hands-On Task Results &amp; User Feedback (Print on Back of Version 4 Front)</div>
+      </div>
+      <div class="doc-badge">V4 · BACK</div>
+    </div>
+
+    <h2>Part 1 — Tasks You Tried (PGSO Trip Ticket Officer (TTP))</h2>
+    <p style="font-size: 8.3pt; color: var(--muted);">For each step below, check whether you did it easily on your own, needed a little help, or ran into a problem. Write any quick note in the last column.</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 5%;" class="center">#</th>
+          <th style="width: 44%;">Step / Task to Try</th>
+          <th style="width: 10%;" class="center">Did It Easily</th>
+          <th style="width: 10%;" class="center">Needed Help</th>
+          <th style="width: 10%;" class="center">Had a Problem</th>
+          <th style="width: 21%;">Short Notes / Remarks</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="center"><strong>T1</strong></td>
+          <td>Log in as PGSO TTP and look over the home screen alerts and the Trip Tickets tabs.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>T2</strong></td>
+          <td>Open a pending request and check that the system stops you from picking an expired/broken vehicle or a driver who is on leave.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>T3</strong></td>
+          <td>Check off the Verification Checklist (online stamps or paper pen-signature boxes), pick a vehicle/driver if PGSO Pool, and click Generate RIS # &amp; Approve.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>T4</strong></td>
+          <td>Click Print Official Trip Ticket &amp; RIS and check the layout, names/signatures, and triplicate copy labels.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>T5</strong></td>
+          <td>Click + New Walk-In Request and fill in a sample counter request with a DTS Tracking number.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>T6</strong></td>
+          <td>Open the Dispatch Schedule calendar to view active trips, and try clicking Reschedule Date on an active Trip Ticket.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>T7</strong></td>
+          <td>Open a trip under Liquidation Due, review the odometer/photos/fuel warning, tick Signed Physical Copy Received, and close the liquidation.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>Part 2 — Your Comments &amp; Suggestions</h2>
+
+    <div class="write-lines">
+      <p><strong>1. What did you like best, or what saved you the most time?</strong></p>
+      <div class="write-line"></div>
+      <div class="write-line"></div>
+      <div class="write-line"></div>
+    </div>
+
+    <div class="write-lines">
+      <p><strong>2. Was any button, screen, word, or step hard to understand or slow? Please tell us:</strong></p>
+      <div class="write-line"></div>
+      <div class="write-line"></div>
+      <div class="write-line"></div>
+    </div>
+
+    <div class="write-lines">
+      <p><strong>3. Is anything missing from the screen or printouts that our office needs?</strong></p>
+      <div class="write-line"></div>
+      <div class="write-line"></div>
+      <div class="write-line"></div>
+    </div>
+
+    <div class="meta-box" style="margin-top: 12px;">
+      <div class="meta-row">
+        <strong>Is this ready for our office to try using?</strong>
+        <span><span class="cb"></span>Yes, ready as-is</span>
+        <span><span class="cb"></span>Yes, with a few small fixes</span>
+        <span><span class="cb"></span>Needs more fixes first</span>
+      </div>
+    </div>
+
+    <div class="sign-grid">
+      <div class="sign-box">
+        <div class="sig-line">Signature Over Printed Name</div>
+        <div class="sig-sub">PGSO Trip Ticket Officer (TTP) Tester</div>
+      </div>
+      <div class="sign-box">
+        <div class="sig-line">Date Tested</div>
+        <div class="sig-sub">MM / DD / YYYY</div>
+      </div>
+      <div class="sign-box">
+        <div class="sig-line">Assisted By (Team GaDoWin)</div>
+        <div class="sig-sub">Student Facilitator</div>
+      </div>
+    </div>
+
+    <div class="footer-note">
+      <span>IT 116: System Analysis and Design · Team GaDoWin (BSIT-3C)</span>
+      <span>Role 4 of 7 (PGSO Trip Ticket Officer (TTP)) · Back</span>
+    </div>
+  </section>
+
+  <!-- ROLE 5: PGSO Insurance & Registration Personnel (IRP) — FRONT (FORM A) -->
+  <section class="page" data-group="irp">
+    <div class="doc-header">
+      <div>
+        <div class="doc-kicker">Provincial General Services Office (PGSO) · Camarines Norte</div>
+        <div class="doc-title">User Feedback &amp; Rating Form — PGSO Insurance &amp; Registration Personnel (IRP)</div>
+        <div class="doc-subtitle">PGSO-VTIRMS User Acceptance Testing (ISO/IEC 25010) · Role Version 5 of 7</div>
+      </div>
+      <div class="doc-badge">V5 · FRONT</div>
+    </div>
+
+    <div class="meta-box">
+      <div class="meta-row">
+        <div class="field-line"><strong>Name (Optional):</strong><span class="line"></span></div>
+        <div class="field-line" style="max-width: 190px;"><strong>Date:</strong><span class="line"></span></div>
+      </div>
+      <div class="meta-row">
+        <div class="field-line"><strong>Office / Division:</strong><span class="line"></span></div>
+        <div class="field-line" style="max-width: 245px;"><strong>Device Used:</strong><span>PGSO Office Computer</span></div>
+      </div>
+    </div>
+
+    <div class="scale-bar">
+      <span><strong>5</strong> = Strongly Agree</span>
+      <span><strong>4</strong> = Agree</span>
+      <span><strong>3</strong> = Neutral</span>
+      <span><strong>2</strong> = Disagree</span>
+      <span><strong>1</strong> = Strongly Disagree</span>
+    </div>
+
+    <p style="font-size: 8.3pt; color: var(--muted);">Instructions: After trying the <strong>PGSO Insurance &amp; Registration Personnel (IRP)</strong> screen, put a check (&#10003;) under the number that matches how you feel (5 = best, 1 = needs most work). Please turn this page over to complete the short checklist and comments on the back.</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 5%;" class="center">#</th>
+          <th style="width: 70%;">Statement to Rate (PGSO Insurance &amp; Registration Personnel (IRP))</th>
+          <th style="width: 5%;" class="center">5</th>
+          <th style="width: 5%;" class="center">4</th>
+          <th style="width: 5%;" class="center">3</th>
+          <th style="width: 5%;" class="center">2</th>
+          <th style="width: 5%;" class="center">1</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="cat-row"><td colspan="7">A. Does It Do What I Need? (Functionality)</td></tr>
+        
+        <tr>
+          <td class="center"><strong>F1</strong></td>
+          <td>Each vehicle record clearly stores the plate number, OR/CR details, fuel tank size, LTO registration, and GSIS insurance expiry dates.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>F2</strong></td>
+          <td>When renewing a vehicle, it is easy to upload all 5 renewal papers (Disbursement Voucher, OR, CR, Emission Test, and MVISR) and update the new expiry date.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>F3</strong></td>
+          <td>Marking a vehicle as Expired, Under Repair, Unserviceable, or Condemned automatically blocks it from being dispatched (and leaves Condemned units out of budget forecasts).</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>F4</strong></td>
+          <td>The 12-Month Calendar neatly shows which LTO plates and GSIS policies are due each month of the year.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr class="cat-row"><td colspan="7">B. Is It Easy to Use? (Usability)</td></tr>
+        
+        <tr>
+          <td class="center"><strong>U1</strong></td>
+          <td>The home screen and Vehicles list make it easy to spot Valid, Expiring Soon, Expired, Unserviceable, and Condemned vehicles at a glance.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>U2</strong></td>
+          <td>Adding a new vehicle or recording a renewal is simple and stops accidental duplicate plate numbers or blank fields.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>U3</strong></td>
+          <td>Moving between the Vehicles list, 12-Month Calendar, and IRP Reports is clear and easy to learn.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr class="cat-row"><td colspan="7">C. Is It Accurate and Dependable? (Reliability &amp; Accuracy)</td></tr>
+        
+        <tr>
+          <td class="center"><strong>R1</strong></td>
+          <td>Keeping all Capitol vehicle records in one shared place avoids separate personal Excel files and outdated copies.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>R2</strong></td>
+          <td>Expiry warnings, grounded vehicle lists, and Monthly Renewal Cost Estimation totals calculate accurately from the saved records.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>R3</strong></td>
+          <td>Every vehicle update, renewal, and status change stays saved in the history for future audit checks.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr class="cat-row"><td colspan="7">D. Does It Save Time? (Efficiency)</td></tr>
+        
+        <tr>
+          <td class="center"><strong>E1</strong></td>
+          <td>Checking which vehicles expire this month or next month is much faster than checking Excel sheets and paper folders by hand.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>E2</strong></td>
+          <td>Printing or downloading Fleet Compliance, Grounding Log, and Monthly Renewal Cost Estimation reports takes just a few seconds.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr class="cat-row"><td colspan="7">E. Does It Fit Our Actual Office Work? (Relevance to PGSO Processes)</td></tr>
+        
+        <tr>
+          <td class="center"><strong>P1</strong></td>
+          <td>The 5 renewal documents, plate-ending monthly schedule, and renewal budget estimate match how PGSO really handles LTO and GSIS.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>P2</strong></td>
+          <td>Overall, this system helps prevent late LTO/GSIS penalties and unregistered trips, and is ready for us to try.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="footer-note">
+      <span>IT 116: System Analysis and Design · Team GaDoWin (BSIT-3C)</span>
+      <span>Role 5 of 7 (PGSO Insurance &amp; Registration Personnel (IRP)) · Turn over for Back &rarr;</span>
+    </div>
+  </section>
+
+  <!-- ROLE 5: PGSO Insurance & Registration Personnel (IRP) — BACK (FORM B) -->
+  <section class="page" data-group="irp">
+    <div class="doc-header">
+      <div>
+        <div class="doc-kicker">Provincial General Services Office (PGSO) · Camarines Norte</div>
+        <div class="doc-title">Try-It-Yourself Checklist &amp; Comments — PGSO Insurance &amp; Registration Personnel (IRP)</div>
+        <div class="doc-subtitle">Hands-On Task Results &amp; User Feedback (Print on Back of Version 5 Front)</div>
+      </div>
+      <div class="doc-badge">V5 · BACK</div>
+    </div>
+
+    <h2>Part 1 — Tasks You Tried (PGSO Insurance &amp; Registration Personnel (IRP))</h2>
+    <p style="font-size: 8.3pt; color: var(--muted);">For each step below, check whether you did it easily on your own, needed a little help, or ran into a problem. Write any quick note in the last column.</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 5%;" class="center">#</th>
+          <th style="width: 44%;">Step / Task to Try</th>
+          <th style="width: 10%;" class="center">Did It Easily</th>
+          <th style="width: 10%;" class="center">Needed Help</th>
+          <th style="width: 10%;" class="center">Had a Problem</th>
+          <th style="width: 21%;">Short Notes / Remarks</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="center"><strong>T1</strong></td>
+          <td>Log in as IRP and check the home screen expiry warnings and this month's / next month's LTO plate-ending schedule.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>T2</strong></td>
+          <td>Open Vehicles, try searching or filtering the list, and click any vehicle row to open its full details.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>T3</strong></td>
+          <td>Click + Register Vehicle to try adding a sample vehicle (and check that typing an existing plate number is blocked).</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>T4</strong></td>
+          <td>Open a vehicle and click Process LTO / GSIS Renewal to check the 5 renewal document upload boxes and update an expiry date.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>T5</strong></td>
+          <td>Try changing a vehicle's status (for example, to Under Repair or Unserviceable) and open the 12-Month Event Calendar.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>T6</strong></td>
+          <td>Open Reports, look over the Monthly Renewal Cost Estimation table, and try printing or downloading a report to Excel/CSV.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>Part 2 — Your Comments &amp; Suggestions</h2>
+
+    <div class="write-lines">
+      <p><strong>1. What did you like best, or what saved you the most time?</strong></p>
+      <div class="write-line"></div>
+      <div class="write-line"></div>
+      <div class="write-line"></div>
+    </div>
+
+    <div class="write-lines">
+      <p><strong>2. Was any button, screen, word, or step hard to understand or slow? Please tell us:</strong></p>
+      <div class="write-line"></div>
+      <div class="write-line"></div>
+      <div class="write-line"></div>
+    </div>
+
+    <div class="write-lines">
+      <p><strong>3. Is anything missing from the screen or printouts that our office needs?</strong></p>
+      <div class="write-line"></div>
+      <div class="write-line"></div>
+      <div class="write-line"></div>
+    </div>
+
+    <div class="meta-box" style="margin-top: 12px;">
+      <div class="meta-row">
+        <strong>Is this ready for our office to try using?</strong>
+        <span><span class="cb"></span>Yes, ready as-is</span>
+        <span><span class="cb"></span>Yes, with a few small fixes</span>
+        <span><span class="cb"></span>Needs more fixes first</span>
+      </div>
+    </div>
+
+    <div class="sign-grid">
+      <div class="sign-box">
+        <div class="sig-line">Signature Over Printed Name</div>
+        <div class="sig-sub">PGSO Insurance &amp; Registration Personnel (IRP) Tester</div>
+      </div>
+      <div class="sign-box">
+        <div class="sig-line">Date Tested</div>
+        <div class="sig-sub">MM / DD / YYYY</div>
+      </div>
+      <div class="sign-box">
+        <div class="sig-line">Assisted By (Team GaDoWin)</div>
+        <div class="sig-sub">Student Facilitator</div>
+      </div>
+    </div>
+
+    <div class="footer-note">
+      <span>IT 116: System Analysis and Design · Team GaDoWin (BSIT-3C)</span>
+      <span>Role 5 of 7 (PGSO Insurance &amp; Registration Personnel (IRP)) · Back</span>
+    </div>
+  </section>
+
+  <!-- ROLE 6: PGSO System Administrator (Admin) — FRONT (FORM A) -->
+  <section class="page" data-group="admin">
+    <div class="doc-header">
+      <div>
+        <div class="doc-kicker">Provincial General Services Office (PGSO) · Camarines Norte</div>
+        <div class="doc-title">User Feedback &amp; Rating Form — PGSO System Administrator (Admin)</div>
+        <div class="doc-subtitle">PGSO-VTIRMS User Acceptance Testing (ISO/IEC 25010) · Role Version 6 of 7</div>
+      </div>
+      <div class="doc-badge">V6 · FRONT</div>
+    </div>
+
+    <div class="meta-box">
+      <div class="meta-row">
+        <div class="field-line"><strong>Name (Optional):</strong><span class="line"></span></div>
+        <div class="field-line" style="max-width: 190px;"><strong>Date:</strong><span class="line"></span></div>
+      </div>
+      <div class="meta-row">
+        <div class="field-line"><strong>Office / Division:</strong><span class="line"></span></div>
+        <div class="field-line" style="max-width: 245px;"><strong>Device Used:</strong><span>PGSO Office Computer</span></div>
+      </div>
+    </div>
+
+    <div class="scale-bar">
+      <span><strong>5</strong> = Strongly Agree</span>
+      <span><strong>4</strong> = Agree</span>
+      <span><strong>3</strong> = Neutral</span>
+      <span><strong>2</strong> = Disagree</span>
+      <span><strong>1</strong> = Strongly Disagree</span>
+    </div>
+
+    <p style="font-size: 8.3pt; color: var(--muted);">Instructions: After trying the <strong>PGSO System Administrator (Admin)</strong> screen, put a check (&#10003;) under the number that matches how you feel (5 = best, 1 = needs most work). Please turn this page over to complete the short checklist and comments on the back.</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 5%;" class="center">#</th>
+          <th style="width: 70%;">Statement to Rate (PGSO System Administrator (Admin))</th>
+          <th style="width: 5%;" class="center">5</th>
+          <th style="width: 5%;" class="center">4</th>
+          <th style="width: 5%;" class="center">3</th>
+          <th style="width: 5%;" class="center">2</th>
+          <th style="width: 5%;" class="center">1</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="cat-row"><td colspan="7">A. Does It Do What I Need? (Functionality)</td></tr>
+        
+        <tr>
+          <td class="center"><strong>F1</strong></td>
+          <td>Adding a new staff account automatically creates an Employee ID, sets their office and role, and stops assigning two active Office Heads to the same office.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>F2</strong></td>
+          <td>Adding dedicated drivers under Driver Management properly records their LTO license details, front/back license photos, and leave dates.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>F3</strong></td>
+          <td>System Settings makes it easy to update weekly Tuesday Daet Diesel and Gasoline prices, warning days, and account settings.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>F4</strong></td>
+          <td>Audit Reports and COA Reports show province-wide summaries and let me print or download them as Excel/CSV files.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr class="cat-row"><td colspan="7">B. Is It Easy to Use? (Usability)</td></tr>
+        
+        <tr>
+          <td class="center"><strong>U1</strong></td>
+          <td>The Admin home screen (including the Tuesday fuel price reminder) and top menus are clean, organized, and easy to manage.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>U2</strong></td>
+          <td>When a box is missing or typed wrong, the form clearly highlights it right away and formats phone numbers automatically.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>U3</strong></td>
+          <td>Managing the 15 pilot Capitol offices, user accounts, and driver schedules feels consistent on every screen.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr class="cat-row"><td colspan="7">C. Is It Accurate and Dependable? (Reliability &amp; Accuracy)</td></tr>
+        
+        <tr>
+          <td class="center"><strong>R1</strong></td>
+          <td>Deactivating accounts, resetting passwords, and restricting roles work reliably (and stop an Admin from accidentally turning off their own account).</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>R2</strong></td>
+          <td>The Activity / Audit Log accurately records who made each change and when, and cannot be altered or deleted.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>R3</strong></td>
+          <td>Updated Tuesday Daet fuel prices and settings stay saved properly and automatically update fuel estimates and COA reports.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr class="cat-row"><td colspan="7">D. Does It Save Time? (Efficiency)</td></tr>
+        
+        <tr>
+          <td class="center"><strong>E1</strong></td>
+          <td>Setting up user accounts, checking driver schedules, and reviewing office activity takes much less time than manual tracking.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>E2</strong></td>
+          <td>Preparing monthly COA fuel, LTO/GSIS expiry, office travel, and driver duty reports takes seconds instead of 1–2 days of sorting papers.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr class="cat-row"><td colspan="7">E. Does It Fit Our Actual Office Work? (Relevance to PGSO Processes)</td></tr>
+        
+        <tr>
+          <td class="center"><strong>P1</strong></td>
+          <td>The 15 Capitol offices list, weekly Tuesday fuel updates, and COA report tables match PGSO's real administrative duties.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>P2</strong></td>
+          <td>Overall, this system helps PGSO manage accounts, records, and COA audits cleanly, and is ready for us to try.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="footer-note">
+      <span>IT 116: System Analysis and Design · Team GaDoWin (BSIT-3C)</span>
+      <span>Role 6 of 7 (PGSO System Administrator (Admin)) · Turn over for Back &rarr;</span>
+    </div>
+  </section>
+
+  <!-- ROLE 6: PGSO System Administrator (Admin) — BACK (FORM B) -->
+  <section class="page" data-group="admin">
+    <div class="doc-header">
+      <div>
+        <div class="doc-kicker">Provincial General Services Office (PGSO) · Camarines Norte</div>
+        <div class="doc-title">Try-It-Yourself Checklist &amp; Comments — PGSO System Administrator (Admin)</div>
+        <div class="doc-subtitle">Hands-On Task Results &amp; User Feedback (Print on Back of Version 6 Front)</div>
+      </div>
+      <div class="doc-badge">V6 · BACK</div>
+    </div>
+
+    <h2>Part 1 — Tasks You Tried (PGSO System Administrator (Admin))</h2>
+    <p style="font-size: 8.3pt; color: var(--muted);">For each step below, check whether you did it easily on your own, needed a little help, or ran into a problem. Write any quick note in the last column.</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 5%;" class="center">#</th>
+          <th style="width: 44%;">Step / Task to Try</th>
+          <th style="width: 10%;" class="center">Did It Easily</th>
+          <th style="width: 10%;" class="center">Needed Help</th>
+          <th style="width: 10%;" class="center">Had a Problem</th>
+          <th style="width: 21%;">Short Notes / Remarks</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="center"><strong>T1</strong></td>
+          <td>Log in as Admin and check the home screen summary counts, active trips list, and Tuesday fuel price reminder.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>T2</strong></td>
+          <td>Open Users &amp; Offices → + Add New User to create a sample account (and check that adding a second active Office Head for the same office is blocked).</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>T3</strong></td>
+          <td>Open Offices &amp; Departments, check an office's staff list, and click a staff member's name to view their profile.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>T4</strong></td>
+          <td>Open Drivers → Register Certified Driver to test phone number entry, Station dropdown, license fields, and view the driver schedule.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>T5</strong></td>
+          <td>Open System Settings, update the Tuesday Daet Diesel and Gasoline prices, save, and refresh the page to confirm they stayed saved.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>T6</strong></td>
+          <td>Open Audit &amp; Reports, click Export CSV to download the activity log, and check all 4 tabs inside COA Fuel &amp; Operations Reports.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>Part 2 — Your Comments &amp; Suggestions</h2>
+
+    <div class="write-lines">
+      <p><strong>1. What did you like best, or what saved you the most time?</strong></p>
+      <div class="write-line"></div>
+      <div class="write-line"></div>
+      <div class="write-line"></div>
+    </div>
+
+    <div class="write-lines">
+      <p><strong>2. Was any button, screen, word, or step hard to understand or slow? Please tell us:</strong></p>
+      <div class="write-line"></div>
+      <div class="write-line"></div>
+      <div class="write-line"></div>
+    </div>
+
+    <div class="write-lines">
+      <p><strong>3. Is anything missing from the screen or printouts that our office needs?</strong></p>
+      <div class="write-line"></div>
+      <div class="write-line"></div>
+      <div class="write-line"></div>
+    </div>
+
+    <div class="meta-box" style="margin-top: 12px;">
+      <div class="meta-row">
+        <strong>Is this ready for our office to try using?</strong>
+        <span><span class="cb"></span>Yes, ready as-is</span>
+        <span><span class="cb"></span>Yes, with a few small fixes</span>
+        <span><span class="cb"></span>Needs more fixes first</span>
+      </div>
+    </div>
+
+    <div class="sign-grid">
+      <div class="sign-box">
+        <div class="sig-line">Signature Over Printed Name</div>
+        <div class="sig-sub">PGSO System Administrator (Admin) Tester</div>
+      </div>
+      <div class="sign-box">
+        <div class="sig-line">Date Tested</div>
+        <div class="sig-sub">MM / DD / YYYY</div>
+      </div>
+      <div class="sign-box">
+        <div class="sig-line">Assisted By (Team GaDoWin)</div>
+        <div class="sig-sub">Student Facilitator</div>
+      </div>
+    </div>
+
+    <div class="footer-note">
+      <span>IT 116: System Analysis and Design · Team GaDoWin (BSIT-3C)</span>
+      <span>Role 6 of 7 (PGSO System Administrator (Admin)) · Back</span>
+    </div>
+  </section>
+
+  <!-- ROLE 7: Motorpool Driver (Phone Web App) — FRONT (FORM A) -->
+  <section class="page" data-group="driver">
+    <div class="doc-header">
+      <div>
+        <div class="doc-kicker">Provincial General Services Office (PGSO) · Camarines Norte</div>
+        <div class="doc-title">User Feedback &amp; Rating Form — Motorpool Driver (Phone Web App)</div>
+        <div class="doc-subtitle">PGSO-VTIRMS User Acceptance Testing (ISO/IEC 25010) · Role Version 7 of 7</div>
+      </div>
+      <div class="doc-badge">V7 · FRONT</div>
+    </div>
+
+    <div class="meta-box">
+      <div class="meta-row">
+        <div class="field-line"><strong>Name (Optional):</strong><span class="line"></span></div>
+        <div class="field-line" style="max-width: 190px;"><strong>Date:</strong><span class="line"></span></div>
+      </div>
+      <div class="meta-row">
+        <div class="field-line"><strong>Office / Division:</strong><span class="line"></span></div>
+        <div class="field-line" style="max-width: 245px;"><strong>Device Used:</strong><span>Smartphone (Chrome / Safari)</span></div>
+      </div>
+    </div>
+
+    <div class="scale-bar">
+      <span><strong>5</strong> = Strongly Agree</span>
+      <span><strong>4</strong> = Agree</span>
+      <span><strong>3</strong> = Neutral</span>
+      <span><strong>2</strong> = Disagree</span>
+      <span><strong>1</strong> = Strongly Disagree</span>
+    </div>
+
+    <p style="font-size: 8.3pt; color: var(--muted);">Instructions: After trying the <strong>Motorpool Driver (Phone Web App)</strong> screen, put a check (&#10003;) under the number that matches how you feel (5 = best, 1 = needs most work). Please turn this page over to complete the short checklist and comments on the back.</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 5%;" class="center">#</th>
+          <th style="width: 70%;">Statement to Rate (Motorpool Driver (Phone Web App))</th>
+          <th style="width: 5%;" class="center">5</th>
+          <th style="width: 5%;" class="center">4</th>
+          <th style="width: 5%;" class="center">3</th>
+          <th style="width: 5%;" class="center">2</th>
+          <th style="width: 5%;" class="center">1</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="cat-row"><td colspan="7">A. Does It Do What I Need? (Functionality)</td></tr>
+        
+        <tr>
+          <td class="center"><strong>F1</strong></td>
+          <td>My Trips clearly shows my assigned vehicle, destination, Travel Order number, fuel amount, starting odometer, and passenger list.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>F2</strong></td>
+          <td>Starting my trip, adding trip stops, and typing the ending odometer (or marking a broken odometer) is simple and clear.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>F3</strong></td>
+          <td>Taking or uploading a photo of the odometer and the gas station receipt works easily on my phone.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>F4</strong></td>
+          <td>Letting passengers sign with their finger on my phone screen (and adding an extra passenger if needed) works smoothly.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr class="cat-row"><td colspan="7">B. Is It Easy to Use? (Usability)</td></tr>
+        
+        <tr>
+          <td class="center"><strong>U1</strong></td>
+          <td>The phone screen is clean and simple (just My Trips, Trip History, and my Profile icon) with no awkward side-to-side scrolling.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>U2</strong></td>
+          <td>Buttons, tabs, and the sideways passenger signing box are big enough and easy to tap on a phone screen.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>U3</strong></td>
+          <td>Options like Larger Text and High Contrast (Sunlight Mode) make the screen easy to read outdoors.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr class="cat-row"><td colspan="7">C. Is It Accurate and Dependable? (Reliability &amp; Accuracy)</td></tr>
+        
+        <tr>
+          <td class="center"><strong>R1</strong></td>
+          <td>My departure/arrival times, stops, odometer numbers, and photos show up accurately in Trip History and on PGSO's computer.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>R2</strong></td>
+          <td>Even when mobile signal drops during a trip, my saved stops, photos, and signatures stay safe on my phone and send automatically once signal returns.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>R3</strong></td>
+          <td>The app catches simple mistakes, like typing an ending odometer lower than the starting odometer (unless I mark Odometer Damaged).</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr class="cat-row"><td colspan="7">D. Does It Save Time? (Efficiency)</td></tr>
+        
+        <tr>
+          <td class="center"><strong>E1</strong></td>
+          <td>Checking my trip details and recording arrival info on my phone is faster and neater than writing everything only on paper.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>E2</strong></td>
+          <td>Sending odometer photos and passenger signatures from my phone saves time when turning in papers after the trip.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr class="cat-row"><td colspan="7">E. Does It Fit Actual Field Trips? (Relevance to PGSO Processes)</td></tr>
+        
+        <tr>
+          <td class="center"><strong>P1</strong></td>
+          <td>Allowing departures after 5:00 PM on travel day, showing companion convoy vehicles, and still allowing paper copies fits how real Capitol trips work.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>P2</strong></td>
+          <td>Overall, this phone app is practical for daily driving trips and is ready for us to try.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="footer-note">
+      <span>IT 116: System Analysis and Design · Team GaDoWin (BSIT-3C)</span>
+      <span>Role 7 of 7 (Motorpool Driver (Phone Web App)) · Turn over for Back &rarr;</span>
+    </div>
+  </section>
+
+  <!-- ROLE 7: Motorpool Driver (Phone Web App) — BACK (FORM B) -->
+  <section class="page" data-group="driver">
+    <div class="doc-header">
+      <div>
+        <div class="doc-kicker">Provincial General Services Office (PGSO) · Camarines Norte</div>
+        <div class="doc-title">Try-It-Yourself Checklist &amp; Comments — Motorpool Driver (Phone Web App)</div>
+        <div class="doc-subtitle">Hands-On Task Results &amp; User Feedback (Print on Back of Version 7 Front)</div>
+      </div>
+      <div class="doc-badge">V7 · BACK</div>
+    </div>
+
+    <h2>Part 1 — Tasks You Tried (Motorpool Driver (Phone Web App))</h2>
+    <p style="font-size: 8.3pt; color: var(--muted);">For each step below, check whether you did it easily on your own, needed a little help, or ran into a problem. Write any quick note in the last column.</p>
+
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 5%;" class="center">#</th>
+          <th style="width: 44%;">Step / Task to Try</th>
+          <th style="width: 10%;" class="center">Did It Easily</th>
+          <th style="width: 10%;" class="center">Needed Help</th>
+          <th style="width: 10%;" class="center">Had a Problem</th>
+          <th style="width: 21%;">Short Notes / Remarks</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="center"><strong>T1</strong></td>
+          <td>Open PGSO-VTIRMS on a smartphone, log in as Driver, and check that My Trips, Trip History, and Driver Profile fit neatly on screen.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>T2</strong></td>
+          <td>Tap an assigned trip to open Trip Details and check the vehicle plate, Travel Order #, starting odometer, fuel amount, and passengers.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>T3</strong></td>
+          <td>Tap Start Trip Now, open Field Trip Log &amp; Stops, and add a sample stop (+ Add Stop).</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>T4</strong></td>
+          <td>Tap Sign beside a passenger and draw a test signature on the phone screen (and try adding an extra passenger if needed).</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>T5</strong></td>
+          <td>Type an ending odometer number, take or attach a sample Odometer Photo and Fuel Receipt Photo, and tap Complete &amp; Submit Trip.</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>T6</strong></td>
+          <td>Tap your initials (top-right) → Display &amp; Accessibility to try Larger Text / Sunlight Mode (and try saving an entry briefly with internet off, then turning it back on).</td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td class="center"><span class="cb"></span></td>
+          <td></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>Part 2 — Your Comments &amp; Suggestions</h2>
+
+    <div class="write-lines">
+      <p><strong>1. What did you like best, or what saved you the most time?</strong></p>
+      <div class="write-line"></div>
+      <div class="write-line"></div>
+      <div class="write-line"></div>
+    </div>
+
+    <div class="write-lines">
+      <p><strong>2. Was any button, screen, word, or step hard to understand or slow? Please tell us:</strong></p>
+      <div class="write-line"></div>
+      <div class="write-line"></div>
+      <div class="write-line"></div>
+    </div>
+
+    <div class="write-lines">
+      <p><strong>3. Is anything missing from the screen or printouts that our office needs?</strong></p>
+      <div class="write-line"></div>
+      <div class="write-line"></div>
+      <div class="write-line"></div>
+    </div>
+
+    <div class="meta-box" style="margin-top: 12px;">
+      <div class="meta-row">
+        <strong>Is this ready for our office to try using?</strong>
+        <span><span class="cb"></span>Yes, ready as-is</span>
+        <span><span class="cb"></span>Yes, with a few small fixes</span>
+        <span><span class="cb"></span>Needs more fixes first</span>
+      </div>
+    </div>
+
+    <div class="sign-grid">
+      <div class="sign-box">
+        <div class="sig-line">Signature Over Printed Name</div>
+        <div class="sig-sub">Motorpool Driver (Phone Web App) Tester</div>
+      </div>
+      <div class="sign-box">
+        <div class="sig-line">Date Tested</div>
+        <div class="sig-sub">MM / DD / YYYY</div>
+      </div>
+      <div class="sign-box">
+        <div class="sig-line">Assisted By (Team GaDoWin)</div>
+        <div class="sig-sub">Student Facilitator</div>
+      </div>
+    </div>
+
+    <div class="footer-note">
+      <span>IT 116: System Analysis and Design · Team GaDoWin (BSIT-3C)</span>
+      <span>Role 7 of 7 (Motorpool Driver (Phone Web App)) · Back</span>
+    </div>
+  </section>
+
+  <!-- FORM C — ATTENDANCE SHEET -->
+  <section class="page" data-group="shared">
+    <div class="doc-header">
+      <div>
+        <div class="doc-kicker">Provincial General Services Office (PGSO) · Camarines Norte</div>
+        <div class="doc-title">User Orientation, Training &amp; UAT Attendance Sheet</div>
+        <div class="doc-subtitle">Basic User Orientation &amp; Pilot Turnover Documentation (Approved Proposal pp. 10&ndash;11)</div>
+      </div>
+      <div class="doc-badge">FORM C</div>
+    </div>
+
+    <div class="meta-box">
+      <div class="meta-row">
+        <div class="field-line"><strong>Activity:</strong><span>PGSO-VTIRMS User Orientation, Hands-On Practice &amp; User Acceptance Testing (UAT)</span></div>
+      </div>
+      <div class="meta-row">
+        <div class="field-line"><strong>Venue:</strong><span>Provincial General Services Office (PGSO), Provincial Capitol Compound, Daet, Camarines Norte</span></div>
+      </div>
+      <div class="meta-row">
+        <div class="field-line"><strong>Facilitators:</strong><span>Team GaDoWin (Azul, R. D. · de la Cruz, G. · Galvez, G. R. — BSIT-3C)</span></div>
+      </div>
+      <div class="meta-row">
+        <div class="field-line"><strong>Date:</strong><span class="line"></span></div>
+        <div class="field-line"><strong>Time Started:</strong><span class="line"></span></div>
+        <div class="field-line"><strong>Time Ended:</strong><span class="line"></span></div>
+      </div>
+    </div>
+
+    <table class="tall-rows">
+      <thead>
+        <tr>
+          <th style="width: 4%;" class="center">#</th>
+          <th style="width: 24%;">Full Name</th>
+          <th style="width: 17%;">Office / Division</th>
+          <th style="width: 15%;">Position / Role</th>
+          <th style="width: 18%;">Email / Contact No.</th>
+          <th style="width: 7%;" class="center">Tested?</th>
+          <th style="width: 15%;">Signature</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td class="center">1</td><td></td><td></td><td></td><td></td><td class="center"></td><td></td></tr>
+        <tr><td class="center">2</td><td></td><td></td><td></td><td></td><td class="center"></td><td></td></tr>
+        <tr><td class="center">3</td><td></td><td></td><td></td><td></td><td class="center"></td><td></td></tr>
+        <tr><td class="center">4</td><td></td><td></td><td></td><td></td><td class="center"></td><td></td></tr>
+        <tr><td class="center">5</td><td></td><td></td><td></td><td></td><td class="center"></td><td></td></tr>
+        <tr><td class="center">6</td><td></td><td></td><td></td><td></td><td class="center"></td><td></td></tr>
+        <tr><td class="center">7</td><td></td><td></td><td></td><td></td><td class="center"></td><td></td></tr>
+        <tr><td class="center">8</td><td></td><td></td><td></td><td></td><td class="center"></td><td></td></tr>
+        <tr><td class="center">9</td><td></td><td></td><td></td><td></td><td class="center"></td><td></td></tr>
+        <tr><td class="center">10</td><td></td><td></td><td></td><td></td><td class="center"></td><td></td></tr>
+        <tr><td class="center">11</td><td></td><td></td><td></td><td></td><td class="center"></td><td></td></tr>
+        <tr><td class="center">12</td><td></td><td></td><td></td><td></td><td class="center"></td><td></td></tr>
+        <tr><td class="center">13</td><td></td><td></td><td></td><td></td><td class="center"></td><td></td></tr>
+        <tr><td class="center">14</td><td></td><td></td><td></td><td></td><td class="center"></td><td></td></tr>
+        <tr><td class="center">15</td><td></td><td></td><td></td><td></td><td class="center"></td><td></td></tr>
+        <tr><td class="center">16</td><td></td><td></td><td></td><td></td><td class="center"></td><td></td></tr>
+        <tr><td class="center">17</td><td></td><td></td><td></td><td></td><td class="center"></td><td></td></tr>
+        <tr><td class="center">18</td><td></td><td></td><td></td><td></td><td class="center"></td><td></td></tr>
+        <tr><td class="center">19</td><td></td><td></td><td></td><td></td><td class="center"></td><td></td></tr>
+        <tr><td class="center">20</td><td></td><td></td><td></td><td></td><td class="center"></td><td></td></tr>
+        <tr><td class="center">21</td><td></td><td></td><td></td><td></td><td class="center"></td><td></td></tr>
+        <tr><td class="center">22</td><td></td><td></td><td></td><td></td><td class="center"></td><td></td></tr>
+      </tbody>
+    </table>
+
+    <div class="sign-grid two-col" style="margin-top: 12px;">
+      <div class="sign-box">
+        <div class="sig-line">PGSO Representative / Supervisor</div>
+        <div class="sig-sub">Certified Correct &amp; Noted By (Signature Over Printed Name &amp; Date)</div>
+      </div>
+      <div class="sign-box">
+        <div class="sig-line">Team GaDoWin Lead</div>
+        <div class="sig-sub">Renz Dominic R. Azul / Gabriel R. de la Cruz / Godwin Reigh N. Galvez</div>
+      </div>
+    </div>
+
+    <div class="footer-note">
+      <span>IT 116: System Analysis and Design · Team GaDoWin (BSIT-3C)</span>
+      <span>Form C — Training &amp; UAT Attendance Sheet</span>
+    </div>
+  </section>
+
+  <!-- FORM D — BACKUP & RECOVERY SIGN-OFF -->
+  <section class="page" data-group="shared">
+    <div class="doc-header">
+      <div>
+        <div class="doc-kicker">Provincial General Services Office (PGSO) · Camarines Norte</div>
+        <div class="doc-title">Daily Database Backup &amp; Recovery Test Sign-Off Sheet</div>
+        <div class="doc-subtitle">Pre-Deployment Technical Dependency Verification (Approved Proposal pp. 9 &amp; 12)</div>
+      </div>
+      <div class="doc-badge">FORM D</div>
+    </div>
+
+    <div class="meta-box">
+      <div class="meta-row">
+        <div class="field-line"><strong>Host PC Name:</strong><span class="line"></span></div>
+        <div class="field-line"><strong>Test Date:</strong><span class="line"></span></div>
+      </div>
+      <div class="meta-row">
+        <div class="field-line"><strong>Designated PGSO Custodian:</strong><span class="line"></span></div>
+        <div class="field-line"><strong>Tailscale URL:</strong><span>https://</span><span class="line"></span><span>.ts.net</span></div>
+      </div>
+      <div class="meta-row">
+        <div><strong>Database:</strong> XAMPP MySQL (<code>pgso_vtirms</code>) &nbsp;|&nbsp; <strong>Recovery Goal:</strong> Restore onto a replacement PC within <strong>1 business day</strong></div>
+      </div>
+    </div>
+
+    <h2>1. Live Verification Checklist (Conducted With PGSO Custodian)</h2>
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 4%;" class="center">#</th>
+          <th style="width: 18%;">Verification Step</th>
+          <th style="width: 40%;">Procedure &amp; Expected Result</th>
+          <th style="width: 18%;" class="center">Result (Pass / Fail)</th>
+          <th style="width: 20%;">Proof / Notes</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="center"><strong>1</strong></td>
+          <td><strong>One-Click Launcher &amp; MySQL</strong></td>
+          <td>Double-click <em>Start PGSO-VTIRMS Server</em> shortcut; confirm MySQL (port 3306) and Next.js server (port 3000) start cleanly.</td>
+          <td class="center"><span class="pass-fail"><span><span class="cb"></span>Pass</span><span><span class="cb"></span>Fail</span></span></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>2</strong></td>
+          <td><strong>Tailscale HTTPS Access</strong></td>
+          <td>Open the Tailscale HTTPS URL on a second PC and a smartphone; confirm padlock icon and login page load properly.</td>
+          <td class="center"><span class="pass-fail"><span><span class="cb"></span>Pass</span><span><span class="cb"></span>Fail</span></span></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>3</strong></td>
+          <td><strong>Live <code>mysqldump</code> Backup</strong></td>
+          <td>Run <code>mysqldump</code> backup of <code>pgso_vtirms</code> into <code>backups\</code>; confirm non-empty <code>.sql</code> dump file is generated cleanly.</td>
+          <td class="center"><span class="pass-fail"><span><span class="cb"></span>Pass</span><span><span class="cb"></span>Fail</span></span></td>
+          <td>Size: __________ KB</td>
+        </tr>
+        <tr>
+          <td class="center"><strong>4</strong></td>
+          <td><strong>Dual-Location Storage</strong></td>
+          <td>Verify copying latest <code>.sql</code> backup + <code>storage\</code> folder to: (a) External drive kept at PGSO, and (b) Restricted PGSO network folder.</td>
+          <td class="center"><span class="pass-fail"><span><span class="cb"></span>Pass</span><span><span class="cb"></span>Fail</span></span></td>
+          <td></td>
+        </tr>
+        <tr>
+          <td class="center"><strong>5</strong></td>
+          <td><strong>Dry-Run Restore Test</strong></td>
+          <td>Import test <code>.sql</code> into temporary DB <code>pgso_vtirms_restore_test</code>; confirm all tables and sample records restore intact, then drop test DB.</td>
+          <td class="center"><span class="pass-fail"><span><span class="cb"></span>Pass</span><span><span class="cb"></span>Fail</span></span></td>
+          <td>Tables: ____ / 21</td>
+        </tr>
+        <tr>
+          <td class="center"><strong>6</strong></td>
+          <td><strong>Update &amp; Paper Fallback</strong></td>
+          <td>Brief custodian on <em>Update PGSO-VTIRMS</em> shortcut, weekly integrity checks, and reverting to paper tickets if host PC is offline.</td>
+          <td class="center"><span class="pass-fail"><span><span class="cb"></span>Pass</span><span><span class="cb"></span>Fail</span></span></td>
+          <td></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>2. Custodian Quick-Reference Commands (Backup &amp; Disaster Recovery)</h2>
+    <div class="card">
+      <p><strong>Run Immediate Manual Backup (PowerShell in <code>C:\PGSO-VTIRMS</code>):</strong></p>
+      <div class="code-box">&amp; "C:\xampp\mysql\bin\mysqldump.exe" -u root --single-transaction --routines --triggers pgso_vtirms &gt; "backups\pgso_vtirms_$(Get-Date -Format 'yyyy-MM-dd_HHmm').sql"</div>
+      <p><strong>Restore Onto Replacement Workstation (Target: Within 1 Business Day):</strong></p>
+      <ol style="font-size: 8.3pt;">
+        <li>Install <strong>Git</strong>, <strong>XAMPP (MySQL)</strong>, <strong>Bun</strong>, and <strong>Tailscale</strong>; clone repo and copy saved <code>.env</code> and <code>storage\</code> folder.</li>
+        <li>Start XAMPP MySQL, create empty DB, and restore the latest verified <code>.sql</code> backup:</li>
+      </ol>
+      <div class="code-box">&amp; "C:\xampp\mysql\bin\mysql.exe" -u root -e "CREATE DATABASE IF NOT EXISTS pgso_vtirms CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+Get-Content ".\backups\&lt;latest_backup&gt;.sql" -Raw | &amp; "C:\xampp\mysql\bin\mysql.exe" -u root pgso_vtirms</div>
+      <p style="font-size: 8.3pt; margin-bottom: 0;">3. Run <code>bun install</code>, <code>bun run build</code>, and <code>scripts\install-desktop-shortcuts.ps1</code>, then launch <strong>Start PGSO-VTIRMS Server</strong>.</p>
+    </div>
+
+    <h2>3. Pre-Deployment Verification Sign-Off</h2>
+    <p style="font-size: 8.5pt;">By signing below, PGSO and Team GaDoWin confirm that the daily database backup and restoration procedure was demonstrated, tested, and accepted prior to pilot deployment.</p>
+
+    <div class="sign-grid" style="margin-top: 22px;">
+      <div class="sign-box">
+        <div class="sig-line">PGSO Designated Custodian</div>
+        <div class="sig-sub">Verified &amp; Accepted (Signature &amp; Date)</div>
+      </div>
+      <div class="sign-box">
+        <div class="sig-line">PGSO Supervisor / Witness</div>
+        <div class="sig-sub">Noted By (Signature &amp; Date)</div>
+      </div>
+      <div class="sign-box">
+        <div class="sig-line">Team GaDoWin Representative</div>
+        <div class="sig-sub">Tested &amp; Turned Over By (Signature &amp; Date)</div>
+      </div>
+    </div>
+
+    <div class="footer-note">
+      <span>IT 116: System Analysis and Design · Team GaDoWin (BSIT-3C)</span>
+      <span>Form D — Backup &amp; Recovery Test Sign-Off</span>
+    </div>
+  </section>
+
+  <script>
+    function filterGroup(group, btn) {
+      document.querySelectorAll('.pill').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      const pages = Array.from(document.querySelectorAll('.page'));
+      pages.forEach(p => {
+        p.classList.remove('last-visible');
+        if (group === 'all' || p.dataset.group === group) {
+          p.classList.remove('hidden');
+        } else {
+          p.classList.add('hidden');
+        }
+      });
+      const visible = pages.filter(p => !p.classList.contains('hidden'));
+      if (visible.length) visible[visible.length - 1].classList.add('last-visible');
+    }
+    filterGroup('all', document.querySelector('.pill.active'));
+  </script>
+</body>
+</html>
