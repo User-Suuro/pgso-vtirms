@@ -634,11 +634,11 @@ export async function requestPasswordResetAction(
     };
   }
 
-  if (!isSmtpConfigured()) {
+  if (!(await isSmtpConfigured())) {
     return {
       success: false,
       error:
-        "Gmail SMTP is not configured on the server yet. Add SMTP_USER and SMTP_PASS in .env or ask PGSO System Admin for assistance.",
+        "Gmail SMTP is not configured on the server yet. Configure the sender Gmail in Admin System Settings or ask PGSO System Admin for assistance.",
     };
   }
 

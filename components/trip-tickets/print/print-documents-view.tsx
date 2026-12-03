@@ -674,7 +674,7 @@ function SheetWatermark({ isPreviewOnly, showReprintWatermark }: SheetWatermarkP
       aria-hidden="true"
       className="pointer-events-none select-none absolute inset-0 flex items-center justify-center z-10"
     >
-      <span className="text-2xl sm:text-4xl font-black tracking-[0.22em] uppercase text-slate-900/12 -rotate-24 border-4 border-slate-900/12 px-6 py-2 text-center">
+      <span className="text-2xl sm:text-4xl font-black tracking-[0.22em] uppercase text-slate-900/[0.05] -rotate-24 border-2 border-slate-900/[0.06] px-6 py-2 text-center">
         {isPreviewOnly ? "PREVIEW ONLY • PENDING APPROVAL" : "DUPLICATE / REPRINT"}
       </span>
     </div>
@@ -691,7 +691,7 @@ interface TripTicketSheetProps {
   showReprintWatermark: boolean;
 }
 
-function TripTicketSheet({
+export function TripTicketSheet({
   record,
   copyType,
   fuelPriceDiesel,
@@ -708,7 +708,8 @@ function TripTicketSheet({
     record.driver?.fullName || record.borrowedDetails?.driverName || "Pending Chauffeur Assignment";
   const driverLicense = record.driver?.licenseNo || "Verified on Roster";
 
-  const officeCode = getOfficeShortcut(record.requestingOffice);
+  const officeCode =
+    record.requestingOfficeCode?.trim() || getOfficeShortcut(record.requestingOffice);
   const issueDateStr = formatDate(record.ris?.issuedAt || record.createdAt);
   const depDisplay = `${formatDate(record.departureDate)} ${formatTime(record.departureTime || "08:00")}`;
   const arrDisplay = `${formatDate(record.returnDate)} ${formatTime(record.returnTime || "17:00")}`;
@@ -775,8 +776,19 @@ function TripTicketSheet({
             Tel. No. (054) 721-3877 / 440-2865 &bull; Telefax No. (054) 571-2737
           </p>
         </div>
-        <div className="size-14 print:size-11 rounded-full border border-slate-300 p-1 flex items-center justify-center shrink-0 bg-slate-50">
-          <span className="font-bold font-mono text-[11px] text-slate-800">PGSO</span>
+        <div className="size-14 print:size-11 rounded-full border border-slate-300 p-1 flex items-center justify-center shrink-0 bg-slate-50 overflow-hidden">
+          {record.requestingOfficeLogoUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={record.requestingOfficeLogoUrl}
+              alt={`${officeCode} Official Seal`}
+              className="size-full object-contain rounded-full"
+            />
+          ) : (
+            <span className="font-bold font-mono text-[10px] leading-tight text-slate-800 text-center px-0.5 truncate">
+              {officeCode}
+            </span>
+          )}
         </div>
       </div>
 
@@ -1144,7 +1156,7 @@ interface RisVoucherSheetProps {
   showReprintWatermark: boolean;
 }
 
-function RisVoucherSheet({
+export function RisVoucherSheet({
   record,
   fuelPriceDiesel,
   fuelPriceGasoline,
@@ -1159,7 +1171,8 @@ function RisVoucherSheet({
   const driverName =
     record.driver?.fullName || record.borrowedDetails?.driverName || "Pending Driver";
 
-  const officeCode = getOfficeShortcut(record.requestingOffice);
+  const officeCode =
+    record.requestingOfficeCode?.trim() || getOfficeShortcut(record.requestingOffice);
   const issueDateStr = formatDate(record.ris?.issuedAt || record.createdAt);
 
   const fuelType = record.ris?.fuelType || record.fuelType || record.vehicle?.fuelType || "Diesel";

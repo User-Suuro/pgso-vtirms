@@ -10,7 +10,7 @@ import {
 } from "@phosphor-icons/react/dist/ssr";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { DatePicker } from "@/components/ui/date-picker";
+import { CalendarMonthYearPicker } from "@/components/shared/calendar-month-year-picker";
 import { MonthDayScrollViewport } from "@/components/shared/month-day-scroll-viewport";
 import { getOfficeShortcut } from "@/lib/format-office";
 import type { VehicleWithDetails } from "@/types/vehicle.types";
@@ -470,16 +470,31 @@ export function VehicleScheduleCalendar({
                   <CaretLeft className="size-3.5 mr-1" />
                   Prev
                 </Button>
-                <div className="w-36 px-1">
-                  <DatePicker
-                    value={selectedDate}
-                    onChange={(val) => {
-                      if (val) {
-                        setSelectedDate(val);
-                        setPage(1);
-                      }
+                <div className="mx-0.5">
+                  <CalendarMonthYearPicker
+                    date={(() => {
+                      const [y, m, d] = selectedDate.split("-").map(Number);
+                      return new Date(y, (m || 1) - 1, d || 1);
+                    })()}
+                    label={
+                      viewMode === "week"
+                        ? `${weekDays[0].dateNum} – ${weekDays[6].dateNum}, ${selectedDate.slice(0, 4)}`
+                        : (() => {
+                            const [y, m, d] = selectedDate.split("-").map(Number);
+                            return new Date(y, (m || 1) - 1, d || 1).toLocaleDateString("en-US", {
+                              month: "short",
+                              day: "numeric",
+                              year: "numeric",
+                            });
+                          })()
+                    }
+                    mode={viewMode === "week" ? "week" : "day"}
+                    onChange={(next) => {
+                      const iso = `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, "0")}-${String(next.getDate()).padStart(2, "0")}`;
+                      setSelectedDate(iso);
+                      setPage(1);
                     }}
-                    className="h-8 text-xs font-mono border-0 shadow-none"
+                    className="h-8 border-0 shadow-none bg-transparent text-xs"
                   />
                 </div>
                 <Button
@@ -505,9 +520,20 @@ export function VehicleScheduleCalendar({
               >
                 Previous Month
               </Button>
-              <span className="h-9 px-3 rounded-lg border border-border bg-card text-xs font-extrabold flex items-center">
-                {monthMeta.label}
-              </span>
+              <CalendarMonthYearPicker
+                date={(() => {
+                  const [y, m] = selectedDate.split("-").map(Number);
+                  return new Date(y, (m || 1) - 1, 1);
+                })()}
+                label={monthMeta.label}
+                mode="month"
+                onChange={(next) => {
+                  const iso = `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, "0")}-01`;
+                  setSelectedDate(iso);
+                  setPage(1);
+                }}
+                className="h-9"
+              />
               <Button
                 type="button"
                 variant="outline"

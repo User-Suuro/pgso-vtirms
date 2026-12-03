@@ -13,7 +13,7 @@ interface AuditReportsViewProps {
 export function AuditReportsView({ events, isLoading = false }: AuditReportsViewProps) {
   return (
     <div className="space-y-6">
-      <AuditHeader events={events} />
+      <AuditHeader />
       <AuditKpis events={events} isLoading={isLoading} />
       <AuditTable events={events} isLoading={isLoading} />
     </div>

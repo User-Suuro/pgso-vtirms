@@ -13,6 +13,17 @@ export interface SystemSettings {
   updatedBy?: string;
 }
 
+export interface EmailSettingsSummary {
+  smtpUser: string;
+  smtpFromName: string;
+  hasPassword: boolean;
+  source: "database" | "env" | "unconfigured";
+  updatedAt?: string;
+}
+
+export const DEFAULT_PGSO_SMTP_EMAIL = "pgso.camnorte20@gmail.com";
+export const DEFAULT_PGSO_SMTP_FROM_NAME = "PGSO-VTIRMS";
+
 export const DEFAULT_RENEWAL_WINDOW_MONTHS = 3;
 export const DEFAULT_EXPIRING_THRESHOLD_DAYS = 30;
 export const DEFAULT_USER_INACTIVITY_THRESHOLD_DAYS = 7;

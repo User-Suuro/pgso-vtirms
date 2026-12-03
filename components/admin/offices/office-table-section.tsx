@@ -201,7 +201,7 @@ export function OfficeTableSection({
         rowActions={rowActions}
         rowActionTitle={(item) => `${item.officeName} (${item.shortCode || "Office"})`}
         rowActionSubtitle={(item) =>
-          `Department Head: ${item.contactPerson || "Not assigned"} • Hotline: ${item.contactNumber || "N/A"} • ${item.employeeCount} Staff Members`
+          `Department Head: ${item.contactPerson || "Not assigned"} • Contact: ${item.contactNumber || "N/A"} • ${item.employeeCount} Staff Members`
         }
         emptyMessage="No requester offices registered yet"
         emptySubMessage="Click 'Register Requester Office' above to add an authorized provincial requesting department."

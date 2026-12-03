@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -23,11 +23,13 @@ import {
   type DataGridColumn,
   type DataGridRowAction,
 } from "@/components/shared/data-grid";
+import { Button } from "@/components/ui/button";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
+  SelectValue,
 } from "@/components/ui/select";
 import {
   RoRequestCategoryBadges,
@@ -40,6 +42,7 @@ import {
   getGroupableTravelOrderKey,
   type WithConvoyGroupMeta,
 } from "@/lib/convoy-grouping";
+import { useViewedQueueIds } from "@/lib/user-preferences";
 import type {
   RoMyRequestsPageData,
   RoRequestFilterBucket,
@@ -51,6 +54,14 @@ interface RoMyRequestsViewProps {
 }
 
 type StatusTabKey = "all" | RoRequestFilterBucket;
+type RoSortOption = "newest" | "oldest" | "travel_soonest" | "destination_az";
+
+const RO_SORT_ITEMS: { value: RoSortOption; label: string }[] = [
+  { value: "newest", label: "Sort: Newest First" },
+  { value: "oldest", label: "Sort: Oldest First" },
+  { value: "travel_soonest", label: "Sort: Travel Date" },
+  { value: "destination_az", label: "Sort: Destination (A–Z)" },
+];
 
 function formatMonthLabel(monthKey: string): string {
   const [y, m] = monthKey.split("-").map(Number);
@@ -65,8 +76,33 @@ export function RoMyRequestsView({ data }: RoMyRequestsViewProps) {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<StatusTabKey>("all");
   const [monthFilter, setMonthFilter] = useState("all");
+  const [sortOption, setSortOption] = useState<RoSortOption>("newest");
   const [cancelTarget, setCancelTarget] = useState<RoRequestRecord | null>(null);
   const [cancelOpen, setCancelOpen] = useState(false);
+  const [viewedIds, markViewed] = useViewedQueueIds("ro_requests");
+  const viewedSet = useMemo(() => new Set(viewedIds), [viewedIds]);
+
+  const getRowSeenKey = (item: RoRequestRecord) =>
+    `ro-${item.requestId}-${item.filterBucket}`;
+
+  const isRowUnread = useCallback(
+    (item: RoRequestRecord) => {
+      const needsAttention =
+        item.filterBucket === "for_revision" ||
+        item.filterBucket === "for_liquidation" ||
+        (item.filterBucket === "approved" && item.canPrint);
+      return needsAttention && !viewedSet.has(`ro-${item.requestId}-${item.filterBucket}`);
+    },
+    [viewedSet]
+  );
+
+  const unseenAttentionKeys = useMemo(
+    () =>
+      data.requests
+        .filter((item) => isRowUnread(item))
+        .map((item) => `ro-${item.requestId}-${item.filterBucket}`),
+    [data.requests, isRowUnread]
+  );
 
   const monthOptions = useMemo(() => {
     const unique = new Set<string>();
@@ -130,8 +166,22 @@ export function RoMyRequestsView({ data }: RoMyRequestsViewProps) {
       }
       return true;
     });
-    return clusterByTravelOrder(filtered, (r) => r.travelOrderNo);
-  }, [data.requests, activeTab, monthFilter]);
+    const sorted = [...filtered].sort((a, b) => {
+      if (sortOption === "oldest") return a.requestId - b.requestId;
+      if (sortOption === "travel_soonest") {
+        return (a.departureDateIso || "9999-12-31").localeCompare(
+          b.departureDateIso || "9999-12-31"
+        );
+      }
+      if (sortOption === "destination_az") {
+        return a.destination.localeCompare(b.destination, undefined, {
+          sensitivity: "base",
+        });
+      }
+      return b.requestId - a.requestId;
+    });
+    return clusterByTravelOrder(sorted, (r) => r.travelOrderNo);
+  }, [data.requests, activeTab, monthFilter, sortOption]);
 
   const columns: DataGridColumn<WithConvoyGroupMeta<RoRequestRecord>>[] = [
     {
@@ -171,13 +221,25 @@ export function RoMyRequestsView({ data }: RoMyRequestsViewProps) {
               />
             )}
             <div className={isConnected ? "pl-3 min-w-0 space-y-1" : "min-w-0 space-y-1"}>
-              <Link
-                href={`/ro/requests/${encodeURIComponent(item.identifier)}`}
-                onClick={(e) => e.stopPropagation()}
-                className="font-mono font-semibold text-xs sm:text-sm text-primary hover:underline block truncate"
-              >
-                {item.identifier}
-              </Link>
+              <div className="flex items-center gap-1.5 min-w-0">
+                {isRowUnread(item) && (
+                  <span
+                    className="size-2 rounded-full bg-primary shrink-0 animate-pulse"
+                    title="Updated / Action Needed"
+                    aria-label="Updated request"
+                  />
+                )}
+                <Link
+                  href={`/ro/requests/${encodeURIComponent(item.identifier)}`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    markViewed([getRowSeenKey(item)]);
+                  }}
+                  className="font-mono font-semibold text-xs sm:text-sm text-primary hover:underline block truncate"
+                >
+                  {item.identifier}
+                </Link>
+              </div>
               <div className="text-[11px] text-muted-foreground font-mono truncate">
                 TO: {item.travelOrderNo}
               </div>
@@ -271,6 +333,7 @@ export function RoMyRequestsView({ data }: RoMyRequestsViewProps) {
         description: "Inspect travel order, itinerary, vehicle, driver, and approval timeline",
         icon: Eye,
         onClick: (row) => {
+          markViewed([getRowSeenKey(row)]);
           startRouteProgress();
           router.push(`/ro/requests/${encodeURIComponent(row.identifier)}`);
         },
@@ -436,6 +499,14 @@ export function RoMyRequestsView({ data }: RoMyRequestsViewProps) {
           data={filteredRequests}
           columns={columns}
           getRowKey={(item) => item.id}
+          getRowClassName={(item) =>
+            isRowUnread(item)
+              ? "bg-blue-50/85 dark:bg-primary/15 hover:bg-blue-100/70 dark:hover:bg-primary/20 shadow-[inset_3px_0_0_0_hsl(var(--primary))]"
+              : ""
+          }
+          onRowClick={(item) => {
+            if (isRowUnread(item)) markViewed([getRowSeenKey(item)]);
+          }}
           searchPlaceholder="Search ticket, request no., TO, destination, or plate..."
           searchKey={(item) =>
             `${item.identifier} ${item.requestNumber} ${item.travelOrderNo} ${item.destination} ${item.vehicleLabel} ${item.driverLabel} ${item.requesterName}`
@@ -449,24 +520,59 @@ export function RoMyRequestsView({ data }: RoMyRequestsViewProps) {
           emptyMessage="No trip requests match this filter"
           emptySubMessage="Try switching status tabs above or click New Request to start a trip requisition."
           toolbarActions={
-            <Select value={monthFilter} onValueChange={(v) => setMonthFilter(v || "all")}>
-              <SelectTrigger className="h-9 w-40 text-xs bg-card gap-1.5">
-                <CalendarBlank className="size-3.5 text-primary shrink-0" />
-                <span data-slot="select-value" className="flex flex-1 text-left truncate">
-                  {monthFilter === "all"
-                    ? "All Months"
-                    : monthOptions.find((m) => m.value === monthFilter)?.label || monthFilter}
-                </span>
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Months</SelectItem>
-                {monthOptions.map((m) => (
-                  <SelectItem key={m.value} value={m.value}>
-                    {m.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <div className="flex items-center gap-2 flex-wrap">
+              <Select
+                value={sortOption}
+                items={RO_SORT_ITEMS}
+                onValueChange={(v) => {
+                  if (v) setSortOption(v as RoSortOption);
+                }}
+              >
+                <SelectTrigger className="h-9 w-44 text-xs bg-card">
+                  <SelectValue placeholder="Sort: Newest First" />
+                </SelectTrigger>
+                <SelectContent>
+                  {RO_SORT_ITEMS.map((opt) => (
+                    <SelectItem key={opt.value} value={opt.value} className="text-xs">
+                      {opt.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+
+              <Select value={monthFilter} onValueChange={(v) => setMonthFilter(v || "all")}>
+                <SelectTrigger className="h-9 w-40 text-xs bg-card gap-1.5">
+                  <CalendarBlank className="size-3.5 text-primary shrink-0" />
+                  <span data-slot="select-value" className="flex flex-1 text-left truncate">
+                    {monthFilter === "all"
+                      ? "All Months"
+                      : monthOptions.find((m) => m.value === monthFilter)?.label || monthFilter}
+                  </span>
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Months</SelectItem>
+                  {monthOptions.map((m) => (
+                    <SelectItem key={m.value} value={m.value}>
+                      {m.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+
+              {unseenAttentionKeys.length > 0 && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => markViewed(unseenAttentionKeys)}
+                  className="h-9 px-2.5 text-xs font-semibold border-primary/30 bg-primary/5 text-primary hover:bg-primary/10 cursor-pointer gap-1.5"
+                >
+                  <span className="size-2 rounded-full bg-primary" />
+                  <span>{unseenAttentionKeys.length} New</span>
+                  <span className="text-muted-foreground font-normal">&bull; Mark seen</span>
+                </Button>
+              )}
+            </div>
           }
         />
       </div>

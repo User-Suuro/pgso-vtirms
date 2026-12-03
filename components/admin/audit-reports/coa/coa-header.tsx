@@ -5,19 +5,9 @@ import {
   CaretRight,
   ChartBar,
   ClipboardText,
-  Download,
 } from "@phosphor-icons/react/dist/ssr";
-import { Button } from "@/components/ui/button";
 
-interface CoaHeaderProps {
-  onExportCsv: () => void;
-}
-
-export function CoaHeader({ onExportCsv }: CoaHeaderProps) {
-  function handleExportClick() {
-    onExportCsv();
-  }
-
+export function CoaHeader() {
   return (
     <div className="space-y-4">
       <nav
@@ -69,15 +59,6 @@ export function CoaHeader({ onExportCsv }: CoaHeaderProps) {
             <ClipboardText className="size-4 text-muted-foreground" />
             <span>View Security Event Logs</span>
           </Link>
-
-          <Button
-            type="button"
-            onClick={handleExportClick}
-            className="h-10 px-4 text-xs font-semibold gap-2 cursor-pointer"
-          >
-            <Download className="size-4" />
-            <span>Export Report</span>
-          </Button>
         </div>
       </div>
     </div>

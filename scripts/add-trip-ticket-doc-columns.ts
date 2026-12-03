@@ -1,50 +1,136 @@
 import mysql from "mysql2/promise";
 
 async function main() {
+  const host = process.env.SQL_SERVER || process.env.DB_HOST || "127.0.0.1";
+  const port = Number(process.env.SQL_PORT || process.env.DB_PORT || 3306);
+  const user = process.env.SQL_USER || process.env.DB_USER || "root";
+  const password = process.env.SQL_PASS ?? process.env.DB_PASSWORD ?? "";
+  const database = process.env.SQL_DB || process.env.DB_NAME || "pgso_vtirms";
+
   const c = await mysql.createConnection({
-    host: "127.0.0.1",
-    port: 3306,
-    user: "root",
-    password: "",
-    database: "pgso_vtirms",
+    host,
+    port,
+    user,
+    password,
+    database,
   });
 
-  console.log("Connected to MySQL. Adding document pipeline columns to trip_tickets and trip_requests...");
+  const [existingRows] = (await c.query(
+    "SELECT TABLE_NAME, COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME IN ('trip_tickets', 'trip_requests')",
+    [database]
+  )) as [Array<{ TABLE_NAME: string; COLUMN_NAME: string }>, unknown];
 
-  const queries = [
-    "ALTER TABLE `trip_tickets` ADD COLUMN `trip_ticket_file_id` int NULL",
-    "ALTER TABLE `trip_tickets` ADD COLUMN `ris_file_id` int NULL",
-    "ALTER TABLE `trip_tickets` ADD COLUMN `disbursement_voucher_no` varchar(100) NULL",
-    "ALTER TABLE `trip_tickets` ADD COLUMN `disbursement_voucher_file_id` int NULL",
-    "ALTER TABLE `trip_tickets` ADD COLUMN `utilization_report_no` varchar(100) NULL",
-    "ALTER TABLE `trip_tickets` ADD COLUMN `utilization_report_file_id` int NULL",
-    "ALTER TABLE `trip_tickets` ADD FOREIGN KEY (`trip_ticket_file_id`) REFERENCES `files`(`id`) ON DELETE SET NULL",
-    "ALTER TABLE `trip_tickets` ADD FOREIGN KEY (`ris_file_id`) REFERENCES `files`(`id`) ON DELETE SET NULL",
-    "ALTER TABLE `trip_tickets` ADD FOREIGN KEY (`disbursement_voucher_file_id`) REFERENCES `files`(`id`) ON DELETE SET NULL",
-    "ALTER TABLE `trip_tickets` ADD FOREIGN KEY (`utilization_report_file_id`) REFERENCES `files`(`id`) ON DELETE SET NULL",
-    "ALTER TABLE `trip_requests` ADD COLUMN `disbursement_voucher_no` varchar(100) NULL",
-    "ALTER TABLE `trip_requests` ADD COLUMN `disbursement_voucher_file_id` int NULL",
-    "ALTER TABLE `trip_requests` ADD FOREIGN KEY (`disbursement_voucher_file_id`) REFERENCES `files`(`id`) ON DELETE SET NULL",
+  const existing = new Set(
+    existingRows.map(
+      (r) => `${String(r.TABLE_NAME).toLowerCase()}.${String(r.COLUMN_NAME).toLowerCase()}`
+    )
+  );
+
+  const additions: Array<{
+    table: "trip_tickets" | "trip_requests";
+    column: string;
+    alterSql: string;
+    fkSql?: string;
+  }> = [
+    {
+      table: "trip_tickets",
+      column: "trip_ticket_file_id",
+      alterSql: "ALTER TABLE `trip_tickets` ADD COLUMN `trip_ticket_file_id` int NULL",
+      fkSql:
+        "ALTER TABLE `trip_tickets` ADD FOREIGN KEY (`trip_ticket_file_id`) REFERENCES `files`(`id`) ON DELETE SET NULL",
+    },
+    {
+      table: "trip_tickets",
+      column: "ris_file_id",
+      alterSql: "ALTER TABLE `trip_tickets` ADD COLUMN `ris_file_id` int NULL",
+      fkSql:
+        "ALTER TABLE `trip_tickets` ADD FOREIGN KEY (`ris_file_id`) REFERENCES `files`(`id`) ON DELETE SET NULL",
+    },
+    {
+      table: "trip_tickets",
+      column: "disbursement_voucher_no",
+      alterSql:
+        "ALTER TABLE `trip_tickets` ADD COLUMN `disbursement_voucher_no` varchar(100) NULL",
+    },
+    {
+      table: "trip_tickets",
+      column: "disbursement_voucher_file_id",
+      alterSql:
+        "ALTER TABLE `trip_tickets` ADD COLUMN `disbursement_voucher_file_id` int NULL",
+      fkSql:
+        "ALTER TABLE `trip_tickets` ADD FOREIGN KEY (`disbursement_voucher_file_id`) REFERENCES `files`(`id`) ON DELETE SET NULL",
+    },
+    {
+      table: "trip_tickets",
+      column: "utilization_report_no",
+      alterSql:
+        "ALTER TABLE `trip_tickets` ADD COLUMN `utilization_report_no` varchar(100) NULL",
+    },
+    {
+      table: "trip_tickets",
+      column: "utilization_report_file_id",
+      alterSql:
+        "ALTER TABLE `trip_tickets` ADD COLUMN `utilization_report_file_id` int NULL",
+      fkSql:
+        "ALTER TABLE `trip_tickets` ADD FOREIGN KEY (`utilization_report_file_id`) REFERENCES `files`(`id`) ON DELETE SET NULL",
+    },
+    {
+      table: "trip_requests",
+      column: "disbursement_voucher_no",
+      alterSql:
+        "ALTER TABLE `trip_requests` ADD COLUMN `disbursement_voucher_no` varchar(100) NULL",
+    },
+    {
+      table: "trip_requests",
+      column: "disbursement_voucher_file_id",
+      alterSql:
+        "ALTER TABLE `trip_requests` ADD COLUMN `disbursement_voucher_file_id` int NULL",
+      fkSql:
+        "ALTER TABLE `trip_requests` ADD FOREIGN KEY (`disbursement_voucher_file_id`) REFERENCES `files`(`id`) ON DELETE SET NULL",
+    },
+    {
+      table: "trip_requests",
+      column: "trip_ticket_file_id",
+      alterSql: "ALTER TABLE `trip_requests` ADD COLUMN `trip_ticket_file_id` int NULL",
+      fkSql:
+        "ALTER TABLE `trip_requests` ADD FOREIGN KEY (`trip_ticket_file_id`) REFERENCES `files`(`id`) ON DELETE SET NULL",
+    },
+    {
+      table: "trip_requests",
+      column: "ris_file_id",
+      alterSql: "ALTER TABLE `trip_requests` ADD COLUMN `ris_file_id` int NULL",
+      fkSql:
+        "ALTER TABLE `trip_requests` ADD FOREIGN KEY (`ris_file_id`) REFERENCES `files`(`id`) ON DELETE SET NULL",
+    },
   ];
 
-  for (const q of queries) {
-    try {
-      await c.query(q);
-      console.log("Applied:", q.slice(0, 60));
-    } catch (e: any) {
-      if (e.code === "ER_DUP_FIELDNAME" || e.code === "ER_FK_DUP_NAME") {
-        console.log("Already exists, skipping.");
-      } else {
-        console.warn("Notice on query:", e.message);
+  let applied = 0;
+  for (const item of additions) {
+    const key = `${item.table}.${item.column}`;
+    if (existing.has(key)) continue;
+
+    await c.query(item.alterSql);
+    applied += 1;
+    console.log(`Added missing column: ${key}`);
+
+    if (item.fkSql) {
+      try {
+        await c.query(item.fkSql);
+      } catch (fkErr) {
+        console.warn(`Notice adding FK for ${key}:`, (fkErr as Error).message);
       }
     }
   }
 
-  const [cols] = await c.query("DESCRIBE `trip_tickets`");
-  console.log("trip_tickets columns:", (cols as any[]).map((x) => x.Field));
-
   await c.end();
-  console.log("Done.");
+  console.log(
+    applied > 0
+      ? `Synced ${applied} missing document column(s).`
+      : "Document columns already up to date."
+  );
 }
 
-main().catch(console.error);
+main().catch((err) => {
+  console.error("Failed to sync document columns:", err);
+  process.exit(1);
+});

@@ -419,6 +419,8 @@ export async function dispatchTripTicketAction(input: DispatchTripTicketInput) {
         returnDateTime: parseTripDateTime(request.returnDate, request.returnTime, "17:00"),
         passengerCount: request.passengerCount,
         passengerNames: request.passengerNames,
+        tripTicketFileId: existingTt.tripTicketFileId || request.tripTicketFileId || null,
+        risFileId: existingTt.risFileId || request.risFileId || null,
         status: initialTicketStatus,
       })
       .where(eq(schema.tripTickets.id, existingTt.id));
@@ -440,6 +442,8 @@ export async function dispatchTripTicketAction(input: DispatchTripTicketInput) {
       returnDateTime: parseTripDateTime(request.returnDate, request.returnTime, "17:00"),
       passengerCount: request.passengerCount,
       passengerNames: request.passengerNames,
+      tripTicketFileId: request.tripTicketFileId || null,
+      risFileId: request.risFileId || null,
       status: initialTicketStatus,
     });
     ttId = (ttResult as unknown as { insertId: number }).insertId;

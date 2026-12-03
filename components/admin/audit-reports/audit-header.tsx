@@ -1,57 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { ClipboardText, Download, CaretRight, ChartBar } from "@phosphor-icons/react/dist/ssr";
-import { Button } from "@/components/ui/button";
-import { exportCsvAndOpenPrintTab } from "@/lib/export-print";
-import { toast } from "@/lib/toast";
-import type { AuditEventItem } from "@/types/audit.types";
+import { ClipboardText, CaretRight, ChartBar } from "@phosphor-icons/react/dist/ssr";
 
-interface AuditHeaderProps {
-  events?: AuditEventItem[];
-}
-
-export function AuditHeader({ events = [] }: AuditHeaderProps) {
-  function handleExport() {
-    if (events.length === 0) {
-      toast.info("No Audit Events to Export", {
-        description: "There are currently no recorded audit entries.",
-      });
-      return;
-    }
-
-    const headers = ["Event ID", "Timestamp", "Module", "Severity", "Action", "Performed By", "Target Entity", "Details"];
-    const rows = events.map((event) => [
-      event.id,
-      event.timestamp,
-      event.module,
-      event.severity,
-      event.action,
-      event.performedBy,
-      event.targetEntity,
-      event.details,
-    ]);
-
-    const { openedPrintTab } = exportCsvAndOpenPrintTab({
-      filename: `pgso-vtirms-audit-log-${new Date().toISOString().slice(0, 10)}.csv`,
-      title: "System Audit Reports & Security Ledger",
-      subtitle: `${events.length} recorded administrative and compliance operations`,
-      headers,
-      rows,
-      orientation: "landscape",
-    });
-
-    if (openedPrintTab) {
-      toast.success("Audit Report Preview Opened", {
-        description: `Opened ${events.length} audit log records in a new tab with Download PDF and Download CSV options.`,
-      });
-    } else {
-      toast.info("Pop-ups Blocked", {
-        description: "Allow pop-ups for this site to open the audit report preview tab.",
-      });
-    }
-  }
-
+export function AuditHeader() {
   return (
     <div className="space-y-3">
       {/* Breadcrumb */}
@@ -90,16 +42,6 @@ export function AuditHeader({ events = [] }: AuditHeaderProps) {
             <ChartBar className="size-4" />
             <span>COA Fuel &amp; Operations Report</span>
           </Link>
-
-          <Button
-            type="button"
-            variant="outline"
-            onClick={handleExport}
-            className="h-10 px-4 text-xs font-semibold gap-2 border-border bg-card hover:bg-muted text-foreground cursor-pointer shrink-0"
-          >
-            <Download className="size-4" />
-            <span>Export Report</span>
-          </Button>
         </div>
       </div>
     </div>

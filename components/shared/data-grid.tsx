@@ -73,6 +73,7 @@ export interface DataGridProps<TData> {
   tableClassName?: string;
   isLoading?: boolean;
   getRowKey?: (item: TData, index: number) => React.Key;
+  getRowClassName?: (item: TData, index: number) => string;
   onRowClick?: (item: TData, index: number) => void;
   rowActions?:
     | DataGridRowAction<TData>[]
@@ -118,6 +119,7 @@ export function DataGrid<TData>({
   tableClassName = "",
   isLoading = false,
   getRowKey,
+  getRowClassName,
   onRowClick,
   rowActions,
   rowActionTitle,
@@ -517,11 +519,17 @@ export function DataGrid<TData>({
                         }}
                         tabIndex={isClickable ? 0 : undefined}
                         aria-label={isClickable ? "Press Enter or click to view options" : undefined}
-                        className={`transition-colors border-b border-border last:border-0 ${
+                        className={cn(
+                          "transition-colors border-b border-border last:border-0",
                           isClickable
                             ? "cursor-pointer hover:bg-muted/40 focus-visible:bg-muted/40 focus-visible:outline-none"
-                            : "hover:bg-muted/20"
-                        } ${isExpanded ? "bg-muted/20" : ""}`}
+                            : "hover:bg-muted/20",
+                          isExpanded && "bg-muted/20",
+                          getRowClassName?.(
+                            row,
+                            (safeCurrentPage - 1) * currentPageSize + rowIndex
+                          )
+                        )}
                       >
                         {columns.map((col) => {
                           const alignClass =

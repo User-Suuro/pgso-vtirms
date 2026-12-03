@@ -10,6 +10,13 @@ export interface PrintSummarySection {
   rows: Array<{ label: string; value: string }>;
 }
 
+export interface PrintSignatureBlock {
+  heading?: string;
+  signatoryName?: string;
+  roleLabel?: string;
+  showDateLine?: boolean;
+}
+
 export interface ExportCsvAndPrintOptions {
   filename: string;
   title: string;
@@ -23,6 +30,7 @@ export interface ExportCsvAndPrintOptions {
   referenceCode?: string;
   orientation?: "portrait" | "landscape";
   autoPrint?: boolean;
+  signatureBlock?: PrintSignatureBlock;
 }
 
 export interface OpenPrintSummaryOptions {
@@ -94,6 +102,7 @@ function buildPrintableHtmlDocument({
   orientation = "portrait",
   autoPrint = false,
   csvPayload,
+  signatureBlock,
 }: {
   title: string;
   subtitle?: string;
@@ -108,6 +117,7 @@ function buildPrintableHtmlDocument({
     filename: string;
     content: string;
   };
+  signatureBlock?: PrintSignatureBlock;
 }): string {
   const generatedAt = new Date().toLocaleString("en-US", {
     month: "short",
@@ -145,6 +155,72 @@ function buildPrintableHtmlDocument({
           <strong>${escapeHtml(referenceCode || "")}</strong>
         </div>`
       : "";
+
+  const signatureHtml = signatureBlock
+    ? `<div id="signature-spacer" class="signature-spacer" aria-hidden="true"></div>
+      <div id="signature-footer-wrap" class="signature-footer-wrap">
+        <div class="signature-card">
+          <div class="signature-heading">${escapeHtml(
+            signatureBlock.heading || "Certified Correct / Confirmed By:"
+          )}</div>
+          <div class="signature-line">${
+            signatureBlock.signatoryName
+              ? `<span class="signature-name">${escapeHtml(signatureBlock.signatoryName)}</span>`
+              : "&nbsp;"
+          }</div>
+          <div class="signature-caption">Signature over Printed Name</div>
+          <div class="signature-role">${escapeHtml(
+            signatureBlock.roleLabel || "PGSO System Administrator / Authorized Signatory"
+          )}</div>
+          ${
+            signatureBlock.showDateLine !== false
+              ? `<div class="signature-date">Date Confirmed: ___________________________</div>`
+              : ""
+          }
+        </div>
+      </div>`
+    : "";
+
+  const signatureAlignScript = signatureBlock
+    ? `<script>
+        function alignSignatureToPageBottom() {
+          var content = document.getElementById("report-main-content");
+          var spacer = document.getElementById("signature-spacer");
+          var sig = document.getElementById("signature-footer-wrap");
+          if (!content || !spacer || !sig) return;
+
+          spacer.style.height = "0px";
+          spacer.style.pageBreakBefore = "auto";
+          spacer.style.breakBefore = "auto";
+
+          var isLandscape = ${orientation === "landscape" ? "true" : "false"};
+          // Safe printable content height per page at 96dpi (Letter/A4 landscape with 10mm margins)
+          var pageHeightPx = isLandscape ? 668 : 960;
+          var contentHeight = content.getBoundingClientRect().height;
+          var sigHeight = sig.getBoundingClientRect().height + 16;
+
+          var usedOnLastPage = contentHeight % pageHeightPx;
+          if (usedOnLastPage === 0 && contentHeight > 0) {
+            usedOnLastPage = pageHeightPx;
+          }
+
+          var remaining = pageHeightPx - usedOnLastPage;
+          if (remaining >= sigHeight) {
+            spacer.style.height = Math.max(20, Math.floor(remaining - sigHeight)) + "px";
+          } else {
+            // Move signature block cleanly to a fresh final page and anchor it at the very bottom
+            spacer.style.pageBreakBefore = "always";
+            spacer.style.breakBefore = "page";
+            spacer.style.height = Math.max(20, Math.floor(pageHeightPx - sigHeight)) + "px";
+          }
+        }
+        window.addEventListener("load", function () {
+          setTimeout(alignSignatureToPageBottom, 60);
+        });
+        window.addEventListener("beforeprint", alignSignatureToPageBottom);
+        window.addEventListener("resize", alignSignatureToPageBottom);
+      </script>`
+    : "";
 
   const safeCsvJson = csvPayload
     ? JSON.stringify(csvPayload).replace(/</g, "\\u003c")
@@ -185,7 +261,7 @@ function buildPrintableHtmlDocument({
   <meta charset="utf-8" />
   <title>${escapeHtml(title)} — PGSO VTIRMS</title>
   <style>
-    @page { size: ${pageSizeRule}; margin: 12mm; }
+    @page { size: ${pageSizeRule}; margin: 10mm 12mm; }
     * { box-sizing: border-box; }
     body {
       margin: 0;
@@ -232,50 +308,68 @@ function buildPrintableHtmlDocument({
     .btn-primary:hover { background: #163385; }
     .sheet {
       max-width: ${sheetMaxWidth};
+      min-height: ${orientation === "landscape" ? "668px" : "960px"};
       margin: 0 auto;
       background: #ffffff;
       border: 1px solid #cbd5e1;
       border-radius: 8px;
-      padding: 28px 32px;
+      padding: 24px 28px;
+      display: flex;
+      flex-direction: column;
+    }
+    .report-main-content {
+      flex: 0 0 auto;
     }
     .gov-header {
       text-align: center;
-      padding-bottom: 14px;
+      padding-bottom: 12px;
       border-bottom: 2px solid #0f172a;
-      margin-bottom: 18px;
+      margin-bottom: 14px;
     }
     .gov-header .rep { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: #475569; }
-    .gov-header .prov { font-size: 15px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; margin-top: 2px; }
+    .gov-header .prov { font-size: 14px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; margin-top: 2px; }
     .gov-header .office { font-size: 11px; font-weight: 700; text-transform: uppercase; color: #1e293b; margin-top: 2px; }
     .title-block {
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
       gap: 16px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
-    .doc-title { font-size: 16px; font-weight: 800; margin: 0; }
-    .doc-subtitle { font-size: 12px; color: #475569; margin: 3px 0 0; }
-    .doc-meta { font-size: 11px; color: #64748b; text-align: right; white-space: nowrap; }
+    .doc-title { font-size: 15px; font-weight: 800; margin: 0; }
+    .doc-subtitle { font-size: 11.5px; color: #475569; margin: 3px 0 0; }
+    .doc-meta { font-size: 10.5px; color: #64748b; text-align: right; white-space: nowrap; }
     .metrics {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
       gap: 10px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
+      break-inside: avoid;
+      page-break-inside: avoid;
     }
     .metric-card {
       border: 1px solid #cbd5e1;
       border-radius: 6px;
-      padding: 10px 12px;
+      padding: 8px 12px;
       background: #f8fafc;
     }
-    .metric-label { font-size: 10px; text-transform: uppercase; font-weight: 700; color: #64748b; }
-    .metric-value { font-size: 13px; font-weight: 700; color: #0f172a; margin-top: 3px; }
+    .metric-label { font-size: 9.5px; text-transform: uppercase; font-weight: 700; color: #64748b; }
+    .metric-value { font-size: 12.5px; font-weight: 700; color: #0f172a; margin-top: 2px; }
     table {
       width: 100%;
       border-collapse: collapse;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
       font-size: 10.5px;
+    }
+    thead {
+      display: table-header-group;
+    }
+    tfoot {
+      display: table-footer-group;
+    }
+    tbody tr {
+      break-inside: avoid;
+      page-break-inside: avoid;
     }
     th, td {
       border: 1px solid #cbd5e1;
@@ -299,6 +393,8 @@ function buildPrintableHtmlDocument({
       border-radius: 6px;
       margin-bottom: 14px;
       overflow: hidden;
+      break-inside: avoid;
+      page-break-inside: avoid;
     }
     .section-heading {
       background: #f1f5f9;
@@ -327,17 +423,72 @@ function buildPrintableHtmlDocument({
       padding: 10px 12px;
       margin-bottom: 14px;
       background: #ffffff;
+      break-inside: avoid;
+      page-break-inside: avoid;
     }
     .notes-label { font-size: 10px; text-transform: uppercase; font-weight: 700; color: #64748b; margin-bottom: 4px; }
-    .notes-text { font-size: 12px; color: #0f172a; }
+    .notes-text { font-size: 11.5px; color: #0f172a; }
     .ref-bar {
       display: flex;
       justify-content: space-between;
-      padding: 9px 12px;
+      padding: 8px 12px;
       background: #f1f5f9;
       border: 1px solid #cbd5e1;
       border-radius: 6px;
       font-size: 11px;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    .signature-spacer {
+      height: 0;
+      flex: 0 0 auto;
+    }
+    .signature-footer-wrap {
+      display: flex;
+      justify-content: flex-end;
+      padding-top: 16px;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    .signature-card {
+      width: 320px;
+      text-align: center;
+    }
+    .signature-heading {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #334155;
+      text-align: left;
+      margin-bottom: 34px;
+    }
+    .signature-line {
+      border-bottom: 1.5px solid #0f172a;
+      min-height: 20px;
+      padding-bottom: 3px;
+      font-weight: 700;
+      font-size: 12px;
+      color: #0f172a;
+    }
+    .signature-caption {
+      font-size: 9.5px;
+      color: #64748b;
+      margin-top: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .signature-role {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: #1e293b;
+      margin-top: 2px;
+    }
+    .signature-date {
+      font-size: 10px;
+      color: #475569;
+      margin-top: 10px;
+      text-align: left;
     }
     @media print {
       body { background: #ffffff; padding: 0; }
@@ -345,18 +496,24 @@ function buildPrintableHtmlDocument({
       .sheet {
         border: none;
         border-radius: 0;
-        padding: 4mm 6mm;
+        padding: 0;
+        margin: 0;
         max-width: none;
+        min-height: 0;
         width: 100%;
+        display: block;
       }
       table { font-size: 9.5px; }
       th, td { padding: 5px 6px; }
+      .signature-footer-wrap {
+        padding-top: 8px;
+      }
     }
   </style>
 </head>
 <body>
   <div class="toolbar">
-    <div class="toolbar-info">PGSO-VTIRMS Export Preview &bull; Review before saving PDF or CSV</div>
+    <div class="toolbar-info">PGSO-VTIRMS Export Preview &bull; Landscape Print Layout with Sign-Off Block</div>
     <div class="toolbar-actions">
       <button type="button" class="btn btn-primary" onclick="window.print()">Download PDF / Print</button>
       ${csvPayload ? `<button type="button" class="btn" onclick="downloadReportCsv()">Download CSV</button>` : ""}
@@ -364,24 +521,28 @@ function buildPrintableHtmlDocument({
     </div>
   </div>
   <div class="sheet">
-    <div class="gov-header">
-      <div class="rep">Republic of the Philippines</div>
-      <div class="prov">Province of Camarines Norte</div>
-      <div class="office">Provincial General Services Office (PGSO-VTIRMS)</div>
-    </div>
-    <div class="title-block">
-      <div>
-        <h1 class="doc-title">${escapeHtml(title)}</h1>
-        ${subtitle ? `<p class="doc-subtitle">${escapeHtml(subtitle)}</p>` : ""}
+    <div id="report-main-content" class="report-main-content">
+      <div class="gov-header">
+        <div class="rep">Republic of the Philippines</div>
+        <div class="prov">Province of Camarines Norte</div>
+        <div class="office">Provincial General Services Office (PGSO-VTIRMS)</div>
       </div>
-      <div class="doc-meta">Generated: ${escapeHtml(generatedAt)}</div>
+      <div class="title-block">
+        <div>
+          <h1 class="doc-title">${escapeHtml(title)}</h1>
+          ${subtitle ? `<p class="doc-subtitle">${escapeHtml(subtitle)}</p>` : ""}
+        </div>
+        <div class="doc-meta">Generated: ${escapeHtml(generatedAt)}</div>
+      </div>
+      ${metricsHtml}
+      ${bodyHtml}
+      ${notesHtml}
+      ${refHtml}
     </div>
-    ${metricsHtml}
-    ${bodyHtml}
-    ${notesHtml}
-    ${refHtml}
+    ${signatureHtml}
   </div>
   ${downloadCsvScript}
+  ${signatureAlignScript}
   ${autoPrintScript}
 </body>
 </html>`;
@@ -431,6 +592,7 @@ export function exportCsvAndOpenPrintTab(
     referenceCode: options.referenceCode,
     orientation: options.orientation ?? "portrait",
     autoPrint: options.autoPrint ?? false,
+    signatureBlock: options.signatureBlock,
     csvPayload: {
       filename: safeFilename,
       content: csvLines.join("\n"),

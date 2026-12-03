@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   CheckCircle,
@@ -15,6 +15,13 @@ import {
 } from "@/components/shared/data-grid";
 import { Button } from "@/components/ui/button";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   GoApproveSignModal,
   GoConvoyPendingModal,
   GoReturnRequestModal,
@@ -26,6 +33,7 @@ import {
   getGroupableTravelOrderKey,
   type WithConvoyGroupMeta,
 } from "@/lib/convoy-grouping";
+import { useViewedQueueIds } from "@/lib/user-preferences";
 import type {
   GoApprovalsPageData,
   GoBucket,
@@ -39,6 +47,15 @@ interface GoApprovalsViewProps {
   initialCategory?: "all" | GoRequestCategory;
 }
 
+type GoSortOption = "newest" | "oldest" | "travel_soonest" | "destination_az";
+
+const GO_SORT_ITEMS: { value: GoSortOption; label: string }[] = [
+  { value: "newest", label: "Sort: Newest First" },
+  { value: "oldest", label: "Sort: Oldest First" },
+  { value: "travel_soonest", label: "Sort: Travel Date" },
+  { value: "destination_az", label: "Sort: Destination (A–Z)" },
+];
+
 export function GoApprovalsView({
   data,
   initialCategory = "all",
@@ -48,12 +65,29 @@ export function GoApprovalsView({
   const [categoryFilter, setCategoryFilter] = useState<"all" | GoRequestCategory>(
     initialCategory
   );
+  const [sortOption, setSortOption] = useState<GoSortOption>("newest");
   const [approveTarget, setApproveTarget] = useState<GoQueueRecord | null>(null);
   const [approveOpen, setApproveOpen] = useState(false);
   const [returnTarget, setReturnTarget] = useState<GoQueueRecord | null>(null);
   const [returnOpen, setReturnOpen] = useState(false);
   const [stampOpen, setStampOpen] = useState(false);
   const [convoyNotice, setConvoyNotice] = useState<GoPendingConvoyNotice | null>(null);
+  const [viewedIds, markViewed] = useViewedQueueIds("go");
+  const viewedSet = useMemo(() => new Set(viewedIds), [viewedIds]);
+
+  const isRowUnread = useCallback(
+    (item: GoQueueRecord) =>
+      item.bucket === "pending" && !viewedSet.has(`go-${item.requestId}`),
+    [viewedSet]
+  );
+
+  const unseenPendingKeys = useMemo(
+    () =>
+      data.items
+        .filter((item) => isRowUnread(item))
+        .map((item) => `go-${item.requestId}`),
+    [data.items, isRowUnread]
+  );
 
   const filteredItems = useMemo(() => {
     const filtered = data.items.filter((item) => {
@@ -61,8 +95,22 @@ export function GoApprovalsView({
       if (categoryFilter !== "all" && item.category !== categoryFilter) return false;
       return true;
     });
-    return clusterByTravelOrder(filtered, (r) => r.travelOrderNo);
-  }, [data.items, activeBucket, categoryFilter]);
+    const sorted = [...filtered].sort((a, b) => {
+      if (sortOption === "oldest") return a.requestId - b.requestId;
+      if (sortOption === "travel_soonest") {
+        return (a.departureDateIso || "9999-12-31").localeCompare(
+          b.departureDateIso || "9999-12-31"
+        );
+      }
+      if (sortOption === "destination_az") {
+        return a.destination.localeCompare(b.destination, undefined, {
+          sensitivity: "base",
+        });
+      }
+      return b.requestId - a.requestId;
+    });
+    return clusterByTravelOrder(sorted, (r) => r.travelOrderNo);
+  }, [data.items, activeBucket, categoryFilter, sortOption]);
 
   const columns: DataGridColumn<WithConvoyGroupMeta<GoQueueRecord>>[] = [
     {
@@ -102,8 +150,17 @@ export function GoApprovalsView({
               />
             )}
             <div className={isConnected ? "pl-3 min-w-0 space-y-0.5" : "min-w-0 space-y-0.5"}>
-              <div className="font-mono text-sm font-medium text-primary truncate">
-                {item.identifier}
+              <div className="flex items-center gap-1.5 min-w-0">
+                {isRowUnread(item) && (
+                  <span
+                    className="size-2 rounded-full bg-primary shrink-0 animate-pulse"
+                    title="New / Untouched Request"
+                    aria-label="New unread request"
+                  />
+                )}
+                <div className="font-mono text-sm font-semibold text-primary truncate">
+                  {item.identifier}
+                </div>
               </div>
               <div className="text-[11px] font-mono text-muted-foreground truncate">
                 {item.travelOrderNo ? `TO: ${item.travelOrderNo} • ` : ""}
@@ -176,6 +233,7 @@ export function GoApprovalsView({
         description: "Open full review layout with attached endorsement document",
         icon: Eye,
         onClick: (row) => {
+          markViewed([`go-${row.requestId}`]);
           router.push(`/go/approvals/${encodeURIComponent(row.identifier)}`);
         },
       },
@@ -297,9 +355,52 @@ export function GoApprovalsView({
           data={filteredItems}
           columns={columns}
           getRowKey={(item) => item.id}
+          getRowClassName={(item) =>
+            isRowUnread(item)
+              ? "bg-blue-50/85 dark:bg-primary/15 hover:bg-blue-100/70 dark:hover:bg-primary/20 shadow-[inset_3px_0_0_0_hsl(var(--primary))]"
+              : ""
+          }
+          onRowClick={(item) => {
+            if (isRowUnread(item)) markViewed([`go-${item.requestId}`]);
+          }}
           searchPlaceholder="Search ticket, office, applicant, or destination..."
           searchKey={(item) =>
             `${item.identifier} ${item.requestingOffice} ${item.destination} ${item.requesterName}`
+          }
+          toolbarActions={
+            <div className="flex items-center gap-2 flex-wrap">
+              <Select
+                value={sortOption}
+                items={GO_SORT_ITEMS}
+                onValueChange={(val) => {
+                  if (val) setSortOption(val as GoSortOption);
+                }}
+              >
+                <SelectTrigger className="h-8 w-44 text-xs bg-card">
+                  <SelectValue placeholder="Sort: Newest First" />
+                </SelectTrigger>
+                <SelectContent>
+                  {GO_SORT_ITEMS.map((opt) => (
+                    <SelectItem key={opt.value} value={opt.value} className="text-xs">
+                      {opt.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {unseenPendingKeys.length > 0 && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => markViewed(unseenPendingKeys)}
+                  className="h-8 px-2.5 text-xs font-semibold border-primary/30 bg-primary/5 text-primary hover:bg-primary/10 cursor-pointer gap-1.5"
+                >
+                  <span className="size-2 rounded-full bg-primary" />
+                  <span>{unseenPendingKeys.length} New</span>
+                  <span className="text-muted-foreground font-normal">&bull; Mark seen</span>
+                </Button>
+              )}
+            </div>
           }
           pageSize={15}
           showPageSizeSelector={false}

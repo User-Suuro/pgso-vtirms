@@ -12,6 +12,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { TimeInputField } from "@/components/shared/time-input-field";
+import { CalendarMonthYearPicker } from "@/components/shared/calendar-month-year-picker";
 import { cn } from "cn";
 
 interface TripScheduleCalendarProps {
@@ -306,9 +307,16 @@ export function TripScheduleCalendar({
             </Button>
 
             <div className="flex items-center gap-2">
-              <span className="text-xs font-bold text-foreground tracking-tight">
-                {MONTH_NAMES[viewMonth]} {viewYear}
-              </span>
+              <CalendarMonthYearPicker
+                date={new Date(viewYear, viewMonth, 1)}
+                label={`${MONTH_NAMES[viewMonth]} ${viewYear}`}
+                mode="month"
+                onChange={(next) => {
+                  setViewYear(next.getFullYear());
+                  setViewMonth(next.getMonth());
+                }}
+                className="h-7 px-2.5 text-xs"
+              />
               <button
                 type="button"
                 onClick={handleJumpToToday}

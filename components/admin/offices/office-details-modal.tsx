@@ -216,7 +216,7 @@ export function OfficeDetailsModal({
             <div className="space-y-1">
               <span className="text-[11px] font-bold text-muted-foreground uppercase flex items-center gap-1.5">
                 <Phone className="size-3.5 text-primary" />
-                Official Hotline
+                Contact Number / Person
               </span>
               <p className="text-xs sm:text-sm font-semibold text-foreground">
                 {office.contactNumber || "Not recorded"}

@@ -56,6 +56,8 @@ export const tripRequests = mysqlTable("trip_requests", {
   executiveApprovedByTitle: varchar("executive_approved_by_title", { length: 120 }),
   executiveApprovedAt: timestamp("executive_approved_at"),
   travelOrderFileId: int("travel_order_file_id").references(() => files.id, { onDelete: "set null" }),
+  tripTicketFileId: int("trip_ticket_file_id").references(() => files.id, { onDelete: "set null" }),
+  risFileId: int("ris_file_id").references(() => files.id, { onDelete: "set null" }),
   borrowedAgreementFileId: int("borrowed_agreement_file_id").references(() => files.id, { onDelete: "set null" }),
   borrowedOrcrFileId: int("borrowed_orcr_file_id").references(() => files.id, { onDelete: "set null" }),
   borrowedDriverLicenseFileId: int("borrowed_driver_license_file_id").references(() => files.id, { onDelete: "set null" }),

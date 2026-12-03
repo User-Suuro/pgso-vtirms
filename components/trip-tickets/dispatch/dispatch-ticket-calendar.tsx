@@ -12,7 +12,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { DatePicker } from "@/components/ui/date-picker";
+import { CalendarMonthYearPicker } from "@/components/shared/calendar-month-year-picker";
 import { MonthDayScrollViewport } from "@/components/shared/month-day-scroll-viewport";
 import {
   Select,
@@ -423,12 +423,32 @@ export function DispatchTicketCalendar({ tripData }: DispatchTicketCalendarProps
               <span className="hidden sm:inline">Prev</span>
             </Button>
 
-            <div className="w-36 sm:w-40 mx-1">
-              <DatePicker
-                value={selectedDate}
-                onChange={(val) => val && setSelectedDate(val)}
-                clearable={false}
-                className="h-8 text-xs font-semibold bg-background"
+            <div className="mx-1">
+              <CalendarMonthYearPicker
+                date={(() => {
+                  const [y, m, d] = selectedDate.split("-").map(Number);
+                  return new Date(y, (m || 1) - 1, d || 1);
+                })()}
+                label={
+                  viewMode === "month"
+                    ? monthMeta.title
+                    : viewMode === "week"
+                      ? `${weekDays[0].dateNum} – ${weekDays[6].dateNum}, ${selectedDate.slice(0, 4)}`
+                      : (() => {
+                          const [y, m, d] = selectedDate.split("-").map(Number);
+                          return new Date(y, (m || 1) - 1, d || 1).toLocaleDateString("en-US", {
+                            month: "short",
+                            day: "numeric",
+                            year: "numeric",
+                          });
+                        })()
+                }
+                mode={viewMode === "month" ? "month" : viewMode === "week" ? "week" : "day"}
+                onChange={(next) => {
+                  const iso = `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, "0")}-${String(next.getDate()).padStart(2, "0")}`;
+                  setSelectedDate(iso);
+                }}
+                className="h-8 bg-background text-xs"
               />
             </div>
 

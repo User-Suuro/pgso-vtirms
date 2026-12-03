@@ -8,6 +8,8 @@ import {
   CheckCircle,
   Clock,
   FileText,
+  SpeakerHigh,
+  SpeakerSlash,
   Warning,
   X,
 } from "@phosphor-icons/react/dist/ssr";
@@ -29,6 +31,8 @@ interface NotificationDrawerProps {
   notifications: AppNotificationItem[];
   readIds: string[];
   onMarkRead: (ids: string[]) => void;
+  isSoundEnabled?: boolean;
+  onToggleSound?: (enabled: boolean) => void;
 }
 
 /**
@@ -40,6 +44,8 @@ export function NotificationDrawer({
   notifications,
   readIds,
   onMarkRead,
+  isSoundEnabled = true,
+  onToggleSound,
 }: NotificationDrawerProps) {
   const [activeTab, setActiveTab] = useState<NotificationTab>("all");
 
@@ -96,7 +102,34 @@ export function NotificationDrawer({
               </SheetDescription>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center gap-1.5 shrink-0">
+              {onToggleSound && (
+                <button
+                  type="button"
+                  onClick={() => onToggleSound(!isSoundEnabled)}
+                  title={
+                    isSoundEnabled
+                      ? "Notification sound is ON (click to mute)"
+                      : "Notification sound is muted (click to turn on)"
+                  }
+                  aria-label={
+                    isSoundEnabled
+                      ? "Mute notification sound"
+                      : "Unmute notification sound"
+                  }
+                  className={`size-8 rounded-lg flex items-center justify-center transition-colors cursor-pointer ${
+                    isSoundEnabled
+                      ? "text-primary bg-primary/10 hover:bg-primary/15"
+                      : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                  }`}
+                >
+                  {isSoundEnabled ? (
+                    <SpeakerHigh className="size-4" />
+                  ) : (
+                    <SpeakerSlash className="size-4" />
+                  )}
+                </button>
+              )}
               <button
                 type="button"
                 disabled={counts.unread === 0}
@@ -192,41 +225,62 @@ export function NotificationDrawer({
                   onClick={() => {
                     if (isUnread) onMarkRead([item.id]);
                   }}
-                  className={`px-4 sm:px-6 py-4 flex items-start gap-3 transition-colors ${
-                    isUnread ? "bg-primary/[0.03]" : "bg-card"
-                  } hover:bg-muted/30`}
+                  className={`px-4 sm:px-6 py-4 flex items-start gap-3 transition-colors cursor-pointer ${
+                    isUnread
+                      ? "bg-blue-50/90 dark:bg-primary/15 hover:bg-blue-100/75 dark:hover:bg-primary/20 shadow-[inset_3px_0_0_0_hsl(var(--primary))]"
+                      : "bg-card hover:bg-muted/30"
+                  }`}
                 >
                   <div
-                    className={`size-9 rounded-full flex items-center justify-center shrink-0 mt-0.5 ${iconWrapClass}`}
+                    className={`size-9 rounded-full flex items-center justify-center shrink-0 mt-0.5 transition-opacity ${iconWrapClass} ${
+                      isUnread ? "" : "opacity-70"
+                    }`}
                   >
                     <SeverityIcon className="size-4" />
                   </div>
 
                   <div className="min-w-0 flex-1 space-y-1.5">
                     <div className="flex items-start justify-between gap-2">
-                      <p className="text-xs sm:text-sm font-bold text-foreground leading-snug">
-                        {item.title}
-                      </p>
-                      <div className="flex items-center gap-2 shrink-0 pt-0.5">
-                        <span
-                          className={`text-[11px] font-medium ${
-                            item.severity === "critical"
-                              ? "text-rose-600 font-semibold"
-                              : "text-muted-foreground"
-                          }`}
-                        >
-                          {item.timeLabel}
-                        </span>
+                      <div className="flex items-center gap-1.5 flex-wrap min-w-0">
                         {isUnread && (
                           <span
                             className="size-2 rounded-full bg-primary shrink-0"
                             aria-label="Unread notification"
                           />
                         )}
+                        <p
+                          className={`text-xs sm:text-sm leading-snug ${
+                            isUnread
+                              ? "font-bold text-foreground"
+                              : "font-medium text-muted-foreground"
+                          }`}
+                        >
+                          {item.title}
+                        </p>
+                        {isUnread && (
+                          <span className="inline-flex items-center px-1.5 py-0 rounded text-[9px] font-extrabold uppercase tracking-wider bg-primary text-primary-foreground shrink-0">
+                            New
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0 pt-0.5">
+                        <span
+                          className={`text-[11px] font-medium ${
+                            item.severity === "critical" && isUnread
+                              ? "text-rose-600 font-semibold"
+                              : "text-muted-foreground"
+                          }`}
+                        >
+                          {item.timeLabel}
+                        </span>
                       </div>
                     </div>
 
-                    <p className="text-xs text-muted-foreground leading-relaxed">
+                    <p
+                      className={`text-xs leading-relaxed ${
+                        isUnread ? "text-foreground/85" : "text-muted-foreground/80"
+                      }`}
+                    >
                       {item.message}
                     </p>
 

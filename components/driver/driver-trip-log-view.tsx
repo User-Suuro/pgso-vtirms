@@ -334,9 +334,13 @@ export function DriverTripLogView({
       });
       clearTripDraftLocally(userId, trip.tripTicketId);
       toast.info("Saved Offline", {
-        description: `${trip.tripTicketNumber} queued locally and will auto-sync when online.`,
+        description: `${trip.tripTicketNumber} queued locally and will auto-sync automatically once your signal returns.`,
       });
-      router.push("/driver");
+      // Stay safely on this already-hydrated page while offline so DriverPwaBridge
+      // keeps listening for the 'online' event and auto-syncs immediately when reconnected.
+      if (typeof window !== "undefined") {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
     };
 
     if (!isOnline) {

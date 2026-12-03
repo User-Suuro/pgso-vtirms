@@ -41,6 +41,9 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 bun install
+if (Test-Path (Join-Path $ProjectRoot "scripts\add-trip-ticket-doc-columns.ts")) {
+  bun run scripts/add-trip-ticket-doc-columns.ts
+}
 bun run build
 if ($LASTEXITCODE -ne 0) {
   Write-Host "    ERROR: Build failed." -ForegroundColor Red

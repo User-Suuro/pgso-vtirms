@@ -11,6 +11,8 @@ export interface CoaFuelLedgerRow {
   tripTicketRef: string;
   monthKey: string;
   monthLabel: string;
+  earliestDateIso: string;
+  latestDateIso: string;
   litersConsumed: number;
   distanceKm: number;
   routeNote: string;
@@ -18,7 +20,10 @@ export interface CoaFuelLedgerRow {
 
 export interface CoaExpiryForecastRow {
   id: string;
+  monthKey: string;
   windowLabel: string;
+  earliestExpiryIso: string;
+  latestExpiryIso: string;
   vehicleCount: number;
   estimatedLtoCost: number;
   estimatedGsisCost: number;
@@ -56,6 +61,25 @@ export interface CoaDriverLogRow {
   notes: string;
 }
 
+export interface CoaTripDetailEntry {
+  dateIso: string;
+  monthKey: string;
+  monthLabel: string;
+  vehicleId: number | null;
+  plateNo: string;
+  vehicleLabel: string;
+  fuelType: string;
+  officeCode: string;
+  officeName: string;
+  tripTicketRef: string;
+  risRef: string;
+  litersConsumed: number;
+  distanceKm: number;
+  routeNote: string;
+  driverIds: number[];
+  driverRatingOverall: number | null;
+}
+
 export interface CoaInspectItem {
   title: string;
   subtitle: string;
@@ -80,4 +104,14 @@ export interface CoaReportData {
   expiryForecast: CoaExpiryForecastRow[];
   officeFrequency: CoaOfficeFrequencyRow[];
   driverLogs: CoaDriverLogRow[];
+  tripEntries: CoaTripDetailEntry[];
+  driverMeta: Array<{
+    driverId: number;
+    employeeId: string;
+    driverName: string;
+    stationLabel: string;
+    assignedUnit: string;
+    dutyStatusLabel: string;
+    licenseNo: string | null;
+  }>;
 }

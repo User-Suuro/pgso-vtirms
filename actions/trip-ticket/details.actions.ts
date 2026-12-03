@@ -1,6 +1,6 @@
 "use server";
 
-import { eq } from "drizzle-orm";
+import { eq, or } from "drizzle-orm";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { checkDatabaseConnection } from "@/lib/db-health";
@@ -15,6 +15,56 @@ import {
   getFileMeta,
   getConvoyUnitsForTravelOrder,
 } from "./trip-ticket.helpers";
+
+async function resolveRequestingOfficeMeta(
+  officeId: number | null | undefined,
+  requestingOffice: string | null | undefined
+): Promise<{ shortCode: string | null; logoUrl: string | null }> {
+  let office: { shortCode: string | null; logoId: number | null; logoUrl: string | null } | undefined;
+
+  if (officeId) {
+    const [found] = await db
+      .select({
+        shortCode: schema.offices.shortCode,
+        logoId: schema.offices.logoId,
+        logoUrl: schema.offices.logoUrl,
+      })
+      .from(schema.offices)
+      .where(eq(schema.offices.id, officeId))
+      .limit(1);
+    office = found;
+  }
+
+  if (!office && requestingOffice?.trim()) {
+    const cleanName = requestingOffice.trim();
+    const [found] = await db
+      .select({
+        shortCode: schema.offices.shortCode,
+        logoId: schema.offices.logoId,
+        logoUrl: schema.offices.logoUrl,
+      })
+      .from(schema.offices)
+      .where(
+        or(
+          eq(schema.offices.officeName, cleanName),
+          eq(schema.offices.shortCode, cleanName)
+        )
+      )
+      .limit(1);
+    office = found;
+  }
+
+  if (!office) {
+    return { shortCode: null, logoUrl: null };
+  }
+
+  return {
+    shortCode: office.shortCode?.trim() || null,
+    logoUrl: office.logoId
+      ? getEncryptedFileUrl(office.logoId, { scope: "public" })
+      : office.logoUrl || null,
+  };
+}
 
 export async function getTripTicketByNumberAction(
   identifier: string
@@ -124,11 +174,12 @@ export async function getTripTicketByNumberAction(
       execSigner,
       issuerSigner,
       flogFuelReceiptFile,
+      requestingOfficeMeta,
     ] = await Promise.all([
       getFileMeta(req.travelOrderFileId),
       getFileMeta(req.goEndorsementMemoFileId),
-      getFileMeta(tt.risFileId),
-      getFileMeta(tt.tripTicketFileId),
+      getFileMeta(tt.risFileId || req.risFileId),
+      getFileMeta(tt.tripTicketFileId || req.tripTicketFileId),
       getFileMeta(tt.physicalTicketFileId),
       getFileMeta(tt.disbursementVoucherFileId || req.disbursementVoucherFileId),
       getFileMeta(tt.utilizationReportFileId),
@@ -169,6 +220,7 @@ export async function getTripTicketByNumberAction(
           .then((r) => r[0] || null)
         : Promise.resolve(null),
       getFileMeta(flog?.fuelReceiptFileId),
+      resolveRequestingOfficeMeta(req.officeId, req.requestingOffice),
     ]);
 
     return {
@@ -180,6 +232,8 @@ export async function getTripTicketByNumberAction(
       requestNumber: req.requestNumber,
       requestType: req.requestType,
       requestingOffice: req.requestingOffice,
+      requestingOfficeCode: requestingOfficeMeta.shortCode,
+      requestingOfficeLogoUrl: requestingOfficeMeta.logoUrl,
       requesterName: req.requesterName,
       purpose: tt.purpose || req.purpose,
       destination: tt.destination || req.destination,
@@ -478,6 +532,7 @@ export async function getTripTicketByNumberAction(
       activityLogs,
       headSigner,
       execSigner,
+      requestingOfficeMeta,
     ] = await Promise.all([
       getFileMeta(req.travelOrderFileId),
       getFileMeta(req.goEndorsementMemoFileId),
@@ -485,8 +540,8 @@ export async function getTripTicketByNumberAction(
       getFileMeta(req.borrowedAgreementFileId),
       getFileMeta(req.borrowedOrcrFileId),
       getFileMeta(req.borrowedDriverLicenseFileId),
-      getFileMeta(associatedTt?.risFileId),
-      getFileMeta(associatedTt?.tripTicketFileId),
+      getFileMeta(associatedTt?.risFileId || req.risFileId),
+      getFileMeta(associatedTt?.tripTicketFileId || req.tripTicketFileId),
       getFileMeta(associatedTt?.physicalTicketFileId),
       getFileMeta(associatedTt?.utilizationReportFileId),
       getConvoyUnitsForTravelOrder(req.travelOrderNo || associatedTt?.travelOrderNo, req.id),
@@ -512,6 +567,7 @@ export async function getTripTicketByNumberAction(
           .where(eq(schema.users.id, req.executiveApprovedById))
           .then((r) => r[0] || null)
         : Promise.resolve(null),
+      resolveRequestingOfficeMeta(req.officeId, req.requestingOffice),
     ]);
 
     return {
@@ -523,6 +579,8 @@ export async function getTripTicketByNumberAction(
       requestNumber: req.requestNumber,
       requestType: req.requestType,
       requestingOffice: req.requestingOffice,
+      requestingOfficeCode: requestingOfficeMeta.shortCode,
+      requestingOfficeLogoUrl: requestingOfficeMeta.logoUrl,
       requesterName: req.requesterName,
       purpose: associatedTt?.purpose || req.purpose,
       destination: associatedTt?.destination || req.destination,

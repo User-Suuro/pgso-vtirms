@@ -165,6 +165,9 @@ export async function saveTripTicketDocumentAction(formData: FormData): Promise<
     }
 
     // 2. RIS document & issuance records
+    if (req && uploadedFileId) {
+      await db.update(schema.tripRequests).set({ risFileId: uploadedFileId }).where(eq(schema.tripRequests.id, req.id));
+    }
     if (tt) {
       if (uploadedFileId) {
         await db.update(schema.tripTickets).set({ risFileId: uploadedFileId }).where(eq(schema.tripTickets.id, tt.id));
@@ -223,6 +226,7 @@ export async function saveTripTicketDocumentAction(formData: FormData): Promise<
       const reqUpdates: Partial<typeof schema.tripRequests.$inferInsert> = {};
       if (vehicleId) reqUpdates.requestedVehicleId = vehicleId;
       if (driverId) reqUpdates.requestedDriverId = driverId;
+      if (uploadedFileId) reqUpdates.tripTicketFileId = uploadedFileId;
       if (Object.keys(reqUpdates).length > 0) {
         await db.update(schema.tripRequests).set(reqUpdates).where(eq(schema.tripRequests.id, req.id));
       }
@@ -257,6 +261,7 @@ export async function saveTripTicketDocumentAction(formData: FormData): Promise<
 
   revalidatePath("/trip-tickets");
   revalidatePath(`/trip-tickets/${encodeURIComponent(identifier)}`);
+  revalidatePath(`/trip-tickets/dispatch/${encodeURIComponent(identifier)}`);
 
   return {
     success: true,

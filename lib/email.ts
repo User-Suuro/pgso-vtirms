@@ -1,5 +1,13 @@
 import "server-only";
 import nodemailer from "nodemailer";
+import { inArray } from "drizzle-orm";
+import { db } from "@/db";
+import * as schema from "@/db/schema";
+import {
+  DEFAULT_PGSO_SMTP_EMAIL,
+  DEFAULT_PGSO_SMTP_FROM_NAME,
+  type EmailSettingsSummary,
+} from "@/types/settings.types";
 
 export interface SmtpConfig {
   host: string;
@@ -10,9 +18,69 @@ export interface SmtpConfig {
   from: string;
 }
 
-export function getSmtpConfig(): SmtpConfig | null {
-  const user = process.env.SMTP_USER?.trim() || "";
-  const rawPass = process.env.SMTP_PASS?.trim() || "";
+async function readDbSmtpSettings(): Promise<{
+  smtpUser?: string;
+  smtpPass?: string;
+  smtpFromName?: string;
+  updatedAt?: string;
+}> {
+  try {
+    const rows = await db
+      .select()
+      .from(schema.systemSettings)
+      .where(
+        inArray(schema.systemSettings.settingKey, [
+          "smtp_user",
+          "smtp_pass",
+          "smtp_from_name",
+        ])
+      );
+    const map = new Map(rows.map((r) => [r.settingKey, r.value]));
+    const latest = rows.reduce(
+      (acc, cur) => (!acc || cur.updatedAt > acc.updatedAt ? cur : acc),
+      rows[0]
+    );
+    return {
+      smtpUser: map.get("smtp_user")?.trim() || undefined,
+      smtpPass: map.get("smtp_pass")?.trim() || undefined,
+      smtpFromName: map.get("smtp_from_name")?.trim() || undefined,
+      updatedAt: latest?.updatedAt ? new Date(latest.updatedAt).toISOString() : undefined,
+    };
+  } catch {
+    return {};
+  }
+}
+
+export async function getSmtpPublicSummary(): Promise<EmailSettingsSummary> {
+  const dbCfg = await readDbSmtpSettings();
+  const envUser = process.env.SMTP_USER?.trim() || "";
+  const envPass = process.env.SMTP_PASS?.trim() || "";
+
+  const effectiveUser = dbCfg.smtpUser || envUser || DEFAULT_PGSO_SMTP_EMAIL;
+  const effectiveFromName = dbCfg.smtpFromName || DEFAULT_PGSO_SMTP_FROM_NAME;
+  const effectivePass = (dbCfg.smtpPass || envPass).replace(/\s+/g, "");
+
+  const source: EmailSettingsSummary["source"] =
+    dbCfg.smtpUser || dbCfg.smtpPass
+      ? "database"
+      : envUser && envPass
+        ? "env"
+        : "unconfigured";
+
+  return {
+    smtpUser: effectiveUser,
+    smtpFromName: effectiveFromName,
+    hasPassword: effectivePass.length > 0,
+    source,
+    updatedAt: dbCfg.updatedAt,
+  };
+}
+
+export async function getSmtpConfig(): Promise<SmtpConfig | null> {
+  const dbCfg = await readDbSmtpSettings();
+
+  const user = dbCfg.smtpUser || process.env.SMTP_USER?.trim() || "";
+  const rawPass = dbCfg.smtpPass || process.env.SMTP_PASS?.trim() || "";
   const pass = rawPass.replace(/\s+/g, "");
 
   if (!user || !pass) {
@@ -24,13 +92,17 @@ export function getSmtpConfig(): SmtpConfig | null {
   const secure = process.env.SMTP_SECURE
     ? process.env.SMTP_SECURE === "true"
     : port === 465;
-  const from = process.env.SMTP_FROM?.trim() || `PGSO-VTIRMS <${user}>`;
+  const fromName = dbCfg.smtpFromName || DEFAULT_PGSO_SMTP_FROM_NAME;
+  const from =
+    dbCfg.smtpUser || dbCfg.smtpFromName
+      ? `${fromName} <${user}>`
+      : process.env.SMTP_FROM?.trim() || `${fromName} <${user}>`;
 
   return { host, port, secure, user, pass, from };
 }
 
-export function isSmtpConfigured(): boolean {
-  return getSmtpConfig() !== null;
+export async function isSmtpConfigured(): Promise<boolean> {
+  return (await getSmtpConfig()) !== null;
 }
 
 function escapeHtml(value: string): string {
@@ -40,6 +112,21 @@ function escapeHtml(value: string): string {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
+}
+
+function createTransporter(config: SmtpConfig) {
+  return nodemailer.createTransport({
+    host: config.host,
+    port: config.port,
+    secure: config.secure,
+    auth: {
+      user: config.user,
+      pass: config.pass,
+    },
+    connectionTimeout: 10000,
+    greetingTimeout: 10000,
+    socketTimeout: 15000,
+  });
 }
 
 export interface SendPasswordResetEmailParams {
@@ -60,25 +147,14 @@ export async function sendPasswordResetEmail({
   resetUrl,
   expiresMinutes,
 }: SendPasswordResetEmailParams): Promise<void> {
-  const config = getSmtpConfig();
+  const config = await getSmtpConfig();
   if (!config) {
     throw new Error(
-      "Gmail SMTP is not configured on this server (missing SMTP_USER or SMTP_PASS)."
+      "Gmail SMTP is not configured on this server (missing sender Gmail or App Password)."
     );
   }
 
-  const transporter = nodemailer.createTransport({
-    host: config.host,
-    port: config.port,
-    secure: config.secure,
-    auth: {
-      user: config.user,
-      pass: config.pass,
-    },
-    connectionTimeout: 10000,
-    greetingTimeout: 10000,
-    socketTimeout: 15000,
-  });
+  const transporter = createTransporter(config);
 
   const safeName = escapeHtml(fullName);
   const safeEmployeeId = escapeHtml(employeeId);
@@ -138,5 +214,30 @@ export async function sendPasswordResetEmail({
     subject,
     text,
     html,
+  });
+}
+
+/**
+ * Sends a verification test email to confirm the configured Gmail SMTP works cleanly.
+ */
+export async function sendTestSmtpEmail(toEmail: string, requestedBy: string): Promise<void> {
+  const config = await getSmtpConfig();
+  if (!config) {
+    throw new Error(
+      "Gmail SMTP is not configured yet. Enter the sender Gmail address and 16-character Google App Password first."
+    );
+  }
+
+  const transporter = createTransporter(config);
+  await transporter.sendMail({
+    from: config.from,
+    to: toEmail,
+    subject: "PGSO-VTIRMS Email Test Successful",
+    text: `This is a test email from PGSO-VTIRMS triggered by ${requestedBy}. Password reset emails are ready using ${config.user}.`,
+    html: `<div style="font-family: system-ui, sans-serif; padding: 20px; color: #0f172a;">
+      <h2 style="color: #1e3a8a; margin-top: 0;">PGSO-VTIRMS Email Delivery Verified</h2>
+      <p>This test message confirms that password reset emails are properly configured using <strong>${escapeHtml(config.user)}</strong>.</p>
+      <p style="font-size: 12px; color: #64748b;">Triggered by ${escapeHtml(requestedBy)} from Admin System Settings.</p>
+    </div>`,
   });
 }

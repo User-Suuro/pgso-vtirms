@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -19,6 +19,14 @@ import {
   type DataGridColumn,
   type DataGridRowAction,
 } from "@/components/shared/data-grid";
+import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   RoRequestCategoryBadges,
   RoRequestStatusPill,
@@ -34,6 +42,7 @@ import {
   getGroupableTravelOrderKey,
   type WithConvoyGroupMeta,
 } from "@/lib/convoy-grouping";
+import { useViewedQueueIds } from "@/lib/user-preferences";
 import type {
   RoApprovalQueueItem,
   RoApprovalsPageData,
@@ -45,17 +54,42 @@ interface RoHeadApprovalsViewProps {
 
 type ApprovalBucketTab = "pending" | "endorsed" | "returned";
 type ChannelFilter = "all" | "digital" | "urgent";
+type HeadSortOption = "newest" | "oldest" | "travel_soonest" | "destination_az";
+
+const HEAD_SORT_ITEMS: { value: HeadSortOption; label: string }[] = [
+  { value: "newest", label: "Sort: Newest First" },
+  { value: "oldest", label: "Sort: Oldest First" },
+  { value: "travel_soonest", label: "Sort: Travel Date" },
+  { value: "destination_az", label: "Sort: Destination (A–Z)" },
+];
 
 export function RoHeadApprovalsView({ data }: RoHeadApprovalsViewProps) {
   const router = useRouter();
   const [activeBucket, setActiveBucket] = useState<ApprovalBucketTab>("pending");
   const [channelFilter, setChannelFilter] = useState<ChannelFilter>("all");
+  const [sortOption, setSortOption] = useState<HeadSortOption>("newest");
   const [approveTarget, setApproveTarget] = useState<RoHeadActionTarget | null>(null);
   const [approveOpen, setApproveOpen] = useState(false);
   const [returnTarget, setReturnTarget] = useState<RoHeadActionTarget | null>(null);
   const [returnOpen, setReturnOpen] = useState(false);
   const [cancelTarget, setCancelTarget] = useState<RoApprovalQueueItem | null>(null);
   const [cancelOpen, setCancelOpen] = useState(false);
+  const [viewedIds, markViewed] = useViewedQueueIds("ro_head");
+  const viewedSet = useMemo(() => new Set(viewedIds), [viewedIds]);
+
+  const isRowUnread = useCallback(
+    (item: RoApprovalQueueItem) =>
+      item.headBucket === "pending" && !viewedSet.has(`ro-head-${item.requestId}`),
+    [viewedSet]
+  );
+
+  const unseenPendingKeys = useMemo(
+    () =>
+      data.items
+        .filter((item) => isRowUnread(item))
+        .map((item) => `ro-head-${item.requestId}`),
+    [data.items, isRowUnread]
+  );
 
   const filteredItems = useMemo(() => {
     const filtered = data.items.filter((item) => {
@@ -64,8 +98,22 @@ export function RoHeadApprovalsView({ data }: RoHeadApprovalsViewProps) {
       if (channelFilter === "urgent" && !item.isEmergency) return false;
       return true;
     });
-    return clusterByTravelOrder(filtered, (r) => r.travelOrderNo);
-  }, [data.items, activeBucket, channelFilter]);
+    const sorted = [...filtered].sort((a, b) => {
+      if (sortOption === "oldest") return a.requestId - b.requestId;
+      if (sortOption === "travel_soonest") {
+        return (a.departureDateIso || "9999-12-31").localeCompare(
+          b.departureDateIso || "9999-12-31"
+        );
+      }
+      if (sortOption === "destination_az") {
+        return a.destination.localeCompare(b.destination, undefined, {
+          sensitivity: "base",
+        });
+      }
+      return b.requestId - a.requestId;
+    });
+    return clusterByTravelOrder(sorted, (r) => r.travelOrderNo);
+  }, [data.items, activeBucket, channelFilter, sortOption]);
 
   const columns: DataGridColumn<WithConvoyGroupMeta<RoApprovalQueueItem>>[] = [
     {
@@ -105,13 +153,25 @@ export function RoHeadApprovalsView({ data }: RoHeadApprovalsViewProps) {
               />
             )}
             <div className={isConnected ? "pl-3 min-w-0 space-y-1" : "min-w-0 space-y-1"}>
-              <Link
-                href={`/ro/requests/${encodeURIComponent(item.identifier)}`}
-                onClick={(e) => e.stopPropagation()}
-                className="font-mono font-semibold text-xs sm:text-sm text-primary hover:underline block truncate"
-              >
-                {item.identifier}
-              </Link>
+              <div className="flex items-center gap-1.5 min-w-0">
+                {isRowUnread(item) && (
+                  <span
+                    className="size-2 rounded-full bg-primary shrink-0 animate-pulse"
+                    title="New / Untouched Request"
+                    aria-label="New unread request"
+                  />
+                )}
+                <Link
+                  href={`/ro/requests/${encodeURIComponent(item.identifier)}`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    markViewed([`ro-head-${item.requestId}`]);
+                  }}
+                  className="font-mono font-semibold text-xs sm:text-sm text-primary hover:underline block truncate"
+                >
+                  {item.identifier}
+                </Link>
+              </div>
               <div className="text-[11px] text-muted-foreground font-mono truncate">
                 TO: {item.travelOrderNo}
               </div>
@@ -207,6 +267,7 @@ export function RoHeadApprovalsView({ data }: RoHeadApprovalsViewProps) {
         description: "Verify Travel Order, passengers, route, and fuel requisition",
         icon: Eye,
         onClick: (row) => {
+          markViewed([`ro-head-${row.requestId}`]);
           router.push(`/ro/requests/${encodeURIComponent(row.identifier)}`);
         },
       },
@@ -417,9 +478,52 @@ export function RoHeadApprovalsView({ data }: RoHeadApprovalsViewProps) {
           data={filteredItems}
           columns={columns}
           getRowKey={(item) => item.id}
+          getRowClassName={(item) =>
+            isRowUnread(item)
+              ? "bg-blue-50/85 dark:bg-primary/15 hover:bg-blue-100/70 dark:hover:bg-primary/20 shadow-[inset_3px_0_0_0_hsl(var(--primary))]"
+              : ""
+          }
+          onRowClick={(item) => {
+            if (isRowUnread(item)) markViewed([`ro-head-${item.requestId}`]);
+          }}
           searchPlaceholder="Search Trip Ticket, destination, TO, or staff requester..."
           searchKey={(item) =>
             `${item.identifier} ${item.requestNumber} ${item.travelOrderNo} ${item.destination} ${item.requesterName} ${item.vehicleLabel}`
+          }
+          toolbarActions={
+            <div className="flex items-center gap-2 flex-wrap">
+              <Select
+                value={sortOption}
+                items={HEAD_SORT_ITEMS}
+                onValueChange={(val) => {
+                  if (val) setSortOption(val as HeadSortOption);
+                }}
+              >
+                <SelectTrigger className="h-8 w-44 text-xs bg-card">
+                  <SelectValue placeholder="Sort: Newest First" />
+                </SelectTrigger>
+                <SelectContent>
+                  {HEAD_SORT_ITEMS.map((opt) => (
+                    <SelectItem key={opt.value} value={opt.value} className="text-xs">
+                      {opt.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {unseenPendingKeys.length > 0 && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => markViewed(unseenPendingKeys)}
+                  className="h-8 px-2.5 text-xs font-semibold border-primary/30 bg-primary/5 text-primary hover:bg-primary/10 cursor-pointer gap-1.5"
+                >
+                  <span className="size-2 rounded-full bg-primary" />
+                  <span>{unseenPendingKeys.length} New</span>
+                  <span className="text-muted-foreground font-normal">&bull; Mark seen</span>
+                </Button>
+              )}
+            </div>
           }
           pageSize={15}
           showPageSizeSelector={false}

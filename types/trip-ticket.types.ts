@@ -254,6 +254,8 @@ export interface TripTicketDetailRecord {
   requestNumber: string;
   requestType: TripRequestType;
   requestingOffice: string;
+  requestingOfficeCode?: string | null;
+  requestingOfficeLogoUrl?: string | null;
   requesterName: string;
   purpose: string;
   destination: string;

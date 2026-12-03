@@ -7,7 +7,10 @@ import * as schema from "@/db/schema";
 import { getEncryptedFileUrl } from "@/lib/file-security";
 import { getSession } from "@/lib/auth";
 import { checkDatabaseConnection } from "@/lib/db-health";
-import { getSystemSettingsAction } from "@/actions/settings.actions";
+import {
+  getEmailSettingsAction,
+  getSystemSettingsAction,
+} from "@/actions/settings.actions";
 import { getBackupStateAction } from "@/actions/backup.actions";
 import { SettingsView } from "@/components/admin/settings/settings-view";
 
@@ -34,12 +37,14 @@ export default async function SettingsPage() {
     redirect("/unauthorized");
   }
 
-  const [settings, backupState, dbUser] = await Promise.all([
+  const [settings, backupState, emailSettings, dbUser] = await Promise.all([
     getSystemSettingsAction(),
     getBackupStateAction(),
+    getEmailSettingsAction(),
     db
       .select({
         fullName: schema.users.fullName,
+        email: schema.users.email,
         position: schema.users.position,
         capitolOffice: schema.users.capitolOffice,
         signatureImageId: schema.users.signatureImageId,
@@ -57,7 +62,9 @@ export default async function SettingsPage() {
     <SettingsView
       initialSettings={settings}
       initialBackupState={backupState}
+      initialEmailSettings={emailSettings}
       adminName={dbUser?.fullName || session.fullName}
+      adminEmail={dbUser?.email || session.email}
       adminSubtitle={dbUser?.position || dbUser?.capitolOffice || "PGSO System Administrator"}
       signatureImageUrl={signatureImageUrl}
     />

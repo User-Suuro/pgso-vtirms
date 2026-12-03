@@ -2,7 +2,7 @@
 
 import { useState, useMemo, useTransition } from "react";
 import { Input } from "@/components/ui/input";
-import { DatePicker } from "@/components/ui/date-picker";
+import { CalendarMonthYearPicker } from "@/components/shared/calendar-month-year-picker";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -406,16 +406,15 @@ export function DispatchEventCalendar({
                 </span>
               </Button>
 
-              {/* Interactive Date Picker */}
-              <div className="w-36 sm:w-44">
-                <DatePicker
-                  value={currentDate}
-                  onChange={(val) => {
-                    if (val) handleDateChange(val);
-                  }}
-                  clearable={false}
-                  placeholder={formattedDateLabel}
-                  className="h-8 border-border/70 bg-background text-xs font-semibold px-2.5 shadow-2xs"
+              {/* Interactive Month / Year / Date Picker */}
+              <div className="mx-0.5">
+                <CalendarMonthYearPicker
+                  date={parseDateISO(currentDate)}
+                  label={formattedDateLabel}
+                  mode={viewMode === "week" ? "week" : "day"}
+                  disabled={isPending}
+                  onChange={(next) => handleDateChange(formatDateISO(next))}
+                  className="h-7 border-border/70 bg-background text-xs px-2.5"
                 />
               </div>
 
@@ -474,6 +473,8 @@ export function DispatchEventCalendar({
       {viewMode === "month" && (
         <DispatchMonthlyOverview
           days={monthDays}
+          currentDate={currentDate}
+          onMonthDateChange={(nextIso) => handleDateChange(nextIso)}
           onSwitchToDayView={(dayNum) => {
             const d = parseDateISO(currentDate);
             d.setDate(dayNum);

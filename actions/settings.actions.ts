@@ -7,9 +7,16 @@ import { z } from "zod";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { getSession } from "@/lib/auth";
-import { systemSettingsSchema, type SystemSettingsFormData } from "@/schemas/settings.schema";
+import {
+  systemSettingsSchema,
+  emailSettingsSchema,
+  type SystemSettingsFormData,
+  type EmailSettingsFormData,
+} from "@/schemas/settings.schema";
+import { getSmtpPublicSummary, sendTestSmtpEmail } from "@/lib/email";
 import {
   type SystemSettings,
+  type EmailSettingsSummary,
   DEFAULT_RENEWAL_WINDOW_MONTHS,
   DEFAULT_EXPIRING_THRESHOLD_DAYS,
   DEFAULT_USER_INACTIVITY_THRESHOLD_DAYS,
@@ -316,4 +323,103 @@ export async function resetSystemSettingsAction(): Promise<SettingsActionResult>
     userInactivityThresholdDays: DEFAULT_USER_INACTIVITY_THRESHOLD_DAYS,
     maxConvoyVehicles: DEFAULT_MAX_CONVOY_VEHICLES,
   });
+}
+
+export async function getEmailSettingsAction(): Promise<EmailSettingsSummary> {
+  await connection();
+  return getSmtpPublicSummary();
+}
+
+export async function updateEmailSettingsAction(
+  input: EmailSettingsFormData
+): Promise<{ success: boolean; error?: string; summary?: EmailSettingsSummary }> {
+  await connection();
+
+  const session = await getSession();
+  if (!session || session.role !== "admin") {
+    return {
+      success: false,
+      error: "Unauthorized: Administrator privileges are required to update email settings.",
+    };
+  }
+
+  const parsed = emailSettingsSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      success: false,
+      error: parsed.error.issues[0]?.message || "Check sender email fields.",
+    };
+  }
+
+  try {
+    await upsertSystemSetting(
+      "smtp_user",
+      parsed.data.smtpUser.trim(),
+      "Official Gmail address used to send password reset emails"
+    );
+    await upsertSystemSetting(
+      "smtp_from_name",
+      parsed.data.smtpFromName.trim(),
+      "Sender display name shown on outgoing password reset emails"
+    );
+
+    const cleanedPass = (parsed.data.smtpPass || "").replace(/\s+/g, "").trim();
+    if (cleanedPass.length > 0) {
+      await upsertSystemSetting(
+        "smtp_pass",
+        cleanedPass,
+        "Gmail 16-character App Password for SMTP password reset delivery"
+      );
+    }
+
+    revalidatePath("/settings");
+    const summary = await getSmtpPublicSummary();
+    return { success: true, summary };
+  } catch (error) {
+    console.error("Failed to update email settings:", error);
+    return {
+      success: false,
+      error:
+        error instanceof Error
+          ? error.message
+          : "Database error while saving email settings.",
+    };
+  }
+}
+
+export async function sendTestEmailAction(
+  targetEmail?: string
+): Promise<{ success: boolean; error?: string; sentTo?: string }> {
+  await connection();
+
+  const session = await getSession();
+  if (!session || session.role !== "admin") {
+    return {
+      success: false,
+      error: "Unauthorized: Administrator privileges are required to send test emails.",
+    };
+  }
+
+  const summary = await getSmtpPublicSummary();
+  const recipient = (targetEmail || session.email || summary.smtpUser).trim();
+  if (!recipient || !recipient.includes("@")) {
+    return {
+      success: false,
+      error: "No valid recipient email address found for sending a test message.",
+    };
+  }
+
+  try {
+    await sendTestSmtpEmail(recipient, session.fullName);
+    return { success: true, sentTo: recipient };
+  } catch (error) {
+    console.error("Test SMTP email failed:", error);
+    return {
+      success: false,
+      error:
+        error instanceof Error
+          ? error.message
+          : "Unable to send test email. Verify the Gmail address and 16-character Google App Password.",
+    };
+  }
 }

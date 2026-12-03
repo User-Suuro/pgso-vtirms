@@ -195,18 +195,43 @@ export async function createOfficeAction(
   const { officeName, shortCode, contactPerson, contactNumber, description } =
     parseResult.data;
 
+  const normalizedShortCode = shortCode.trim().toUpperCase();
+  const escapedCode = normalizedShortCode.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  // Prevent duplicating the acronym inside the office name (e.g. "Provincial Health Office (PHO)" when shortCode is "PHO")
+  const cleanedOfficeName = officeName
+    .trim()
+    .replace(new RegExp(`\\s*\\(\\s*${escapedCode}\\s*\\)\\s*$`, "i"), "")
+    .trim();
+
   try {
-    const existingOffice = await db.query.offices.findFirst({
-      where: (offices, { eq }) => eq(offices.officeName, officeName.trim()),
+    const allExistingOffices = await db.query.offices.findMany({
+      columns: { id: true, officeName: true, shortCode: true },
     });
 
-    if (existingOffice) {
+    const duplicateByName = allExistingOffices.find(
+      (o) => o.officeName.trim().toLowerCase() === cleanedOfficeName.toLowerCase()
+    );
+    if (duplicateByName) {
       return {
         success: false,
-        error: `Requester office "${officeName.trim()}" already exists in the system.`,
+        error: `Requester office "${cleanedOfficeName}" already exists in the system.`,
         fieldError: {
           field: "officeName",
           message: "A requester office with this name is already registered.",
+        },
+      };
+    }
+
+    const duplicateByCode = allExistingOffices.find(
+      (o) => (o.shortCode || "").trim().toUpperCase() === normalizedShortCode
+    );
+    if (duplicateByCode) {
+      return {
+        success: false,
+        error: `Short code "${normalizedShortCode}" is already assigned to ${duplicateByCode.officeName}.`,
+        fieldError: {
+          field: "shortCode",
+          message: `Short code "${normalizedShortCode}" is already in use.`,
         },
       };
     }
@@ -245,8 +270,8 @@ export async function createOfficeAction(
     }
 
     const [insertResult] = await db.insert(schema.offices).values({
-      officeName: officeName.trim(),
-      shortCode: shortCode?.trim() || null,
+      officeName: cleanedOfficeName,
+      shortCode: normalizedShortCode || null,
       contactPerson: contactPerson?.trim() || null,
       contactNumber: contactNumber?.trim() || null,
       description: description?.trim() || null,

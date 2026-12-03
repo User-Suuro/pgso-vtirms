@@ -178,6 +178,7 @@ export function VehicleCalendarView({ vehicles }: VehicleCalendarViewProps) {
         onPrev={handlePrev}
         onNext={handleNext}
         onToday={handleToday}
+        onDateChange={setCurrentDate}
         onViewModeChange={handleViewModeChange}
         onFilterChange={setFilterType}
         onSearchChange={setSearchQuery}

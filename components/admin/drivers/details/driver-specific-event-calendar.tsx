@@ -3,7 +3,8 @@
 import { useState, useMemo } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Calendar, Clock, Warning, CaretLeft, CaretRight, Car, ShieldCheck, CalendarDots, Info } from "@phosphor-icons/react/dist/ssr";
+import { Clock, Warning, CaretLeft, CaretRight, Car, CalendarDots } from "@phosphor-icons/react/dist/ssr";
+import { CalendarMonthYearPicker } from "@/components/shared/calendar-month-year-picker";
 import type {
   DispatchViewMode,
   DriverItem,
@@ -408,12 +409,15 @@ export function DriverSpecificEventCalendar({
                   <span className="hidden sm:inline">Previous Month</span>
                 </Button>
 
-                <div className="flex items-center gap-2 px-3 py-1 bg-card border border-border rounded-lg shadow-2xs">
-                  <Calendar className="size-4 text-primary" />
-                  <span className="font-extrabold text-foreground text-sm tracking-tight">
-                    {monthCalendarData.monthName}
-                  </span>
-                </div>
+                <CalendarMonthYearPicker
+                  date={activeMonth}
+                  label={monthCalendarData.monthName}
+                  mode="month"
+                  onChange={(next) => {
+                    setActiveMonth(new Date(next.getFullYear(), next.getMonth(), 1));
+                    setSelectedDate(new Date(next.getFullYear(), next.getMonth(), 1));
+                  }}
+                />
 
                 <Button
                   type="button"
@@ -684,12 +688,15 @@ export function DriverSpecificEventCalendar({
                   <span className="hidden sm:inline">Previous Week</span>
                 </Button>
 
-                <div className="flex items-center gap-2 px-3 py-1 bg-card border border-border rounded-lg shadow-2xs">
-                  <Calendar className="size-4 text-primary" />
-                  <span className="font-extrabold text-foreground text-sm tracking-tight">
-                    {weekCalendarData.title}
-                  </span>
-                </div>
+                <CalendarMonthYearPicker
+                  date={selectedDate}
+                  label={weekCalendarData.title}
+                  mode="week"
+                  onChange={(next) => {
+                    setSelectedDate(next);
+                    setActiveMonth(new Date(next.getFullYear(), next.getMonth(), 1));
+                  }}
+                />
 
                 <Button
                   type="button"
@@ -871,22 +878,27 @@ export function DriverSpecificEventCalendar({
                   <span className="hidden sm:inline">Previous Day</span>
                 </Button>
 
-                <div className="flex items-center gap-2 px-3 py-1 bg-card border border-border rounded-lg shadow-2xs">
-                  <Calendar className="size-4 text-primary" />
-                  <span className="font-extrabold text-foreground text-sm tracking-tight">
-                    {new Intl.DateTimeFormat("en-US", {
-                      weekday: "short",
-                      month: "short",
-                      day: "numeric",
-                      year: "numeric",
-                    }).format(selectedDate)}
-                  </span>
-                  {isSameDay(selectedDate, defaultDate) && (
-                    <Badge className="bg-primary text-primary-foreground text-[10px] font-bold">
-                      Today
-                    </Badge>
-                  )}
-                </div>
+                <CalendarMonthYearPicker
+                  date={selectedDate}
+                  label={new Intl.DateTimeFormat("en-US", {
+                    weekday: "short",
+                    month: "short",
+                    day: "numeric",
+                    year: "numeric",
+                  }).format(selectedDate)}
+                  mode="day"
+                  onChange={(next) => {
+                    setSelectedDate(next);
+                    setActiveMonth(new Date(next.getFullYear(), next.getMonth(), 1));
+                  }}
+                  badge={
+                    isSameDay(selectedDate, defaultDate) ? (
+                      <Badge className="bg-primary text-primary-foreground text-[10px] font-bold">
+                        Today
+                      </Badge>
+                    ) : undefined
+                  }
+                />
 
                 <Button
                   type="button"

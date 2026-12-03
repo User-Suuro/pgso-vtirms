@@ -4,15 +4,18 @@ import { useState } from "react";
 import { SettingsHeader } from "./settings-header";
 import { ComplianceSettingsForm } from "./compliance-settings-form";
 import { DatabaseBackupCard } from "./database-backup-card";
+import { EmailSettingsCard } from "./email-settings-card";
 import { SystemInfoCard } from "./system-info-card";
 import { DigitalSignatureStampCard } from "@/components/shared/digital-signature-stamp-card";
-import type { SystemSettings } from "@/types/settings.types";
+import type { EmailSettingsSummary, SystemSettings } from "@/types/settings.types";
 import type { BackupStatePayload } from "@/types/backup.types";
 
 interface SettingsViewProps {
   initialSettings: SystemSettings;
   initialBackupState: BackupStatePayload;
+  initialEmailSettings: EmailSettingsSummary;
   adminName: string;
+  adminEmail?: string;
   adminSubtitle: string;
   signatureImageUrl: string | null;
 }
@@ -20,7 +23,9 @@ interface SettingsViewProps {
 export function SettingsView({
   initialSettings,
   initialBackupState,
+  initialEmailSettings,
   adminName,
+  adminEmail,
   adminSubtitle,
   signatureImageUrl,
 }: SettingsViewProps) {
@@ -51,6 +56,10 @@ export function SettingsView({
         <ComplianceSettingsForm
           initialSettings={currentSettings}
           onSettingsUpdated={setCurrentSettings}
+        />
+        <EmailSettingsCard
+          initialSummary={initialEmailSettings}
+          adminEmail={adminEmail}
         />
         <DatabaseBackupCard initialState={initialBackupState} />
         <SystemInfoCard settings={currentSettings} />

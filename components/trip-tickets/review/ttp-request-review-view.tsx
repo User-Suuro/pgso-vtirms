@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -18,6 +18,8 @@ import {
   GasPump,
   Speedometer,
   FileText,
+  UploadSimple,
+  Stamp,
 } from "@phosphor-icons/react/dist/ssr";
 import { toast } from "@/lib/toast";
 import { Badge } from "@/components/ui/badge";
@@ -42,15 +44,21 @@ import { ConfirmationModal } from "@/components/shared/confirmation-modal";
 import { DocumentPreviewModal } from "@/components/shared/document-preview-modal";
 import { TimeInputField } from "@/components/shared/time-input-field";
 import {
+  TripTicketSheet,
+  RisVoucherSheet,
+} from "@/components/trip-tickets/print/print-documents-view";
+import {
   completeTripAction,
   cancelTripTicketAction,
   dispatchTripTicketAction,
   rescheduleTripTicketAction,
+  saveTripTicketDocumentAction,
 } from "@/actions/trip-ticket.actions";
 import { startRouteProgress } from "@/components/layout/progressive-loading-bar";
 import { formatDate, formatTime } from "@/lib/format-date";
 import { getOfficeShortcut } from "@/lib/format-office";
 import { isSinglePassLiquidation } from "@/lib/trip-liquidation-mode";
+import { markQueueIdsViewed } from "@/lib/user-preferences";
 import type {
   AvailableDriverOption,
   AvailableVehicleOption,
@@ -179,6 +187,11 @@ export function TtpRequestReviewView({
   const [verifiedRis, setVerifiedRis] = useState(false);
 
   const [scanFocus, setScanFocus] = useState<DocFocusType>(null);
+  const [formPreviewTab, setFormPreviewTab] = useState<"tt" | "ris" | null>(null);
+  const [uploadingStage, setUploadingStage] = useState<"trip_ticket" | "ris" | null>(null);
+  const [isPaperStampConfirmed, setIsPaperStampConfirmed] = useState(false);
+  const ttScanInputRef = useRef<HTMLInputElement | null>(null);
+  const risScanInputRef = useRef<HTMLInputElement | null>(null);
   const [isDeficiencyOpen, setIsDeficiencyOpen] = useState(false);
   const [isRejectPoolOpen, setIsRejectPoolOpen] = useState(false);
   const [isCancelConfirmOpen, setIsCancelConfirmOpen] = useState(false);
@@ -197,6 +210,14 @@ export function TtpRequestReviewView({
   const [isDispatchConfirmOpen, setIsDispatchConfirmOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  // Mark incoming request as seen/viewed on mount so the TTP queue clears its NEW indicator
+  useEffect(() => {
+    const reqId = record.tripRequestId || record.id;
+    if (reqId) {
+      markQueueIdsViewed([`req-${reqId}`], "ttp");
+    }
+  }, [record.tripRequestId, record.id]);
+
   const isPoolRequest =
     record.requestType === "pgso_pool" || needsPoolVehicle || needsPoolDriver;
 
@@ -208,6 +229,103 @@ export function TtpRequestReviewView({
     () => drivers.find((d) => d.id === selectedDriverId) || null,
     [drivers, selectedDriverId]
   );
+
+  // Live preview record reflecting any newly selected pool vehicle/driver before dispatch
+  const previewRecord = useMemo<TripTicketDetailRecord>(() => {
+    const resolvedVehicle =
+      record.vehicle ||
+      (selectedVehicle
+        ? {
+            id: selectedVehicle.id,
+            plateNo: selectedVehicle.plateNo,
+            brand: selectedVehicle.brand,
+            model: selectedVehicle.model,
+            vehicleType: selectedVehicle.vehicleType,
+            fuelType: selectedVehicle.fuelType,
+            odometerKm: selectedVehicle.odometerKm,
+            fuelBalanceLiters: selectedVehicle.fuelBalanceLiters,
+            assignedOffice: selectedVehicle.assignedOffice,
+            status: selectedVehicle.status,
+          }
+        : null);
+
+    const resolvedDriver =
+      record.driver ||
+      (selectedDriver
+        ? {
+            id: selectedDriver.id,
+            fullName: selectedDriver.fullName,
+            employeeId: selectedDriver.employeeId,
+            contactNumber: null,
+            licenseNo: selectedDriver.licenseNo || null,
+            licenseType: null,
+            dutyStatus: selectedDriver.dutyStatus,
+          }
+        : null);
+
+    return {
+      ...record,
+      tripTicketNumber: record.tripTicketNumber || tripTicketNumber,
+      vehicle: resolvedVehicle,
+      driver: resolvedDriver,
+    };
+  }, [record, selectedVehicle, selectedDriver, tripTicketNumber]);
+
+  const handleUploadPreTripScan = async (
+    stage: "trip_ticket" | "ris",
+    file: File | null
+  ) => {
+    if (!file) return;
+    if (file.size > 15 * 1024 * 1024) {
+      toast.error("File Too Large", {
+        description: "Please upload an image or PDF scan smaller than 15 MB.",
+      });
+      return;
+    }
+
+    const label = stage === "trip_ticket" ? "Signed Trip Ticket" : "Signed RIS";
+    const toastId = toast.loading(`Uploading ${label} scan...`, {
+      description: file.name,
+    });
+    setUploadingStage(stage);
+
+    try {
+      const formData = new FormData();
+      formData.append(
+        "identifier",
+        record.tripTicketNumber || record.requestNumber || record.businessIdentifier
+      );
+      formData.append("stage", stage);
+      formData.append("documentFile", file);
+
+      const res = await saveTripTicketDocumentAction(formData);
+      toast.dismiss(toastId);
+
+      if (res.success) {
+        toast.success(`${label} Scan Attached`, {
+          description: `${file.name} is now linked to this record for review.`,
+        });
+        router.refresh();
+      } else {
+        toast.error("Upload Failed", {
+          description: res.error || `Could not attach ${label} scan.`,
+        });
+      }
+    } catch (err: unknown) {
+      toast.dismiss(toastId);
+      toast.error("Upload Error", {
+        description: err instanceof Error ? err.message : "Unexpected upload error.",
+      });
+    } finally {
+      setUploadingStage(null);
+      if (stage === "trip_ticket" && ttScanInputRef.current) {
+        ttScanInputRef.current.value = "";
+      }
+      if (stage === "ris" && risScanInputRef.current) {
+        risScanInputRef.current.value = "";
+      }
+    }
+  };
 
   const activeVehicle = record.vehicle || selectedVehicle;
   const hasVehicleReady = Boolean(
@@ -1014,18 +1132,62 @@ export function TtpRequestReviewView({
                   </p>
                 </div>
               </div>
-              {Boolean(record.documents.tripTicketFileUrl) && (
+              <div className="flex items-center gap-2 flex-wrap shrink-0">
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
-                  onClick={() => setScanFocus("tt")}
-                  className="h-9 px-3.5 text-xs font-semibold gap-1.5 cursor-pointer shrink-0"
+                  onClick={() => setFormPreviewTab("tt")}
+                  className="h-9 px-3 text-xs font-semibold gap-1.5 cursor-pointer"
                 >
-                  <Eye className="size-4 text-muted-foreground" />
-                  <span>View Uploaded TT</span>
+                  <FileText className="size-4 text-primary" />
+                  <span>Preview TT Form</span>
                 </Button>
-              )}
+                {Boolean(record.documents.tripTicketFileUrl) && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setScanFocus("tt")}
+                    className="h-9 px-3 text-xs font-semibold gap-1.5 cursor-pointer"
+                  >
+                    <Eye className="size-4 text-muted-foreground" />
+                    <span>View Uploaded TT</span>
+                  </Button>
+                )}
+                {isPaperChannel && !isCancelledOrVoided && (
+                  <>
+                    <input
+                      ref={ttScanInputRef}
+                      type="file"
+                      accept="image/*,.pdf"
+                      className="hidden"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0] || null;
+                        void handleUploadPreTripScan("trip_ticket", file);
+                      }}
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={uploadingStage === "trip_ticket"}
+                      onClick={() => ttScanInputRef.current?.click()}
+                      className="h-9 px-3 text-xs font-semibold gap-1.5 cursor-pointer border-dashed"
+                      title="Optional: attach a photo or PDF scan of the physical wet-signed Trip Ticket"
+                    >
+                      <UploadSimple className="size-4 text-primary" />
+                      <span>
+                        {uploadingStage === "trip_ticket"
+                          ? "Uploading..."
+                          : record.documents.tripTicketFileUrl
+                            ? "Replace TT Scan"
+                            : "Attach TT Scan (Optional)"}
+                      </span>
+                    </Button>
+                  </>
+                )}
+              </div>
             </div>
 
             <div className="p-5 sm:p-6 space-y-5">
@@ -1291,18 +1453,62 @@ export function TtpRequestReviewView({
                   </p>
                 </div>
               </div>
-              {Boolean(record.documents.risFileUrl) && (
+              <div className="flex items-center gap-2 flex-wrap shrink-0">
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
-                  onClick={() => setScanFocus("ris")}
-                  className="h-9 px-3.5 text-xs font-semibold gap-1.5 cursor-pointer shrink-0"
+                  onClick={() => setFormPreviewTab("ris")}
+                  className="h-9 px-3 text-xs font-semibold gap-1.5 cursor-pointer"
                 >
-                  <Eye className="size-4 text-muted-foreground" />
-                  <span>View Uploaded RIS</span>
+                  <FileText className="size-4 text-amber-600" />
+                  <span>Preview RIS Form</span>
                 </Button>
-              )}
+                {Boolean(record.documents.risFileUrl) && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setScanFocus("ris")}
+                    className="h-9 px-3 text-xs font-semibold gap-1.5 cursor-pointer"
+                  >
+                    <Eye className="size-4 text-muted-foreground" />
+                    <span>View Uploaded RIS</span>
+                  </Button>
+                )}
+                {isPaperChannel && !isCancelledOrVoided && (
+                  <>
+                    <input
+                      ref={risScanInputRef}
+                      type="file"
+                      accept="image/*,.pdf"
+                      className="hidden"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0] || null;
+                        void handleUploadPreTripScan("ris", file);
+                      }}
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={uploadingStage === "ris"}
+                      onClick={() => risScanInputRef.current?.click()}
+                      className="h-9 px-3 text-xs font-semibold gap-1.5 cursor-pointer border-dashed"
+                      title="Optional: attach a photo or PDF scan of the physical wet-signed RIS copy"
+                    >
+                      <UploadSimple className="size-4 text-amber-600" />
+                      <span>
+                        {uploadingStage === "ris"
+                          ? "Uploading..."
+                          : record.documents.risFileUrl
+                            ? "Replace RIS Scan"
+                            : "Attach RIS Scan (Optional)"}
+                      </span>
+                    </Button>
+                  </>
+                )}
+              </div>
             </div>
 
             <div className="p-5 sm:p-6 space-y-5">
@@ -1714,7 +1920,10 @@ export function TtpRequestReviewView({
                     <Button
                       type="button"
                       disabled={isSubmitting || !canGenerateRis}
-                      onClick={() => setIsDispatchConfirmOpen(true)}
+                      onClick={() => {
+                        setIsPaperStampConfirmed(false);
+                        setIsDispatchConfirmOpen(true);
+                      }}
                       className="w-full h-10 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-xs gap-2 cursor-pointer shadow-xs"
                     >
                       <CheckCircle className="size-4" />
@@ -2122,21 +2331,217 @@ export function TtpRequestReviewView({
         variant="destructive"
       />
 
-      <ConfirmationModal
-        isOpen={isDispatchConfirmOpen}
+      {/* Official Digital TT & RIS Format Preview Modal */}
+      <Dialog
+        open={Boolean(formPreviewTab)}
         onOpenChange={(open) => {
-          if (!open && !isSubmitting) setIsDispatchConfirmOpen(false);
+          if (!open) setFormPreviewTab(null);
         }}
-        title={`Generate RIS #${nextRisCounter} & Approve Dispatch?`}
-        description={`Issue central sequential RIS #${nextRisCounter} (${netIssuedLiters.toFixed(1)} L ${fuelTypeLabel}) and approve Trip Ticket ${tripTicketNumber} for ${record.requestingOffice}?`}
-        confirmText={`Confirm & Issue RIS #${nextRisCounter}`}
-        variant="primary"
-        isLoading={isSubmitting}
-        onConfirm={async () => {
-          setIsDispatchConfirmOpen(false);
-          await handleApproveAndIssueRis();
-        }}
-      />
+      >
+        <DialogContent className="sm:max-w-5xl max-h-[92vh] flex flex-col gap-4 p-0 overflow-hidden bg-card">
+          <DialogHeader className="px-5 pt-5 pb-3 border-b border-border flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pr-12">
+            <div>
+              <DialogTitle className="text-base font-bold text-foreground">
+                Official Document Format Preview
+              </DialogTitle>
+              <DialogDescription className="text-xs text-muted-foreground mt-0.5">
+                Standard PGSO Trip Ticket &amp; COA Appendix 63 Fuel RIS layout for{" "}
+                <span className="font-mono font-semibold text-foreground">
+                  {tripTicketNumber}
+                </span>
+              </DialogDescription>
+            </div>
+            <div className="inline-flex items-center rounded-lg border border-border bg-muted p-1 self-start sm:self-auto">
+              <button
+                type="button"
+                onClick={() => setFormPreviewTab("tt")}
+                className={`px-3 py-1 rounded-md text-xs font-semibold cursor-pointer transition-colors ${
+                  formPreviewTab === "tt"
+                    ? "bg-card text-foreground shadow-2xs"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                Driver&apos;s Trip Ticket
+              </button>
+              <button
+                type="button"
+                onClick={() => setFormPreviewTab("ris")}
+                className={`px-3 py-1 rounded-md text-xs font-semibold cursor-pointer transition-colors ${
+                  formPreviewTab === "ris"
+                    ? "bg-card text-foreground shadow-2xs"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                Fuel RIS Voucher
+              </button>
+            </div>
+          </DialogHeader>
+
+          <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-4 bg-muted/25">
+            <div className="max-w-[880px] mx-auto">
+              {formPreviewTab === "tt" && (
+                <TripTicketSheet
+                  record={previewRecord}
+                  copyType="pgso_archive"
+                  fuelPriceDiesel={fuelPriceDiesel}
+                  fuelPriceGasoline={fuelPriceGasoline}
+                  issuerName="PGSO Trip Ticket Officer"
+                  isPreviewOnly={isPendingDispatch}
+                  showReprintWatermark={false}
+                />
+              )}
+              {formPreviewTab === "ris" && (
+                <RisVoucherSheet
+                  record={previewRecord}
+                  fuelPriceDiesel={fuelPriceDiesel}
+                  fuelPriceGasoline={fuelPriceGasoline}
+                  issuerName="PGSO Trip Ticket Officer"
+                  isPreviewOnly={isPendingDispatch}
+                  showReprintWatermark={false}
+                />
+              )}
+            </div>
+          </div>
+
+          <DialogFooter className="px-5 py-3 border-t border-border bg-card flex items-center justify-between sm:justify-between gap-2">
+            <p className="text-[11px] text-muted-foreground">
+              {isPendingDispatch
+                ? `Pre-issuance preview — RIS #${nextRisCounter} will be assigned once you approve and issue dispatch.`
+                : "Issued official document view."}
+            </p>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setFormPreviewTab(null)}
+              className="h-9 px-4 text-xs font-semibold cursor-pointer"
+            >
+              Close Preview
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {isPaperChannel ? (
+        <Dialog
+          open={isDispatchConfirmOpen}
+          onOpenChange={(open) => {
+            if (!open && !isSubmitting) {
+              setIsDispatchConfirmOpen(false);
+              setIsPaperStampConfirmed(false);
+            }
+          }}
+        >
+          <DialogContent className="sm:max-w-md p-0 overflow-hidden bg-card border-border gap-0">
+            <DialogHeader className="p-5 sm:p-6 border-b border-border bg-amber-500/10">
+              <div className="flex items-start gap-3">
+                <div className="size-10 rounded-xl bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/30 flex items-center justify-center shrink-0">
+                  <Stamp className="size-5" />
+                </div>
+                <div>
+                  <DialogTitle className="text-base font-bold text-foreground">
+                    Verify Physical RIS Stamp (Paper Mode)
+                  </DialogTitle>
+                  <DialogDescription className="text-xs text-muted-foreground mt-0.5">
+                    Before releasing this dispatch, stamp the sequential RIS number below onto the physical paper RIS form.
+                  </DialogDescription>
+                </div>
+              </div>
+            </DialogHeader>
+
+            <div className="p-5 sm:p-6 space-y-4 text-xs">
+              <div className="rounded-xl border-2 border-dashed border-primary/40 bg-primary/5 p-4 text-center space-y-1">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                  Number to Stamp on Physical RIS
+                </p>
+                <p className="text-2xl sm:text-3xl font-black font-mono text-primary tracking-tight">
+                  RIS #{nextRisCounter}
+                </p>
+                <p className="text-[11px] font-mono text-muted-foreground">
+                  Control Ref: RIS-{tripTicketNumber.replace("TT-", "")} &bull; TT: {tripTicketNumber}
+                </p>
+              </div>
+
+              <div className="rounded-lg border border-border bg-muted/30 p-3 space-y-1 text-[11px]">
+                <div className="flex justify-between gap-2">
+                  <span className="text-muted-foreground">Requesting Office:</span>
+                  <span className="font-semibold text-foreground text-right">{record.requestingOffice}</span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span className="text-muted-foreground">Fuel Allocation:</span>
+                  <span className="font-mono font-bold text-foreground">
+                    {netIssuedLiters.toFixed(1)} L ({fuelTypeLabel})
+                  </span>
+                </div>
+              </div>
+
+              <label className="flex items-start gap-3 p-3.5 rounded-xl border border-border bg-card hover:bg-muted/30 cursor-pointer select-none transition-colors">
+                <input
+                  type="checkbox"
+                  checked={isPaperStampConfirmed}
+                  onChange={(e) => setIsPaperStampConfirmed(e.target.checked)}
+                  className="mt-0.5 size-4 rounded border-input accent-primary cursor-pointer shrink-0"
+                />
+                <span className="text-xs font-semibold text-foreground leading-snug">
+                  I verify that I have physically stamped{" "}
+                  <span className="font-mono text-primary font-bold">
+                    RIS #{nextRisCounter}
+                  </span>{" "}
+                  onto the hardcopy Requisition &amp; Issue Slip (RIS) form.
+                </span>
+              </label>
+            </div>
+
+            <DialogFooter className="p-4 sm:px-6 border-t border-border bg-muted/15 flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={isSubmitting}
+                onClick={() => {
+                  setIsDispatchConfirmOpen(false);
+                  setIsPaperStampConfirmed(false);
+                }}
+                className="h-9 px-4 text-xs font-semibold cursor-pointer"
+              >
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                disabled={isSubmitting || !isPaperStampConfirmed}
+                onClick={async () => {
+                  setIsDispatchConfirmOpen(false);
+                  setIsPaperStampConfirmed(false);
+                  await handleApproveAndIssueRis();
+                }}
+                className="h-9 px-4 text-xs font-bold gap-1.5 bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer"
+              >
+                <CheckCircle className="size-4" />
+                <span>
+                  {isSubmitting
+                    ? "Issuing..."
+                    : `Confirm Stamped & Issue RIS #${nextRisCounter}`}
+                </span>
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      ) : (
+        <ConfirmationModal
+          isOpen={isDispatchConfirmOpen}
+          onOpenChange={(open) => {
+            if (!open && !isSubmitting) setIsDispatchConfirmOpen(false);
+          }}
+          title={`Generate RIS #${nextRisCounter} & Approve Dispatch?`}
+          description={`Issue central sequential RIS #${nextRisCounter} (${netIssuedLiters.toFixed(1)} L ${fuelTypeLabel}) and approve Trip Ticket ${tripTicketNumber} for ${record.requestingOffice}?`}
+          confirmText={`Confirm & Issue RIS #${nextRisCounter}`}
+          variant="primary"
+          isLoading={isSubmitting}
+          onConfirm={async () => {
+            setIsDispatchConfirmOpen(false);
+            await handleApproveAndIssueRis();
+          }}
+        />
+      )}
     </div>
   );
 }

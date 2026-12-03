@@ -11,6 +11,7 @@ import type {
   CoaFuelLedgerRow,
   CoaOfficeFrequencyRow,
   CoaReportData,
+  CoaTripDetailEntry,
 } from "@/types/coa-report.types";
 
 function extractAcronym(officeName: string, shortCode?: string | null): string {
@@ -23,14 +24,17 @@ function extractAcronym(officeName: string, shortCode?: string | null): string {
 function getMonthKeyAndLabel(dateInput: Date | string | null | undefined): {
   key: string;
   label: string;
+  isoDate: string;
 } {
   const date = dateInput ? new Date(dateInput) : new Date();
   const safeDate = Number.isNaN(date.getTime()) ? new Date() : date;
   const year = safeDate.getFullYear();
   const monthIdx = safeDate.getMonth();
+  const day = safeDate.getDate();
   const key = `${year}-${String(monthIdx + 1).padStart(2, "0")}`;
+  const isoDate = `${key}-${String(day).padStart(2, "0")}`;
   const label = safeDate.toLocaleDateString("en-US", { month: "long", year: "numeric" });
-  return { key, label };
+  return { key, label, isoDate };
 }
 
 export async function getCoaComplianceReportAction(): Promise<CoaReportData> {
@@ -69,9 +73,10 @@ export async function getCoaComplianceReportAction(): Promise<CoaReportData> {
     const risByTtId = new Map(allRis.map((r) => [r.tripTicketId, r]));
     const vehicleById = new Map(allVehicles.map((v) => [v.id, v]));
 
-    // 1. Fuel & Distance Ledger per Vehicle x Month
+    // 1. Fuel & Distance Ledger per Vehicle x Month + granular tripEntries for Start/End Date filtering
     const ledgerMap = new Map<string, CoaFuelLedgerRow>();
     const monthsMap = new Map<string, string>();
+    const tripEntries: CoaTripDetailEntry[] = [];
     const currentMonth = getMonthKeyAndLabel(new Date());
     monthsMap.set(currentMonth.key, currentMonth.label);
 
@@ -82,31 +87,56 @@ export async function getCoaComplianceReportAction(): Promise<CoaReportData> {
       ) {
         continue;
       }
-      if (!tt.vehicleId) continue;
-      const veh = vehicleById.get(tt.vehicleId);
-      if (!veh) continue;
-
       const req = reqById.get(tt.tripRequestId);
       const ris = risByTtId.get(tt.id);
       const liq = liqByTtId.get(tt.id);
+      const veh = tt.vehicleId ? vehicleById.get(tt.vehicleId) : undefined;
 
-      const { key: monthKey, label: monthLabel } = getMonthKeyAndLabel(
-        tt.departureDateTime || tt.createdAt
+      const { key: monthKey, label: monthLabel, isoDate } = getMonthKeyAndLabel(
+        tt.departureDateTime || req?.departureDate || tt.createdAt
       );
       monthsMap.set(monthKey, monthLabel);
 
-      const officeName = req?.requestingOffice || veh.assignedOffice;
+      const officeName = req?.requestingOffice || veh?.assignedOffice || "PGSO";
       const officeCode = extractAcronym(officeName);
       const liters = Number(
         liq?.actualFuelConsumedLiters || ris?.netIssuedLiters || req?.estimatedFuelLiters || 0
       );
       const km = Number(liq?.totalDistanceKm || 0) || Math.round(liters * 6.2);
-      const bucketKey = `${veh.id}-${monthKey}`;
+      const driverIds = [tt.driverId, tt.relayDriverId].filter(
+        (id): id is number => typeof id === "number" && id > 0
+      );
 
+      tripEntries.push({
+        dateIso: isoDate,
+        monthKey,
+        monthLabel,
+        vehicleId: veh?.id ?? null,
+        plateNo: veh?.plateNo || req?.borrowedPlateNo || "Pool Unit",
+        vehicleLabel: veh
+          ? `${veh.brand} ${veh.model}`
+          : req?.borrowedModel || "Official Vehicle",
+        fuelType: veh?.fuelType || ris?.fuelType || "Diesel",
+        officeCode,
+        officeName,
+        tripTicketRef: tt.tripTicketNumber,
+        risRef: ris?.risNumber || `RIS-${veh?.plateNo || tt.tripTicketNumber}`,
+        litersConsumed: Number(liters.toFixed(1)),
+        distanceKm: km,
+        routeNote: `${tt.destination} — ${tt.purpose}`,
+        driverIds,
+        driverRatingOverall: liq?.driverRatingOverall ?? null,
+      });
+
+      if (!veh) continue;
+
+      const bucketKey = `${veh.id}-${monthKey}`;
       const existing = ledgerMap.get(bucketKey);
       if (existing) {
         existing.litersConsumed = Number((existing.litersConsumed + liters).toFixed(1));
         existing.distanceKm += km;
+        if (isoDate < existing.earliestDateIso) existing.earliestDateIso = isoDate;
+        if (isoDate > existing.latestDateIso) existing.latestDateIso = isoDate;
         if (!existing.tripTicketRef.includes(tt.tripTicketNumber)) {
           existing.tripTicketRef = `${existing.tripTicketRef}, ${tt.tripTicketNumber}`;
         }
@@ -125,6 +155,8 @@ export async function getCoaComplianceReportAction(): Promise<CoaReportData> {
           tripTicketRef: tt.tripTicketNumber,
           monthKey,
           monthLabel,
+          earliestDateIso: isoDate,
+          latestDateIso: isoDate,
           litersConsumed: Number(liters.toFixed(1)),
           distanceKm: km,
           routeNote: `${tt.destination} — ${tt.purpose}`,
@@ -142,6 +174,8 @@ export async function getCoaComplianceReportAction(): Promise<CoaReportData> {
       {
         windowLabel: string;
         sortKey: string;
+        earliestExpiryIso: string;
+        latestExpiryIso: string;
         vehicleIds: Set<number>;
         plates: Set<string>;
         ltoTotal: number;
@@ -172,16 +206,20 @@ export async function getCoaComplianceReportAction(): Promise<CoaReportData> {
       if (!reg.expiryDate) continue;
       const veh = vehicleById.get(reg.vehicleId);
       if (veh && (veh.status === "exempt_active" || veh.ownershipType === "donated")) continue;
-      const { key, label } = getMonthKeyAndLabel(reg.expiryDate);
+      const { key, label, isoDate } = getMonthKeyAndLabel(reg.expiryDate);
       const existing = expiryGroups.get(key) || {
         windowLabel: label,
         sortKey: key,
+        earliestExpiryIso: isoDate,
+        latestExpiryIso: isoDate,
         vehicleIds: new Set<number>(),
         plates: new Set<string>(),
         ltoTotal: 0,
         gsisTotal: 0,
         hasImmediate: false,
       };
+      if (isoDate < existing.earliestExpiryIso) existing.earliestExpiryIso = isoDate;
+      if (isoDate > existing.latestExpiryIso) existing.latestExpiryIso = isoDate;
       existing.vehicleIds.add(reg.vehicleId);
       if (veh) existing.plates.add(`${veh.plateNo} (${extractAcronym(veh.assignedOffice)})`);
       const amount = Number(String(reg.ltoAmount || "3200").replace(/[^0-9.]/g, "")) || 3200;
@@ -194,16 +232,20 @@ export async function getCoaComplianceReportAction(): Promise<CoaReportData> {
     for (const ins of latestInsByVeh.values()) {
       if (!ins.expiryDate) continue;
       const veh = vehicleById.get(ins.vehicleId);
-      const { key, label } = getMonthKeyAndLabel(ins.expiryDate);
+      const { key, label, isoDate } = getMonthKeyAndLabel(ins.expiryDate);
       const existing = expiryGroups.get(key) || {
         windowLabel: label,
         sortKey: key,
+        earliestExpiryIso: isoDate,
+        latestExpiryIso: isoDate,
         vehicleIds: new Set<number>(),
         plates: new Set<string>(),
         ltoTotal: 0,
         gsisTotal: 0,
         hasImmediate: false,
       };
+      if (isoDate < existing.earliestExpiryIso) existing.earliestExpiryIso = isoDate;
+      if (isoDate > existing.latestExpiryIso) existing.latestExpiryIso = isoDate;
       existing.vehicleIds.add(ins.vehicleId);
       if (veh) existing.plates.add(`${veh.plateNo} (${extractAcronym(veh.assignedOffice)})`);
       const amount = Number(String(ins.gsisAmount || "7400").replace(/[^0-9.]/g, "")) || 7400;
@@ -217,7 +259,10 @@ export async function getCoaComplianceReportAction(): Promise<CoaReportData> {
       .sort(([a], [b]) => a.localeCompare(b))
       .map(([key, grp], idx) => ({
         id: `EXP-${key}`,
+        monthKey: key,
         windowLabel: grp.windowLabel,
+        earliestExpiryIso: grp.earliestExpiryIso,
+        latestExpiryIso: grp.latestExpiryIso,
         vehicleCount: grp.vehicleIds.size,
         estimatedLtoCost: Math.round(grp.ltoTotal),
         estimatedGsisCost: Math.round(grp.gsisTotal),
@@ -350,6 +395,28 @@ export async function getCoaComplianceReportAction(): Promise<CoaReportData> {
       }))
       .sort((a, b) => a.code.localeCompare(b.code));
 
+    const driverMeta = allDrivers.map((drv) => {
+      const assignedVeh = drv.assignedVehicleId
+        ? vehicleById.get(drv.assignedVehicleId)
+        : undefined;
+      return {
+        driverId: drv.id,
+        employeeId: drv.employeeId,
+        driverName: drv.fullName,
+        stationLabel: drv.capitolOffice,
+        assignedUnit: assignedVeh
+          ? `${assignedVeh.plateNo} • ${assignedVeh.brand} ${assignedVeh.model}`
+          : "PGSO Motorpool Pool Unit",
+        dutyStatusLabel:
+          drv.dutyStatus === "on_duty"
+            ? "On Duty"
+            : drv.dutyStatus === "on_leave"
+            ? "On Official Leave"
+            : "Standby Pool",
+        licenseNo: drv.licenseNo || null,
+      };
+    });
+
     return {
       dieselRate,
       gasolineRate,
@@ -360,6 +427,8 @@ export async function getCoaComplianceReportAction(): Promise<CoaReportData> {
       expiryForecast,
       officeFrequency,
       driverLogs,
+      tripEntries,
+      driverMeta,
     };
   } catch (error) {
     console.error("Failed to compile COA compliance reports:", error);
@@ -373,6 +442,8 @@ export async function getCoaComplianceReportAction(): Promise<CoaReportData> {
       expiryForecast: [],
       officeFrequency: [],
       driverLogs: [],
+      tripEntries: [],
+      driverMeta: [],
     };
   }
 }

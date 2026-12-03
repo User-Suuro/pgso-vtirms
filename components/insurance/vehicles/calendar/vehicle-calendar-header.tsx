@@ -5,6 +5,7 @@ import { CaretLeft, CaretRight, Calendar as CalendarIcon, MagnifyingGlass, FileT
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { CalendarMonthYearPicker } from "@/components/shared/calendar-month-year-picker";
 import { getWeekDays } from "./calendar-utils";
 import type { CalendarViewMode, CalendarFilterType } from "@/types/calendar.types";
 
@@ -19,6 +20,7 @@ interface VehicleCalendarHeaderProps {
   onPrev: () => void;
   onNext: () => void;
   onToday: () => void;
+  onDateChange: (date: Date) => void;
   onViewModeChange: (mode: CalendarViewMode) => void;
   onFilterChange: (filter: CalendarFilterType) => void;
   onSearchChange: (query: string) => void;
@@ -35,6 +37,7 @@ export function VehicleCalendarHeader({
   onPrev,
   onNext,
   onToday,
+  onDateChange,
   onViewModeChange,
   onFilterChange,
   onSearchChange,
@@ -94,10 +97,15 @@ export function VehicleCalendarHeader({
             Today
           </Button>
 
-          <div className="flex items-center gap-2 pl-2">
-            <h2 className="text-lg md:text-xl font-bold tracking-tight text-foreground">
-              {displayTitle}
-            </h2>
+          <div className="flex items-center gap-2 pl-1">
+            <CalendarMonthYearPicker
+              date={currentDate}
+              label={displayTitle}
+              mode={viewMode === "week" ? "week" : "month"}
+              onChange={onDateChange}
+              align="start"
+              className="h-9"
+            />
             <Badge variant="secondary" className="font-mono text-xs px-2 py-0.5 font-semibold">
               {totalEventsCount} {totalEventsCount === 1 ? "Event" : "Events"}
             </Badge>

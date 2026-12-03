@@ -25,7 +25,6 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { toast } from "@/lib/toast";
-import { formatPhContactNumber } from "@/lib/format-phone";
 import { officeSchema, type OfficeFormData } from "@/schemas/office.schema";
 import { createOfficeAction } from "@/actions/office.actions";
 
@@ -180,10 +179,13 @@ export function CreateOfficeModal({
                       {...field}
                       type="text"
                       maxLength={80}
-                      placeholder="e.g. Provincial Health Office (PHO)"
+                      placeholder="e.g. Provincial Health Office"
                       className="h-10 px-3 text-xs md:text-xs bg-card border-input placeholder:text-muted-foreground/70 rounded-lg focus-visible:ring-primary/30"
                     />
                   </FormControl>
+                  <p className="text-[11px] text-muted-foreground">
+                    Enter the full office name only — put the acronym in the Short Code field below.
+                  </p>
                   <FormMessage />
                 </FormItem>
               )}
@@ -218,18 +220,14 @@ export function CreateOfficeModal({
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel className="text-xs font-semibold">
-                      Contact Number <span className="text-destructive">*</span>
+                      Contact Number / Contact Person <span className="text-destructive">*</span>
                     </FormLabel>
                     <FormControl>
                       <Input
                         {...field}
-                        type="tel"
-                        inputMode="tel"
-                        maxLength={20}
-                        placeholder="e.g. 054-721-0006 or 0917-842-1980"
-                        onChange={(e) =>
-                          field.onChange(formatPhContactNumber(e.target.value))
-                        }
+                        type="text"
+                        maxLength={50}
+                        placeholder="e.g. 0917-842-1980 or Messenger: Maria Santos"
                         className="h-10 px-3 text-xs md:text-xs bg-card border-input placeholder:text-muted-foreground/70 rounded-lg focus-visible:ring-primary/30"
                       />
                     </FormControl>

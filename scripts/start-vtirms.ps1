@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   One-click launcher for PGSO-VTIRMS on the PGSO host workstation.
   1) Ensures XAMPP MySQL is running on port 3306
@@ -149,6 +149,11 @@ if (-not $SkipUpdateCheck) {
   } catch {
     Write-Host "    Offline or GitHub unreachable — starting local installed version." -ForegroundColor Yellow
   }
+}
+
+if (Test-Path (Join-Path $ProjectRoot "scripts\add-trip-ticket-doc-columns.ts")) {
+  Write-Host "    Checking document columns in MySQL..." -ForegroundColor DarkGray
+  bun run scripts/add-trip-ticket-doc-columns.ts
 }
 
 if ($needsBuild) {

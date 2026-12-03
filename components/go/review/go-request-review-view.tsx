@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -23,6 +23,7 @@ import {
   GoConvoyPendingModal,
   GoReturnRequestModal,
 } from "@/components/go/shared/go-decision-modals";
+import { markQueueIdsViewed } from "@/lib/user-preferences";
 import type { GoPendingConvoyNotice, GoRequestReviewData } from "@/types/go.types";
 
 interface GoRequestReviewViewProps {
@@ -46,6 +47,12 @@ export function GoRequestReviewView({
     url: string;
     subtitle?: string;
   } | null>(null);
+
+  useEffect(() => {
+    if (data.requestId) {
+      markQueueIdsViewed([`go-${data.requestId}`], "go");
+    }
+  }, [data.requestId]);
 
   const isPending = data.bucket === "pending";
   const isSigned = data.bucket === "signed";

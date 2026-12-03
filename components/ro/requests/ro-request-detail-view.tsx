@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -29,6 +29,7 @@ import {
 } from "@/components/ro/head/ro-head-decision-modals";
 import { RoCancelRequestModal } from "@/components/ro/requests/ro-cancel-request-modal";
 import { FollowUpToCard } from "@/components/trip-tickets/shared/follow-up-to-card";
+import { markQueueIdsViewed } from "@/lib/user-preferences";
 import type { RoRequestDetailViewData } from "@/types/ro.types";
 
 interface RoRequestDetailViewProps {
@@ -45,6 +46,16 @@ export function RoRequestDetailView({ data }: RoRequestDetailViewProps) {
     url: string;
     subtitle?: string;
   } | null>(null);
+
+  useEffect(() => {
+    if (data.requestId) {
+      markQueueIdsViewed([`ro-head-${data.requestId}`], "ro_head");
+      markQueueIdsViewed(
+        [`ro-${data.requestId}-${data.filterBucket}`],
+        "ro_requests"
+      );
+    }
+  }, [data.requestId, data.filterBucket]);
 
   const canHeadDecide =
     data.isOfficeHead && data.requestStatus === "pending_office_head";

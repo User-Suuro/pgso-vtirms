@@ -8,9 +8,12 @@ import {
   ShieldWarning,
   Buildings,
   Users,
+  Download,
 } from "@phosphor-icons/react/dist/ssr";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { DatePicker } from "@/components/ui/date-picker";
 import {
   Select,
   SelectContent,
@@ -53,13 +56,72 @@ export function CoaComplianceView({ data }: CoaComplianceViewProps) {
   const [activeTab, setActiveTab] = useState<CoaReportTab>("fuel");
   const [selectedMonth, setSelectedMonth] = useState<string>("all");
   const [selectedOffice, setSelectedOffice] = useState<string>("all");
+  const [startDate, setStartDate] = useState<string>("");
+  const [endDate, setEndDate] = useState<string>("");
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [inspectedItem, setInspectedItem] = useState<CoaInspectItem | null>(null);
 
   const normalizedQuery = searchQuery.trim().toLowerCase();
+  const hasDateRange = Boolean(startDate || endDate);
+
+  // Entries strictly filtered by selected Start Date, End Date, and Fiscal Period
+  const dateFilteredEntries = useMemo(() => {
+    return (data.tripEntries || []).filter((entry) => {
+      if (selectedMonth !== "all" && entry.monthKey !== selectedMonth) return false;
+      if (startDate && entry.dateIso < startDate) return false;
+      if (endDate && entry.dateIso > endDate) return false;
+      return true;
+    });
+  }, [data.tripEntries, selectedMonth, startDate, endDate]);
 
   const filteredFuel = useMemo(() => {
-    return data.fuelLedger.filter((row) => {
+    // If custom Start/End date range is active, re-aggregate from granular trip entries for 100% accuracy
+    const sourceRows: CoaFuelLedgerRow[] = hasDateRange
+      ? (() => {
+          const map = new Map<string, CoaFuelLedgerRow>();
+          for (const e of dateFilteredEntries) {
+            const key = `${e.plateNo}-${e.monthKey}`;
+            const existing = map.get(key);
+            if (existing) {
+              existing.litersConsumed = Number(
+                (existing.litersConsumed + e.litersConsumed).toFixed(1)
+              );
+              existing.distanceKm += e.distanceKm;
+              if (e.dateIso < existing.earliestDateIso) existing.earliestDateIso = e.dateIso;
+              if (e.dateIso > existing.latestDateIso) existing.latestDateIso = e.dateIso;
+              if (!existing.tripTicketRef.includes(e.tripTicketRef)) {
+                existing.tripTicketRef = `${existing.tripTicketRef}, ${e.tripTicketRef}`;
+              }
+              if (!existing.risRef.includes(e.risRef)) {
+                existing.risRef = `${existing.risRef}, ${e.risRef}`;
+              }
+            } else {
+              map.set(key, {
+                id: `FUEL-${key}`,
+                plateNo: e.plateNo,
+                vehicleLabel: e.vehicleLabel,
+                fuelType: e.fuelType,
+                officeCode: e.officeCode,
+                officeName: e.officeName,
+                risRef: e.risRef,
+                tripTicketRef: e.tripTicketRef,
+                monthKey: e.monthKey,
+                monthLabel: e.monthLabel,
+                earliestDateIso: e.dateIso,
+                latestDateIso: e.dateIso,
+                litersConsumed: e.litersConsumed,
+                distanceKm: e.distanceKm,
+                routeNote: e.routeNote,
+              });
+            }
+          }
+          return Array.from(map.values()).sort(
+            (a, b) => b.litersConsumed - a.litersConsumed
+          );
+        })()
+      : data.fuelLedger;
+
+    return sourceRows.filter((row) => {
       if (selectedMonth !== "all" && row.monthKey !== selectedMonth) return false;
       if (selectedOffice !== "all" && row.officeCode !== selectedOffice) return false;
       if (
@@ -72,10 +134,20 @@ export function CoaComplianceView({ data }: CoaComplianceViewProps) {
       }
       return true;
     });
-  }, [data.fuelLedger, selectedMonth, selectedOffice, normalizedQuery]);
+  }, [
+    hasDateRange,
+    dateFilteredEntries,
+    data.fuelLedger,
+    selectedMonth,
+    selectedOffice,
+    normalizedQuery,
+  ]);
 
   const filteredExpiry = useMemo(() => {
     return data.expiryForecast.filter((row) => {
+      if (selectedMonth !== "all" && row.monthKey !== selectedMonth) return false;
+      if (startDate && row.latestExpiryIso < startDate) return false;
+      if (endDate && row.earliestExpiryIso > endDate) return false;
       if (
         normalizedQuery &&
         !`${row.windowLabel} ${row.platesSummary} ${row.refCode}`
@@ -86,10 +158,61 @@ export function CoaComplianceView({ data }: CoaComplianceViewProps) {
       }
       return true;
     });
-  }, [data.expiryForecast, normalizedQuery]);
+  }, [data.expiryForecast, selectedMonth, startDate, endDate, normalizedQuery]);
 
   const filteredOffices = useMemo(() => {
-    return data.officeFrequency.filter((row) => {
+    const sourceRows: CoaOfficeFrequencyRow[] =
+      hasDateRange || selectedMonth !== "all"
+        ? (() => {
+            const byCode = new Map<string, CoaOfficeFrequencyRow>();
+            for (const o of data.officeFrequency) {
+              byCode.set(o.officeCode, {
+                ...o,
+                tripsCount: 0,
+                litersConsumed: 0,
+                statusLabel: "Within Quota",
+                statusTone: "emerald",
+                sampleTripTickets: "No dispatches in range",
+              });
+            }
+            for (const e of dateFilteredEntries) {
+              const curr = byCode.get(e.officeCode) || {
+                id: `OFC-${e.officeCode}`,
+                officeCode: e.officeCode,
+                officeName: e.officeName,
+                description: "Provincial government department",
+                tripsCount: 0,
+                litersConsumed: 0,
+                statusLabel: "Within Quota",
+                statusTone: "emerald" as const,
+                sampleTripTickets: "",
+              };
+              curr.tripsCount += 1;
+              curr.litersConsumed = Number(
+                (curr.litersConsumed + e.litersConsumed).toFixed(1)
+              );
+              curr.sampleTripTickets =
+                curr.sampleTripTickets &&
+                curr.sampleTripTickets !== "No dispatches in range"
+                  ? `${curr.sampleTripTickets}, ${e.tripTicketRef}`
+                  : e.tripTicketRef;
+              if (curr.tripsCount >= 5) {
+                curr.statusLabel = "High Utilization";
+                curr.statusTone = "amber";
+              }
+              byCode.set(e.officeCode, curr);
+            }
+            return Array.from(byCode.values())
+              .filter((r) => r.tripsCount > 0)
+              .sort(
+                (a, b) =>
+                  b.tripsCount - a.tripsCount ||
+                  a.officeName.localeCompare(b.officeName)
+              );
+          })()
+        : data.officeFrequency;
+
+    return sourceRows.filter((row) => {
       if (selectedOffice !== "all" && row.officeCode !== selectedOffice) return false;
       if (
         normalizedQuery &&
@@ -101,10 +224,57 @@ export function CoaComplianceView({ data }: CoaComplianceViewProps) {
       }
       return true;
     });
-  }, [data.officeFrequency, selectedOffice, normalizedQuery]);
+  }, [
+    hasDateRange,
+    selectedMonth,
+    dateFilteredEntries,
+    data.officeFrequency,
+    selectedOffice,
+    normalizedQuery,
+  ]);
 
   const filteredDrivers = useMemo(() => {
-    return data.driverLogs.filter((row) => {
+    const sourceRows: CoaDriverLogRow[] =
+      hasDateRange || selectedMonth !== "all"
+        ? (data.driverMeta || []).map((drv) => {
+            const drvTrips = dateFilteredEntries.filter((e) =>
+              e.driverIds.includes(drv.driverId)
+            );
+            const kmTotal = drvTrips.reduce((sum, e) => sum + e.distanceKm, 0);
+            const rated = drvTrips.filter((e) => e.driverRatingOverall !== null);
+            const ratingAvg =
+              rated.length > 0
+                ? Number(
+                    (
+                      rated.reduce((sum, e) => sum + (e.driverRatingOverall || 0), 0) /
+                      rated.length
+                    ).toFixed(1)
+                  )
+                : null;
+            const sampleTts = drvTrips
+              .slice(0, 3)
+              .map((e) => e.tripTicketRef)
+              .join(", ");
+            return {
+              id: `DRV-LOG-${drv.driverId}`,
+              employeeId: drv.employeeId,
+              driverName: drv.driverName,
+              stationLabel: drv.stationLabel,
+              missionsCount: drvTrips.length,
+              distanceKm: kmTotal,
+              dutyHours: drvTrips.length * 8,
+              ratingAverage: ratingAvg,
+              ratingCount: rated.length,
+              assignedUnit: drv.assignedUnit,
+              dutyStatusLabel: drv.dutyStatusLabel,
+              notes: sampleTts
+                ? `Audited Trip Tickets: ${sampleTts}. LTO License: ${drv.licenseNo || "On File"}.`
+                : `Assigned to ${drv.stationLabel}. LTO License: ${drv.licenseNo || "On File"}.`,
+            };
+          })
+        : data.driverLogs;
+
+    return sourceRows.filter((row) => {
       if (
         normalizedQuery &&
         !`${row.employeeId} ${row.driverName} ${row.stationLabel} ${row.assignedUnit}`
@@ -115,7 +285,14 @@ export function CoaComplianceView({ data }: CoaComplianceViewProps) {
       }
       return true;
     });
-  }, [data.driverLogs, normalizedQuery]);
+  }, [
+    hasDateRange,
+    selectedMonth,
+    dateFilteredEntries,
+    data.driverMeta,
+    data.driverLogs,
+    normalizedQuery,
+  ]);
 
   const fuelSummary = useMemo(() => {
     let totalLiters = 0;
@@ -138,11 +315,36 @@ export function CoaComplianceView({ data }: CoaComplianceViewProps) {
       ? "All Fiscal Periods"
       : data.availableMonths.find((m) => m.value === selectedMonth)?.label || selectedMonth;
 
+  const dateRangeLabel = useMemo(() => {
+    if (startDate && endDate) return `${startDate} to ${endDate}`;
+    if (startDate) return `From ${startDate}`;
+    if (endDate) return `Up to ${endDate}`;
+    return activeMonthLabel;
+  }, [startDate, endDate, activeMonthLabel]);
+
+  const coaSignatureBlock = {
+    heading: "Certified Correct / Confirmed By:",
+    roleLabel: "PGSO System Administrator / Authorized Signatory",
+    showDateLine: true,
+  };
+
   function handleExportCsv() {
+    if (startDate && endDate && startDate > endDate) {
+      toast.warning("Invalid Date Range", {
+        description: "Start Date cannot be later than End Date.",
+      });
+      return;
+    }
+
+    const fileSuffix =
+      startDate || endDate
+        ? `${startDate || "start"}-to-${endDate || "end"}`
+        : selectedMonth;
+
     if (activeTab === "fuel") {
       if (filteredFuel.length === 0) {
         toast.info("No Fuel Rows to Export", {
-          description: "Adjust your filters or Fiscal Period to include records.",
+          description: "Adjust your date range, filters, or Fiscal Period to include records.",
         });
         return;
       }
@@ -176,9 +378,9 @@ export function CoaComplianceView({ data }: CoaComplianceViewProps) {
         ];
       });
       const { openedPrintTab } = exportCsvAndOpenPrintTab({
-        filename: `coa-fleet-fuel-report-${selectedMonth}.csv`,
+        filename: `coa-fleet-fuel-report-${fileSuffix}.csv`,
         title: "COA Monthly Fuel Consumption & Distance Report",
-        subtitle: `Period: ${activeMonthLabel} • COA Circular 75-6`,
+        subtitle: `Period: ${dateRangeLabel} • COA Circular 75-6`,
         metrics: [
           { label: "Total Fuel", value: `${fuelSummary.totalLiters.toFixed(1)} L` },
           { label: "Est. Outlay", value: formatPeso(fuelSummary.totalCost) },
@@ -188,10 +390,11 @@ export function CoaComplianceView({ data }: CoaComplianceViewProps) {
         headers,
         rows,
         orientation: "landscape",
+        signatureBlock: coaSignatureBlock,
       });
       if (openedPrintTab) {
         toast.success("COA Fuel Report Preview Opened", {
-          description: "Opened preview in a new tab with Download PDF and Download CSV options.",
+          description: "Opened landscape print preview with Download PDF and Download CSV options.",
         });
       } else {
         toast.info("Pop-ups Blocked", {
@@ -225,16 +428,17 @@ export function CoaComplianceView({ data }: CoaComplianceViewProps) {
         row.statusLabel,
       ]);
       const { openedPrintTab } = exportCsvAndOpenPrintTab({
-        filename: `coa-lto-gsis-renewal-forecast.csv`,
+        filename: `coa-lto-gsis-renewal-forecast-${fileSuffix}.csv`,
         title: "COA LTO Registration & GSIS Insurance Budget Forecast",
-        subtitle: "Projected statutory fleet renewal outlays",
+        subtitle: `Period: ${dateRangeLabel} • Projected statutory fleet renewal outlays`,
         headers,
         rows,
         orientation: "landscape",
+        signatureBlock: coaSignatureBlock,
       });
       if (openedPrintTab) {
         toast.success("Renewal Forecast Preview Opened", {
-          description: "Opened preview in a new tab with Download PDF and Download CSV options.",
+          description: "Opened landscape print preview with Download PDF and Download CSV options.",
         });
       } else {
         toast.info("Pop-ups Blocked", {
@@ -268,16 +472,17 @@ export function CoaComplianceView({ data }: CoaComplianceViewProps) {
         row.sampleTripTickets,
       ]);
       const { openedPrintTab } = exportCsvAndOpenPrintTab({
-        filename: `coa-office-utilization-report.csv`,
+        filename: `coa-office-utilization-report-${fileSuffix}.csv`,
         title: "Capitol Office Travel Frequency & Fuel Outlay",
-        subtitle: `Period: ${activeMonthLabel}`,
+        subtitle: `Period: ${dateRangeLabel}`,
         headers,
         rows,
         orientation: "landscape",
+        signatureBlock: coaSignatureBlock,
       });
       if (openedPrintTab) {
         toast.success("Office Utilization Preview Opened", {
-          description: "Opened preview in a new tab with Download PDF and Download CSV options.",
+          description: "Opened landscape print preview with Download PDF and Download CSV options.",
         });
       } else {
         toast.info("Pop-ups Blocked", {
@@ -314,16 +519,17 @@ export function CoaComplianceView({ data }: CoaComplianceViewProps) {
       row.dutyStatusLabel,
     ]);
     const { openedPrintTab } = exportCsvAndOpenPrintTab({
-      filename: `coa-driver-operational-logs.csv`,
+      filename: `coa-driver-operational-logs-${fileSuffix}.csv`,
       title: "Driver Operational Hours, Mileage & Ratings",
-      subtitle: "COA Circular 75-6 Personnel Utilization Summary",
+      subtitle: `Period: ${dateRangeLabel} • COA Circular 75-6 Personnel Utilization Summary`,
       headers,
       rows,
       orientation: "landscape",
+      signatureBlock: coaSignatureBlock,
     });
     if (openedPrintTab) {
       toast.success("Driver Log Preview Opened", {
-        description: "Opened preview in a new tab with Download PDF and Download CSV options.",
+        description: "Opened landscape print preview with Download PDF and Download CSV options.",
       });
     } else {
       toast.info("Pop-ups Blocked", {
@@ -702,7 +908,7 @@ export function CoaComplianceView({ data }: CoaComplianceViewProps) {
 
   return (
     <div className="space-y-6">
-      <CoaHeader onExportCsv={handleExportCsv} />
+      <CoaHeader />
 
       <CoaKpis
         totalLiters={fuelSummary.totalLiters}
@@ -710,7 +916,7 @@ export function CoaComplianceView({ data }: CoaComplianceViewProps) {
         totalKm={fuelSummary.totalKm}
         avgEfficiency={fuelSummary.avgEfficiency}
         dieselRate={data.dieselRate}
-        monthLabel={activeMonthLabel}
+        monthLabel={dateRangeLabel}
         unitCount={filteredFuel.length}
       />
 
@@ -739,65 +945,121 @@ export function CoaComplianceView({ data }: CoaComplianceViewProps) {
         </div>
       </div>
 
-      {/* Row 2: Dedicated Search & Dropdown Filters Toolbar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-xl bg-card border border-border shadow-2xs">
-        <div className="relative flex-1 max-w-lg">
-          <MagnifyingGlass className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
-          <Input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search plate, office, trip ticket, or driver..."
-            className="h-9 pl-9 text-xs bg-background border-input rounded-lg"
-          />
+      {/* Row 2: Clean Two-Row Search, Filters, Date Range & Export Toolbar */}
+      <div className="rounded-xl bg-card border border-border shadow-2xs divide-y divide-border/70">
+        {/* Top Filter Bar: Search + Fiscal Period + Office */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 p-3.5">
+          <div className="relative flex-1 min-w-[220px] max-w-lg">
+            <MagnifyingGlass className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
+            <Input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search plate, office, trip ticket, or driver..."
+              className="h-9 pl-9 text-xs bg-background border-input rounded-lg"
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <div className="w-44">
+              <Select
+                value={selectedMonth}
+                onValueChange={(val) => val && setSelectedMonth(val)}
+              >
+                <SelectTrigger size="sm" className="h-9 text-xs bg-background">
+                  <SelectValue placeholder="All Fiscal Periods">
+                    {activeMonthLabel}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all" className="text-xs">
+                    All Fiscal Periods
+                  </SelectItem>
+                  {data.availableMonths.map((m) => (
+                    <SelectItem key={m.value} value={m.value} className="text-xs">
+                      {m.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="w-56">
+              <Select
+                value={selectedOffice}
+                onValueChange={(val) => val && setSelectedOffice(val)}
+              >
+                <SelectTrigger size="sm" className="h-9 text-xs bg-background">
+                  <SelectValue placeholder="All Capitol Offices">
+                    {activeOfficeLabel}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all" className="text-xs">
+                    All Capitol Offices
+                  </SelectItem>
+                  {data.availableOffices.map((o) => (
+                    <SelectItem key={o.code} value={o.code} className="text-xs">
+                      {o.code} — {o.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-          <div className="w-44">
-            <Select
-              value={selectedMonth}
-              onValueChange={(val) => val && setSelectedMonth(val)}
-            >
-              <SelectTrigger size="sm" className="h-9 text-xs bg-background">
-                <SelectValue placeholder="All Fiscal Periods">
-                  {activeMonthLabel}
-                </SelectValue>
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all" className="text-xs">
-                  All Fiscal Periods
-                </SelectItem>
-                {data.availableMonths.map((m) => (
-                  <SelectItem key={m.value} value={m.value} className="text-xs">
-                    {m.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+        {/* Bottom Export & Date Range Bar */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-3.5 py-2.5 bg-muted/15">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-semibold text-muted-foreground mr-1">
+              Date Range:
+            </span>
+            <div className="w-40">
+              <DatePicker
+                value={startDate}
+                onChange={(val) => setStartDate(val)}
+                placeholder="Start Date"
+                className="h-9 text-xs bg-background"
+              />
+            </div>
+            <span className="text-xs text-muted-foreground">to</span>
+            <div className="w-40">
+              <DatePicker
+                value={endDate}
+                onChange={(val) => setEndDate(val)}
+                placeholder="End Date"
+                className="h-9 text-xs bg-background"
+              />
+            </div>
+
+            {(startDate || endDate || selectedMonth !== "all" || selectedOffice !== "all" || searchQuery) && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setStartDate("");
+                  setEndDate("");
+                  setSelectedMonth("all");
+                  setSelectedOffice("all");
+                  setSearchQuery("");
+                }}
+                className="h-9 px-2.5 text-xs font-semibold text-primary cursor-pointer"
+              >
+                Reset Filters
+              </Button>
+            )}
           </div>
 
-          <div className="w-48">
-            <Select
-              value={selectedOffice}
-              onValueChange={(val) => val && setSelectedOffice(val)}
-            >
-              <SelectTrigger size="sm" className="h-9 text-xs bg-background">
-                <SelectValue placeholder="All Capitol Offices">
-                  {activeOfficeLabel}
-                </SelectValue>
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all" className="text-xs">
-                  All Capitol Offices
-                </SelectItem>
-                {data.availableOffices.map((o) => (
-                  <SelectItem key={o.code} value={o.code} className="text-xs">
-                    {o.code} — {o.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+          <Button
+            type="button"
+            onClick={handleExportCsv}
+            className="h-9 px-4 text-xs font-semibold gap-2 cursor-pointer self-start sm:self-auto shrink-0"
+          >
+            <Download className="size-4" />
+            <span>Export Report</span>
+          </Button>
         </div>
       </div>
 

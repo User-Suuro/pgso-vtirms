@@ -23,6 +23,7 @@ import {
   ArrowRight,
 } from "@phosphor-icons/react/dist/ssr";
 import { MonthDayScrollViewport } from "@/components/shared/month-day-scroll-viewport";
+import { CalendarMonthYearPicker } from "@/components/shared/calendar-month-year-picker";
 import type {
   MonthOverviewDay,
   DayMissionDetail,
@@ -31,17 +32,37 @@ import type {
 
 interface DispatchMonthlyOverviewProps {
   days: MonthOverviewDay[];
+  currentDate?: string;
+  onMonthDateChange?: (isoDate: string) => void;
   onSwitchToDayView?: (dayNumber: number) => void;
 }
 
 export function DispatchMonthlyOverview({
   days: initialDays,
+  currentDate,
+  onMonthDateChange,
   onSwitchToDayView,
 }: DispatchMonthlyOverviewProps) {
   const todayDate = useMemo(() => new Date(), []);
-  const [activeMonth, setActiveMonth] = useState<Date>(
-    () => new Date(todayDate.getFullYear(), todayDate.getMonth(), 1)
-  );
+  const parsedCurrentMonth = useMemo(() => {
+    if (currentDate && /^\d{4}-\d{2}-\d{2}$/.test(currentDate)) {
+      const [y, m] = currentDate.split("-").map(Number);
+      return new Date(y, m - 1, 1);
+    }
+    return new Date(todayDate.getFullYear(), todayDate.getMonth(), 1);
+  }, [currentDate, todayDate]);
+
+  const [localActiveMonth, setLocalActiveMonth] = useState<Date>(() => parsedCurrentMonth);
+  const activeMonth = onMonthDateChange ? parsedCurrentMonth : localActiveMonth;
+
+  const updateActiveMonth = (nextMonth: Date) => {
+    const normalized = new Date(nextMonth.getFullYear(), nextMonth.getMonth(), 1);
+    setLocalActiveMonth(normalized);
+    if (onMonthDateChange) {
+      const iso = `${normalized.getFullYear()}-${String(normalized.getMonth() + 1).padStart(2, "0")}-01`;
+      onMonthDateChange(iso);
+    }
+  };
   const [selectedDay, setSelectedDay] = useState<{
     dayNumber: number;
     monthName: string;
@@ -60,16 +81,16 @@ export function DispatchMonthlyOverview({
   const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
   const handlePrevMonth = () => {
-    setActiveMonth((prev) => new Date(prev.getFullYear(), prev.getMonth() - 1, 1));
+    updateActiveMonth(new Date(activeMonth.getFullYear(), activeMonth.getMonth() - 1, 1));
   };
 
   const handleNextMonth = () => {
-    setActiveMonth((prev) => new Date(prev.getFullYear(), prev.getMonth() + 1, 1));
+    updateActiveMonth(new Date(activeMonth.getFullYear(), activeMonth.getMonth() + 1, 1));
   };
 
   const handleJumpToToday = () => {
     const now = new Date();
-    setActiveMonth(new Date(now.getFullYear(), now.getMonth(), 1));
+    updateActiveMonth(new Date(now.getFullYear(), now.getMonth(), 1));
   };
 
   const monthData = useMemo(() => {
@@ -121,7 +142,7 @@ export function DispatchMonthlyOverview({
       firstDayOfWeek,
       days,
     };
-  }, [activeMonth, initialDays]);
+  }, [activeMonth, initialDays, todayDate]);
 
   const activeMissionsForSelected = useMemo(() => {
     if (!selectedDay) return [];
@@ -146,12 +167,12 @@ export function DispatchMonthlyOverview({
               <span className="hidden sm:inline">Previous Month</span>
             </Button>
 
-            <div className="flex items-center gap-2 px-3 py-1 bg-card border border-border rounded-lg shadow-2xs">
-              <Calendar className="size-4 text-primary" />
-              <span className="font-extrabold text-foreground text-sm tracking-tight">
-                {monthData.monthTitle}
-              </span>
-            </div>
+            <CalendarMonthYearPicker
+              date={activeMonth}
+              label={monthData.monthTitle}
+              mode="month"
+              onChange={(next) => updateActiveMonth(next)}
+            />
 
             <Button
               type="button"

@@ -46,6 +46,7 @@ import { isSinglePassLiquidation } from "@/lib/trip-liquidation-mode";
 import { startRouteProgress } from "@/components/layout/progressive-loading-bar";
 import { formatDate } from "@/lib/format-date";
 import { getOfficeShortcut } from "@/lib/format-office";
+import { useViewedQueueIds } from "@/lib/user-preferences";
 import type {
   TripTicketsPageData,
   TripRequestWithDetails,
@@ -76,6 +77,15 @@ type TypeChannelFilter =
   | "convoy"
   | "emergency";
 
+type QueueSortOption = "newest" | "oldest" | "travel_soonest" | "destination_az";
+
+const SORT_FILTER_ITEMS: { value: QueueSortOption; label: string }[] = [
+  { value: "newest", label: "Sort: Newest First" },
+  { value: "oldest", label: "Sort: Oldest First" },
+  { value: "travel_soonest", label: "Sort: Travel Date" },
+  { value: "destination_az", label: "Sort: Destination (A–Z)" },
+];
+
 interface UnifiedQueueRow {
   id: string;
   identifier: string;
@@ -91,6 +101,7 @@ interface UnifiedQueueRow {
   driverAndCategory: string;
   travelDateRaw: string;
   travelDateLabel: string;
+  createdAtMs: number;
   fuelLabel: string;
   statusTab: Exclude<QueueStatusTab, "all">;
   statusLabel: string;
@@ -168,9 +179,19 @@ export function TripTicketsPageView({ initialData }: TripTicketsPageViewProps) {
   const [prevTabParam, setPrevTabParam] = useState<string | null>(tabParam);
   const [searchQuery, setSearchQuery] = useState("");
   const [channelFilter, setChannelFilter] = useState<TypeChannelFilter>("all");
+  const [sortOption, setSortOption] = useState<QueueSortOption>("newest");
   const [travelDateFilter, setTravelDateFilter] = useState("");
   const [deficiencyRequest, setDeficiencyRequest] = useState<TripRequestWithDetails | null>(null);
   const [viewDeficiencyRow, setViewDeficiencyRow] = useState<TripRequestWithDetails | null>(null);
+  const [viewedQueueIds, markQueueViewed] = useViewedQueueIds("ttp");
+  const viewedSet = useMemo(() => new Set(viewedQueueIds), [viewedQueueIds]);
+
+  const isRowUnread = useCallback(
+    (row: UnifiedQueueRow) =>
+      (row.statusTab === "for_review" || row.statusTab === "pending_docs") &&
+      !viewedSet.has(row.id),
+    [viewedSet]
+  );
 
   if (prevTabParam !== tabParam) {
     setPrevTabParam(tabParam);
@@ -218,6 +239,7 @@ export function TripTicketsPageView({ initialData }: TripTicketsPageViewProps) {
         driverAndCategory: `${CATEGORY_LABELS[req.requestType] || "Pool"} • ${driver || "Driver TBD"}`,
         travelDateRaw: req.departureDate,
         travelDateLabel: formatDate(req.departureDate),
+        createdAtMs: new Date(req.createdAt || req.updatedAt || req.departureDate || 0).getTime() || 0,
         fuelLabel: req.estimatedFuelLiters ? `${req.estimatedFuelLiters} L • ${officeShort}` : `TBD • ${officeShort}`,
         statusTab: isReturned
           ? "returned"
@@ -266,6 +288,7 @@ export function TripTicketsPageView({ initialData }: TripTicketsPageViewProps) {
       driverAndCategory: `${d.driverName} • ${d.passengerCount} Pax`,
       travelDateRaw: d.departureDateTime ? d.departureDateTime.split("T")[0] : "",
       travelDateLabel: formatDate(d.departureDateTime),
+      createdAtMs: new Date(d.createdAt || d.departureDateTime || 0).getTime() || 0,
       fuelLabel: d.fuelReleasedLiters
         ? `${d.fuelReleasedLiters} L • ${getOfficeShortcut(d.requestingOffice)}`
         : `Trip Only • ${getOfficeShortcut(d.requestingOffice)}`,
@@ -298,6 +321,7 @@ export function TripTicketsPageView({ initialData }: TripTicketsPageViewProps) {
       driverAndCategory: `Driver: ${l.driverName}`,
       travelDateRaw: l.departureDateTime ? l.departureDateTime.split("T")[0] : "",
       travelDateLabel: formatDate(l.departureDateTime || l.travelDates.split("–")[0]?.trim()),
+      createdAtMs: new Date(l.returnDateTime || l.departureDateTime || 0).getTime() || 0,
       fuelLabel: `${l.allocatedFuelLiters} L • ${getOfficeShortcut(l.requestingOffice)}`,
       statusTab: "liquidation",
       statusLabel: "For Liq. Audit",
@@ -330,6 +354,7 @@ export function TripTicketsPageView({ initialData }: TripTicketsPageViewProps) {
         driverAndCategory: `${CATEGORY_LABELS[a.requestType] || "Pool"} • ${a.driverName}`,
         travelDateRaw: a.createdAt ? a.createdAt.split("T")[0] : "",
         travelDateLabel: formatDate(a.travelDates ? a.travelDates.split("–")[0]?.trim() : a.createdAt),
+        createdAtMs: new Date(a.liquidatedAt || a.createdAt || 0).getTime() || 0,
         fuelLabel: `${a.fuelReleased.split(" (")[0]} • ${getOfficeShortcut(a.requestingOffice)}`,
         statusTab: isCancelled ? "cancelled" : "liquidated",
         statusLabel: isCancelled ? "Cancelled" : "Liquidated",
@@ -346,7 +371,9 @@ export function TripTicketsPageView({ initialData }: TripTicketsPageViewProps) {
       };
     });
 
-    const combined = [...reqRows, ...activeRows, ...liqRows, ...archRows];
+    const combined = [...reqRows, ...activeRows, ...liqRows, ...archRows].sort(
+      (a, b) => b.createdAtMs - a.createdAtMs
+    );
     const groups = new Map<string, UnifiedQueueRow[]>();
     for (const row of combined) {
       const key = getGroupableToKey(row.secondaryRef);
@@ -401,9 +428,14 @@ export function TripTicketsPageView({ initialData }: TripTicketsPageViewProps) {
     return counts;
   }, [allRows]);
 
+  const unseenPendingIds = useMemo(
+    () => allRows.filter((row) => isRowUnread(row)).map((row) => row.id),
+    [allRows, isRowUnread]
+  );
+
   const filteredRows = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return allRows.filter((r) => {
+    const matched = allRows.filter((r) => {
       if (activeTab !== "all" && r.statusTab !== activeTab) return false;
 
       if (channelFilter !== "all") {
@@ -432,7 +464,23 @@ export function TripTicketsPageView({ initialData }: TripTicketsPageViewProps) {
       }
       return true;
     });
-  }, [allRows, activeTab, channelFilter, travelDateFilter, searchQuery]);
+
+    if (sortOption === "oldest") {
+      return [...matched].sort((a, b) => a.createdAtMs - b.createdAtMs);
+    }
+    if (sortOption === "travel_soonest") {
+      return [...matched].sort((a, b) =>
+        (a.travelDateRaw || "9999-12-31").localeCompare(b.travelDateRaw || "9999-12-31")
+      );
+    }
+    if (sortOption === "destination_az") {
+      return [...matched].sort((a, b) =>
+        a.destination.localeCompare(b.destination, undefined, { sensitivity: "base" })
+      );
+    }
+    // Default ("newest"): newest submitted/created at the very top
+    return matched;
+  }, [allRows, activeTab, channelFilter, travelDateFilter, searchQuery, sortOption]);
 
   // 4 Summary KPI Cards matching 01-ttp-requests-queue.html
   const kpis: KpiItem[] = useMemo(
@@ -545,17 +593,27 @@ export function TripTicketsPageView({ initialData }: TripTicketsPageViewProps) {
               )}
               <div className="min-w-0 space-y-1">
                 <div className={isConnected ? "pl-3.5 min-w-0 space-y-1" : "min-w-0 space-y-1"}>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      startRouteProgress();
-                      router.push(r.primaryHref);
-                    }}
-                    className="font-bold text-xs sm:text-sm text-primary hover:underline tracking-wide text-left cursor-pointer truncate block"
-                  >
-                    {r.identifier}
-                  </button>
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    {isRowUnread(r) && (
+                      <span
+                        className="size-2 rounded-full bg-primary shrink-0 animate-pulse"
+                        title="New / Untouched Request"
+                        aria-label="New unread request"
+                      />
+                    )}
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        markQueueViewed([r.id]);
+                        startRouteProgress();
+                        router.push(r.primaryHref);
+                      }}
+                      className="font-bold text-xs sm:text-sm text-primary hover:underline tracking-wide text-left cursor-pointer truncate block"
+                    >
+                      {r.identifier}
+                    </button>
+                  </div>
                   <p className="font-mono text-[11px] text-muted-foreground truncate max-w-full">
                     {r.secondaryRef}
                   </p>
@@ -616,6 +674,7 @@ export function TripTicketsPageView({ initialData }: TripTicketsPageViewProps) {
         id: "travel",
         header: "Travel & Fuel",
         sortValue: (r) => r.travelDateRaw,
+        sortable: true,
         headerClassName: "hidden lg:table-cell",
         className: "hidden lg:table-cell w-[12%]",
         cell: (r) => (
@@ -677,6 +736,7 @@ export function TripTicketsPageView({ initialData }: TripTicketsPageViewProps) {
               size="sm"
               variant={r.statusTab === "for_review" || r.statusTab === "pending_docs" || r.statusTab === "liquidation" ? "default" : "outline"}
               onClick={() => {
+                markQueueViewed([r.id]);
                 startRouteProgress();
                 router.push(r.primaryHref);
               }}
@@ -688,7 +748,7 @@ export function TripTicketsPageView({ initialData }: TripTicketsPageViewProps) {
         ),
       },
     ],
-    [router]
+    [router, isRowUnread, markQueueViewed]
   );
 
   const rowActions: DataGridRowAction<UnifiedQueueRow>[] = useMemo(
@@ -699,6 +759,7 @@ export function TripTicketsPageView({ initialData }: TripTicketsPageViewProps) {
         description: "Open the recommended Dispatch, Audit, or Review handler",
         icon: PaperPlaneRight,
         onClick: (r) => {
+          markQueueViewed([r.id]);
           startRouteProgress();
           router.push(r.primaryHref);
         },
@@ -709,6 +770,7 @@ export function TripTicketsPageView({ initialData }: TripTicketsPageViewProps) {
         description: "View full travel purpose, attachments, itinerary stops, and audit trail",
         icon: Eye,
         onClick: (r) => {
+          markQueueViewed([r.id]);
           startRouteProgress();
           router.push(r.detailsHref);
         },
@@ -778,7 +840,7 @@ export function TripTicketsPageView({ initialData }: TripTicketsPageViewProps) {
         },
       },
     ],
-    [router, handleCompleteTrip]
+    [router, handleCompleteTrip, markQueueViewed]
   );
 
   const STATUS_TABS: { id: QueueStatusTab; label: string; count: number }[] = [
@@ -867,6 +929,27 @@ export function TripTicketsPageView({ initialData }: TripTicketsPageViewProps) {
               </div>
 
               <div className="w-44">
+                <Select
+                  value={sortOption}
+                  items={SORT_FILTER_ITEMS}
+                  onValueChange={(val) => {
+                    if (val) setSortOption(val as QueueSortOption);
+                  }}
+                >
+                  <SelectTrigger className="h-9 text-xs bg-background">
+                    <SelectValue placeholder="Sort: Newest First" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {SORT_FILTER_ITEMS.map((item) => (
+                      <SelectItem key={item.value} value={item.value} className="text-xs">
+                        {item.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="w-40">
                 <DatePicker
                   value={travelDateFilter}
                   onChange={setTravelDateFilter}
@@ -875,7 +958,21 @@ export function TripTicketsPageView({ initialData }: TripTicketsPageViewProps) {
                 />
               </div>
 
-              {(searchQuery || channelFilter !== "all" || travelDateFilter) && (
+              {unseenPendingIds.length > 0 && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => markQueueViewed(unseenPendingIds)}
+                  className="h-9 px-3 text-xs font-semibold border-primary/30 bg-primary/5 text-primary hover:bg-primary/10 cursor-pointer gap-1.5"
+                >
+                  <span className="size-2 rounded-full bg-primary" />
+                  <span>{unseenPendingIds.length} New</span>
+                  <span className="text-muted-foreground font-normal">&bull; Mark seen</span>
+                </Button>
+              )}
+
+              {(searchQuery || channelFilter !== "all" || travelDateFilter || sortOption !== "newest") && (
                 <Button
                   type="button"
                   variant="ghost"
@@ -884,6 +981,7 @@ export function TripTicketsPageView({ initialData }: TripTicketsPageViewProps) {
                     setSearchQuery("");
                     setChannelFilter("all");
                     setTravelDateFilter("");
+                    setSortOption("newest");
                   }}
                   className="h-9 px-2.5 text-xs font-semibold text-primary cursor-pointer"
                 >
@@ -898,6 +996,14 @@ export function TripTicketsPageView({ initialData }: TripTicketsPageViewProps) {
           data={filteredRows}
           columns={columns}
           getRowKey={(r) => r.id}
+          getRowClassName={(r) =>
+            isRowUnread(r)
+              ? "bg-blue-50/85 dark:bg-primary/15 hover:bg-blue-100/70 dark:hover:bg-primary/20 shadow-[inset_3px_0_0_0_hsl(var(--primary))]"
+              : ""
+          }
+          onRowClick={(r) => {
+            if (isRowUnread(r)) markQueueViewed([r.id]);
+          }}
           hideToolbar
           borderless
           pageSize={25}

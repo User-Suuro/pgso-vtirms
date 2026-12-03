@@ -115,6 +115,9 @@ export function DriverPwaBridge({ userId, portalData }: DriverPwaBridgeProps) {
 
   const handleSyncNow = useCallback(async () => {
     if (!isOnline || queue.length === 0 || isSyncing) return;
+    const hadCompletedLog = queue.some(
+      (item) => item.type === "submit_field_log" && item.payload.markCompleted
+    );
     setIsSyncing(true);
     try {
       const result = await syncOfflineDriverQueue(userId);
@@ -122,6 +125,14 @@ export function DriverPwaBridge({ userId, portalData }: DriverPwaBridgeProps) {
         toast.success("Offline Data Synced", {
           description: `Uploaded ${result.syncedCount} queued trip update(s) to PGSO.`,
         });
+        if (
+          hadCompletedLog &&
+          typeof window !== "undefined" &&
+          window.location.pathname.includes("/driver/trips/") &&
+          window.location.pathname.endsWith("/log")
+        ) {
+          router.push("/driver");
+        }
         router.refresh();
       }
       if (result.failedCount > 0) {
@@ -132,7 +143,7 @@ export function DriverPwaBridge({ userId, portalData }: DriverPwaBridgeProps) {
     } finally {
       setIsSyncing(false);
     }
-  }, [isOnline, queue.length, isSyncing, userId, router]);
+  }, [isOnline, queue, isSyncing, userId, router]);
 
   useEffect(() => {
     if (!isOnline || queue.length === 0 || isSyncing) return;

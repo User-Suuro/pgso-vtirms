@@ -56,3 +56,25 @@ export const systemSettingsSchema = z.object({
 });
 
 export type SystemSettingsFormData = z.infer<typeof systemSettingsSchema>;
+
+export const emailSettingsSchema = z.object({
+  smtpUser: z
+    .string()
+    .trim()
+    .min(5, "Enter the official sender Gmail address")
+    .max(120, "Sender email address is too long")
+    .email("Enter a valid email address (e.g. pgso.camnorte20@gmail.com)"),
+  smtpFromName: z
+    .string()
+    .trim()
+    .min(2, "Enter a sender display name (e.g. PGSO-VTIRMS)")
+    .max(60, "Sender display name cannot exceed 60 characters"),
+  smtpPass: z
+    .string()
+    .trim()
+    .max(100, "App password is too long")
+    .optional()
+    .or(z.literal("")),
+});
+
+export type EmailSettingsFormData = z.infer<typeof emailSettingsSchema>;

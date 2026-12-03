@@ -1,12 +1,17 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { MagnifyingGlass, Bell } from "@phosphor-icons/react/dist/ssr";
 import {
+  useNotificationSoundEnabled,
   useReadNotificationIds,
   useRecentSearches,
 } from "@/lib/user-preferences";
+import {
+  playNotificationChime,
+  primeNotificationAudio,
+} from "@/lib/notification-sound";
 import { LogoutConfirmationModal } from "@/components/shared/logout-confirmation-modal";
 import { UserProfileMenu } from "@/components/layout/user-profile-menu";
 import { NotificationDrawer } from "@/components/layout/notification-drawer";
@@ -50,8 +55,93 @@ export function TopHeader({
   const isDriverRole = user.roleKey === "driver";
   const userStorageKey = user.employeeId || user.email || user.name;
   const [readIds, markAsRead] = useReadNotificationIds(userStorageKey);
+  const [isSoundEnabled, setSoundEnabled] = useNotificationSoundEnabled();
+  const [polledNotifications, setPolledNotifications] =
+    useState<AppNotificationItem[] | null>(null);
+  const [prevPropNotifications, setPrevPropNotifications] =
+    useState<AppNotificationItem[]>(notifications);
+
+  if (prevPropNotifications !== notifications) {
+    setPrevPropNotifications(notifications);
+    setPolledNotifications(null);
+  }
+
+  const liveNotifications = polledNotifications ?? notifications;
+
   const { recentSearches, addRecentSearch, removeRecentSearch } =
     useRecentSearches(userStorageKey);
+
+  // Track notification IDs already seen in this session so we only chime on brand-new arrivals
+  const knownNotifIdsRef = useRef<Set<string> | null>(null);
+  const readIdsRef = useRef<string[]>(readIds);
+  const soundEnabledRef = useRef<boolean>(isSoundEnabled);
+
+  useEffect(() => {
+    readIdsRef.current = readIds;
+  }, [readIds]);
+
+  useEffect(() => {
+    soundEnabledRef.current = isSoundEnabled;
+  }, [isSoundEnabled]);
+
+  // Prime Web Audio on first user interaction
+  useEffect(() => {
+    return primeNotificationAudio();
+  }, []);
+
+  // Detect brand-new unread notifications arriving on navigation/refresh or polling
+  useEffect(() => {
+    if (knownNotifIdsRef.current === null) {
+      knownNotifIdsRef.current = new Set(liveNotifications.map((n) => n.id));
+      return;
+    }
+    const readSet = new Set(readIdsRef.current);
+    const hasBrandNew = liveNotifications.some(
+      (n) => !knownNotifIdsRef.current!.has(n.id) && !readSet.has(n.id)
+    );
+    for (const n of liveNotifications) {
+      knownNotifIdsRef.current.add(n.id);
+    }
+    if (hasBrandNew && soundEnabledRef.current) {
+      playNotificationChime();
+    }
+  }, [liveNotifications]);
+
+  // Background polling (every 25s while visible + on tab focus) for real-time bell updates & sound
+  useEffect(() => {
+    let active = true;
+
+    const pollNotifications = async () => {
+      if (typeof document !== "undefined" && document.hidden) return;
+      try {
+        const res = await fetch("/api/notifications", {
+          method: "GET",
+          credentials: "same-origin",
+          cache: "no-store",
+        });
+        if (!res.ok || !active) return;
+        const payload = (await res.json()) as {
+          notifications?: AppNotificationItem[];
+        };
+        if (!Array.isArray(payload.notifications) || !active) return;
+        setPolledNotifications(payload.notifications);
+      } catch {
+        // Ignore transient offline/polling failures
+      }
+    };
+
+    const intervalId = window.setInterval(pollNotifications, 25000);
+    const handleFocus = () => {
+      void pollNotifications();
+    };
+    window.addEventListener("focus", handleFocus);
+
+    return () => {
+      active = false;
+      window.clearInterval(intervalId);
+      window.removeEventListener("focus", handleFocus);
+    };
+  }, []);
 
   useEffect(() => {
     if (isDriverRole) return;
@@ -66,12 +156,12 @@ export function TopHeader({
   }, [isDriverRole]);
 
   const unreadCount = useMemo(() => {
-    if (notifications.length === 0 && typeof notificationCount === "number") {
+    if (liveNotifications.length === 0 && typeof notificationCount === "number") {
       return notificationCount;
     }
     const readSet = new Set(readIds);
-    return notifications.filter((item) => !readSet.has(item.id)).length;
-  }, [notifications, readIds, notificationCount]);
+    return liveNotifications.filter((item) => !readSet.has(item.id)).length;
+  }, [liveNotifications, readIds, notificationCount]);
 
   return (
     <header
@@ -161,9 +251,14 @@ export function TopHeader({
       <NotificationDrawer
         open={isNotifOpen}
         onOpenChange={setIsNotifOpen}
-        notifications={notifications}
+        notifications={liveNotifications}
         readIds={readIds}
         onMarkRead={markAsRead}
+        isSoundEnabled={isSoundEnabled}
+        onToggleSound={(next) => {
+          setSoundEnabled(next);
+          if (next) playNotificationChime();
+        }}
       />
 
       <LogoutConfirmationModal

@@ -384,6 +384,10 @@ if not exist "drizzle.config.ts" (
   goto :step_5_build
 )
 
+if exist "scripts\add-trip-ticket-doc-columns.ts" (
+  bun run scripts/add-trip-ticket-doc-columns.ts >nul 2>&1
+)
+
 set "DZ_CHK_LOG=%TEMP%\vtirms_dz_chk_%RANDOM%.tmp"
 bunx drizzle-kit check >"%DZ_CHK_LOG%" 2>&1
 if errorlevel 1 (

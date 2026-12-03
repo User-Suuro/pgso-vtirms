@@ -14,6 +14,8 @@ export const PREFERENCE_KEYS = {
   READ_NOTIFICATIONS_PREFIX: "vtirms_pref_read_notif_",
   RECENT_SEARCHES_PREFIX: "vtirms_pref_recent_search_",
   HIDDEN_SEARCH_CATEGORIES_PREFIX: "vtirms_pref_hidden_search_cats_",
+  VIEWED_QUEUE_PREFIX: "vtirms_pref_viewed_queue_",
+  NOTIF_SOUND_ENABLED: "vtirms_pref_notif_sound_enabled",
 } as const;
 
 const preferenceListeners = new Set<() => void>();
@@ -439,4 +441,82 @@ export function useHiddenSearchCategories(userKey: string): {
     toggleCategory,
     resetCategories,
   };
+}
+
+const EMPTY_VIEWED_QUEUE: string[] = [];
+const viewedQueueCache = new Map<string, { raw: string; ids: string[] }>();
+
+function getStoredViewedQueueIds(scopeKey: string): string[] {
+  if (typeof window === "undefined" || !scopeKey) {
+    return EMPTY_VIEWED_QUEUE;
+  }
+  try {
+    const storageKey = `${PREFERENCE_KEYS.VIEWED_QUEUE_PREFIX}${scopeKey}`;
+    const raw = window.localStorage.getItem(storageKey) || "";
+    const cached = viewedQueueCache.get(storageKey);
+    if (cached && cached.raw === raw) {
+      return cached.ids;
+    }
+    if (!raw) {
+      viewedQueueCache.set(storageKey, { raw: "", ids: EMPTY_VIEWED_QUEUE });
+      return EMPTY_VIEWED_QUEUE;
+    }
+    const parsed = JSON.parse(raw);
+    const ids = Array.isArray(parsed)
+      ? parsed.filter((x): x is string => typeof x === "string")
+      : EMPTY_VIEWED_QUEUE;
+    viewedQueueCache.set(storageKey, { raw, ids });
+    return ids;
+  } catch {
+    return EMPTY_VIEWED_QUEUE;
+  }
+}
+
+export function markQueueIdsViewed(ids: string[], scopeKey = "ttp"): void {
+  if (typeof window === "undefined" || !scopeKey || ids.length === 0) return;
+  const existing = getStoredViewedQueueIds(scopeKey);
+  const merged = Array.from(new Set([...existing, ...ids])).slice(-300);
+  setStorageItem(`${PREFERENCE_KEYS.VIEWED_QUEUE_PREFIX}${scopeKey}`, merged);
+}
+
+/**
+ * React 19 hook tracking which incoming TTP queue requests have been opened/viewed.
+ */
+export function useViewedQueueIds(scopeKey = "ttp"): [string[], (ids: string[]) => void] {
+  const viewedIds = useSyncExternalStore(
+    subscribePreferences,
+    () => getStoredViewedQueueIds(scopeKey),
+    () => EMPTY_VIEWED_QUEUE
+  );
+
+  const markViewed = useCallback(
+    (ids: string[]) => {
+      markQueueIdsViewed(ids, scopeKey);
+    },
+    [scopeKey]
+  );
+
+  return [viewedIds, markViewed];
+}
+
+function getStoredNotifSoundEnabled(): boolean {
+  if (typeof window === "undefined") return true;
+  return getStorageItem<boolean>(PREFERENCE_KEYS.NOTIF_SOUND_ENABLED, true);
+}
+
+/**
+ * React 19 hook controlling whether live notification chimes are enabled.
+ */
+export function useNotificationSoundEnabled(): [boolean, (enabled: boolean) => void] {
+  const enabled = useSyncExternalStore(
+    subscribePreferences,
+    getStoredNotifSoundEnabled,
+    () => true
+  );
+
+  const setEnabled = useCallback((next: boolean) => {
+    setStorageItem(PREFERENCE_KEYS.NOTIF_SOUND_ENABLED, next);
+  }, []);
+
+  return [enabled, setEnabled];
 }

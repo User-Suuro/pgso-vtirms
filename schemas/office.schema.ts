@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { isValidPersonName, isValidPhoneNumber } from "@/lib/validation-patterns";
+import { isValidPersonName } from "@/lib/validation-patterns";
 
 export const officeSchema = z.object({
   officeName: z
@@ -23,14 +23,15 @@ export const officeSchema = z.object({
     .trim()
     .max(50, { message: "Department head name cannot exceed 50 characters" })
     .refine(isValidPersonName, {
-      message: "Enter contact person's full name (First and Last name)",
+      message: "Enter department head's full name (First and Last name)",
     }),
   contactNumber: z
     .string()
     .trim()
-    .refine(isValidPhoneNumber, {
-      message: "Enter a valid phone number (e.g. 054-721-0003 or 0919-552-0001)",
-    }),
+    .min(3, {
+      message: "Enter a contact number, Messenger name, or contact person (minimum 3 characters)",
+    })
+    .max(50, { message: "Contact number / person cannot exceed 50 characters" }),
   description: z
     .string()
     .max(140, { message: "Description must be 140 characters or less" })
