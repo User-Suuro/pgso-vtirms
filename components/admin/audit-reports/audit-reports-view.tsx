@@ -15,7 +15,9 @@ export function AuditReportsView({ events, isLoading = false }: AuditReportsView
     <div className="space-y-6">
       <AuditHeader />
       <AuditKpis events={events} isLoading={isLoading} />
-      <AuditTable events={events} isLoading={isLoading} />
+      <div id="audit-logs-table">
+        <AuditTable events={events} isLoading={isLoading} />
+      </div>
     </div>
   );
 }

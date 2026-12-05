@@ -248,8 +248,8 @@
 
 @media print {
   @page {
-    size: auto;
-    margin: 8mm;
+    size: A4 portrait;
+    margin: 6mm;
   }
 
   body {
@@ -257,5 +257,40 @@
     color: #0f172a !important;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
+  }
+
+  .print-carousel-track {
+    display: block !important;
+    transform: none !important;
+    gap: 0 !important;
+  }
+
+  .print-carousel-slide {
+    width: 100% !important;
+    max-width: 100% !important;
+    transform: none !important;
+    opacity: 1 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .a4-tt-sheet {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-height: 274mm !important;
+    border: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    padding: 6mm !important;
+  }
+
+  .a4-ris-sheet {
+    width: 100% !important;
+    max-width: 100% !important;
+    height: 276mm !important;
+    grid-template-rows: 50% 50% !important;
+    border: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
   }
 }

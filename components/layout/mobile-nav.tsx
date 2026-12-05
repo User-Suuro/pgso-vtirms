@@ -26,10 +26,14 @@ interface MobileNavProps {
 
 const NAV_ICONS: Record<string, Icon> = {
   "Dashboard": SquaresFour,
+  "Users": Users,
   "User Management": Users,
   "Requester Office Management": Buildings,
+  "Drivers": UserCheck,
   "Driver Management": UserCheck,
+  "Vehicles": Car,
   "Vehicle Management": Car,
+  "Trips": FileText,
   "Trip Tickets": FileText,
   "Insurance & Registration": ShieldWarning,
   "Registration & Insurance": ShieldWarning,

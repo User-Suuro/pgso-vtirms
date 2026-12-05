@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect } from "react";
 import type { FieldValues, Path, UseFormReturn } from "react-hook-form";
 
 /** Collects dotted paths of every field-level error (skips the form-level `root` bucket). */
@@ -22,36 +22,50 @@ function getFieldRank(path: string, mountedNames: string[]): number {
   return index === -1 ? Number.MAX_SAFE_INTEGER : index;
 }
 
+/** Smoothly scrolls the first invalid input into view and focuses it. */
+export function scrollToInvalidField(path?: string) {
+  if (typeof document === "undefined") return;
+  const selector = path
+    ? `[name="${CSS.escape(path)}"], [data-field-path="${CSS.escape(path)}"], [aria-invalid="true"]`
+    : '[aria-invalid="true"]';
+  const el = document.querySelector<HTMLElement>(selector);
+  if (!el) return;
+  el.scrollIntoView({ behavior: "smooth", block: "center" });
+  if (typeof el.focus === "function") {
+    try {
+      el.focus({ preventScroll: true });
+    } catch {
+      el.focus();
+    }
+  }
+}
+
 /**
- * Keeps a React Hook Form instance to a single visible error: the first invalid field
- * in visual order. Hidden errors are re-validated once the visible one is fixed, so the
- * next problem surfaces one at a time.
+ * Keeps a React Hook Form instance to a single visible error (the first invalid field
+ * in visual order), never re-validates prematurely while typing, and auto-scrolls
+ * directly to the invalid field when validation fails on submit/proceed.
  */
 export function useSingleFormError<TFieldValues extends FieldValues>(
   form: UseFormReturn<TFieldValues>
 ) {
   const errorKey = collectErrorPaths(form.formState.errors).join("|");
-  const hiddenPathsRef = useRef<string[]>([]);
 
   useLayoutEffect(() => {
     const errorPaths = errorKey ? errorKey.split("|") : [];
+    if (errorPaths.length === 0) return;
 
-    if (errorPaths.length > 1) {
-      const mountedNames = Array.from(form.control._names.mount);
-      const [visiblePath, ...hiddenPaths] = [...errorPaths].sort(
-        (a, b) => getFieldRank(a, mountedNames) - getFieldRank(b, mountedNames)
-      );
-      hiddenPathsRef.current = Array.from(
-        new Set([...hiddenPathsRef.current, ...hiddenPaths])
-      ).filter((path) => path !== visiblePath);
+    const mountedNames = Array.from(form.control._names.mount);
+    const [visiblePath, ...hiddenPaths] = [...errorPaths].sort(
+      (a, b) => getFieldRank(a, mountedNames) - getFieldRank(b, mountedNames)
+    );
+
+    if (hiddenPaths.length > 0) {
       form.clearErrors(hiddenPaths as Path<TFieldValues>[]);
-      return;
     }
 
-    if (errorPaths.length === 0 && hiddenPathsRef.current.length > 0) {
-      const pendingPaths = hiddenPathsRef.current;
-      hiddenPathsRef.current = [];
-      void form.trigger(pendingPaths as Path<TFieldValues>[]);
-    }
+    const timer = window.setTimeout(() => {
+      scrollToInvalidField(visiblePath);
+    }, 30);
+    return () => window.clearTimeout(timer);
   }, [errorKey, form]);
 }

@@ -12,10 +12,6 @@ interface VehicleSpecsCardProps {
 }
 
 export function VehicleSpecsCard({ vehicle, onViewDetails }: VehicleSpecsCardProps) {
-  const formattedOdometer = vehicle.odometerKm
-    ? `${vehicle.odometerKm.toLocaleString()} km`
-    : "0 km";
-
   const fuelDisplay = vehicle.fuelType || "Diesel";
 
   const balanceDisplay = vehicle.fuelBalanceLiters
@@ -83,19 +79,12 @@ export function VehicleSpecsCard({ vehicle, onViewDetails }: VehicleSpecsCardPro
           </div>
 
           <div className="flex items-center justify-between py-2 gap-2">
-            <span className="text-muted-foreground font-medium">Fuel Classification:</span>
+            <span className="text-muted-foreground font-medium">Fuel Type:</span>
             <span className="font-bold text-foreground text-right">{fuelDisplay}</span>
           </div>
 
           <div className="flex items-center justify-between py-2 gap-2">
-            <span className="text-muted-foreground font-medium">Current Odometer:</span>
-            <span className="font-bold font-mono text-foreground text-sm text-right">
-              {formattedOdometer}
-            </span>
-          </div>
-
-          <div className="flex items-center justify-between py-2 gap-2">
-            <span className="text-muted-foreground font-medium">Fuel Balance:</span>
+            <span className="text-muted-foreground font-medium">Tank Balance:</span>
             <span className="font-bold font-mono text-foreground text-right">
               {balanceDisplay}
             </span>

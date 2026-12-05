@@ -335,10 +335,10 @@ export function UserTableSection({
             </div>
             <div>
               <CardTitle className="text-base font-semibold text-foreground">
-                User Accounts Directory
+                User Accounts
               </CardTitle>
               <p className="text-xs text-muted-foreground">
-                Registered provincial fleet users, department liaisons, and dispatchers
+                All registered users and their assigned offices.
               </p>
             </div>
           </div>

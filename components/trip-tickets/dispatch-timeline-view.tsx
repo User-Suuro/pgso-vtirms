@@ -33,11 +33,11 @@ export function DispatchTimelineView({
               <Calendar className="size-5" />
             </div>
             <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
-              Trip Tickets Dispatch Calendar
+              Trip Dispatch Calendar
             </h1>
           </div>
           <p className="text-xs sm:text-sm text-muted-foreground mt-1">
-            Calendar view of scheduled and active Trip Tickets across Hours (Day), Week, and Month views.
+            Calendar of scheduled and active trips by Hours, Week, and Month.
           </p>
         </div>
 
@@ -47,7 +47,7 @@ export function DispatchTimelineView({
             className="h-10 px-4 rounded-lg border border-border bg-card hover:bg-muted text-foreground font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-2 shadow-2xs transition-colors"
           >
             <ListBullets className="size-4 text-primary" />
-            <span>Trip Tickets Queue</span>
+            <span>View All Trips</span>
           </Link>
           <Link
             href="/trip-tickets/new"

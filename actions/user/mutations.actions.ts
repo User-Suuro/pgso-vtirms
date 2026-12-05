@@ -164,7 +164,7 @@ export async function provisionUserAction(
       };
     }
 
-    if (validRole === "ro" && isOfficeHead) {
+    if (validRole === "ro") {
       const existingHead = await db.query.users.findFirst({
         where: (users, { and, eq }) =>
           and(
@@ -173,10 +173,22 @@ export async function provisionUserAction(
             eq(users.isActive, true)
           ),
       });
-      if (existingHead) {
+
+      if (isOfficeHead && existingHead) {
         return {
           success: false,
           error: `${capitolOffice} already has an active Department Office Head (${existingHead.fullName}). Only one active Head is permitted per office.`,
+        };
+      }
+
+      if (!isOfficeHead && !existingHead) {
+        return {
+          success: false,
+          error: `${capitolOffice} does not have an active Department Office Head yet. Create the Office Head account first before adding regular Requesting Office (RO) staff.`,
+          fieldError: {
+            field: "roleId",
+            message: "Create the Department Office Head account first before adding regular RO staff.",
+          },
         };
       }
     }

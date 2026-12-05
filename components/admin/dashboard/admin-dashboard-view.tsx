@@ -73,39 +73,47 @@ export function AdminDashboardView({
   const gasRate = settings?.fuelPriceGasoline ?? DEFAULT_FUEL_PRICE_GASOLINE;
   const kpis: KpiItem[] = [
     {
-      label: "Active Dispatches",
+      label: "Active Trips",
       value: String(stats.activeDispatches),
       description:
         stats.activeDispatches > 0
-          ? `${stats.activeDispatches} missions in transit`
-          : "No active missions in transit",
+          ? `${stats.activeDispatches} trip(s) currently on the road`
+          : "No active trips right now",
+      href: "/trip-tickets",
       icon: NavigationArrow,
       hasIconBox: true,
     },
     {
-      label: "Requester Offices",
+      label: "Capitol Offices",
       value: String(stats.totalOffices),
       description:
         stats.totalOffices > 0
           ? `${stats.totalOffices} registered requesting offices`
-          : "No requester offices registered",
+          : "No requesting offices yet",
+      href: "/users?tab=offices",
       icon: Buildings,
       hasIconBox: true,
     },
     {
-      label: "LTO / GSIS Renewal Alerts",
+      label: "LTO & GSIS Alerts",
       value: String(stats.pendingAlerts),
-      description: "No pending compliance alerts",
+      description:
+        stats.pendingAlerts > 0
+          ? `${stats.pendingAlerts} vehicle(s) expiring or expired`
+          : "All vehicles up to date",
+      href: "/vehicles",
       icon: Warning,
+      isAlert: stats.pendingAlerts > 0,
       hasIconBox: true,
     },
     {
-      label: "Total Provisioned Users",
+      label: "User Accounts",
       value: String(stats.totalUsers),
       description:
         stats.totalUsers > 0
-          ? `${stats.totalUsers} registered provincial accounts`
-          : "No staff provisioned yet",
+          ? `${stats.totalUsers} registered staff accounts`
+          : "No user accounts yet",
+      href: "/users",
       icon: Users,
       hasIconBox: true,
     },

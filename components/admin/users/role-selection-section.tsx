@@ -22,7 +22,6 @@ import { Button } from "@/components/ui/button";
 import { RoleCard } from "./role-card";
 import { DEFAULT_ROLES, type RoleOption } from "@/types/user.types";
 import type { UserProvisioningFormData } from "@/schemas/user-provisioning.schema";
-import { toast } from "@/lib/toast";
 
 interface RoleSelectionSectionProps {
   roles?: RoleOption[];
@@ -81,22 +80,34 @@ export function RoleSelectionSection({
     }
   }, [selectedOffice, isPgso, isExecutiveOffice, hasSelectedOffice, setValue, getValues]);
 
-  // Clear isOfficeHead whenever office changes or role switches away from 'ro'
-  useEffect(() => {
-    if (selectedRole !== "ro" && getValues("isOfficeHead")) {
-      setValue("isOfficeHead", false);
-    }
-  }, [selectedRole, setValue, getValues]);
-
-  useEffect(() => {
-    if (getValues("isOfficeHead")) {
-      setValue("isOfficeHead", false);
-    }
-  }, [selectedOffice, setValue, getValues]);
-
   const existingHeadName = hasSelectedOffice
     ? activeHeadByOffice[selectedOffice] || ""
     : "";
+  const mustBeOfficeHead =
+    selectedRole === "ro" && hasSelectedOffice && !existingHeadName;
+
+  // Enforce RO Head First rule:
+  // - If role is not 'ro', isOfficeHead must be false.
+  // - If role is 'ro' and the office has NO active head yet, automatically assign & lock isOfficeHead = true.
+  // - If role is 'ro' and the office already has an active head, force isOfficeHead = false.
+  useEffect(() => {
+    if (selectedRole !== "ro") {
+      if (getValues("isOfficeHead")) {
+        setValue("isOfficeHead", false);
+      }
+      return;
+    }
+
+    if (!hasSelectedOffice) return;
+
+    if (!existingHeadName) {
+      if (!getValues("isOfficeHead")) {
+        setValue("isOfficeHead", true);
+      }
+    } else if (getValues("isOfficeHead")) {
+      setValue("isOfficeHead", false);
+    }
+  }, [selectedRole, selectedOffice, hasSelectedOffice, existingHeadName, setValue, getValues]);
 
   return (
     <section className="space-y-4 pt-5 border-t border-border">
@@ -143,19 +154,25 @@ export function RoleSelectionSection({
             </FormControl>
 
             {selectedRole === "ro" && hasSelectedOffice && (
-              <div className="p-3.5 rounded-xl border border-border bg-muted/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div
+                className={`p-3.5 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                  mustBeOfficeHead
+                    ? "border-primary/40 bg-primary/5"
+                    : "border-border bg-muted/20"
+                }`}
+              >
                 <div className="flex items-start gap-2.5">
                   <UserCheck className="size-4 text-primary shrink-0 mt-0.5" />
                   <div className="space-y-0.5">
                     <p className="text-xs font-semibold text-foreground">
-                      Department Office Head Role (1 active Head per office)
+                      {mustBeOfficeHead
+                        ? "Department Office Head Required (First RO Account)"
+                        : "Department Office Head Role (1 active Head per office)"}
                     </p>
                     <p className="text-[11px] text-muted-foreground">
                       {existingHeadName
-                        ? `Active Head: ${existingHeadName}`
-                        : isOfficeHead
-                        ? `Selected as Office Head for ${selectedOffice} (click Provision Account to save)`
-                        : "No active Department Head assigned"}
+                        ? `Active Head: ${existingHeadName}. Additional RO accounts for this office are created as regular RO Staff.`
+                        : `No active Office Head exists for ${selectedOffice} yet. The first RO account for an office must be the Office Head before adding regular RO staff.`}
                     </p>
                   </div>
                 </div>
@@ -169,9 +186,7 @@ export function RoleSelectionSection({
                 >
                   {existingHeadName
                     ? "Office Head Assigned"
-                    : isOfficeHead
-                    ? "Office Head ✓"
-                    : "Assign Office Head"}
+                    : "Required: Office Head ✓"}
                 </Button>
               </div>
             )}
@@ -196,12 +211,14 @@ export function RoleSelectionSection({
             {existingHeadName ? (
               <p>
                 <strong className="text-foreground">{selectedOffice}</strong> already has an active Office Head (
-                <strong className="text-foreground">{existingHeadName}</strong>). Only one active Office Head is permitted per Capitol office.
+                <strong className="text-foreground">{existingHeadName}</strong>). Only one active Office Head is permitted per Capitol office. This new account will be created as regular RO Staff.
               </p>
             ) : (
               <p>
-                Designating this account as Department Office Head unlocks the{" "}
-                <strong className="text-foreground">For My Approval</strong> sign-off queue and date-ranged Acting OIC delegation.
+                <strong className="text-foreground">{selectedOffice}</strong> does not have an active Office Head yet. System policy requires the{" "}
+                <strong className="text-foreground">first Requesting Office (RO) account</strong> for an office to be the{" "}
+                <strong className="text-foreground">Department Office Head</strong> (unlocking the{" "}
+                <strong className="text-foreground">For My Approval</strong> sign-off queue and Acting OIC delegation) before regular RO staff accounts can be created.
               </p>
             )}
           </div>
@@ -214,36 +231,7 @@ export function RoleSelectionSection({
               onClick={() => setIsHeadModalOpen(false)}
               className="h-9 px-4 text-xs font-semibold cursor-pointer"
             >
-              Close
-            </Button>
-            {!existingHeadName && isOfficeHead && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  setValue("isOfficeHead", false);
-                  setIsHeadModalOpen(false);
-                }}
-                className="h-9 px-4 text-xs font-semibold text-destructive cursor-pointer"
-              >
-                Remove Head Role
-              </Button>
-            )}
-            <Button
-              type="button"
-              size="sm"
-              disabled={Boolean(existingHeadName)}
-              onClick={() => {
-                setValue("isOfficeHead", true);
-                setIsHeadModalOpen(false);
-                toast.info("Office Head role selected on form", {
-                  description: `Click Provision Account below to create and save this user as ${selectedOffice} Office Head.`,
-                });
-              }}
-              className="h-9 px-4 text-xs font-semibold cursor-pointer"
-            >
-              {existingHeadName ? "Head Already Assigned" : "Assign as Office Head"}
+              Got it
             </Button>
           </DialogFooter>
         </DialogContent>

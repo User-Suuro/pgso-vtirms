@@ -1,145 +1,235 @@
 "use client";
 
+import { useState } from "react";
 import { useFormContext } from "react-hook-form";
-import { ArrowLeft, Check, PencilSimple } from "@phosphor-icons/react/dist/ssr";
+import {
+  ArrowLeft,
+  Check,
+  Eye,
+  FileText,
+  GasPump,
+  PencilSimple,
+  Ticket,
+} from "@phosphor-icons/react/dist/ssr";
 import { Button } from "@/components/ui/button";
-import { formatDate } from "@/lib/format-date";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { DocumentCoverCarousel } from "@/components/shared/document-cover-carousel";
+import { TravelOrderPreviewSheet } from "@/components/trip-tickets/print/travel-order-preview-sheet";
+import { InteractiveTripTicketSheet } from "@/components/trip-tickets/shared/interactive-trip-ticket-sheet";
+import {
+  InteractiveRisSheet,
+  type RisSlipUnitItem,
+} from "@/components/trip-tickets/shared/interactive-ris-sheet";
+import { formatDate, formatTime } from "@/lib/format-date";
+import type { UploadedScanMeta } from "@/components/trip-tickets/new/walkin-wizard-types";
 import type { RoNewRequestInput } from "@/schemas/ro-request.schema";
 import type { RoNewRequestOptions } from "@/types/ro.types";
 
 interface Step4ReviewSubmitProps {
   options: RoNewRequestOptions;
   hasToScan: boolean;
+  toScan?: UploadedScanMeta | null;
   isSameToLocked: boolean;
   isSubmitting: boolean;
   isEditing?: boolean;
   onGoToStep: (step: number) => void;
 }
 
+const DOC_TYPE_LABELS: Record<string, string> = {
+  travel_order: "Travel Order",
+  project_proposal: "Project Proposal",
+  request_letter: "Request Letter",
+};
+
 export function Step4ReviewSubmit({
   options,
   hasToScan,
+  toScan,
   isSameToLocked,
   isSubmitting,
   isEditing = false,
   onGoToStep,
 }: Step4ReviewSubmitProps) {
   const { watch, setValue } = useFormContext<RoNewRequestInput>();
+  const [previewModal, setPreviewModal] = useState<"to" | "tt" | "ris" | null>(null);
+  const [previewSlideIdx, setPreviewSlideIdx] = useState(0);
 
   const values = watch();
-  const isDigital = values.approvalMode === "digital";
+  const allVehicles = [...options.officeVehicles, ...(options.poolVehicles || [])];
+  const allDrivers = [...options.officeDrivers, ...(options.poolDrivers || [])];
+
+  const cleanOfficials = values.officials.filter((o) => o.name.trim().length > 0);
+  const requestorName = cleanOfficials[0]?.name || options.userName;
+  const passengerRows = cleanOfficials.slice(1).map((o) => ({
+    name: o.name.trim(),
+    designation: o.designation || "",
+  }));
 
   const unitSummaries =
     values.vehicleSource === "own"
       ? values.ownUnits.map((u, idx) => {
-          const veh = options.officeVehicles.find((v) => v.id === u.vehicleId);
-          const drv = options.officeDrivers.find((d) => d.id === u.driverId);
-          const fuelType = veh?.fuelType || "Diesel";
-          const rate = fuelType.toLowerCase().includes("gas")
-            ? options.gasolineRate
-            : options.dieselRate;
-          const liters = parseFloat(u.fuelLiters) || 0;
+          const veh = allVehicles.find((v) => v.id === u.vehicleId);
+          const drv = allDrivers.find((d) => d.id === u.driverId);
           return {
-            seq: `${options.officeShort}-${options.yearShort}-${String(
-              options.nextSequenceNumber + idx
-            ).padStart(4, "0")}`,
-            vehicleTitle: veh
-              ? `${veh.plateNo} — ${veh.brand} ${veh.model}`
-              : `Office Unit #${idx + 1}`,
-            driverName: drv?.fullName || "No Certified Driver Selected",
-            sourcingLabel: "Permanent (Office Fleet)",
-            fuelType,
-            liters,
-            cost: liters * rate,
+            id: `ro-u-${idx}`,
+            plateNo: veh?.plateNo || `Unit #${idx + 1}`,
+            vehicleModel: veh ? `${veh.brand} ${veh.model}` : "Office Vehicle",
+            driverName: drv?.fullName || "Assigned Driver",
+            fuelType: veh?.fuelType || "Diesel",
+            liters: parseFloat(u.fuelLiters) || 0,
+            litersStr: u.fuelLiters || "",
           };
         })
       : values.vehicleSource === "pool"
         ? values.poolUnits.map((u, idx) => {
-            const veh =
-              values.poolProvision === "driver" && u.vehicleId
-                ? options.officeVehicles.find((v) => v.id === u.vehicleId)
-                : null;
-            const drv =
-              values.poolProvision === "vehicle" && u.driverId
-                ? options.officeDrivers.find((d) => d.id === u.driverId)
-                : null;
-            const liters = parseFloat(u.fuelLiters) || 0;
+            const veh = u.vehicleId ? allVehicles.find((v) => v.id === u.vehicleId) : null;
+            const drv = u.driverId ? allDrivers.find((d) => d.id === u.driverId) : null;
             return {
-              seq: `${options.officeShort}-${options.yearShort}-${String(
-                options.nextSequenceNumber + idx
-              ).padStart(4, "0")}`,
-              vehicleTitle: veh
-                ? `${veh.plateNo} — ${veh.brand} ${veh.model}`
-                : `PGSO Pool (${u.preferredVehicleType || "Van"}, ${
-                    u.seaterCount || 8
-                  }-Seater)`,
-              driverName: drv?.fullName || "PGSO Pool Chauffeur",
-              sourcingLabel:
-                values.poolProvision === "vehicle"
-                  ? "PGSO Pool (Vehicle Only)"
-                  : values.poolProvision === "driver"
-                    ? "PGSO Pool (Driver Only)"
-                    : "PGSO Central Pool",
+              id: `ro-p-${idx}`,
+              plateNo: veh?.plateNo || `PGSO Pool #${idx + 1}`,
+              vehicleModel: veh ? `${veh.brand} ${veh.model}` : "PGSO Pool Vehicle",
+              driverName: drv?.fullName || "PGSO Pool Driver",
               fuelType: veh?.fuelType || "Diesel",
-              liters,
-              cost: liters * options.dieselRate,
+              liters: parseFloat(u.fuelLiters) || 0,
+              litersStr: u.fuelLiters || "",
             };
           })
-        : values.borrowedUnits.map((u, idx) => {
-            const drv =
-              u.driverSource === "own" && u.driverId
-                ? options.officeDrivers.find((d) => d.id === u.driverId)
-                : null;
-            const liters = parseFloat(u.fuelLiters) || 0;
-            return {
-              seq: `${options.officeShort}-${options.yearShort}-${String(
-                options.nextSequenceNumber + idx
-              ).padStart(4, "0")}`,
-              vehicleTitle: `${u.plateNo.toUpperCase()} — ${u.model}`,
-              driverName:
-                u.driverSource === "own"
-                  ? drv?.fullName || "No Certified Driver Selected"
-                  : u.externalDriverName || "External Chauffeur",
-              sourcingLabel: `Borrowed (${u.lendingOffice})`,
-              fuelType: "Diesel",
-              liters,
-              cost: liters * options.dieselRate,
-            };
-          });
+        : values.borrowedUnits.map((u, idx) => ({
+            id: `ro-b-${idx}`,
+            plateNo: u.plateNo ? u.plateNo.toUpperCase() : `Borrowed #${idx + 1}`,
+            vehicleModel: u.model || "External Vehicle",
+            driverName: u.externalDriverName || "External Driver",
+            fuelType: "Diesel",
+            liters: parseFloat(u.fuelLiters) || 0,
+            litersStr: u.fuelLiters || "",
+          }));
 
-  const totalLiters = unitSummaries.reduce((s, u) => s + u.liters, 0);
-  const totalCost = unitSummaries.reduce((s, u) => s + u.cost, 0);
-  const toRefLabel = values.isEmergency
-    ? "FOLLOW-UP TO DUE"
-    : values.travelOrderNo || "TO-2026-PENDING";
+  const totalLiters = unitSummaries.reduce((sum, u) => sum + u.liters, 0);
+  const chargeToCode = values.chargeTo?.trim() || options.officeShort || "PGSO";
+  const docLabel = DOC_TYPE_LABELS[values.documentType || "travel_order"] || "Travel Order";
+
+  const approvingAuthorityText =
+    values.approvingAuthority === "Other"
+      ? values.approvingAuthorityOther?.trim() || "Other"
+      : values.approvingAuthority || "Provincial Administrator";
+
+  const travelDateRange = values.departureDate
+    ? `${formatDate(values.departureDate)}${
+        values.returnDate && values.returnDate !== values.departureDate
+          ? ` – ${formatDate(values.returnDate)}`
+          : ""
+      }`
+    : "—";
+
+  const timeRangeLabel = `${formatTime(values.departureTime || "07:30")} – ${
+    values.returnTimeUponCompletion
+      ? "Upon completion"
+      : formatTime(values.returnTime || "17:00")
+  }`;
+
+  const issuanceDateLabel = values.travelOrderDateIssued
+    ? formatDate(values.travelOrderDateIssued)
+    : values.departureDate
+      ? formatDate(values.departureDate)
+      : "";
+
+  const ttSlides = unitSummaries.map((u, idx) => ({
+    id: `step4-tt-${u.id}`,
+    badgeLabel: `Trip Ticket ${idx + 1} of ${unitSummaries.length} • ${u.plateNo}`,
+    content: (
+      <InteractiveTripTicketSheet
+        readOnly
+        officeName={options.officeName}
+        officeShort={options.officeShort}
+        issuanceDateLabel={issuanceDateLabel}
+        plateNo={u.plateNo}
+        vehicleModel={u.vehicleModel}
+        driverName={u.driverName}
+        fuelType={u.fuelType}
+        fuelLiters={u.litersStr}
+        destination={values.destination?.trim() || "As Authorized (Confidential)"}
+        purpose={values.purpose?.trim() || ""}
+        chargeTo={chargeToCode}
+        requestorName={requestorName}
+        passengers={passengerRows}
+        remarks={values.remarks || ""}
+        headSignatory={options.officeHeadName}
+      />
+    ),
+  }));
+
+  const risChunks: RisSlipUnitItem[][] = [];
+  for (let i = 0; i < unitSummaries.length; i += 2) {
+    risChunks.push(
+      unitSummaries.slice(i, i + 2).map((u) => ({
+        id: `step4-ris-${u.id}`,
+        risNoLabel: "Pending PGSO",
+        plateNo: u.plateNo,
+        vehicleModel: u.vehicleModel,
+        driverName: u.driverName,
+        fuelType: u.fuelType,
+        fuelLiters: u.litersStr,
+        noFuelNeeded: u.liters <= 0,
+      }))
+    );
+  }
+
+  const risSlides = risChunks.map((chunk, idx) => ({
+    id: `step4-ris-page-${idx}`,
+    badgeLabel: `RIS Sheet ${idx + 1} of ${risChunks.length} • ${chunk.map((c) => c.plateNo).join(" & ")}`,
+    content: (
+      <InteractiveRisSheet
+        readOnly
+        officeName={options.officeName}
+        officeCode={options.officeShort || "PGSO"}
+        dateLabel={issuanceDateLabel}
+        destination={values.destination?.trim() || "As Authorized (Confidential)"}
+        purpose={values.purpose?.trim() || ""}
+        chargeTo={chargeToCode}
+        remarks={values.remarks || ""}
+        units={chunk}
+      />
+    ),
+  }));
+
+  const openPreview = (kind: "to" | "tt" | "ris") => {
+    setPreviewSlideIdx(0);
+    setPreviewModal(kind);
+  };
+
+  const isPdfScan = Boolean(toScan?.filename?.toLowerCase().endsWith(".pdf"));
 
   return (
     <section className="space-y-6">
-      {/* 1. Statutory Approval & Submission Protocol */}
-      <div className="space-y-2">
+      {/* 1. Approval Method */}
+      <div className="rounded-xl border border-border bg-card p-5 sm:p-6 shadow-xs space-y-4">
         <div>
-          <label className="text-xs font-bold text-foreground">
-            Statutory Approval &amp; Submission Protocol{" "}
-            <span className="text-destructive">*</span>
-          </label>
-          <p className="text-[11px] text-muted-foreground">
-            Select how your office and authorizing officials will sign and execute this request.
+          <h2 className="text-base font-bold text-foreground">
+            Step 4: Review Summary &amp; Submit
+          </h2>
+          <p className="text-xs text-muted-foreground mt-0.5">
+            Review your Travel Details, Trip Ticket, and Fuel Voucher summaries below. Click Preview Document on any card to inspect the attachment or form before submitting.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {[
             {
               key: "paper" as const,
-              title: "Paper-Based Routing",
+              title: "Paper-Based Signatures",
               badge: "Default",
-              desc: "Print physical slips (Trip Tickets & RIS) with blank signature lines. Routing and wet ink signatures are collected by hand before dispatch.",
+              desc: "Print the Trip Ticket and RIS with signature lines for wet-ink signing.",
             },
             {
               key: "digital" as const,
               title: "Digital Approval",
-              badge: "E-Signatures",
-              desc: "Approvals are completed inside PGSO-VTIRMS first. Once approved by the Office Head and GO / PA, print official vouchers after PGSO issuance.",
+              badge: "In-System",
+              desc: "Route digitally to your Office Head and GO / PA for approval before printing.",
             },
           ].map((item) => {
             const active = values.approvalMode === item.key;
@@ -148,535 +238,356 @@ export function Step4ReviewSubmit({
                 key={item.key}
                 type="button"
                 onClick={() => setValue("approvalMode", item.key)}
-                className={`text-left relative rounded-xl p-5 sm:p-6 cursor-pointer transition-all flex flex-col justify-between min-h-28 ${
+                className={`text-left rounded-xl p-4 cursor-pointer transition-all ${
                   active
-                    ? "border-2 border-primary bg-primary/5 shadow-xs"
-                    : "border border-border bg-card hover:border-primary/40 hover:bg-muted/30"
+                    ? "border-2 border-primary bg-primary/5"
+                    : "border border-border bg-background hover:bg-muted/30"
                 }`}
               >
-                <div>
-                  <div className="flex items-center justify-between mb-2">
-                    <div className="flex items-center gap-2.5">
-                      <span
-                        className={`size-4 rounded-full border-2 flex items-center justify-center shrink-0 ${
-                          active
-                            ? "border-primary bg-primary"
-                            : "border-border bg-card"
-                        }`}
-                      >
-                        {active && <span className="size-1.5 rounded-full bg-white" />}
-                      </span>
-                      <h3 className="text-xs sm:text-sm font-bold text-foreground">
-                        {item.title}
-                      </h3>
-                    </div>
-                    <span
-                      className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded ${
-                        active
-                          ? "text-primary bg-primary/15"
-                          : "text-muted-foreground bg-muted"
-                      }`}
-                    >
-                      {item.badge}
-                    </span>
-                  </div>
-                  <p className="text-xs text-muted-foreground leading-relaxed pl-6">
-                    {item.desc}
-                  </p>
+                <div className="flex items-center justify-between mb-1.5">
+                  <span className="text-xs sm:text-sm font-bold text-foreground">
+                    {item.title}
+                  </span>
+                  <span
+                    className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded ${
+                      active
+                        ? "bg-primary/15 text-primary"
+                        : "bg-muted text-muted-foreground"
+                    }`}
+                  >
+                    {item.badge}
+                  </span>
                 </div>
+                <p className="text-xs text-muted-foreground">{item.desc}</p>
               </button>
             );
           })}
         </div>
       </div>
 
-      {/* 2. Travel Order Summary */}
-      <div className="rounded-xl border border-border bg-card p-5 sm:p-6 shadow-xs space-y-4">
-        <div className="flex items-center justify-between pb-3 border-b border-border gap-3">
-          <div className="flex items-center gap-2.5">
-            <div className="size-8 sm:size-9 rounded-lg bg-emerald-600 text-white flex items-center justify-center font-bold font-mono text-xs sm:text-sm shrink-0">
-              TO
+      {/* 2. Three Summary Cards: TO, TT, RIS */}
+      <div className="grid grid-cols-1 gap-4">
+        {/* Card 1: Travel Order / Supporting Document Summary */}
+        <div className="rounded-xl border border-border bg-card shadow-xs overflow-hidden">
+          <div className="px-5 py-3.5 border-b border-border bg-muted/20 flex items-center justify-between gap-3 flex-wrap">
+            <div className="flex items-center gap-2.5">
+              <div className="size-9 rounded-lg bg-blue-50 text-primary border border-blue-200 dark:bg-blue-500/15 dark:border-blue-500/30 font-bold text-xs flex items-center justify-center shrink-0">
+                TO
+              </div>
+              <div>
+                <h3 className="text-sm font-bold text-foreground">
+                  1. {docLabel} Summary
+                </h3>
+                <p className="text-[11px] text-muted-foreground">
+                  {values.isEmergency
+                    ? "Emergency Trip (Scan to follow)"
+                    : hasToScan && toScan
+                      ? `Attached scan: ${toScan.filename}`
+                      : "Supporting document details"}
+                </p>
+              </div>
             </div>
-            <div>
-              <h3 className="text-xs sm:text-sm font-bold text-foreground">
-                1. Travel Order (TO) Summary
-              </h3>
-              <p className="text-[11px] text-muted-foreground mt-0.5">
-                Provincial Government of Camarines Norte &bull; Executive Authorization
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <span
-              className={`px-2.5 py-1 rounded-full text-[10px] font-bold border ${
-                values.isEmergency
-                  ? "bg-amber-500/10 text-amber-800 border-amber-500/25"
-                  : hasToScan
-                    ? "bg-emerald-500/10 text-emerald-700 border-emerald-500/25"
-                    : "bg-muted text-muted-foreground border-border"
-              }`}
-            >
-              {values.isEmergency
-                ? "Urgent • Follow-Up TO Due"
-                : hasToScan
-                  ? "Scan Attached"
-                  : "Pending TO Scan"}
-            </span>
-            {!isSameToLocked && (
-              <button
+            <div className="flex items-center gap-2">
+              {!isSameToLocked && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => onGoToStep(1)}
+                  className="h-8 text-xs cursor-pointer"
+                >
+                  <PencilSimple className="size-3.5 mr-1" />
+                  Edit
+                </Button>
+              )}
+              <Button
                 type="button"
-                onClick={() => onGoToStep(1)}
-                title="Edit Travel Order"
-                className="p-1.5 rounded-md hover:bg-muted text-primary cursor-pointer"
+                variant="outline"
+                size="sm"
+                onClick={() => openPreview("to")}
+                className="h-8 text-xs font-semibold cursor-pointer"
               >
-                <PencilSimple className="size-4" />
-              </button>
-            )}
+                <Eye className="size-3.5 mr-1.5" />
+                Preview Document
+              </Button>
+            </div>
           </div>
-        </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-          <div>
-            <span className="text-[10px] text-muted-foreground block">
-              Control Reference:
-            </span>
-            <span className="font-bold font-mono text-primary block mt-0.5">
-              {toRefLabel}
-            </span>
-          </div>
-          <div>
-            <span className="text-[10px] text-muted-foreground block">Date Issued:</span>
-            <span className="font-medium text-foreground block mt-0.5">
-              {values.isEmergency
-                ? "Follow-Up Due"
-                : formatDate(values.travelOrderDateIssued)}
-            </span>
-          </div>
-          <div>
-            <span className="text-[10px] text-muted-foreground block">
-              Authorized Period:
-            </span>
-            <span className="font-medium text-foreground block mt-0.5">
-              {values.returnDate && values.returnDate !== values.departureDate
-                ? `${formatDate(values.departureDate)} – ${formatDate(values.returnDate)}`
-                : formatDate(values.departureDate)}{" "}
-              ({values.departureTime} – {values.returnTime})
-            </span>
-          </div>
-          <div>
-            <span className="text-[10px] text-muted-foreground block">
-              Approving Authority:
-            </span>
-            <span className="font-medium text-foreground block mt-0.5 truncate">
-              {values.approvingAuthority || "Governor / Provincial Administrator"}
-            </span>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs border-t border-border/60 pt-3">
-          <div>
-            <span className="text-[10px] text-muted-foreground block">
-              Destination &amp; Purpose:
-            </span>
-            <span className="font-medium text-foreground block mt-0.5">
-              {values.destination} — {values.purpose}
-            </span>
-          </div>
-          <div>
-            <span className="text-[10px] text-muted-foreground block">
-              Allowance Basis:
-            </span>
-            <span className="font-medium text-foreground block mt-0.5">
-              {values.allowanceBasis === "per_diems"
-                ? "Entitled to Per Diems / Allowances"
-                : "Official Time Only"}
-            </span>
-          </div>
-          <div>
-            <span className="text-[10px] text-muted-foreground block">
-              Official Manifest:
-            </span>
-            <span className="font-medium text-foreground block mt-0.5">
-              {values.officials.map((o) => o.name).join(", ")}
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {/* 3. Driver's Trip Tickets Summary */}
-      <div className="rounded-xl border border-border bg-card p-5 sm:p-6 shadow-xs space-y-4">
-        <div className="flex items-center justify-between pb-3 border-b border-border">
-          <div className="flex items-center gap-2.5">
-            <div className="size-8 sm:size-9 rounded-lg bg-primary text-primary-foreground flex items-center justify-center font-bold font-mono text-xs sm:text-sm shrink-0">
-              TT
+          <div className="p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
+            <div>
+              <p className="text-[11px] text-muted-foreground">Destination</p>
+              <p className="font-semibold text-foreground mt-0.5">
+                {values.destination?.trim() || "As Authorized (Confidential)"}
+              </p>
             </div>
             <div>
-              <h3 className="text-xs sm:text-sm font-bold text-foreground">
-                2. Driver&apos;s Trip Tickets
-              </h3>
-              <p className="text-[11px] text-muted-foreground">
-                Office control vouchers ({unitSummaries.length}{" "}
-                {unitSummaries.length === 1 ? "Unit" : "Units"} configured)
+              <p className="text-[11px] text-muted-foreground">Schedule</p>
+              <p className="font-semibold text-foreground mt-0.5">{travelDateRange}</p>
+              <p className="text-[11px] text-muted-foreground">{timeRangeLabel}</p>
+            </div>
+            <div>
+              <p className="text-[11px] text-muted-foreground">Approving Authority</p>
+              <p className="font-semibold text-foreground mt-0.5">{approvingAuthorityText}</p>
+            </div>
+            <div>
+              <p className="text-[11px] text-muted-foreground">Purpose</p>
+              <p className="font-semibold text-foreground mt-0.5 line-clamp-2">
+                {values.purpose?.trim() || "—"}
               </p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={() => onGoToStep(2)}
-            title="Edit Trip Tickets"
-            className="p-1.5 rounded-md hover:bg-muted text-primary cursor-pointer"
-          >
-            <PencilSimple className="size-4" />
-          </button>
         </div>
 
-        <div className="space-y-3">
-          {unitSummaries.map((u, idx) => (
-            <div
-              key={u.seq}
-              className="p-4 rounded-lg border border-border bg-muted/20 space-y-2.5 text-xs"
-            >
-              <div className="flex items-center justify-between pb-2 border-b border-border/80">
-                <div className="flex items-center gap-2">
-                  <span className="px-2 py-0.5 rounded bg-primary text-primary-foreground text-[10px] font-bold">
-                    Unit #{idx + 1}
-                  </span>
-                  <span className="text-xs sm:text-sm font-bold text-foreground">
-                    {u.vehicleTitle}
-                  </span>
-                </div>
-                <span className="font-mono font-bold text-primary text-[11px] bg-primary/10 border border-primary/20 px-2 py-0.5 rounded">
-                  {u.seq}
-                </span>
+        {/* Card 2: Driver's Trip Ticket Summary */}
+        <div className="rounded-xl border border-border bg-card shadow-xs overflow-hidden">
+          <div className="px-5 py-3.5 border-b border-border bg-muted/20 flex items-center justify-between gap-3 flex-wrap">
+            <div className="flex items-center gap-2.5">
+              <div className="size-9 rounded-lg bg-primary text-primary-foreground font-bold text-xs flex items-center justify-center shrink-0">
+                TT
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                <div>
-                  <span className="text-[10px] text-muted-foreground block">
-                    Assigned Chauffeur:
-                  </span>
-                  <span className="font-medium text-foreground">{u.driverName}</span>
-                </div>
-                <div>
-                  <span className="text-[10px] text-muted-foreground block">
-                    Vehicle Sourcing:
-                  </span>
-                  <span className="font-medium text-foreground">{u.sourcingLabel}</span>
-                </div>
-                <div>
-                  <span className="text-[10px] text-muted-foreground block">
-                    Dispatch Authorization:
-                  </span>
-                  <span className="font-semibold text-emerald-700">
-                    Ready for Submission
-                  </span>
-                </div>
+              <div>
+                <h3 className="text-sm font-bold text-foreground">
+                  2. Trip Ticket Summary
+                </h3>
+                <p className="text-[11px] text-muted-foreground">
+                  {unitSummaries.length} {unitSummaries.length === 1 ? "Vehicle" : "Vehicles"} &bull; Charge To: {chargeToCode}
+                </p>
               </div>
             </div>
-          ))}
-        </div>
-      </div>
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => onGoToStep(2)}
+                className="h-8 text-xs cursor-pointer"
+              >
+                <PencilSimple className="size-3.5 mr-1" />
+                Edit
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => openPreview("tt")}
+                className="h-8 text-xs font-semibold cursor-pointer"
+              >
+                <Eye className="size-3.5 mr-1.5" />
+                Preview Document
+              </Button>
+            </div>
+          </div>
 
-      {/* 4. Requisition and Issue Slips Summary */}
-      <div className="rounded-xl border border-border bg-card p-5 sm:p-6 shadow-xs space-y-4">
-        <div className="flex items-center justify-between pb-3 border-b border-border">
-          <div className="flex items-center gap-2.5">
-            <div className="size-8 sm:size-9 rounded-lg bg-amber-500 text-white flex items-center justify-center font-bold font-mono text-xs sm:text-sm shrink-0">
-              RIS
+          <div className="p-5 grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+            <div>
+              <p className="text-[11px] text-muted-foreground">Vehicle &amp; Driver</p>
+              <div className="mt-0.5 space-y-1">
+                {unitSummaries.map((u) => (
+                  <p key={u.id} className="font-semibold text-foreground">
+                    {u.plateNo} <span className="font-normal text-muted-foreground">• {u.driverName}</span>
+                  </p>
+                ))}
+              </div>
             </div>
             <div>
-              <h3 className="text-xs sm:text-sm font-bold text-foreground">
-                3. Requisition and Issue Slips (RIS)
-              </h3>
+              <p className="text-[11px] text-muted-foreground">Requestor</p>
+              <p className="font-semibold text-foreground mt-0.5">{requestorName}</p>
+              {values.remarks?.trim() && (
+                <p className="text-[11px] text-muted-foreground mt-1">
+                  Remarks: {values.remarks.trim()}
+                </p>
+              )}
+            </div>
+            <div>
               <p className="text-[11px] text-muted-foreground">
-                COA Appendix 63 fuel vouchers for partner gas station issuance
+                Passengers ({passengerRows.length})
+              </p>
+              <p className="font-semibold text-foreground mt-0.5">
+                {passengerRows.length > 0
+                  ? passengerRows.map((p) => p.name).join(", ")
+                  : "None listed"}
               </p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={() => onGoToStep(3)}
-            title="Edit RIS Requisition"
-            className="p-1.5 rounded-md hover:bg-muted text-primary cursor-pointer"
-          >
-            <PencilSimple className="size-4" />
-          </button>
         </div>
 
-        <div className="space-y-3">
-          {unitSummaries.map((u, idx) => (
-            <div
-              key={u.seq}
-              className="p-4 rounded-lg border border-border bg-muted/20 space-y-2.5 text-xs"
-            >
-              <div className="flex items-center justify-between pb-2 border-b border-border/80">
-                <div className="flex items-center gap-2">
-                  <span className="px-2 py-0.5 rounded bg-amber-500 text-white text-[10px] font-bold">
-                    Voucher #{idx + 1}
-                  </span>
-                  <span className="text-xs sm:text-sm font-bold text-foreground">
-                    {u.vehicleTitle}
-                  </span>
+        {/* Card 3: Fuel Voucher (RIS) Summary */}
+        <div className="rounded-xl border border-border bg-card shadow-xs overflow-hidden">
+          <div className="px-5 py-3.5 border-b border-border bg-muted/20 flex items-center justify-between gap-3 flex-wrap">
+            <div className="flex items-center gap-2.5">
+              <div className="size-9 rounded-lg bg-amber-500 text-white font-bold text-xs flex items-center justify-center shrink-0">
+                RIS
+              </div>
+              <div>
+                <h3 className="text-sm font-bold text-foreground">
+                  3. Fuel Voucher (RIS) Summary
+                </h3>
+                <p className="text-[11px] text-muted-foreground">
+                  Total Requested: {totalLiters} L &bull; {risChunks.length}{" "}
+                  {risChunks.length === 1 ? "A4 Sheet" : "A4 Sheets"} (2 slips per sheet)
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => onGoToStep(3)}
+                className="h-8 text-xs cursor-pointer"
+              >
+                <PencilSimple className="size-3.5 mr-1" />
+                Edit
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => openPreview("ris")}
+                className="h-8 text-xs font-semibold cursor-pointer"
+              >
+                <Eye className="size-3.5 mr-1.5" />
+                Preview Document
+              </Button>
+            </div>
+          </div>
+
+          <div className="p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+            {unitSummaries.map((u) => (
+              <div
+                key={`ris-sum-${u.id}`}
+                className="rounded-lg border border-border bg-muted/15 px-3.5 py-2.5 flex items-center justify-between gap-2"
+              >
+                <div className="min-w-0">
+                  <p className="font-semibold text-foreground truncate">{u.plateNo}</p>
+                  <p className="text-[11px] text-muted-foreground truncate">
+                    {u.fuelType} &bull; {u.driverName}
+                  </p>
                 </div>
-                <span className="font-mono text-[11px] text-amber-800 bg-amber-500/10 border border-amber-500/25 px-2.5 py-0.5 rounded-md font-semibold">
-                  Assigned by PGSO
+                <span className="font-mono font-bold text-foreground shrink-0">
+                  {u.liters > 0 ? `${u.liters} L` : "No fuel"}
                 </span>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                <div>
-                  <span className="text-[10px] text-muted-foreground block">
-                    Fuel &amp; Volume:
-                  </span>
-                  <span className="font-medium text-foreground">
-                    {u.liters.toFixed(1)} L {u.fuelType}
-                  </span>
-                </div>
-                <div>
-                  <span className="text-[10px] text-muted-foreground block">
-                    Receiving Driver:
-                  </span>
-                  <span className="font-medium text-foreground">{u.driverName}</span>
-                </div>
-                <div>
-                  <span className="text-[10px] text-muted-foreground block">
-                    Estimated Appropriation:
-                  </span>
-                  <span className="font-semibold font-mono text-foreground">
-                    &#8369;
-                    {u.cost.toLocaleString("en-US", {
-                      minimumFractionDigits: 2,
-                      maximumFractionDigits: 2,
-                    })}
-                  </span>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        <div className="p-3.5 rounded-lg border border-border bg-card flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <span className="text-xs font-bold text-foreground">
-            Combined Fuel Appropriation ({unitSummaries.length}{" "}
-            {unitSummaries.length === 1 ? "Vehicle" : "Vehicles"}):
-          </span>
-          <div className="flex items-center gap-3">
-            <span className="text-xs text-muted-foreground">
-              {totalLiters.toFixed(1)} Liters Total
-            </span>
-            <span className="text-base sm:text-lg font-bold font-mono text-primary">
-              &#8369;
-              {totalCost.toLocaleString("en-US", {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2,
-              })}
-            </span>
+            ))}
           </div>
         </div>
       </div>
 
-      {/* 5A. Automated Consistency Audit Table */}
-      <div className="rounded-xl border border-border bg-card p-5 sm:p-6 shadow-xs space-y-4">
-        <div className="flex items-center justify-between pb-3 border-b border-border">
-          <div className="flex items-center gap-2">
-            <span className="size-6 rounded-full bg-emerald-500/15 text-emerald-700 flex items-center justify-center font-bold text-xs">
-              <Check className="size-3.5" />
-            </span>
-            <h3 className="text-xs font-bold uppercase tracking-wider text-foreground">
-              Automated Statutory Cross-Document Consistency Audit
-            </h3>
-          </div>
-          <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-700 border border-emerald-500/20">
-            All 4 Rules Passed
-          </span>
-        </div>
-
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-muted/50 border-b border-border text-[10px] uppercase tracking-wider text-muted-foreground">
-              <tr>
-                <th className="py-2.5 px-3 font-medium">Audit Rule</th>
-                <th className="py-2.5 px-3 font-medium">Travel Order (TO) Value</th>
-                <th className="py-2.5 px-3 font-medium">Trip Ticket (TT) Value</th>
-                <th className="py-2.5 px-3 font-medium">RIS Fuel Value</th>
-                <th className="py-2.5 px-3 font-medium text-right">Audit Result</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border/60">
-              <tr>
-                <td className="py-2.5 px-3 font-medium text-foreground">
-                  1. Date &amp; Time Alignment
-                </td>
-                <td className="py-2.5 px-3 text-muted-foreground">
-                  {values.returnDate && values.returnDate !== values.departureDate
-                    ? `${formatDate(values.departureDate)} – ${formatDate(values.returnDate)}`
-                    : formatDate(values.departureDate)}
-                </td>
-                <td className="py-2.5 px-3 text-muted-foreground">
-                  {values.returnDate && values.returnDate !== values.departureDate
-                    ? `${formatDate(values.departureDate)} – ${formatDate(values.returnDate)}`
-                    : formatDate(values.departureDate)}{" "}
-                  ({values.departureTime} – {values.returnTime})
-                </td>
-                <td className="py-2.5 px-3 text-muted-foreground">
-                  {values.returnDate && values.returnDate !== values.departureDate
-                    ? `${formatDate(values.departureDate)} – ${formatDate(values.returnDate)}`
-                    : formatDate(values.departureDate)}
-                </td>
-                <td className="py-2.5 px-3 text-right">
-                  <span className="font-semibold text-emerald-700 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
-                    Passed
-                  </span>
-                </td>
-              </tr>
-              <tr>
-                <td className="py-2.5 px-3 font-medium text-foreground">
-                  2. Destination &amp; Mission Match
-                </td>
-                <td className="py-2.5 px-3 text-muted-foreground truncate max-w-44">
-                  {values.destination}
-                </td>
-                <td className="py-2.5 px-3 text-muted-foreground truncate max-w-44">
-                  {values.destination}
-                </td>
-                <td className="py-2.5 px-3 text-muted-foreground">Official Dispatch</td>
-                <td className="py-2.5 px-3 text-right">
-                  <span className="font-semibold text-emerald-700 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
-                    Consistent
-                  </span>
-                </td>
-              </tr>
-              <tr>
-                <td className="py-2.5 px-3 font-medium text-foreground">
-                  3. Vehicle &amp; Engine Fuel Compatibility
-                </td>
-                <td className="py-2.5 px-3 text-muted-foreground">Official Transit</td>
-                <td className="py-2.5 px-3 text-muted-foreground">
-                  {unitSummaries[0]?.vehicleTitle}
-                </td>
-                <td className="py-2.5 px-3 text-muted-foreground">
-                  {totalLiters.toFixed(1)} L {unitSummaries[0]?.fuelType}
-                </td>
-                <td className="py-2.5 px-3 text-right">
-                  <span className="font-semibold text-emerald-700 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
-                    Direct Match
-                  </span>
-                </td>
-              </tr>
-              <tr>
-                <td className="py-2.5 px-3 font-medium text-foreground">
-                  4. Driver License &amp; Schedule Conflict
-                </td>
-                <td className="py-2.5 px-3 text-muted-foreground">Official Mission</td>
-                <td className="py-2.5 px-3 text-muted-foreground">
-                  {unitSummaries.map((u) => u.driverName).join(", ")}
-                </td>
-                <td className="py-2.5 px-3 text-muted-foreground">
-                  Assigned Receivers
-                </td>
-                <td className="py-2.5 px-3 text-right">
-                  <span className="font-semibold text-emerald-700 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
-                    No Clash
-                  </span>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {/* 5B. The 4 Statutory Signatory Blocks */}
-      <div className="rounded-xl border border-border bg-card p-5 sm:p-6 shadow-xs space-y-4">
-        <div className="pb-3 border-b border-border">
-          <h3 className="text-xs font-bold uppercase tracking-wider text-foreground">
-            The 4 Statutory Signatory Blocks (COA Appendix 63)
-          </h3>
-          <p className="text-[11px] text-muted-foreground mt-0.5">
-            Preview how signatures and approvals will be stamped based on selected routing mode.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          {[
-            {
-              role: "1. Requested By",
-              name: options.officeHeadName,
-              title: `${options.officeShort} Department Head`,
-              digitalBadge: options.isOfficeHead
-                ? "Auto-Endorsed (Head)"
-                : "Waiting Office Head",
-            },
-            {
-              role: "2. Approved By",
-              name: "Gov. / Prov. Admin",
-              title: "Executive Authority",
-              digitalBadge: `Linked via ${toRefLabel}`,
-            },
-            {
-              role: "3. Issued By",
-              name: "PGSO Motorpool",
-              title: "PGSO Fuel Custodian",
-              digitalBadge: "Stamped on Release",
-            },
-            {
-              role: "4. Received By",
-              name: unitSummaries[0]?.driverName || "Designated Driver",
-              title: "Designated Driver",
-              digitalBadge: "Wet Signature at Pump",
-            },
-          ].map((sig) => (
-            <div
-              key={sig.role}
-              className="p-3.5 rounded-lg border border-border bg-card space-y-1.5"
-            >
-              <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground block">
-                {sig.role}
-              </span>
-              <p className="text-xs font-bold text-foreground truncate">{sig.name}</p>
-              <p className="text-[11px] text-muted-foreground truncate">{sig.title}</p>
-              <span
-                className={`inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded border ${
-                  isDigital
-                    ? "text-primary bg-primary/10 border-primary/20"
-                    : "text-muted-foreground bg-muted border-border"
-                }`}
-              >
-                {isDigital ? sig.digitalBadge : "Blank Underline Print Line"}
-              </span>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Step 4 Bottom Action Toolbar */}
-      <div className="flex items-center justify-between pt-4 border-t border-border">
+      {/* Footer Action Bar */}
+      <div className="rounded-xl border border-border bg-card px-5 sm:px-7 py-4 flex items-center justify-between gap-3">
         <Button
           type="button"
           variant="outline"
           disabled={isSubmitting}
           onClick={() => onGoToStep(3)}
-          className="h-10 px-4 text-xs font-semibold gap-1.5 cursor-pointer"
+          className="h-10 px-4 text-xs sm:text-sm font-semibold cursor-pointer"
         >
-          <ArrowLeft className="size-4" />
-          <span>Back to Step 3: RIS Details</span>
+          <ArrowLeft className="size-4 mr-1.5" />
+          Back
         </Button>
 
         <Button
           type="submit"
           disabled={isSubmitting}
-          className="h-11 px-8 rounded-lg bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 gap-2 cursor-pointer"
+          className="h-10 px-6 text-xs sm:text-sm font-semibold cursor-pointer"
         >
-          <Check className="size-4" />
-          <span>
-            {isSubmitting
-              ? isEditing
-                ? "Resubmitting..."
-                : "Submitting..."
-              : isEditing
-                ? "Save & Resubmit"
-                : "Confirm and Submit"}
-          </span>
+          <Check className="size-4 mr-1.5" />
+          {isSubmitting
+            ? "Submitting..."
+            : isEditing
+              ? "Save & Resubmit Request"
+              : "Submit Request"}
         </Button>
       </div>
+
+      {/* Document Preview Modal */}
+      <Dialog
+        open={previewModal !== null}
+        onOpenChange={(open) => {
+          if (!open) setPreviewModal(null);
+        }}
+      >
+        <DialogContent className="max-w-[96vw] sm:max-w-[980px] max-h-[92vh] overflow-y-auto p-0 gap-0">
+          <DialogHeader className="px-6 py-4 border-b border-border bg-muted/20">
+            <DialogTitle className="text-base font-bold text-foreground">
+              {previewModal === "to"
+                ? `${docLabel} Preview`
+                : previewModal === "tt"
+                  ? "Driver's Trip Ticket Preview"
+                  : "Requisition and Issue Slip (RIS) Preview"}
+            </DialogTitle>
+          </DialogHeader>
+
+          <div className="p-4 sm:p-6 bg-muted/30">
+            {previewModal === "to" && (
+              toScan?.url ? (
+                isPdfScan ? (
+                  <iframe
+                    src={toScan.url}
+                    title={toScan.filename}
+                    className="w-full h-[75vh] rounded border border-border bg-white"
+                  />
+                ) : (
+                  <div className="flex flex-col items-center gap-2">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={toScan.url}
+                      alt={toScan.filename}
+                      className="max-h-[75vh] w-auto rounded border border-border shadow-sm bg-white object-contain"
+                    />
+                    <p className="text-xs text-muted-foreground">{toScan.filename}</p>
+                  </div>
+                )
+              ) : (
+                <div className="flex flex-col items-center gap-3">
+                  <p className="text-xs text-muted-foreground">
+                    No scanned picture attached yet (Emergency / To Follow). Reference summary:
+                  </p>
+                  <TravelOrderPreviewSheet
+                    data={{
+                      documentType: values.documentType || "travel_order",
+                      issuanceDate: values.travelOrderDateIssued || null,
+                      requestingOffice: options.officeName,
+                      passengers: cleanOfficials.map((o) => o.name),
+                      destination: values.destination?.trim() || "As Authorized (Confidential)",
+                      departureDate: values.departureDate,
+                      departureTime: values.departureTime,
+                      returnDate: values.returnDate || values.departureDate,
+                      returnTime: values.returnTime,
+                      returnTimeUponCompletion: Boolean(values.returnTimeUponCompletion),
+                      purpose: values.purpose,
+                      allowanceBasis:
+                        values.allowanceBasis === "per_diems" ? "per_diem" : "official_time_only",
+                      approvingAuthority: approvingAuthorityText,
+                      recommendingApprover: options.officeHeadName,
+                      vehicleLabel: `${unitSummaries[0]?.plateNo || "—"} — ${unitSummaries[0]?.vehicleModel || ""}`,
+                      driverLabel: unitSummaries[0]?.driverName || "Assigned Driver",
+                    }}
+                  />
+                </div>
+              )
+            )}
+
+            {previewModal === "tt" && (
+              <DocumentCoverCarousel
+                slides={ttSlides}
+                activeIndex={previewSlideIdx}
+                onIndexChange={setPreviewSlideIdx}
+                slideWidthPx={860}
+              />
+            )}
+
+            {previewModal === "ris" && (
+              <DocumentCoverCarousel
+                slides={risSlides}
+                activeIndex={previewSlideIdx}
+                onIndexChange={setPreviewSlideIdx}
+                slideWidthPx={860}
+              />
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
     </section>
   );
 }

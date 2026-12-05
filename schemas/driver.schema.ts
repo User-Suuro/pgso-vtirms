@@ -37,7 +37,9 @@ export const driverSchema = z
     medicalStatus: z
       .string()
       .trim()
-      .min(2, "Enter medical clearance status"),
+      .max(100, "Medical status cannot exceed 100 characters")
+      .optional()
+      .or(z.literal("")),
     yearsOfService: z
       .string()
       .trim()
@@ -66,7 +68,8 @@ export const driverSchema = z
     licenseType: z
       .string()
       .trim()
-      .min(2, "Select at least one LTO restriction / DL code"),
+      .min(1, "Enter the driver's LTO license codes (e.g. A, A1, B, B1, B2 or 1, 2, 3)")
+      .max(100, "License codes cannot exceed 100 characters"),
     licenseExpiry: z
       .string()
       .trim()

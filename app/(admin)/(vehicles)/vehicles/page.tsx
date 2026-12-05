@@ -31,9 +31,10 @@ export default async function VehiclesPage() {
   }
 
   const isTtpReadOnly = session.role === "ttp";
+  const shouldLoadSchedule = session.role === "ttp" || session.role === "admin";
   const [vehicles, tripData] = await Promise.all([
     getVehiclesAction(),
-    isTtpReadOnly ? getTripTicketsAction() : Promise.resolve(undefined),
+    shouldLoadSchedule ? getTripTicketsAction() : Promise.resolve(undefined),
   ]);
 
   return (

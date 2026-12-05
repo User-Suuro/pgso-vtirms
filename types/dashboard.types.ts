@@ -32,6 +32,7 @@ export interface KpiItem {
   label: string;
   value: string;
   description: string;
+  href?: string;
   icon?: Icon | ComponentType<{ className?: string; size?: number | string }>;
   isAlert?: boolean;
   hasIconBox?: boolean;
@@ -53,11 +54,11 @@ export interface DispatchRecord {
  */
 export const DEFAULT_ADMIN_NAV_LINKS: NavLinkItem[] = [
   { label: "Dashboard", href: "/dashboard" },
-  { label: "Trip Tickets", href: "/trip-tickets" },
+  { label: "Trips", href: "/trip-tickets" },
   { label: "Dispatch", href: "/dispatch" },
-  { label: "User Management", href: "/users" },
-  { label: "Vehicle Management", href: "/vehicles" },
-  { label: "Driver Management", href: "/drivers" },
+  { label: "Users", href: "/users" },
+  { label: "Vehicles", href: "/vehicles" },
+  { label: "Drivers", href: "/drivers" },
   { label: "Audit Reports", href: "/audit-reports" },
   { label: "Settings", href: "/settings" },
 ];
@@ -68,7 +69,7 @@ export const DEFAULT_ADMIN_NAV_LINKS: NavLinkItem[] = [
  */
 export const IRP_NAV_LINKS: NavLinkItem[] = [
   { label: "Dashboard", href: "/dashboard" },
-  { label: "Vehicle Management", href: "/vehicles" },
+  { label: "Vehicles", href: "/vehicles" },
   { label: "Registration & Insurance", href: "/event-calendar" },
   { label: "Reports", href: "/reports" },
 ];
@@ -87,17 +88,17 @@ export const LIMITED_FEATURE_NAV_LINKS: NavLinkItem[] = [
  */
 export const TTP_NAV_LINKS: NavLinkItem[] = [
   { label: "Dashboard", href: "/dashboard" },
-  { label: "Trip Tickets", href: "/trip-tickets" },
+  { label: "Trips", href: "/trip-tickets" },
   { label: "Dispatch", href: "/dispatch" },
-  { label: "Fleet Vehicles", href: "/vehicles" },
-  { label: "Driver Management", href: "/drivers" },
+  { label: "Vehicles", href: "/vehicles" },
+  { label: "Drivers", href: "/drivers" },
 ];
 
 export const RO_NAV_LINKS: NavLinkItem[] = [
   { label: "Dashboard", href: "/dashboard" },
   { label: "New Request", href: "/ro/requests/new" },
   { label: "My Requests", href: "/ro/requests" },
-  { label: "My Fleet", href: "/ro/fleet" },
+  { label: "My Drivers & Vehicles", href: "/ro/fleet" },
 ];
 
 export const GO_NAV_LINKS: NavLinkItem[] = [
@@ -151,7 +152,7 @@ export function getNavLinksForRole(
       }
       links.push(
         { label: "My Requests", href: "/ro/requests" },
-        { label: "My Fleet", href: "/ro/fleet" }
+        { label: "My Drivers & Vehicles", href: "/ro/fleet" }
       );
       return links;
     }

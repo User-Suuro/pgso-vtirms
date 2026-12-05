@@ -76,6 +76,12 @@ export function RoRequestDetailView({ data }: RoRequestDetailViewProps) {
     Math.max(0, Math.round((Math.max(0, doneCount - 1) / (totalSteps - 1)) * 100))
   )}%`;
 
+  const urgentMatch = (data.purpose || "").match(/\s*(?:—|--|-)?\s*\[Urgent:\s*([^\]]+)\]\s*$/i);
+  const extractedUrgentReason = urgentMatch?.[1]?.trim() || "";
+  const cleanPurpose = (data.purpose || "")
+    .replace(/\s*(?:—|--|-)?\s*\[Urgent:\s*[^\]]+\]\s*$/i, "")
+    .trim();
+
   return (
     <div className="space-y-6">
       {/* Breadcrumb */}
@@ -186,6 +192,7 @@ export function RoRequestDetailView({ data }: RoRequestDetailViewProps) {
         <FollowUpToCard
           tripRequestId={data.requestId}
           currentTravelOrderNo={data.travelOrderNo}
+          urgentReason={extractedUrgentReason}
           onSuccess={() => router.refresh()}
         />
       )}
@@ -284,7 +291,7 @@ export function RoRequestDetailView({ data }: RoRequestDetailViewProps) {
                 <p className="text-muted-foreground font-medium">
                   Purpose &amp; Authorized Passengers ({data.passengerCount})
                 </p>
-                <p className="text-foreground leading-relaxed">{data.purpose}</p>
+                <p className="text-foreground leading-relaxed">{cleanPurpose || data.purpose}</p>
                 <PassengerChips
                   raw={data.passengerNames}
                   fallbackName={data.requesterName}
@@ -545,9 +552,9 @@ export function RoRequestDetailView({ data }: RoRequestDetailViewProps) {
                     </button>
                   ))}
 
-                {data.canPrint && data.tripTicketNumber ? (
+                {data.canPrint ? (
                   <Link
-                    href={`/ro/print/${encodeURIComponent(data.tripTicketNumber)}`}
+                    href={`/ro/print/${encodeURIComponent(data.tripTicketNumber || data.identifier)}`}
                     className="w-full h-9 px-3 rounded-lg border border-border bg-card hover:bg-muted text-foreground font-semibold text-xs flex items-center justify-between gap-2 transition-colors"
                   >
                     <span className="inline-flex items-center gap-2">

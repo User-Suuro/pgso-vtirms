@@ -186,7 +186,11 @@ export async function getTripTicketByNumberAction(
       getFileMeta(req.borrowedAgreementFileId),
       getFileMeta(req.borrowedOrcrFileId),
       getFileMeta(req.borrowedDriverLicenseFileId),
-      getConvoyUnitsForTravelOrder(tt.travelOrderNo || req.travelOrderNo, req.id),
+      getConvoyUnitsForTravelOrder(
+        tt.travelOrderNo || req.travelOrderNo,
+        req.id,
+        req.travelOrderGroupId
+      ),
       req?.id ? getTripRequestActivityLogs(req.id) : Promise.resolve([]),
       req?.officeHeadApprovedById
         ? db
@@ -544,7 +548,11 @@ export async function getTripTicketByNumberAction(
       getFileMeta(associatedTt?.tripTicketFileId || req.tripTicketFileId),
       getFileMeta(associatedTt?.physicalTicketFileId),
       getFileMeta(associatedTt?.utilizationReportFileId),
-      getConvoyUnitsForTravelOrder(req.travelOrderNo || associatedTt?.travelOrderNo, req.id),
+      getConvoyUnitsForTravelOrder(
+        req.travelOrderNo || associatedTt?.travelOrderNo,
+        req.id,
+        req.travelOrderGroupId
+      ),
       getTripRequestActivityLogs(req.id),
       req.officeHeadApprovedById
         ? db

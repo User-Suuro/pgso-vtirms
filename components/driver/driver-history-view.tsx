@@ -58,7 +58,7 @@ export function DriverHistoryView({
             My Trip History
           </h1>
           <p className="text-xs text-muted-foreground">
-            Completed, awaiting liquidation, and closed Trip Tickets
+            Your completed and past trips
           </p>
         </div>
         <Link

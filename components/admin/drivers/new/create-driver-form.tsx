@@ -10,16 +10,11 @@ import { useUnsavedChangesGuard } from "@/hooks/use-unsaved-changes-guard";
 import {
   ArrowLeft,
   UserCheck,
-  ShieldCheck,
   CreditCard,
   Buildings,
   Calendar,
   CircleNotch,
   Image as ImageIcon,
-  Warning,
-  CaretUp,
-  CaretDown,
-  Check,
 } from "@phosphor-icons/react/dist/ssr";
 import { DiscardLeaveDialog } from "@/components/shared/discard-leave-dialog";
 import { ConfirmationModal } from "@/components/shared/confirmation-modal";
@@ -60,39 +55,19 @@ function toInputDate(raw: string | null | undefined): string {
   return parsed.toISOString().split("T")[0];
 }
 
-const LTO_RESTRICTION_OPTIONS = [
-  { code: "1", label: "Code 1", detail: "Motorcycle / Tricycle" },
-  { code: "2", label: "Code 2", detail: "Light Vehicles (≤ 4,500 kg)" },
-  { code: "3", label: "Code 3", detail: "Heavy Vehicles (> 4,500 kg)" },
-  { code: "4", label: "Code 4", detail: "Automatic Clutch (≤ 4,500 kg)" },
-  { code: "8", label: "Code 8", detail: "Heavy Articulated / Coaster" },
-] as const;
-
-function parseRestrictionCodes(value: string): string[] {
-  const matches = value.match(/\b[1-8]\b/g);
-  return matches ? Array.from(new Set(matches)) : [];
-}
-
-function formatRestrictionCodes(codes: string[]): string {
-  if (codes.length === 0) return "";
-  const sorted = [...codes].sort((a, b) => Number(a) - Number(b));
-  const suffix = sorted.includes("3") || sorted.includes("8") ? " (Heavy Vehicles)" : "";
-  return `Codes ${sorted.join(", ")}${suffix}`;
-}
-
 const INITIAL_DRIVER_FORM_VALUES: DriverFormData = {
   employeeId: "",
   fullName: "",
   email: "",
   contactNumber: "",
   capitolOffice: "Provincial General Services Office (PGSO)",
-  medicalStatus: "Annual Physical Passed",
-  yearsOfService: "1",
+  medicalStatus: "",
+  yearsOfService: "",
   position: "Driver II",
   employmentType: "Regular / Plantilla",
   assignedVehicleId: null,
   licenseNo: "",
-  licenseType: "Codes 1, 2, 3 (Heavy Vehicles)",
+  licenseType: "",
   licenseExpiry: "",
   dutyStatus: "standby",
   leavePurpose: "",
@@ -239,12 +214,6 @@ export function CreateDriverForm({
 
   const selectedDutyStatus = useWatch({ control: form.control, name: "dutyStatus" });
   const watchedOffice = useWatch({ control: form.control, name: "capitolOffice" });
-  const watchedLicenseType = useWatch({ control: form.control, name: "licenseType" });
-
-  const selectedCodes = useMemo(
-    () => parseRestrictionCodes(watchedLicenseType || ""),
-    [watchedLicenseType]
-  );
 
   const autoIdPreview = useMemo(() => {
     const code =
@@ -254,24 +223,6 @@ export function CreateDriverForm({
     const nextSeq = String(existingDriversCount + 1).padStart(4, "0");
     return `${code}-DRV-${nextSeq}`;
   }, [watchedOffice, existingDriversCount]);
-
-  function handleToggleRestrictionCode(code: string) {
-    const current = parseRestrictionCodes(form.getValues("licenseType") || "");
-    const next = current.includes(code)
-      ? current.filter((c) => c !== code)
-      : [...current, code];
-    form.setValue("licenseType", formatRestrictionCodes(next), {
-      shouldValidate: true,
-    });
-  }
-
-  function handleStepYears(delta: number) {
-    const raw = form.getValues("yearsOfService") || "0";
-    const current = Number.parseInt(raw, 10);
-    const safeCurrent = Number.isNaN(current) ? 0 : current;
-    const next = Math.min(60, Math.max(0, safeCurrent + delta));
-    form.setValue("yearsOfService", String(next), { shouldValidate: true });
-  }
 
   async function handleFormSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -336,7 +287,7 @@ export function CreateDriverForm({
       if (data.assignedVehicleId) {
         formData.append("assignedVehicleId", String(data.assignedVehicleId));
       }
-      formData.append("medicalStatus", data.medicalStatus);
+      formData.append("medicalStatus", data.medicalStatus || "fit");
       formData.append("licenseNo", data.licenseNo);
       formData.append("licenseType", data.licenseType);
       formData.append("licenseExpiry", data.licenseExpiry);
@@ -490,10 +441,10 @@ export function CreateDriverForm({
               <div>
                 <div className="flex items-center gap-2 text-sm font-bold text-foreground">
                   <Buildings className="size-4 text-primary" />
-                  <span>1. Driver Personnel & Station Assignment</span>
+                  <span>1. Driver Details</span>
                 </div>
                 <CardDescription className="text-xs text-muted-foreground mt-0.5">
-                  Personal identification, contact details, and capitol department assignment.
+                  Basic driver information, contact details, and assigned office.
                 </CardDescription>
               </div>
               <Badge
@@ -501,12 +452,12 @@ export function CreateDriverForm({
                 className="font-mono text-[11px] font-semibold bg-muted/40 text-muted-foreground border-border shrink-0"
               >
                 {isEditMode && initialDriver
-                  ? `Driver ID: ${initialDriver.employeeId}`
+                  ? `ID: ${initialDriver.employeeId}`
                   : `Auto ID: ${autoIdPreview}`}
               </Badge>
             </CardHeader>
             <CardContent className="p-5 space-y-4">
-              {/* Row 1: Full Legal Name + Optional Employee ID */}
+              {/* Row 1: Full Name + Assigned Office */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <FormField
                   control={form.control}
@@ -514,7 +465,7 @@ export function CreateDriverForm({
                   render={({ field }) => (
                     <FormItem className="space-y-1">
                       <FormLabel className="text-xs font-semibold text-foreground">
-                        Full Legal Name <span className="text-destructive">*</span>
+                        Full Name <span className="text-destructive">*</span>
                       </FormLabel>
                       <FormControl>
                         <Input
@@ -530,18 +481,20 @@ export function CreateDriverForm({
 
                 <FormField
                   control={form.control}
-                  name="employeeId"
-                  render={({ field }) => (
+                  name="capitolOffice"
+                  render={({ field, fieldState }) => (
                     <FormItem className="space-y-1">
-                      <FormLabel className="text-xs font-medium text-foreground">
-                        Employee / Driver ID (Optional)
+                      <FormLabel className="text-xs font-semibold text-foreground">
+                        Assigned Office <span className="text-destructive">*</span>
                       </FormLabel>
                       <FormControl>
-                        <Input
-                          {...field}
-                          maxLength={50}
-                          placeholder={`Auto-generate (${autoIdPreview}) if blank`}
-                          className="h-10 text-xs bg-background font-mono uppercase border-border"
+                        <OfficeCombobox
+                          id="capitolOffice"
+                          value={field.value}
+                          onChange={field.onChange}
+                          offices={offices}
+                          error={Boolean(fieldState.error)}
+                          placeholder="Search and select office..."
                         />
                       </FormControl>
                       <FormMessage className="text-xs text-destructive" />
@@ -550,7 +503,7 @@ export function CreateDriverForm({
                 />
               </div>
 
-              {/* Row 2: Official Email + Contact Number */}
+              {/* Row 2: Email + Contact Number */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <FormField
                   control={form.control}
@@ -558,7 +511,7 @@ export function CreateDriverForm({
                   render={({ field }) => (
                     <FormItem className="space-y-1">
                       <FormLabel className="text-xs font-semibold text-foreground">
-                        Official Capitol Email <span className="text-destructive">*</span>
+                        Email Address <span className="text-destructive">*</span>
                       </FormLabel>
                       <FormControl>
                         <Input
@@ -579,7 +532,7 @@ export function CreateDriverForm({
                   render={({ field }) => (
                     <FormItem className="space-y-1">
                       <FormLabel className="text-xs font-semibold text-foreground">
-                        Official Mobile / Contact Number <span className="text-destructive">*</span>
+                        Contact Number <span className="text-destructive">*</span>
                       </FormLabel>
                       <FormControl>
                         <Input
@@ -587,7 +540,7 @@ export function CreateDriverForm({
                           type="tel"
                           inputMode="tel"
                           maxLength={20}
-                          placeholder="e.g. 0917-842-1980 or +63-917-842-1980"
+                          placeholder="e.g. 0917-842-1980"
                           onChange={(e) =>
                             field.onChange(formatPhContactNumber(e.target.value))
                           }
@@ -600,113 +553,15 @@ export function CreateDriverForm({
                 />
               </div>
 
-              {/* Row 3 (2-Column Row Above): Assigned Department (Searchable) + Physical & Medical Fitness */}
+              {/* Row 3: Position + Employment Status */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <FormField
-                  control={form.control}
-                  name="capitolOffice"
-                  render={({ field, fieldState }) => (
-                    <FormItem className="space-y-1">
-                      <FormLabel className="text-xs font-semibold text-foreground">
-                        Assigned Station / Department <span className="text-destructive">*</span>
-                      </FormLabel>
-                      <FormControl>
-                        <OfficeCombobox
-                          id="capitolOffice"
-                          value={field.value}
-                          onChange={field.onChange}
-                          offices={offices}
-                          error={Boolean(fieldState.error)}
-                          placeholder="Search and select Capitol Office..."
-                        />
-                      </FormControl>
-                      <FormMessage className="text-xs text-destructive" />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="medicalStatus"
-                  render={({ field }) => (
-                    <FormItem className="space-y-1">
-                      <FormLabel className="text-xs font-semibold text-foreground">
-                        Physical & Medical Fitness <span className="text-destructive">*</span>
-                      </FormLabel>
-                      <FormControl>
-                        <Input
-                          placeholder="e.g. Annual Physical Passed"
-                          className="h-10 text-xs bg-background border-border"
-                          {...field}
-                        />
-                      </FormControl>
-                      <FormMessage className="text-xs text-destructive" />
-                    </FormItem>
-                  )}
-                />
-              </div>
-
-              {/* Row 4 (3-Column Row Below): Years of Service (Number + Up/Down Steppers) + Designation + Appointment Status */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <FormField
-                  control={form.control}
-                  name="yearsOfService"
-                  render={({ field }) => (
-                    <FormItem className="space-y-1">
-                      <FormLabel className="text-xs font-medium text-foreground">
-                        Years of Service
-                      </FormLabel>
-                      <FormControl>
-                        <div className="relative flex items-center">
-                          <Input
-                            type="number"
-                            inputMode="numeric"
-                            min={0}
-                            max={60}
-                            step={1}
-                            placeholder="0"
-                            className="h-10 pr-9 text-xs font-mono bg-background border-border [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                            value={field.value ?? ""}
-                            onChange={(e) => {
-                              const digitsOnly = e.target.value.replace(/[^0-9]/g, "");
-                              field.onChange(digitsOnly);
-                            }}
-                            onBlur={field.onBlur}
-                            name={field.name}
-                            ref={field.ref}
-                          />
-                          <div className="absolute right-1 inset-y-1 flex flex-col border-l border-border pl-0.5">
-                            <button
-                              type="button"
-                              onClick={() => handleStepYears(1)}
-                              aria-label="Increase years of service"
-                              className="flex-1 px-1.5 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted rounded-t cursor-pointer"
-                            >
-                              <CaretUp className="size-3" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleStepYears(-1)}
-                              aria-label="Decrease years of service"
-                              className="flex-1 px-1.5 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted rounded-b cursor-pointer"
-                            >
-                              <CaretDown className="size-3" />
-                            </button>
-                          </div>
-                        </div>
-                      </FormControl>
-                      <FormMessage className="text-xs text-destructive" />
-                    </FormItem>
-                  )}
-                />
-
                 <FormField
                   control={form.control}
                   name="position"
                   render={({ field }) => (
                     <FormItem className="space-y-1">
                       <FormLabel className="text-xs font-semibold text-foreground">
-                        Designation / Official Rank <span className="text-destructive">*</span>
+                        Position / Rank <span className="text-destructive">*</span>
                       </FormLabel>
                       <FormControl>
                         <Select
@@ -716,7 +571,7 @@ export function CreateDriverForm({
                           }}
                         >
                           <SelectTrigger className="h-10 text-xs">
-                            <SelectValue placeholder="Select official rank" />
+                            <SelectValue placeholder="Select position" />
                           </SelectTrigger>
                           <SelectContent>
                             {rankOptions.map((rank) => (
@@ -738,7 +593,7 @@ export function CreateDriverForm({
                   render={({ field }) => (
                     <FormItem className="space-y-1">
                       <FormLabel className="text-xs font-semibold text-foreground">
-                        Appointment Status <span className="text-destructive">*</span>
+                        Employment Status <span className="text-destructive">*</span>
                       </FormLabel>
                       <FormControl>
                         <Select
@@ -878,58 +733,22 @@ export function CreateDriverForm({
               <FormField
                 control={form.control}
                 name="licenseType"
-                render={() => (
-                  <FormItem className="space-y-2">
-                    <div className="flex items-center justify-between gap-2 flex-wrap">
-                      <FormLabel className="text-xs font-semibold text-foreground">
-                        Restriction / DL Codes <span className="text-destructive">*</span>
-                      </FormLabel>
-                      <span className="text-[11px] font-mono text-muted-foreground">
-                        Selected: {watchedLicenseType || "None"}
-                      </span>
-                    </div>
+                render={({ field }) => (
+                  <FormItem className="space-y-1">
+                    <FormLabel className="text-xs font-semibold text-foreground">
+                      LTO License Codes <span className="text-destructive">*</span>
+                    </FormLabel>
                     <FormControl>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-                        {LTO_RESTRICTION_OPTIONS.map((opt) => {
-                          const checked = selectedCodes.includes(opt.code);
-                          return (
-                            <label
-                              key={opt.code}
-                              className={`flex items-start gap-2.5 p-3 rounded-xl border cursor-pointer transition-colors select-none ${
-                                checked
-                                  ? "border-primary bg-primary/5 text-foreground"
-                                  : "border-border bg-background hover:bg-muted/40 text-muted-foreground"
-                              }`}
-                            >
-                              <input
-                                type="checkbox"
-                                className="sr-only"
-                                checked={checked}
-                                onChange={() => handleToggleRestrictionCode(opt.code)}
-                              />
-                              <span
-                                aria-hidden="true"
-                                className={`mt-0.5 size-4 rounded border flex items-center justify-center shrink-0 transition-colors ${
-                                  checked
-                                    ? "bg-primary border-primary text-primary-foreground"
-                                    : "bg-card border-input"
-                                }`}
-                              >
-                                {checked && <Check className="size-3" />}
-                              </span>
-                              <div className="min-w-0 leading-tight">
-                                <p className="text-xs font-semibold text-foreground">
-                                  {opt.label}
-                                </p>
-                                <p className="text-[11px] text-muted-foreground mt-0.5">
-                                  {opt.detail}
-                                </p>
-                              </div>
-                            </label>
-                          );
-                        })}
-                      </div>
+                      <Input
+                        {...field}
+                        maxLength={100}
+                        placeholder="e.g. A, A1, B, B1, B2 or 1, 2, 3"
+                        className="h-10 text-xs bg-background border-border"
+                      />
                     </FormControl>
+                    <p className="text-[11px] text-muted-foreground">
+                      Type the DL or restriction codes shown on the back of the driver&apos;s license.
+                    </p>
                     <FormMessage className="text-xs text-destructive" />
                   </FormItem>
                 )}
@@ -937,23 +756,20 @@ export function CreateDriverForm({
             </CardContent>
           </Card>
 
-          {/* Section 3: Optional Driver License Photographs */}
+          {/* Section 3: Optional Photos */}
           <Card className="border-border bg-card shadow-2xs">
             <CardHeader className="p-5 pb-3 border-b border-border bg-muted/10">
               <div className="flex items-center gap-2 text-sm font-bold text-foreground">
                 <ImageIcon className="size-4 text-primary" />
-                <span>3. Driver&apos;s License Photographic Record (Optional)</span>
+                <span>3. Driver &amp; License Photos (Optional)</span>
               </div>
               <CardDescription className="text-xs text-muted-foreground">
-                Attach scanned or photographed front and back sides of the official LTO driver&apos;s license card.
+                Click any box below or drag and drop photos (PNG or JPG, up to 10 MB each).
               </CardDescription>
             </CardHeader>
             <CardContent className="p-5">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
                 <div>
-                  <p className="text-xs font-bold text-foreground mb-1.5">
-                    Driver Profile Photo (Optional)
-                  </p>
                   <FileUpload
                     fileType="image"
                     value={avatarFile}
@@ -962,15 +778,13 @@ export function CreateDriverForm({
                       setAvatarFile(file);
                       setRemovedAvatar(!file && Boolean(initialDriver?.avatarUrl));
                     }}
-                    label="Driver Portrait"
-                    helperText="Profile avatar photo (PNG, JPG up to 10MB)"
+                    label="Profile Photo"
+                    placeholder="Upload profile photo"
+                    helperText="Driver headshot"
                   />
                 </div>
 
                 <div>
-                  <p className="text-xs font-bold text-foreground mb-1.5">
-                    Front of Driver&apos;s License (Optional)
-                  </p>
                   <FileUpload
                     fileType="image"
                     value={frontLicenseFile}
@@ -981,15 +795,13 @@ export function CreateDriverForm({
                       setFrontLicenseFile(file);
                       setRemovedFrontLicense(!file && Boolean(initialDriver?.licenseFrontImageUrl));
                     }}
-                    label="Front Side"
-                    helperText="Upload clear image of license front (PNG, JPG up to 10MB)"
+                    label="License Front"
+                    placeholder="Upload front side"
+                    helperText="Front of LTO card"
                   />
                 </div>
 
                 <div>
-                  <p className="text-xs font-bold text-foreground mb-1.5">
-                    Back of Driver&apos;s License (Optional)
-                  </p>
                   <FileUpload
                     fileType="image"
                     value={backLicenseFile}
@@ -1000,102 +812,45 @@ export function CreateDriverForm({
                       setBackLicenseFile(file);
                       setRemovedBackLicense(!file && Boolean(initialDriver?.licenseBackImageUrl));
                     }}
-                    label="Back Side"
-                    helperText="Upload clear image of license back with restriction codes (up to 10MB)"
+                    label="License Back"
+                    placeholder="Upload back side"
+                    helperText="Back with DL codes"
                   />
                 </div>
               </div>
             </CardContent>
           </Card>
 
-          {/* Section 4: Operational Duty & Leave Readiness */}
+          {/* Simple Optional Leave Toggle (replaces heavy 3-card Operational Readiness section) */}
           <Card className="border-border bg-card shadow-2xs">
-            <CardHeader className="p-5 pb-3 border-b border-border bg-muted/10">
-              <div className="flex items-center gap-2 text-sm font-bold text-foreground">
-                <Calendar className="size-4 text-primary" />
-                <span>4. Operational Readiness & Duty / Leave Parameters</span>
-              </div>
-              <CardDescription className="text-xs text-muted-foreground">
-                Set initial duty status (Standby Pool, Active On-Duty, or Official Leave).
-              </CardDescription>
-            </CardHeader>
             <CardContent className="p-5 space-y-4">
-              <FormField
-                control={form.control}
-                name="dutyStatus"
-                render={({ field }) => (
-                  <FormItem className="space-y-2">
-                    <FormLabel className="text-xs font-bold text-foreground">
-                      Initial Duty Status <span className="text-destructive">*</span>
-                    </FormLabel>
-                    <FormControl>
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                        <button
-                          type="button"
-                          onClick={() => field.onChange("standby")}
-                          className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer flex items-start gap-3 ${
-                            field.value === "standby"
-                              ? "bg-blue-500/10 border-blue-500 text-blue-700 dark:text-blue-300 font-bold shadow-xs"
-                              : "bg-background border-border hover:bg-muted/40 text-muted-foreground"
-                          }`}
-                        >
-                          <ShieldCheck className="size-4 text-blue-600 mt-0.5 shrink-0" />
-                          <div>
-                            <p className="text-xs font-bold text-foreground">Standby Pool</p>
-                            <p className="text-[11px] text-muted-foreground font-normal">
-                              Available at Motorpool for upcoming mission assignments.
-                            </p>
-                          </div>
-                        </button>
+              <label className="flex items-start gap-3 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={selectedDutyStatus === "on_leave"}
+                  onChange={(e) => {
+                    form.setValue("dutyStatus", e.target.checked ? "on_leave" : "standby", {
+                      shouldValidate: true,
+                    });
+                  }}
+                  className="mt-0.5 size-4 rounded border-input accent-primary cursor-pointer"
+                />
+                <div className="space-y-0.5">
+                  <p className="text-xs font-semibold text-foreground">
+                    Is this driver currently on leave?
+                  </p>
+                  <p className="text-[11px] text-muted-foreground">
+                    Leave unchecked if the driver is available for trips. Drivers marked on leave cannot be selected for new trips until their return date.
+                  </p>
+                </div>
+              </label>
 
-                        <button
-                          type="button"
-                          onClick={() => field.onChange("on_duty")}
-                          className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer flex items-start gap-3 ${
-                            field.value === "on_duty"
-                              ? "bg-emerald-500/10 border-emerald-500 text-emerald-700 dark:text-emerald-300 font-bold shadow-xs"
-                              : "bg-background border-border hover:bg-muted/40 text-muted-foreground"
-                          }`}
-                        >
-                          <UserCheck className="size-4 text-emerald-600 mt-0.5 shrink-0" />
-                          <div>
-                            <p className="text-xs font-bold text-foreground">Active On-Duty</p>
-                            <p className="text-[11px] text-muted-foreground font-normal">
-                              Immediately dispatched or actively on road travel.
-                            </p>
-                          </div>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => field.onChange("on_leave")}
-                          className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer flex items-start gap-3 ${
-                            field.value === "on_leave"
-                              ? "bg-amber-500/10 border-amber-500 text-amber-700 dark:text-amber-300 font-bold shadow-xs"
-                              : "bg-background border-border hover:bg-muted/40 text-muted-foreground"
-                          }`}
-                        >
-                          <Warning className="size-4 text-amber-600 mt-0.5 shrink-0" />
-                          <div>
-                            <p className="text-xs font-bold text-foreground">On Official Leave</p>
-                            <p className="text-[11px] text-muted-foreground font-normal">
-                              Unavailable for dispatches. Requires stated purpose and return date.
-                            </p>
-                          </div>
-                        </button>
-                      </div>
-                    </FormControl>
-                    <FormMessage className="text-xs text-destructive" />
-                  </FormItem>
-                )}
-              />
-
-              {/* Conditional Leave Section */}
+              {/* Conditional Leave Details */}
               {selectedDutyStatus === "on_leave" && (
                 <div className="p-4 rounded-xl border border-amber-500/30 bg-amber-500/5 space-y-3.5 animate-in fade-in-50 duration-200">
                   <div className="flex items-center gap-2 text-xs font-bold text-amber-700 dark:text-amber-400">
                     <Calendar className="size-3.5" />
-                    <span>Official Leave Authorization Details</span>
+                    <span>Leave Details</span>
                   </div>
 
                   <FormField
@@ -1104,11 +859,11 @@ export function CreateDriverForm({
                     render={({ field }) => (
                       <FormItem className="space-y-1">
                         <FormLabel className="text-xs font-semibold text-foreground">
-                          Purpose of Leave <span className="text-destructive">*</span>
+                          Reason for Leave <span className="text-destructive">*</span>
                         </FormLabel>
                         <FormControl>
                           <Input
-                            placeholder="e.g. Medical Leave, Vacation Leave, Provincial Training..."
+                            placeholder="e.g. Vacation leave, sick leave, training"
                             className="h-10 text-xs bg-background border-border"
                             {...field}
                           />
@@ -1131,7 +886,7 @@ export function CreateDriverForm({
                             <DatePicker
                               value={field.value}
                               onChange={field.onChange}
-                              placeholder="Select leave start date"
+                              placeholder="MM/DD/YYYY"
                               className="h-10 text-xs bg-background"
                             />
                           </FormControl>
@@ -1146,13 +901,13 @@ export function CreateDriverForm({
                       render={({ field }) => (
                         <FormItem className="space-y-1">
                           <FormLabel className="text-xs font-semibold text-foreground">
-                            Expected Date of Return <span className="text-destructive">*</span>
+                            Return Date <span className="text-destructive">*</span>
                           </FormLabel>
                           <FormControl>
                             <DatePicker
                               value={field.value}
                               onChange={field.onChange}
-                              placeholder="Select date of return"
+                              placeholder="MM/DD/YYYY"
                               className="h-10 text-xs bg-background"
                             />
                           </FormControl>

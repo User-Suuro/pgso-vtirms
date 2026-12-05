@@ -163,32 +163,32 @@ export function TripTicketDetailsView({
         case "in_transit":
           return (
             <Badge className="bg-primary/10 text-primary border-primary/20 text-xs px-2.5 py-0.5 font-bold">
-              In-Transit on Mission
+              In Transit
             </Badge>
           );
         case "scheduled":
           return (
             <Badge className="bg-blue-500/10 text-blue-600 border-blue-500/20 text-xs px-2.5 py-0.5 font-bold">
-              Scheduled Dispatch
+              Scheduled
             </Badge>
           );
         case "completed_awaiting_liquidation":
           return (
             <Badge className="bg-amber-500/10 text-amber-600 border-amber-500/20 text-xs px-2.5 py-0.5 font-bold">
-              Returned • Liquidation Due
+              Returned &bull; For Liquidation
             </Badge>
           );
         case "liquidated_closed":
           return (
             <Badge className="bg-emerald-500/10 text-emerald-600 border-emerald-500/20 text-xs px-2.5 py-0.5 font-bold">
-              Liquidated & Closed
+              Liquidated
             </Badge>
           );
         case "cancelled_pre_issuance":
         case "voided_post_issuance":
           return (
             <Badge className="bg-destructive/10 text-destructive border-destructive/20 text-xs px-2.5 py-0.5 font-bold">
-              Cancelled / Voided
+              Cancelled
             </Badge>
           );
         default:
@@ -200,13 +200,13 @@ export function TripTicketDetailsView({
       case "pending_dispatch":
         return (
           <Badge className="bg-blue-500/10 text-blue-600 border-blue-500/20 text-xs px-2.5 py-0.5 font-bold">
-            Pending Numbering & Dispatch
+            Pending Dispatch
           </Badge>
         );
       case "deficiency_flagged":
         return (
           <Badge className="bg-destructive/10 text-destructive border-destructive/20 text-xs px-2.5 py-0.5 font-bold">
-            Deficiency Returned
+            Returned for Revision
           </Badge>
         );
       default:
@@ -217,15 +217,15 @@ export function TripTicketDetailsView({
   const getCategoryLabel = () => {
     switch (record.requestType) {
       case "pgso_pool":
-        return "PGSO Central Pool Asset";
+        return "PGSO Pool Vehicle";
       case "borrowed_unit":
-        return "Borrowed Agency Vehicle";
+        return "Borrowed / External Vehicle";
       case "own_vehicle":
-        return "Office Dedicated Unit";
+        return "Office Vehicle";
       case "convoy":
-        return "Multi-Vehicle Convoy";
+        return "Convoy";
       case "emergency":
-        return "Emergency Priority";
+        return "Emergency";
       default:
         return record.requestType;
     }
@@ -236,18 +236,18 @@ export function TripTicketDetailsView({
       <CardHeader className="pb-3 border-b border-border">
         <CardTitle className="text-sm font-bold text-foreground flex items-center gap-2">
           <Car className="size-4 text-primary" />
-          <span>Requested Fleet Allocation Category</span>
+          <span>Vehicle &amp; Office Details</span>
         </CardTitle>
       </CardHeader>
       <CardContent className="pt-3 text-xs space-y-2">
         <div className="flex justify-between py-1 border-b border-border">
-          <span className="text-muted-foreground">Allocation Category</span>
+          <span className="text-muted-foreground">Vehicle Source</span>
           <span className="font-semibold text-foreground">{getCategoryLabel()}</span>
         </div>
         <div className="flex justify-between py-1 border-b border-border">
-          <span className="text-muted-foreground">Request Priority</span>
+          <span className="text-muted-foreground">Priority</span>
           <span className="font-semibold text-foreground">
-            {record.isEmergency ? "Emergency Dispatch Priority" : "Standard Provincial Mission"}
+            {record.isEmergency ? "Emergency Trip" : "Regular Trip"}
           </span>
         </div>
         <div className="flex justify-between py-1">
@@ -298,43 +298,64 @@ export function TripTicketDetailsView({
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
           {!record.isTripTicket && (record.requestStatus === "pending_dispatch" || record.requestStatus === "deficiency_flagged") && (
             <Link
               href={`/trip-tickets/dispatch/${encodeURIComponent(record.businessIdentifier)}`}
               className="inline-flex items-center justify-center h-9 px-3.5 text-xs font-bold rounded-md bg-primary hover:bg-primary/90 text-primary-foreground transition-colors shadow-2xs gap-1.5"
             >
-              <span>Dispatch &amp; Number</span>
+              <span>Assign &amp; Issue RIS</span>
               <CaretRight className="size-4" />
             </Link>
           )}
-          {record.isTripTicket ? (
-            <Link
-              href={`/trip-tickets/print/${encodeURIComponent(record.tripTicketNumber || record.businessIdentifier)}`}
-              className="inline-flex items-center justify-center h-9 px-3.5 text-xs font-semibold rounded-md border border-input bg-background hover:bg-muted text-foreground transition-colors shadow-2xs gap-1.5"
-            >
-              <Printer className="size-4" />
-              <span>Print Official Slips</span>
-            </Link>
-          ) : (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => window.print()}
-              className="text-xs h-9 gap-1.5 cursor-pointer shadow-2xs"
-            >
-              <Printer className="size-4" />
-              <span>Print Official Record</span>
-            </Button>
-          )}
+          <Link
+            href={`/trip-tickets/print/${encodeURIComponent(record.tripTicketNumber || record.businessIdentifier)}`}
+            className="inline-flex items-center justify-center h-9 px-3.5 text-xs font-semibold rounded-md border border-input bg-background hover:bg-muted text-foreground transition-colors shadow-2xs gap-1.5"
+          >
+            <Printer className="size-4" />
+            <span>
+              {record.convoyUnits && record.convoyUnits.length > 1
+                ? `Preview & Print Convoy (${record.convoyUnits.length})`
+                : "Preview & Print"}
+            </span>
+          </Link>
           <Link
             href="/trip-tickets"
             className="inline-flex items-center justify-center h-9 px-4 text-xs font-semibold rounded-md bg-secondary hover:bg-secondary/80 text-secondary-foreground transition-colors shadow-2xs"
           >
-            Back to Queues
+            Back to Trips
           </Link>
         </div>
       </div>
+
+      {/* Convoy Sibling Strip when multiple vehicles share the same Travel Order */}
+      {record.convoyUnits && record.convoyUnits.length > 1 && (
+        <div className="rounded-xl border border-primary/25 bg-primary/5 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="space-y-0.5">
+            <p className="text-xs font-bold text-foreground">
+              Convoy Trip ({record.convoyUnits.length} Vehicles Under One Travel Order)
+            </p>
+            <p className="text-[11px] text-muted-foreground">
+              Click any vehicle below to view its details, or click Preview &amp; Print Convoy to batch-print all Trip Tickets and RIS slips together.
+            </p>
+          </div>
+          <div className="flex items-center gap-1.5 flex-wrap">
+            {record.convoyUnits.map((unit, idx) => (
+              <Link
+                key={unit.id}
+                href={unit.href}
+                className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-colors ${
+                  unit.isCurrent
+                    ? "bg-primary text-primary-foreground border-primary"
+                    : "bg-card text-foreground border-border hover:bg-muted"
+                }`}
+              >
+                {idx + 1}/{record.convoyUnits!.length} &bull; {unit.vehicleLabel.split("—")[0].trim()}
+              </Link>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Progressive Lifecycle Indicator (Trip Request -> Necessary Documents -> Audit/Liquidation) */}
       <TripLifecycleStepper
@@ -483,10 +504,10 @@ export function TripTicketDetailsView({
           <div className="p-4 rounded-xl bg-card border border-border shadow-2xs">
             <h3 className="font-bold text-sm text-foreground flex items-center gap-2">
               <Files className="size-4 text-primary" />
-              <span>Stage 2: Necessary Documents &amp; Resource Allocation</span>
+              <span>Documents &amp; Vehicle Assignment</span>
             </h3>
             <p className="text-xs text-muted-foreground mt-0.5">
-              Official Travel Order (TO), Driver&apos;s Trip Ticket (DTT), and Requisition &amp; Issue Slip (RIS). Compliable in any order.
+              Supporting Travel Order, Driver&apos;s Trip Ticket, and Fuel Voucher (RIS) for this trip.
             </p>
           </div>
 
@@ -549,10 +570,10 @@ export function TripTicketDetailsView({
             <div>
               <h3 className="font-bold text-sm text-foreground flex items-center gap-2">
                 <Car className="size-4 text-primary" />
-                <span>Stage 3: Dispatch (Route Itinerary &amp; Passenger Manifest)</span>
+                <span>Trip Itinerary &amp; Passengers</span>
               </h3>
               <p className="text-xs text-muted-foreground mt-0.5">
-                Dedicated dispatch management: progressive itinerary route updates with kilometer readings and authorized passenger manifest on mission.
+                Travel route stops, distance readings, and authorized passengers for this trip.
               </p>
             </div>
             <div className="flex items-center gap-2">
@@ -693,21 +714,21 @@ export function TripTicketDetailsView({
             <div>
               <h3 className="font-bold text-sm text-foreground flex items-center gap-2">
                 <Speedometer className="size-4 text-primary" />
-                <span>Stage 3: Post-Trip Liquidation &amp; Odometer Audit</span>
+                <span>Trip Return &amp; Liquidation</span>
               </h3>
               <p className="text-xs text-muted-foreground mt-0.5">
-                Post-travel odometer reconciliation, actual fuel consumption ledger, excess fuel depot credits, and COA compliance.
+                Odometer readings, actual fuel used, and final liquidation summary.
               </p>
             </div>
             {record.liquidation ? (
               <Badge className="bg-emerald-500/10 text-emerald-600 border-emerald-500/20 text-xs font-bold px-2.5 py-1">
-                ✓ COA Audit Finalized
+                ✓ Liquidated
               </Badge>
             ) : (
               <Badge variant="outline" className="text-xs text-muted-foreground bg-muted/30">
                 {record.ticketStatus === "completed_awaiting_liquidation"
-                  ? "Vehicle Returned • Liquidation Due"
-                  : "Pending Mission Return"}
+                  ? "Returned • Ready to Liquidate"
+                  : "Waiting for Return"}
               </Badge>
             )}
           </div>

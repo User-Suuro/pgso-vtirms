@@ -59,6 +59,12 @@ function getDutyDotBadge(status: DriverPortalData["profile"]["dutyStatus"]): {
   };
 }
 
+function cleanTripPurpose(raw: string | null | undefined): string {
+  return (raw || "")
+    .replace(/\s*(?:—|--|-)?\s*\[Urgent(?:\s+Justification)?:\s*[^\]]+\]\s*$/i, "")
+    .trim();
+}
+
 /**
  * Mobile-first Driver Portal Dashboard matching Figma Screen 2 with clean current styling & offline sync.
  */
@@ -230,7 +236,7 @@ export function DriverDashboardView({
                 {activeTrip.destination}
               </h2>
               <p className="text-xs text-muted-foreground line-clamp-2">
-                {activeTrip.purpose}
+                {cleanTripPurpose(activeTrip.purpose)}
               </p>
             </div>
 
@@ -252,7 +258,7 @@ export function DriverDashboardView({
                 <Clock className="size-4 text-primary shrink-0" />
                 <div className="min-w-0">
                   <p className="text-[11px] text-muted-foreground">
-                    Authorized Start &amp; Return Time
+                    Start and Return Date and Time
                   </p>
                   <p className="font-semibold text-foreground font-mono truncate">
                     Start: {activeTrip.startTimeLabel} &bull; End: {activeTrip.returnTimeLabel}

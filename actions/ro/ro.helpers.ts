@@ -441,24 +441,44 @@ export async function validateRoRequestGuards(
         ])
       );
 
+    const reqRetDate = data.returnDate?.trim() || data.departureDate;
+    const reqStartMs = buildManilaDateTimeMs(data.departureDate, data.departureTime, "07:30");
+    const reqEndMs = buildManilaDateTimeMs(
+      reqRetDate,
+      data.returnTimeUponCompletion ? "23:59" : data.returnTime,
+      "17:00"
+    );
+    const allKnownVehs = [...options.officeVehicles, ...(options.poolVehicles || [])];
+    const allKnownDrvs = [...options.officeDrivers, ...(options.poolDrivers || [])];
+
     for (const row of activeReqs) {
       if (excludeRequestId && row.req.id === excludeRequestId) continue;
       if (
         row.tt &&
-        [
-          "cancelled_pre_issuance",
-          "voided_post_issuance",
-          "completed_awaiting_liquidation",
-          "liquidated_closed",
-        ].includes(row.tt.status)
+        (row.tt.paperReturnedAt ||
+          [
+            "cancelled_pre_issuance",
+            "voided_post_issuance",
+            "completed_awaiting_liquidation",
+            "liquidated_closed",
+          ].includes(row.tt.status))
       ) {
         continue;
       }
       const existingStart = toIsoDateOnly(row.req.departureDate);
       const existingEnd = toIsoDateOnly(row.req.returnDate) || existingStart;
       if (!existingStart) continue;
+
+      const existStartMs = buildManilaDateTimeMs(existingStart, row.req.departureTime, "07:30");
+      const existEndMs = buildManilaDateTimeMs(
+        existingEnd,
+        row.req.returnTimeUponCompletion ? "23:59" : row.req.returnTime,
+        "17:00"
+      );
       const overlaps =
-        data.departureDate <= existingEnd && data.returnDate >= existingStart;
+        !isNaN(reqStartMs) && !isNaN(reqEndMs) && !isNaN(existStartMs) && !isNaN(existEndMs)
+          ? reqStartMs < existEndMs && reqEndMs > existStartMs
+          : data.departureDate <= existingEnd && reqRetDate >= existingStart;
       if (!overlaps) continue;
 
       const bookedVehId = row.tt?.vehicleId ?? row.req.requestedVehicleId;
@@ -471,7 +491,7 @@ export async function validateRoRequestGuards(
           : formatDate(existingStart);
 
       if (bookedVehId && chosenVehicleIds.includes(bookedVehId)) {
-        const veh = options.officeVehicles.find((v) => v.id === bookedVehId);
+        const veh = allKnownVehs.find((v) => v.id === bookedVehId);
         return `Schedule Conflict: ${veh?.plateNo || "Selected vehicle"} already has a booking (${refLabel}) for ${existingRangeLabel}.`;
       }
       if (
@@ -482,7 +502,7 @@ export async function validateRoRequestGuards(
           bookedDrvId && chosenDriverIds.includes(bookedDrvId)
             ? bookedDrvId
             : bookedRelayId!;
-        const drv = options.officeDrivers.find((d) => d.id === matchedId);
+        const drv = allKnownDrvs.find((d) => d.id === matchedId);
         return `Schedule Conflict: ${drv?.fullName || "Selected driver"} is already assigned to ${refLabel} for ${existingRangeLabel}.`;
       }
     }
@@ -534,23 +554,26 @@ export function resolveRoRequestUnitFields(
         : "pgso_pool";
     unitFuelLiters = unit.fuelLiters;
 
-    if (data.poolProvision === "driver" && unit.vehicleId) {
-      const veh = options.officeVehicles.find((v) => v.id === unit.vehicleId);
-      requestedVehicleId = unit.vehicleId;
-      unitFuelType = veh?.fuelType || "Diesel";
-      vehicleText = veh ? `${veh.plateNo} (${veh.brand} ${veh.model})` : "Office Vehicle";
-      driverText = "Pending PGSO TTP Driver Assignment";
-      purposeExtra = ` [Pool Driver Only • Terrain: ${data.poolTerrain || "Standard"} • Reason: ${data.poolReason || ""}]`;
-    } else if (data.poolProvision === "vehicle" && unit.driverId) {
-      const drv = options.officeDrivers.find((d) => d.id === unit.driverId);
-      requestedDriverId = unit.driverId;
-      vehicleText = `Requested: ${unit.preferredVehicleType || "Pool Van"} (${unit.seaterCount || 8}-Seater • Pending TTP Assignment)`;
-      driverText = drv ? `${drv.fullName} (Office Driver)` : "Office Driver";
-      purposeExtra = ` [Pool Vehicle Only • ${unit.seaterCount || 8} seats • Terrain: ${data.poolTerrain || "Standard"} • Reason: ${data.poolReason || ""}]`;
-    } else {
-      vehicleText = `Requested: ${unit.preferredVehicleType || "Pool Van"} (${unit.seaterCount || 8}-Seater • Pending TTP Assignment)`;
-      driverText = "Pending PGSO TTP Driver Assignment";
-      purposeExtra = ` [Pool Both • ${unit.seaterCount || 8} seats${unit.cargoSpecs ? ` • Cargo: ${unit.cargoSpecs}` : ""} • Terrain: ${data.poolTerrain || "Standard"} • Reason: ${data.poolReason || ""}]`;
+    const allKnownVehicles = [...options.officeVehicles, ...(options.poolVehicles || [])];
+    const allKnownDrivers = [...options.officeDrivers, ...(options.poolDrivers || [])];
+    const selectedVeh = unit.vehicleId
+      ? allKnownVehicles.find((v) => v.id === unit.vehicleId)
+      : undefined;
+    const selectedDrv = unit.driverId
+      ? allKnownDrivers.find((d) => d.id === unit.driverId)
+      : undefined;
+
+    requestedVehicleId = unit.vehicleId || null;
+    requestedDriverId = unit.driverId || null;
+    unitFuelType = selectedVeh?.fuelType || "Diesel";
+    vehicleText = selectedVeh
+      ? `${selectedVeh.plateNo} (${selectedVeh.brand} ${selectedVeh.model})`
+      : "PGSO Pool Vehicle (Pending PGSO Confirmation)";
+    driverText = selectedDrv
+      ? selectedDrv.fullName
+      : "PGSO Pool Driver (Pending PGSO Confirmation)";
+    if (data.poolReason?.trim()) {
+      purposeExtra = ` [PGSO Pool • ${data.poolReason.trim()}]`;
     }
   } else {
     const unit = data.borrowedUnits[idx];

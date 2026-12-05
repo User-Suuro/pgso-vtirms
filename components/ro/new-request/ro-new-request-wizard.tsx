@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormProvider, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useSingleFormError } from "@/hooks/use-single-form-error";
+import { scrollToInvalidField, useSingleFormError } from "@/hooks/use-single-form-error";
 import { CaretRight, Check, ListBullets, Warning } from "@phosphor-icons/react/dist/ssr";
 import { toast } from "@/lib/toast";
 import {
@@ -52,10 +52,10 @@ interface RoNewRequestWizardProps {
 }
 
 const STEP_LABELS = [
-  { id: 1, title: "1. Approved TO" },
-  { id: 2, title: "2. Trip Ticket (TT)" },
-  { id: 3, title: "3. Fuel Requisition (RIS)" },
-  { id: 4, title: "4. Review & Submit" },
+  { id: 1, title: "1. Travel Details" },
+  { id: 2, title: "2. Trip Ticket" },
+  { id: 3, title: "3. Fuel (RIS)" },
+  { id: 4, title: "4. Preview & Submit" },
 ];
 
 export function RoNewRequestWizard({
@@ -107,11 +107,13 @@ export function RoNewRequestWizard({
 
   const buildBlankDefaultValues = useCallback(
     (preserveInitialParams = false): RoNewRequestInput => ({
+      documentType: "travel_order",
       isEmergency: false,
       urgentReason: "",
       travelOrderNo: preserveInitialParams ? initialTravelOrderNo || "" : "",
-      travelOrderDateIssued: todayIso,
+      travelOrderDateIssued: "",
       approvingAuthority: "Don Eduardo S. Padilla (Provincial Administrator / By Authority)",
+      approvingAuthorityOther: "",
       travelOrderFileId: null,
       officials: [
         {
@@ -128,7 +130,11 @@ export function RoNewRequestWizard({
       departureTime: "07:30",
       returnDate: todayIso,
       returnTime: "17:00",
+      returnTimeUponCompletion: false,
       allowanceBasis: "official_time",
+      chargeTo: options.officeShort || options.officeName,
+      remarks: "",
+      tankBalanceLiters: "",
       vehicleSource: options.officeVehicles.length > 0 ? "own" : "pool",
       poolProvision: "both",
       poolReason: "",
@@ -138,7 +144,7 @@ export function RoNewRequestWizard({
           vehicleId: preserveInitialParams ? defaultVehicleId : 0,
           driverId: options.officeDrivers[0]?.id ?? 0,
           relayDriverId: null,
-          fuelLiters: "40",
+          fuelLiters: "",
         },
       ],
       poolUnits: [
@@ -148,7 +154,7 @@ export function RoNewRequestWizard({
           cargoSpecs: "",
           vehicleId: preserveInitialParams ? preselectedVeh?.id ?? null : null,
           driverId: options.officeDrivers[0]?.id ?? null,
-          fuelLiters: "40",
+          fuelLiters: "",
         },
       ],
       borrowedUnits: [
@@ -164,7 +170,7 @@ export function RoNewRequestWizard({
           agreementFileId: null,
           orcrFileId: null,
           driverLicenseFileId: null,
-          fuelLiters: "40",
+          fuelLiters: "",
         },
       ],
       approvalMode: "paper",
@@ -188,8 +194,8 @@ export function RoNewRequestWizard({
 
   const form = useForm<RoNewRequestInput>({
     resolver: zodResolver(roNewRequestSchema),
-    mode: "onTouched",
-    reValidateMode: "onChange",
+    mode: "onSubmit",
+    reValidateMode: "onSubmit",
     defaultValues: initialFormDefaults,
   });
   useSingleFormError(form);
@@ -417,7 +423,12 @@ export function RoNewRequestWizard({
     return () => window.removeEventListener("click", handleCaptureClick, true);
   }, [hasUnsavedChanges, resetWizardToFresh]);
 
-  // Automatically finalize Request-with-Same-TO batch and clear post-submission state on leave
+  const resetWizardToFreshRef = useRef(resetWizardToFresh);
+  useEffect(() => {
+    resetWizardToFreshRef.current = resetWizardToFresh;
+  }, [resetWizardToFresh]);
+
+  // Automatically finalize Request-with-Same-TO batch and clear post-submission state ONLY on unmount
   useEffect(() => {
     return () => {
       if (activeDraftReqNosRef.current.length > 0) {
@@ -427,10 +438,10 @@ export function RoNewRequestWizard({
         );
       }
       if (submittedSummaryRef.current) {
-        resetWizardToFresh({ skipUrlSync: true, skipScroll: true });
+        resetWizardToFreshRef.current({ skipUrlSync: true, skipScroll: true });
       }
     };
-  }, [resetWizardToFresh]);
+  }, []);
 
   const handleBorrowedFileChange = (idx: number, patch: Partial<BorrowedFileMap>) => {
     setBorrowedFiles((prev) => ({
@@ -453,49 +464,27 @@ export function RoNewRequestWizard({
       setCurrentStep(targetStep);
     }
     setTimeout(() => {
+      scrollToInvalidField(path);
       try {
         form.setFocus(path as keyof RoNewRequestInput);
       } catch {
         // Non-focusable custom controls still show highlighted border + message
       }
-    }, 30);
+    }, 50);
     toast.error(message);
   };
 
-  const getStepForIssuePath = (path: string, vehicleSource: string): number => {
-    if (
-      path === "isEmergency" ||
-      path === "urgentReason" ||
-      path === "travelOrderNo" ||
-      path === "travelOrderDateIssued" ||
-      path === "approvingAuthority" ||
-      path === "travelOrderFileId" ||
-      path.startsWith("officials") ||
-      path === "destination" ||
-      path === "purpose" ||
-      path === "departureDate" ||
-      path === "departureTime" ||
-      path === "returnDate" ||
-      path === "returnTime" ||
-      path === "allowanceBasis"
-    ) {
-      return 1;
-    }
-    if (path.endsWith(".fuelLiters")) {
+  const getStepForIssuePath = (path: string, _vehicleSource: string): number => {
+    if (path.endsWith(".fuelLiters") || path === "tankBalanceLiters") {
       return 3;
     }
-    if (
-      path.startsWith("poolReason") ||
-      path.startsWith("poolTerrain") ||
-      path.startsWith("poolProvision") ||
-      path.startsWith("ownUnits") ||
-      path.startsWith("poolUnits") ||
-      path.startsWith("borrowedUnits") ||
-      vehicleSource === "borrowed"
-    ) {
+    if (path.startsWith("officials") || path === "chargeTo" || path === "remarks") {
       return 2;
     }
-    return 4;
+    if (path === "approvalMode") {
+      return 4;
+    }
+    return 1;
   };
 
   const findComplianceHoldIssue = (
@@ -750,7 +739,7 @@ export function RoNewRequestWizard({
         vehicleId: defaultVehicleId,
         driverId: options.officeDrivers[0]?.id ?? 0,
         relayDriverId: null,
-        fuelLiters: "40",
+        fuelLiters: "",
       },
     ]);
     form.setValue("poolUnits", [
@@ -760,7 +749,7 @@ export function RoNewRequestWizard({
         cargoSpecs: "",
         vehicleId: preselectedVeh?.id ?? options.officeVehicles[0]?.id ?? null,
         driverId: options.officeDrivers[0]?.id ?? null,
-        fuelLiters: "40",
+        fuelLiters: "",
       },
     ]);
     form.setValue("borrowedUnits", [
@@ -776,7 +765,7 @@ export function RoNewRequestWizard({
         agreementFileId: null,
         orcrFileId: null,
         driverLicenseFileId: null,
-        fuelLiters: "40",
+        fuelLiters: "",
       },
     ]);
     setBorrowedFiles({});
@@ -873,11 +862,14 @@ export function RoNewRequestWizard({
       {/* 4-Step Wizard Stepper */}
       <div className="rounded-xl border border-border bg-card p-4 sm:p-6 shadow-xs">
         <div className="relative flex items-center justify-between max-w-4xl mx-auto">
-          <div className="absolute top-5 left-8 right-8 h-0.5 bg-border z-0" />
-          <div
-            className="absolute top-5 left-8 h-0.5 bg-primary z-0 transition-all duration-300"
-            style={{ width: progressWidth }}
-          />
+          <div className="absolute top-5 left-8 right-8 h-0.5 bg-border z-0 overflow-hidden">
+            <div
+              className="h-full bg-primary transition-all duration-300"
+              style={{
+                width: `${((currentStep - 1) / (STEP_LABELS.length - 1)) * 100}%`,
+              }}
+            />
+          </div>
 
           {STEP_LABELS.map((step) => {
             const isCompleted = step.id < currentStep;
@@ -1007,8 +999,13 @@ export function RoNewRequestWizard({
           >
             {currentStep === 1 && (
               <Step1TravelOrder
+                options={effectiveOptions}
                 toScan={toScan}
                 onToScanChange={setToScan}
+                borrowedFiles={borrowedFiles}
+                onBorrowedFileChange={handleBorrowedFileChange}
+                busyVehicleIds={busyVehicleIds}
+                busyDriverIds={busyDriverIds}
                 isSameToLocked={isSameToLocked}
                 onProceedNext={() => void validateAndAdvance(2)}
               />
@@ -1018,9 +1015,6 @@ export function RoNewRequestWizard({
               <Step2TripTicket
                 options={effectiveOptions}
                 isSameToLocked={isSameToLocked}
-                alreadySubmittedCount={batchRequestNumbers.length}
-                borrowedFiles={borrowedFiles}
-                onBorrowedFileChange={handleBorrowedFileChange}
                 onGoToStep={(s) => setCurrentStep(s)}
                 onProceedNext={() => void validateAndAdvance(3)}
               />
@@ -1038,6 +1032,7 @@ export function RoNewRequestWizard({
               <Step4ReviewSubmit
                 options={effectiveOptions}
                 hasToScan={Boolean(toScan)}
+                toScan={toScan}
                 isSameToLocked={isSameToLocked}
                 isSubmitting={isSubmitting}
                 isEditing={Boolean(editPayload)}

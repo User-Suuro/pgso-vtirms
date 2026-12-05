@@ -423,7 +423,7 @@ export function DriverTripLogView({
             {trip.tripTicketNumber}
           </Link>
           <CaretRight className="size-4 text-muted-foreground shrink-0" />
-          <span className="font-bold text-foreground truncate">Field Log</span>
+          <span className="font-bold text-foreground truncate">Trip Log</span>
         </nav>
 
         <section className="rounded-xl border border-border bg-card p-5 sm:p-6 shadow-xs space-y-4 text-xs">
@@ -438,10 +438,10 @@ export function DriverTripLogView({
             <div className="space-y-1">
               <h1 className="text-base font-bold text-foreground">
                 {isTripFinished
-                  ? "Field Trip Log Closed"
+                  ? "Trip Log Closed"
                   : trip.isStartLocked
-                    ? "Field Trip Log Locked"
-                    : "Start Trip Before Logging Field Updates"}
+                    ? "Trip Log Locked"
+                    : "Start Trip First"}
               </h1>
               <p className="text-muted-foreground leading-relaxed">
                 {isTripFinished
@@ -506,7 +506,7 @@ export function DriverTripLogView({
       <div className="flex items-center justify-between gap-3">
         <div>
           <h1 className="text-lg sm:text-xl font-bold text-foreground">
-            Post-Trip &amp; Field Log
+            Trip Log
           </h1>
           <p className="text-xs text-muted-foreground">
             {trip.destination} &bull; {trip.vehiclePlate}
@@ -532,14 +532,9 @@ export function DriverTripLogView({
 
         <div className="p-4 sm:p-6 space-y-4 text-xs">
           <div className="flex items-center justify-between gap-3 p-3 rounded-lg border border-border bg-muted/20">
-            <div>
-              <p className="font-semibold text-foreground">
-                Odometer Damaged / Not Working
-              </p>
-              <p className="text-[11px] text-muted-foreground">
-                Enable if the dashboard odometer failed during travel
-              </p>
-            </div>
+            <p className="font-semibold text-foreground">
+              Odometer Damaged / Not Working
+            </p>
             <Switch
               checked={odometerDamaged}
               onCheckedChange={setOdometerDamaged}
@@ -606,8 +601,8 @@ export function DriverTripLogView({
           </div>
 
           <DriverOfflinePhotoBox
-            label="Return Odometer Cluster Photo"
-            placeholder="Capture or upload dashboard odometer photo"
+            label="Odometer Photo"
+            placeholder="Take a picture of Odometer"
             fileUrl={odometerPhotoUrl}
             fileName={odometerPhotoName}
             offlineDataUrl={offlineOdometerDataUrl}
@@ -701,19 +696,19 @@ export function DriverTripLogView({
         )}
       </section>
 
-      {/* 3. Fuel Consumed & Receipt Stub */}
+      {/* 3. Fuel and Receipt */}
       <section className="rounded-xl border border-border bg-card shadow-xs overflow-hidden">
         <div className="px-4 sm:px-6 py-4 border-b border-border flex items-center gap-2">
           <GasPump className="size-4 text-primary" />
           <h2 className="text-sm font-bold text-foreground">
-            3. Fuel Consumed &amp; Receipt Stub
+            3. Fuel and Receipt
           </h2>
         </div>
 
         <div className="p-4 sm:p-6 space-y-4 text-xs">
           <div className="p-3 rounded-lg border border-border bg-muted/20 flex items-center justify-between gap-3 flex-wrap">
             <span className="text-[11px] font-medium text-muted-foreground">
-              Authorized RIS {trip.risNumber ? `#${trip.risNumber}` : ""}
+              {trip.risNumber ? trip.risNumber : "Fuel Requested"}
             </span>
             <span className="font-mono font-bold text-foreground">
               {trip.allocatedFuelLabel}
@@ -739,7 +734,7 @@ export function DriverTripLogView({
 
             <div className="space-y-2">
               <label htmlFor="fuel-stub" className="block text-xs font-bold text-foreground">
-                Fuel Station Receipt / Stub #
+                Fuel Receipt #
               </label>
               <Input
                 id="fuel-stub"
@@ -753,8 +748,8 @@ export function DriverTripLogView({
           </div>
 
           <DriverOfflinePhotoBox
-            label="Fuel Receipt / Pump Stub Photo"
-            placeholder="Take photo of gas station receipt or RIS stub"
+            label="Fuel Receipt Photo"
+            placeholder="Take a picture of the fuel receipt"
             fileUrl={fuelReceiptUrl}
             fileName={fuelReceiptName}
             offlineDataUrl={offlineFuelReceiptDataUrl}
@@ -897,7 +892,7 @@ export function DriverTripLogView({
       {/* Notes & Actions */}
       <section className="rounded-xl border border-border bg-card p-4 sm:p-6 shadow-xs space-y-3 text-xs">
         <label htmlFor="driver-notes" className="block text-xs font-bold text-foreground">
-          Trip Notes / Road Remarks (Optional)
+          Trip Notes (Optional)
         </label>
         <Textarea
           id="driver-notes"

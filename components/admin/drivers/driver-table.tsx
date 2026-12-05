@@ -32,7 +32,7 @@ export function DriverTable({
   const columns: DataGridColumn<DriverItem>[] = [
     {
       id: "driver",
-      header: "Driver Personnel",
+      header: "Driver",
       accessorKey: "fullName",
       sortValue: (row: DriverItem) => row.fullName,
       sortable: true,
@@ -127,7 +127,7 @@ export function DriverTable({
     },
     {
       id: "dutyStatus",
-      header: "Duty Readiness",
+      header: "Status",
       accessorKey: "dutyStatus",
       sortValue: (row: DriverItem) => row.dutyStatus,
       sortable: true,
@@ -168,8 +168,8 @@ export function DriverTable({
   const rowActions: DataGridRowAction<DriverItem>[] = [
     {
       id: "view-profile",
-      label: "View Driver Profile & Timetable",
-      description: "Inspect official driver qualifications, license status, and weekly timetable",
+      label: "View Profile & Trip History",
+      description: "See driver details, license status, and past or upcoming trips",
       icon: Eye,
       onClick: (driver: DriverItem) => {
         if (onViewDetails) {
@@ -184,7 +184,7 @@ export function DriverTable({
           {
             id: "edit-driver",
             label: "Edit Driver Details",
-            description: "Update personal information, official rank, LTO license, or photo records",
+            description: "Update name, office, contact number, LTO license, or photos",
             icon: PencilSimple,
             onClick: (driver: DriverItem) => onEditDriver(driver),
           } satisfies DataGridRowAction<DriverItem>,
@@ -192,8 +192,8 @@ export function DriverTable({
       : []),
     {
       id: "update-duty",
-      label: "Update Duty & Leave Status",
-      description: "Switch driver between On-Duty, Standby, or On Leave with return date",
+      label: "Update Status (Standby / On Leave)",
+      description: "Set driver as Standby, On Duty, or On Leave with return date",
       icon: Power,
       onClick: (driver: DriverItem) => {
         setDutyModalDriver(driver);
@@ -202,12 +202,12 @@ export function DriverTable({
     {
       id: "copy-license",
       label: "Copy License Number",
-      description: "Copy official LTO license code to system clipboard",
+      description: "Copy LTO license number to clipboard",
       icon: Copy,
       onClick: (driver: DriverItem) => {
         if (driver.licenseNo) {
           navigator.clipboard.writeText(driver.licenseNo);
-          toast.success("License number copied to clipboard", {
+          toast.success("License number copied", {
             description: driver.licenseNo,
           });
         }
@@ -227,10 +227,10 @@ export function DriverTable({
         rowActions={rowActions}
         rowActionTitle={(d) => `${d?.fullName || "Driver"} — ${d?.employeeId || ""}`}
         rowActionSubtitle={(d) =>
-          `Status: ${d?.dutyStatus || "standby"} • LTO License: ${d?.licenseNo || "N/A"} • ${d?.position || "Chauffeur"}`
+          `Status: ${d?.dutyStatus || "standby"} • LTO License: ${d?.licenseNo || "N/A"} • ${d?.position || "Driver"}`
         }
-        emptyMessage="No Certified Drivers Found"
-        emptySubMessage="Register provincial motorpool chauffeurs to enable dispatch assignments."
+        emptyMessage="No Drivers Found"
+        emptySubMessage="Add a driver to start assigning trips."
         preferenceKey="pgso-vtirms-drivers-preferences"
         pageSize={25}
       />

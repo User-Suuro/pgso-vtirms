@@ -105,13 +105,18 @@ export const walkInRequestSchema = z.object({
   tripTicketNumber: z.string().optional(),
   convoyUnits: z.array(walkInConvoyUnitSchema).optional(),
 }).superRefine((data, ctx) => {
-  const cleanTo = (data.travelOrderNo || "").trim();
-  if (cleanTo && cleanTo !== "FOLLOW-UP TO DUE" && cleanTo !== "EMERGENCY-DISPATCH-PENDING") {
-    if (!/^[A-Za-z0-9][A-Za-z0-9\-/_.\s]{2,59}$/.test(cleanTo) || !hasControlDigits(cleanTo)) {
+  if (!data.isEmergency && data.departureDate) {
+    const manilaNow = new Date(
+      new Date().toLocaleString("en-US", { timeZone: "Asia/Manila" })
+    );
+    const todayIso = `${manilaNow.getFullYear()}-${String(
+      manilaNow.getMonth() + 1
+    ).padStart(2, "0")}-${String(manilaNow.getDate()).padStart(2, "0")}`;
+    if (data.departureDate < todayIso) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        path: ["travelOrderNo"],
-        message: "Enter a valid Travel Order No. containing letters and numbers (e.g. TO-2026-0435).",
+        path: ["departureDate"],
+        message: "Departure date cannot be in the past. Pick today or a future date.",
       });
     }
   }
@@ -122,18 +127,6 @@ export const walkInRequestSchema = z.object({
         code: z.ZodIssueCode.custom,
         path: ["goEndorsementMemoFileId"],
         message: "Attach the signed Governor's Endorsement Memo scan before proceeding.",
-      });
-    } else if (
-      !data.isCivilianLending &&
-      cleanTo &&
-      cleanTo !== "FOLLOW-UP TO DUE" &&
-      cleanTo !== "EMERGENCY-DISPATCH-PENDING" &&
-      !data.travelOrderFileId
-    ) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ["travelOrderFileId"],
-        message: "Attach the scanned signed Travel Order document before proceeding.",
       });
     }
   }
@@ -374,11 +367,7 @@ export type UpdateTripRequestInput = z.infer<typeof updateTripRequestSchema>;
 
 export const followUpTravelOrderSchema = z.object({
   tripRequestId: z.number({ message: "Request ID is required" }).positive(),
-  travelOrderNo: z
-    .string()
-    .trim()
-    .min(3, { message: "Enter official Follow-Up Travel Order number" })
-    .max(100),
+  travelOrderNo: z.string().trim().max(100).optional(),
   travelOrderFileId: z.number().int().positive().nullable().optional(),
 });
 

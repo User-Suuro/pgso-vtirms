@@ -153,6 +153,7 @@ export function buildGoQueueRecords(
       tripTicketNumber: linked?.tt.tripTicketNumber || null,
       travelOrderNo:
         req.travelOrderNo || (req.isEmergency ? "FOLLOW-UP TO DUE" : "Pending TO"),
+      travelOrderGroupId: req.travelOrderGroupId || null,
       requestingOffice: req.requestingOffice,
       officeShort: getOfficeShortcut(req.requestingOffice),
       requesterName: req.requesterName,

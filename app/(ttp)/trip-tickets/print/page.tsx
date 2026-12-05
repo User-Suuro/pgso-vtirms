@@ -71,9 +71,25 @@ export default async function PrintDocumentsIndexPage() {
     ? await getTripTicketByNumberAction(firstTicketNo)
     : null;
 
+  const convoySlides =
+    record && record.convoyUnits && record.convoyUnits.length > 1
+      ? (
+          await Promise.all(
+            record.convoyUnits.map((unit) =>
+              unit.identifier === record.businessIdentifier
+                ? Promise.resolve(record)
+                : getTripTicketByNumberAction(unit.identifier)
+            )
+          )
+        ).filter((item): item is NonNullable<typeof item> => Boolean(item))
+      : record
+        ? [record]
+        : [];
+
   return (
     <PrintDocumentsView
       record={record}
+      convoySlides={convoySlides}
       availableTickets={availableTickets}
       fuelPriceDiesel={settings.fuelPriceDiesel || "68.50"}
       fuelPriceGasoline={settings.fuelPriceGasoline || "66.20"}

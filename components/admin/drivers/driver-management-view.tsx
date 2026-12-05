@@ -6,7 +6,7 @@ import { Users, Calendar } from "@phosphor-icons/react/dist/ssr";
 import { OfficeCombobox } from "@/components/shared/office-combobox";
 import { CAPITOL_OFFICES } from "@/types/user.types";
 import { DriverHeader } from "./driver-header";
-import { DriverKpis } from "./driver-kpis";
+import { DriverKpis, type DriverKpiFilter } from "./driver-kpis";
 import { DriverTable } from "./driver-table";
 import { DispatchEventCalendar } from "./schedule/dispatch-event-calendar";
 import type {
@@ -45,6 +45,7 @@ export function DriverManagementView({
   const [prevTabParam, setPrevTabParam] = useState(tabParam);
   const [scope, setScope] = useState<"all" | "pgso" | "other">("all");
   const [selectedOffice, setSelectedOffice] = useState<string>("");
+  const [kpiFilter, setKpiFilter] = useState<DriverKpiFilter>("all");
 
   if (prevTabParam !== tabParam) {
     setPrevTabParam(tabParam);
@@ -68,7 +69,7 @@ export function DriverManagementView({
 
   const scopedDrivers = useMemo(() => {
     return initialDrivers.filter((d) => {
-      if (scope === "pgso") return isPgsoOffice(d.capitolOffice);
+      if (scope === "pgso" && !isPgsoOffice(d.capitolOffice)) return false;
       if (scope === "other") {
         if (isPgsoOffice(d.capitolOffice)) return false;
         if (selectedOffice && d.capitolOffice !== selectedOffice) return false;
@@ -76,6 +77,27 @@ export function DriverManagementView({
       return true;
     });
   }, [initialDrivers, scope, selectedOffice]);
+
+  const filteredDrivers = useMemo(() => {
+    if (kpiFilter === "all") return scopedDrivers;
+    if (kpiFilter === "standby") {
+      return scopedDrivers.filter(
+        (d) => d.dutyStatus === "standby" || (!d.dutyStatus && d.isActive)
+      );
+    }
+    if (kpiFilter === "on_duty") {
+      return scopedDrivers.filter((d) => d.dutyStatus === "on_duty");
+    }
+    if (kpiFilter === "on_leave") {
+      return scopedDrivers.filter((d) => d.dutyStatus === "on_leave");
+    }
+    if (kpiFilter === "license_alert") {
+      return scopedDrivers.filter(
+        (d) => d.licenseStatus === "expiring_soon" || d.licenseStatus === "expired"
+      );
+    }
+    return scopedDrivers;
+  }, [scopedDrivers, kpiFilter]);
 
   const scopedDriverIds = useMemo(
     () => new Set(scopedDrivers.map((d) => d.employeeId)),
@@ -94,15 +116,23 @@ export function DriverManagementView({
       {/* 1. Header */}
       <DriverHeader isReadOnly={isReadOnly} totalDrivers={scopedDrivers.length} />
 
-      {/* 2. KPIs */}
-      <DriverKpis drivers={scopedDrivers} isLoading={isLoading} />
+      {/* 2. KPIs (clickable to filter drivers) */}
+      <DriverKpis
+        drivers={scopedDrivers}
+        isLoading={isLoading}
+        activeFilter={kpiFilter}
+        onFilterSelect={(f) => {
+          setKpiFilter(f);
+          setActiveTab("directory");
+        }}
+      />
 
-      {/* 3. Solid-Blue Sub-Tab Switcher & Scope Filter matching 09-admin-driver-management.html */}
+      {/* 3. Solid-Blue Sub-Tab Switcher & Scope Filter */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-border pb-3">
         <div className="inline-flex items-center rounded-xl border border-border bg-card p-1 shadow-2xs self-start">
           <button
             type="button"
-            aria-label="View Driver Directory"
+            aria-label="View Drivers"
             onClick={() => setActiveTab("directory")}
             className={`px-4 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-2 ${
               activeTab === "directory"
@@ -115,7 +145,7 @@ export function DriverManagementView({
                 activeTab === "directory" ? "text-primary-foreground" : "text-muted-foreground"
               }`}
             />
-            <span>Driver Directory</span>
+            <span>Drivers</span>
             <span
               className={`ml-0.5 inline-flex items-center justify-center leading-none h-5 min-w-[22px] px-1.5 text-[10px] font-mono tabular-nums rounded-full shrink-0 ${
                 activeTab === "directory"
@@ -123,7 +153,7 @@ export function DriverManagementView({
                   : "bg-muted text-muted-foreground"
               }`}
             >
-              {scopedDrivers.length}
+              {filteredDrivers.length}
             </span>
           </button>
 
@@ -206,7 +236,7 @@ export function DriverManagementView({
       {/* 4. Main Content Area */}
       {activeTab === "directory" ? (
         <DriverTable
-          drivers={scopedDrivers}
+          drivers={filteredDrivers}
           isLoading={isLoading}
           isReadOnly={isReadOnly}
           onRefresh={() => router.refresh()}

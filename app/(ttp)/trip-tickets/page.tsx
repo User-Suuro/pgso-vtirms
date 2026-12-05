@@ -32,5 +32,5 @@ export default async function TripTicketsPage() {
 
   const pageData = await getTripTicketsAction();
 
-  return <TripTicketsPageView initialData={pageData} />;
+  return <TripTicketsPageView initialData={pageData} viewerKey={`user-${session.id}`} />;
 }

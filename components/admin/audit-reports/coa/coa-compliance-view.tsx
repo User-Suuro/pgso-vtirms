@@ -920,32 +920,7 @@ export function CoaComplianceView({ data }: CoaComplianceViewProps) {
         unitCount={filteredFuel.length}
       />
 
-      {/* Row 1: Single-Row Report View Switcher Tabs */}
-      <div className="flex items-center justify-between gap-3">
-        <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-card border border-border shadow-2xs overflow-x-auto max-w-full">
-          {tabs.map((tab) => {
-            const Icon = tab.icon;
-            const isActive = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id)}
-                className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer whitespace-nowrap inline-flex items-center gap-1.5 shrink-0 ${
-                  isActive
-                    ? "bg-primary text-primary-foreground shadow-xs"
-                    : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
-                }`}
-              >
-                <Icon className="size-3.5 shrink-0" />
-                <span>{tab.label}</span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Row 2: Clean Two-Row Search, Filters, Date Range & Export Toolbar */}
+      {/* Row 1: Search, Filters, Date Range & Export Toolbar */}
       <div className="rounded-xl bg-card border border-border shadow-2xs divide-y divide-border/70">
         {/* Top Filter Bar: Search + Fiscal Period + Office */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 p-3.5">
@@ -1063,17 +1038,39 @@ export function CoaComplianceView({ data }: CoaComplianceViewProps) {
         </div>
       </div>
 
+      {/* Row 2: Single-Row Report View Switcher Tabs */}
+      <div className="flex items-center justify-between gap-3">
+        <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-card border border-border shadow-2xs overflow-x-auto max-w-full">
+          {tabs.map((tab) => {
+            const Icon = tab.icon;
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer whitespace-nowrap inline-flex items-center gap-1.5 shrink-0 ${
+                  isActive
+                    ? "bg-primary text-primary-foreground shadow-xs"
+                    : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
+                }`}
+              >
+                <Icon className="size-3.5 shrink-0" />
+                <span>{tab.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
       {/* Tab Content Cards */}
       {activeTab === "fuel" && (
         <Card className="bg-card border-border shadow-2xs overflow-hidden">
-          <CardHeader className="px-4 sm:px-6 pt-8 sm:pt-10 pb-5 sm:pb-6 border-b border-border">
-            <CardTitle className="text-base sm:text-lg font-bold text-foreground">
-              COA Monthly Fuel Consumption &amp; Distance Report
-            </CardTitle>
-            <CardDescription className="text-xs sm:text-sm text-muted-foreground mt-1">
-              Audited per-unit fuel outlay calculated at active Daet fuel prices. Click any row to inspect COA Form 48 breakdown.
-            </CardDescription>
-          </CardHeader>
+          <div className="px-4 sm:px-6 py-3 border-b border-border bg-muted/15">
+            <p className="text-xs text-muted-foreground">
+              Per-vehicle fuel usage and distance logged. Click any row to view details.
+            </p>
+          </div>
           <CardContent className="p-0">
             <DataGrid<CoaFuelLedgerRow>
               data={filteredFuel}
@@ -1094,14 +1091,11 @@ export function CoaComplianceView({ data }: CoaComplianceViewProps) {
 
       {activeTab === "expiry" && (
         <Card className="bg-card border-border shadow-2xs overflow-hidden">
-          <CardHeader className="px-4 sm:px-6 pt-8 sm:pt-10 pb-5 sm:pb-6 border-b border-border">
-            <CardTitle className="text-base sm:text-lg font-bold text-foreground">
-              LTO Registration &amp; GSIS Insurance Budget Forecast
-            </CardTitle>
-            <CardDescription className="text-xs sm:text-sm text-muted-foreground mt-1">
-              Monthly breakdown of upcoming statutory fleet renewals and projected MVUC / GSIS disbursements.
-            </CardDescription>
-          </CardHeader>
+          <div className="px-4 sm:px-6 py-3 border-b border-border bg-muted/15">
+            <p className="text-xs text-muted-foreground">
+              Monthly breakdown of upcoming LTO renewals and GSIS insurance coverage.
+            </p>
+          </div>
           <CardContent className="p-0">
             <DataGrid<CoaExpiryForecastRow>
               data={filteredExpiry}
@@ -1122,14 +1116,11 @@ export function CoaComplianceView({ data }: CoaComplianceViewProps) {
 
       {activeTab === "office" && (
         <Card className="bg-card border-border shadow-2xs overflow-hidden">
-          <CardHeader className="px-4 sm:px-6 pt-8 sm:pt-10 pb-5 sm:pb-6 border-b border-border">
-            <CardTitle className="text-base sm:text-lg font-bold text-foreground">
-              Capitol Office Travel Frequency &amp; Fuel Outlay
-            </CardTitle>
-            <CardDescription className="text-xs sm:text-sm text-muted-foreground mt-1">
-              Comparative utilization across provincial requesting offices to support annual motorpool allocation reviews.
-            </CardDescription>
-          </CardHeader>
+          <div className="px-4 sm:px-6 py-3 border-b border-border bg-muted/15">
+            <p className="text-xs text-muted-foreground">
+              Trip counts and fuel usage per Capitol office.
+            </p>
+          </div>
           <CardContent className="p-0">
             <DataGrid<CoaOfficeFrequencyRow>
               data={filteredOffices}
@@ -1150,14 +1141,11 @@ export function CoaComplianceView({ data }: CoaComplianceViewProps) {
 
       {activeTab === "driver" && (
         <Card className="bg-card border-border shadow-2xs overflow-hidden">
-          <CardHeader className="px-4 sm:px-6 pt-8 sm:pt-10 pb-5 sm:pb-6 border-b border-border">
-            <CardTitle className="text-base sm:text-lg font-bold text-foreground">
-              Driver Operational Hours, Mileage &amp; Ratings
-            </CardTitle>
-            <CardDescription className="text-xs sm:text-sm text-muted-foreground mt-1">
-              Certified mission totals, logged road mileage, and post-trip passenger ratings per provincial chauffeur.
-            </CardDescription>
-          </CardHeader>
+          <div className="px-4 sm:px-6 py-3 border-b border-border bg-muted/15">
+            <p className="text-xs text-muted-foreground">
+              Trip totals, distance driven, and ratings per driver.
+            </p>
+          </div>
           <CardContent className="p-0">
             <DataGrid<CoaDriverLogRow>
               data={filteredDrivers}

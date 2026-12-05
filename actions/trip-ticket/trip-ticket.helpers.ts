@@ -109,15 +109,49 @@ export async function allocateNextRisSequence(): Promise<number> {
   return nextSeq;
 }
 
+export function buildManilaDateTimeMs(
+  dateVal: Date | string | null | undefined,
+  timeVal: string | null | undefined,
+  fallbackClock = "08:00"
+): number {
+  const iso = toISODateOnly(dateVal);
+  if (!iso) return 0;
+  const rawClock = (timeVal || fallbackClock).trim();
+  const match = rawClock.match(/^(\d{1,2}):(\d{2})/);
+  const hh = match ? String(Math.min(23, Number(match[1]))).padStart(2, "0") : fallbackClock.slice(0, 2);
+  const mm = match ? String(Math.min(59, Number(match[2]))).padStart(2, "0") : fallbackClock.slice(3, 5);
+  return new Date(`${iso}T${hh}:${mm}:00+08:00`).getTime();
+}
+
+export function doManilaTimeWindowsOverlap(
+  aStartMs: number,
+  aEndMs: number,
+  bStartMs: number,
+  bEndMs: number
+): boolean {
+  if (!aStartMs || !bStartMs) return false;
+  const safeAEnd = aEndMs >= aStartMs ? aEndMs : aStartMs + 60 * 60 * 1000;
+  const safeBEnd = bEndMs >= bStartMs ? bEndMs : bStartMs + 60 * 60 * 1000;
+  return aStartMs < safeBEnd && safeAEnd > bStartMs;
+}
+
 /**
- * Retrieves sibling convoy units sharing the same Travel Order number.
+ * Retrieves sibling convoy units sharing the same hidden travelOrderGroupId
+ * (falling back to travelOrderNo for legacy records).
  */
 export async function getConvoyUnitsForTravelOrder(
   travelOrderNo: string | null | undefined,
-  currentRequestId: number
+  currentRequestId: number,
+  travelOrderGroupId?: string | null
 ): Promise<ConvoyUnitSummary[]> {
+  const cleanGroup = (travelOrderGroupId || "").trim();
   const cleanTo = (travelOrderNo || "").trim();
-  if (!cleanTo || cleanTo === "EMERGENCY-DISPATCH-PENDING") return [];
+  const hasValidTo =
+    Boolean(cleanTo) &&
+    cleanTo !== "EMERGENCY-DISPATCH-PENDING" &&
+    cleanTo.toLowerCase() !== "follow-up to due";
+
+  if (!cleanGroup && !hasValidTo) return [];
 
   const rawSiblings = await db
     .select({
@@ -126,7 +160,11 @@ export async function getConvoyUnitsForTravelOrder(
     })
     .from(schema.tripRequests)
     .leftJoin(schema.vehicles, eq(schema.tripRequests.requestedVehicleId, schema.vehicles.id))
-    .where(eq(schema.tripRequests.travelOrderNo, cleanTo))
+    .where(
+      cleanGroup
+        ? eq(schema.tripRequests.travelOrderGroupId, cleanGroup)
+        : eq(schema.tripRequests.travelOrderNo, cleanTo)
+    )
     .orderBy(schema.tripRequests.id);
 
   const siblings = rawSiblings.filter((s) => s.req.status !== "draft");

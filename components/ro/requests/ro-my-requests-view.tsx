@@ -37,6 +37,7 @@ import {
 } from "@/components/ro/shared/ro-request-badges";
 import { RoCancelRequestModal } from "@/components/ro/requests/ro-cancel-request-modal";
 import { startRouteProgress } from "@/components/layout/progressive-loading-bar";
+import { formatTime } from "@/lib/format-date";
 import {
   clusterByTravelOrder,
   getGroupableTravelOrderKey,
@@ -122,18 +123,24 @@ export function RoMyRequestsView({ data }: RoMyRequestsViewProps) {
         value: String(data.kpis.totalCount),
         description: `All recorded ${data.officeShort} travel requests`,
         icon: FileText,
+        active: activeTab === "all",
+        onClick: () => setActiveTab("all"),
       },
       {
         label: "Pending Clearance",
         value: String(data.kpis.pendingCount),
         description: "Office Head, Governor / PA, or PGSO queue",
         icon: Clock,
+        active: activeTab === "pending",
+        onClick: () => setActiveTab("pending"),
       },
       {
         label: "Approved / In Transit",
         value: String(data.kpis.approvedTransitCount),
         description: "Scheduled & active missions on the road",
         icon: NavigationArrow,
+        active: activeTab === "approved",
+        onClick: () => setActiveTab("approved"),
       },
       {
         label: "For Liquidation",
@@ -141,9 +148,11 @@ export function RoMyRequestsView({ data }: RoMyRequestsViewProps) {
         description: `${data.kpis.forRevisionCount} flagged for revision`,
         icon: CheckCircle,
         isAlert: data.kpis.forLiquidationCount > 0 || data.kpis.forRevisionCount > 0,
+        active: activeTab === "for_liquidation",
+        onClick: () => setActiveTab("for_liquidation"),
       },
     ],
-    [data]
+    [data, activeTab]
   );
 
   const tabs: { key: StatusTabKey; label: string; count: number }[] = [
@@ -180,7 +189,7 @@ export function RoMyRequestsView({ data }: RoMyRequestsViewProps) {
       }
       return b.requestId - a.requestId;
     });
-    return clusterByTravelOrder(sorted, (r) => r.travelOrderNo);
+    return clusterByTravelOrder(sorted, (r) => r.travelOrderGroupId || r.travelOrderNo);
   }, [data.requests, activeTab, monthFilter, sortOption]);
 
   const columns: DataGridColumn<WithConvoyGroupMeta<RoRequestRecord>>[] = [
@@ -192,15 +201,19 @@ export function RoMyRequestsView({ data }: RoMyRequestsViewProps) {
       cellOverflowVisible: true,
       className: "relative w-[32%] sm:w-[21%]",
       cell: (item, _index, visibleRows) => {
-        const myTo = getGroupableTravelOrderKey(item.travelOrderNo);
+        const myTo = getGroupableTravelOrderKey(item.travelOrderGroupId || item.travelOrderNo);
         const idx = visibleRows ? visibleRows.indexOf(item) : -1;
         const prevTo =
           idx > 0 && visibleRows
-            ? getGroupableTravelOrderKey(visibleRows[idx - 1].travelOrderNo)
+            ? getGroupableTravelOrderKey(
+                visibleRows[idx - 1].travelOrderGroupId || visibleRows[idx - 1].travelOrderNo
+              )
             : "";
         const nextTo =
           idx >= 0 && visibleRows && idx < visibleRows.length - 1
-            ? getGroupableTravelOrderKey(visibleRows[idx + 1].travelOrderNo)
+            ? getGroupableTravelOrderKey(
+                visibleRows[idx + 1].travelOrderGroupId || visibleRows[idx + 1].travelOrderNo
+              )
             : "";
         const hasAbove = Boolean(myTo && prevTo === myTo);
         const hasBelow = Boolean(myTo && nextTo === myTo);
@@ -264,11 +277,16 @@ export function RoMyRequestsView({ data }: RoMyRequestsViewProps) {
       header: "Travel Date",
       accessorKey: "departureDateIso",
       sortable: true,
-      className: "hidden md:table-cell md:w-[12%]",
+      className: "hidden md:table-cell md:w-[14%]",
       headerClassName: "hidden md:table-cell",
       cell: (item) => (
-        <div className="text-xs font-medium text-foreground whitespace-nowrap">
-          {item.departureDateLabel}
+        <div className="min-w-0 space-y-0.5">
+          <div className="text-xs font-medium text-foreground whitespace-nowrap">
+            {item.departureDateLabel}
+          </div>
+          <div className="text-[11px] text-muted-foreground truncate">
+            {formatTime(item.departureTimeRaw)} &ndash; {formatTime(item.returnTimeRaw)}
+          </div>
         </div>
       ),
     },
@@ -277,7 +295,7 @@ export function RoMyRequestsView({ data }: RoMyRequestsViewProps) {
       header: "Destination & Purpose",
       accessorKey: "destination",
       sortable: true,
-      className: "w-[34%] sm:w-[30%]",
+      className: "w-[34%] sm:w-[27%]",
       cell: (item) => (
         <div className="min-w-0 space-y-0.5">
           <div className="text-xs font-medium text-foreground truncate" title={item.destination}>
@@ -294,12 +312,19 @@ export function RoMyRequestsView({ data }: RoMyRequestsViewProps) {
       header: "Vehicle & Driver",
       accessorKey: "plateNo",
       sortable: true,
-      className: "hidden lg:table-cell lg:w-[17%]",
+      className: "hidden lg:table-cell lg:w-[18%]",
       headerClassName: "hidden lg:table-cell",
       cell: (item) => (
         <div className="min-w-0 space-y-0.5">
-          <div className="font-mono font-semibold text-xs text-foreground truncate" title={item.vehicleLabel}>
-            {item.plateNo}
+          <div className="flex items-center gap-1.5 min-w-0">
+            <span className="font-mono font-semibold text-xs text-foreground truncate" title={item.vehicleLabel}>
+              {item.plateNo}
+            </span>
+            {item.fuelLiters > 0 && (
+              <span className="text-[11px] font-mono text-muted-foreground shrink-0">
+                &bull; {item.fuelLiters} L
+              </span>
+            )}
           </div>
           <div className="text-[11px] text-muted-foreground truncate" title={item.driverLabel}>
             {item.driverLabel}
@@ -368,16 +393,14 @@ export function RoMyRequestsView({ data }: RoMyRequestsViewProps) {
       });
     }
 
-    if (item.canPrint && item.tripTicketNumber) {
+    if (item.canPrint) {
       actions.push({
         id: "print",
         label: "Print Ticket & RIS Voucher",
         description: "Open printable Driver's Trip Ticket and Fuel RIS slip",
         icon: Printer,
         onClick: (row) => {
-          if (row.tripTicketNumber) {
-            router.push(`/ro/print/${encodeURIComponent(row.tripTicketNumber)}`);
-          }
+          router.push(`/ro/print/${encodeURIComponent(row.tripTicketNumber || row.identifier)}`);
         },
       });
     } else if (item.filterBucket !== "cancelled") {

@@ -12,6 +12,7 @@ export interface RoQueueItem {
   requestNumber: string;
   tripTicketNumber: string | null;
   travelOrderNo: string;
+  travelOrderGroupId?: string | null;
   departureDate: string;
   dateLabel: string;
   destination: string;
@@ -52,6 +53,7 @@ export interface RoFleetUnit {
   operationalStatus: string;
   ltoStatusLabel: string;
   odometerKm: number;
+  seatingCapacity?: number;
   fuelBalanceLiters: string;
 }
 
@@ -108,6 +110,7 @@ export interface RoVehicleOption {
   fuelType: string;
   status: string;
   odometerKm: number;
+  seatingCapacity?: number;
   fuelBalanceLiters: string;
   ltoExpiryLabel: string;
 }
@@ -139,6 +142,8 @@ export interface RoNewRequestOptions {
   gasolineRate: number;
   officeVehicles: RoVehicleOption[];
   officeDrivers: RoDriverOption[];
+  poolVehicles?: RoVehicleOption[];
+  poolDrivers?: RoDriverOption[];
   availablePoolVehiclesCount?: number;
   availablePoolDriversCount?: number;
   maxConvoyUnitsCap?: number;
@@ -148,6 +153,7 @@ export interface RoSubmittedBatchSummary {
   primaryIdentifier: string;
   requestNumbers: string[];
   travelOrderNo: string;
+  travelOrderGroupId?: string | null;
   approvalMode: "paper" | "digital";
   vehicleSource: "own" | "pool" | "borrowed";
   poolProvision: "both" | "vehicle" | "driver";
@@ -176,6 +182,7 @@ export interface RoRequestRecord {
   tripTicketNumber: string | null;
   tripTicketId: number | null;
   travelOrderNo: string;
+  travelOrderGroupId?: string | null;
   requestType: "pgso_pool" | "own_vehicle" | "borrowed_unit" | "convoy" | "emergency";
   isEmergency: boolean;
   destination: string;
@@ -253,6 +260,7 @@ export interface RoFleetVehicleRecord {
   gsisStatusLabel: string;
   gsisExpiryLabel: string;
   odometerKm: number;
+  seatingCapacity?: number;
   fuelBalanceLiters: string;
   chassisNo: string;
   engineNo: string;

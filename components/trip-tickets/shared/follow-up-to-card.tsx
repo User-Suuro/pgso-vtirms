@@ -4,7 +4,6 @@ import { useState } from "react";
 import { CheckCircle, WarningCircle } from "@phosphor-icons/react/dist/ssr";
 import { toast } from "@/lib/toast";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { WalkinFileUploadBox } from "@/components/trip-tickets/new/walkin-file-upload-box";
 import { submitFollowUpTravelOrderAction } from "@/actions/trip-ticket.actions";
 import type { UploadedScanMeta } from "@/components/trip-tickets/new/walkin-wizard-types";
@@ -12,25 +11,21 @@ import type { UploadedScanMeta } from "@/components/trip-tickets/new/walkin-wiza
 interface FollowUpToCardProps {
   tripRequestId: number;
   currentTravelOrderNo?: string | null;
+  urgentReason?: string | null;
   onSuccess: () => void;
 }
 
 export function FollowUpToCard({
   tripRequestId,
-  currentTravelOrderNo,
+  urgentReason,
   onSuccess,
 }: FollowUpToCardProps) {
-  const [toNo, setToNo] = useState(
-    currentTravelOrderNo && currentTravelOrderNo !== "EMERGENCY-DISPATCH-PENDING"
-      ? currentTravelOrderNo
-      : ""
-  );
   const [uploadedScan, setUploadedScan] = useState<UploadedScanMeta | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
   const handleSave = async () => {
-    if (!toNo.trim() || toNo.trim().length < 3) {
-      toast.error("Enter official Follow-Up Travel Order number");
+    if (!uploadedScan?.fileId) {
+      toast.error("Please attach the signed Follow-Up Travel Order scan first.");
       return;
     }
 
@@ -38,8 +33,8 @@ export function FollowUpToCard({
       setIsSaving(true);
       const res = await submitFollowUpTravelOrderAction({
         tripRequestId,
-        travelOrderNo: toNo.trim(),
-        travelOrderFileId: uploadedScan?.fileId,
+        travelOrderNo: "Signed TO Attached",
+        travelOrderFileId: uploadedScan.fileId,
       });
 
       if (res.success) {
@@ -61,51 +56,40 @@ export function FollowUpToCard({
     }
   };
 
-  return (
-    <div className="p-4 rounded-xl border border-amber-500/30 bg-amber-500/10 space-y-3">
-      <div className="flex items-start gap-2.5">
-        <WarningCircle className="size-5 text-amber-600 shrink-0 mt-0.5" />
-        <div className="text-xs space-y-0.5">
-          <p className="font-bold text-amber-900 dark:text-amber-200">
-            Urgent / Weekend Dispatch &mdash; Signed Follow-Up Travel Order Due
-          </p>
-          <p className="text-amber-800/90 dark:text-amber-300/90 leading-relaxed">
-            This mission was dispatched under emergency priority without a Travel Order. Record the signed Follow-Up Travel Order number and upload its scan before closing liquidation.
-          </p>
-        </div>
-      </div>
+  const cleanReason = (urgentReason || "").trim();
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
-        <div>
-          <label className="block text-xs font-semibold text-foreground mb-1">
-            Official Follow-Up TO No. <span className="text-destructive">*</span>
-          </label>
-          <Input
-            value={toNo}
-            onChange={(e) => setToNo(e.target.value)}
-            placeholder="e.g. TO-2026-0441"
-            className="h-9 text-xs font-mono bg-background"
-          />
+  return (
+    <div className="p-4 sm:p-5 rounded-xl border border-border bg-card shadow-xs space-y-3">
+      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+        <div className="flex items-start gap-2.5">
+          <WarningCircle className="size-5 text-amber-500 shrink-0 mt-0.5" weight="fill" />
+          <div className="text-xs space-y-0.5">
+            <p className="font-bold text-foreground">Follow-Up Travel Order</p>
+            <p className="text-muted-foreground leading-relaxed">
+              {cleanReason && cleanReason.toLowerCase() !== "emergency"
+                ? `Emergency — ${cleanReason}`
+                : "Emergency"}
+            </p>
+          </div>
         </div>
-        <div className="flex items-end">
-          <Button
-            type="button"
-            disabled={isSaving || !toNo.trim()}
-            onClick={handleSave}
-            className="h-9 px-4 text-xs font-semibold gap-1.5 cursor-pointer w-full md:w-auto"
-          >
-            <CheckCircle className="size-4" />
-            <span>
-              {isSaving ? "Recording..." : "Mark Signed Follow-Up TO Received"}
-            </span>
-          </Button>
-        </div>
+
+        <Button
+          type="button"
+          disabled={isSaving || !uploadedScan}
+          onClick={handleSave}
+          className="h-9 px-4 text-xs font-semibold gap-1.5 cursor-pointer shrink-0"
+        >
+          <CheckCircle className="size-4" />
+          <span>
+            {isSaving ? "Saving..." : "Signed Follow-Up TO Received"}
+          </span>
+        </Button>
       </div>
 
       <WalkinFileUploadBox
-        compact
+        tall
         label="Signed Follow-Up Travel Order Scan"
-        placeholder="Attach signed Travel Order scan (PDF/JPG/PNG)"
+        placeholder="Attach the signed Follow-Up Travel Order scan (PDF, JPG, or PNG) before closing liquidation."
         value={uploadedScan}
         onUploaded={setUploadedScan}
         onClear={() => setUploadedScan(null)}

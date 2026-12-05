@@ -67,7 +67,7 @@ export function RoQueueSection({
     () =>
       clusterByTravelOrder(
         activeTab === "office" ? officeRequests : approvalQueue,
-        (r) => r.travelOrderNo
+        (r) => r.travelOrderGroupId || r.travelOrderNo
       ),
     [activeTab, officeRequests, approvalQueue]
   );
@@ -102,15 +102,19 @@ export function RoQueueSection({
         cellOverflowVisible: true,
         className: "relative w-[32%] sm:w-[21%]",
         cell: (r, _index, rowsInView) => {
-          const myTo = getGroupableTravelOrderKey(r.travelOrderNo);
+          const myTo = getGroupableTravelOrderKey(r.travelOrderGroupId || r.travelOrderNo);
           const idx = rowsInView ? rowsInView.indexOf(r) : -1;
           const prevTo =
             idx > 0 && rowsInView
-              ? getGroupableTravelOrderKey(rowsInView[idx - 1].travelOrderNo)
+              ? getGroupableTravelOrderKey(
+                  rowsInView[idx - 1].travelOrderGroupId || rowsInView[idx - 1].travelOrderNo
+                )
               : "";
           const nextTo =
             idx >= 0 && rowsInView && idx < rowsInView.length - 1
-              ? getGroupableTravelOrderKey(rowsInView[idx + 1].travelOrderNo)
+              ? getGroupableTravelOrderKey(
+                  rowsInView[idx + 1].travelOrderGroupId || rowsInView[idx + 1].travelOrderNo
+                )
               : "";
           const hasAbove = Boolean(myTo && prevTo === myTo);
           const hasBelow = Boolean(myTo && nextTo === myTo);

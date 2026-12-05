@@ -17,6 +17,7 @@ interface WalkinFileUploadBoxProps {
   onUploaded: (meta: UploadedScanMeta) => void;
   onClear?: () => void;
   compact?: boolean;
+  tall?: boolean;
   uploadButtonLabel?: string;
   accept?: string;
   imageOnly?: boolean;
@@ -33,6 +34,7 @@ export function WalkinFileUploadBox({
   onUploaded,
   onClear,
   compact = false,
+  tall = false,
   uploadButtonLabel,
   accept,
   imageOnly = false,
@@ -113,11 +115,12 @@ export function WalkinFileUploadBox({
 
   return (
     <div
+      style={tall ? { minHeight: "116px", padding: "24px 20px" } : undefined}
       className={`rounded-xl border-2 border-dashed ${
         value
           ? "border-emerald-500/40 bg-emerald-500/5"
           : "border-primary/30 bg-blue-50/20 dark:bg-primary/5"
-      } ${compact ? "p-3.5" : "p-4"} flex flex-col sm:flex-row sm:items-center justify-between gap-3`}
+      } ${tall ? "" : compact ? "p-3.5" : "p-4"} flex flex-col sm:flex-row sm:items-center justify-between gap-3`}
     >
       <div className="min-w-0">
         <p className="text-xs font-bold text-foreground truncate">

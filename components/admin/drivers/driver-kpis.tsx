@@ -3,12 +3,21 @@ import { Card, CardContent } from "@/components/ui/card";
 import { KpiGridSkeleton } from "@/components/shared/kpi-grid";
 import type { DriverItem } from "@/types/driver.types";
 
+export type DriverKpiFilter = "all" | "standby" | "on_duty" | "on_leave" | "license_alert";
+
 interface DriverKpisProps {
   drivers: DriverItem[];
   isLoading?: boolean;
+  activeFilter?: DriverKpiFilter;
+  onFilterSelect?: (filter: DriverKpiFilter) => void;
 }
 
-export function DriverKpis({ drivers, isLoading = false }: DriverKpisProps) {
+export function DriverKpis({
+  drivers,
+  isLoading = false,
+  activeFilter = "all",
+  onFilterSelect,
+}: DriverKpisProps) {
   if (isLoading) {
     return <KpiGridSkeleton count={5} />;
   }
@@ -22,52 +31,50 @@ export function DriverKpis({ drivers, isLoading = false }: DriverKpisProps) {
     (d) => d.licenseStatus === "expiring_soon" || d.licenseStatus === "expired"
   ).length;
 
-  const kpis = [
+  const kpis: {
+    key: DriverKpiFilter;
+    label: string;
+    value: string;
+    description: string;
+    icon: typeof UserCheck;
+  }[] = [
     {
-      label: "Total Certified Drivers",
+      key: "all",
+      label: "Total Drivers",
       value: String(totalDrivers),
-      description: "Registered provincial chauffeurs",
+      description: "All registered drivers",
       icon: UserCheck,
-      color: "text-primary",
-      bg: "bg-primary/10 border-primary/20",
     },
     {
-      label: "Standby Ready Pool",
+      key: "standby",
+      label: "Available (Standby)",
       value: String(standby),
-      description: "Available for upcoming missions",
+      description: "Ready for trips",
       icon: Clock,
-      color: "text-blue-600",
-      bg: "bg-blue-500/10 border-blue-500/20",
     },
     {
-      label: "Active On-Duty",
+      key: "on_duty",
+      label: "On Trip",
       value: String(activeOnDuty),
-      description: "Dispatched or in transit",
+      description: "Currently assigned or out",
       icon: ShieldCheck,
-      color: "text-emerald-600",
-      bg: "bg-emerald-500/10 border-emerald-500/20",
     },
     {
-      label: "On Official Leave",
+      key: "on_leave",
+      label: "On Leave",
       value: String(onLeave),
-      description: onLeave > 0 ? `${onLeave} drivers on temporary leave` : "No drivers currently on leave",
+      description: onLeave > 0 ? `${onLeave} currently on leave` : "No drivers on leave",
       icon: Warning,
-      color: onLeave > 0 ? "text-amber-600" : "text-muted-foreground",
-      bg: onLeave > 0 ? "bg-amber-500/10 border-amber-500/20" : "bg-muted/40 border-border",
     },
     {
-      label: "License Alerts (< 30 days)",
+      key: "license_alert",
+      label: "License Alerts",
       value: String(expiringLicenses),
       description:
         expiringLicenses > 0
-          ? `${expiringLicenses} driver license renewals needed`
-          : "All driver licenses compliant",
+          ? `${expiringLicenses} expiring or expired`
+          : "All licenses valid",
       icon: WarningCircle,
-      color: expiringLicenses > 0 ? "text-amber-600" : "text-muted-foreground",
-      bg:
-        expiringLicenses > 0
-          ? "bg-amber-500/10 border-amber-500/20"
-          : "bg-muted/40 border-border",
     },
   ];
 
@@ -75,25 +82,39 @@ export function DriverKpis({ drivers, isLoading = false }: DriverKpisProps) {
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
       {kpis.map((kpi) => {
         const Icon = kpi.icon;
+        const isActive = activeFilter === kpi.key && kpi.key !== "all";
         return (
-          <Card key={kpi.label} className="bg-card border-border shadow-2xs">
-            <CardContent className="p-4 sm:p-5 flex items-start justify-between gap-3">
-              <div className="space-y-1 min-w-0">
-                <p className="text-xs font-semibold text-muted-foreground truncate">
-                  {kpi.label}
-                </p>
-                <p className="text-2xl font-bold text-foreground font-mono">
-                  {kpi.value}
-                </p>
-                <p className="text-[11px] text-muted-foreground truncate">
-                  {kpi.description}
-                </p>
-              </div>
-              <div className="size-8 rounded-lg flex items-center justify-center shrink-0 border border-primary/15 bg-primary/10 text-primary">
-                <Icon className="size-4" />
-              </div>
-            </CardContent>
-          </Card>
+          <button
+            key={kpi.key}
+            type="button"
+            onClick={() => onFilterSelect?.(activeFilter === kpi.key ? "all" : kpi.key)}
+            className="text-left group cursor-pointer focus:outline-none"
+          >
+            <Card
+              className={`bg-card shadow-2xs transition-all h-full ${
+                isActive
+                  ? "border-primary ring-1 ring-primary/30 bg-primary/5"
+                  : "border-border hover:border-primary/40 hover:bg-muted/20"
+              }`}
+            >
+              <CardContent className="p-4 sm:p-5 flex items-start justify-between gap-3">
+                <div className="space-y-1 min-w-0">
+                  <p className="text-xs font-semibold text-muted-foreground truncate group-hover:text-foreground">
+                    {kpi.label}
+                  </p>
+                  <p className="text-2xl font-bold text-foreground font-mono">
+                    {kpi.value}
+                  </p>
+                  <p className="text-[11px] text-muted-foreground truncate">
+                    {kpi.description}
+                  </p>
+                </div>
+                <div className="size-8 rounded-lg flex items-center justify-center shrink-0 border border-primary/15 bg-primary/10 text-primary">
+                  <Icon className="size-4" />
+                </div>
+              </CardContent>
+            </Card>
+          </button>
         );
       })}
     </div>

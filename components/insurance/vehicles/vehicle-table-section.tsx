@@ -444,8 +444,8 @@ export function VehicleTableSection({
     const actions: DataGridRowAction<VehicleWithDetails>[] = [
       {
         id: "view-profile",
-        label: "View Vehicle Profile",
-        description: "Inspect full vehicle specifications, assignment history, fuel balance, and documents.",
+        label: "View Vehicle Profile & Trip History",
+        description: "See vehicle details, past & upcoming trips, RIS records, and LTO/GSIS documents.",
         icon: Eye,
         onClick: (v) => onViewProfile(v),
       },
@@ -455,7 +455,7 @@ export function VehicleTableSection({
       actions.push({
         id: "edit-vehicle",
         label: "Edit Vehicle Info",
-        description: "Update plate, chassis, engine, specs, office assignment, photos, or OR/CR and GSIS details.",
+        description: "Update plate, model, assigned office, tank balance, photos, or LTO/GSIS details.",
         icon: PencilSimple,
         onClick: (v) => onEditVehicle(v),
       });
@@ -464,8 +464,8 @@ export function VehicleTableSection({
     if (!isReadOnly && canRenew) {
       actions.push({
         id: "renew-vehicle",
-        label: "Update Information / Document Renewal",
-        description: "Process LTO registration or GSIS insurance document renewal.",
+        label: "Renew LTO Registration / GSIS Insurance",
+        description: "Update LTO registration or GSIS insurance policy and expiry dates.",
         icon: SealCheck,
         onClick: (v) => onRenewVehicle(v),
       });
@@ -486,7 +486,7 @@ export function VehicleTableSection({
       rowActions={rowActions}
       rowActionTitle={(v) => `${v.plateNo} — ${v.brand} ${v.model}`}
       rowActionSubtitle={(v) =>
-        `${v.assignedOffice} • Fuel: ${v.fuelBalanceLiters}L • Odometer: ${v.odometerKm.toLocaleString()} km`
+        `${v.assignedOffice} • Fuel: ${v.fuelType} • Tank Balance: ${v.fuelBalanceLiters || "0.0"} L`
       }
       emptyMessage="No Vehicles Found"
       emptySubMessage="No vehicles match the current filter criteria. Try adjusting the search query or status filters."

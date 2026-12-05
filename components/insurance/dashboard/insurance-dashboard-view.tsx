@@ -22,57 +22,42 @@ export function InsuranceDashboardView({
 }: InsuranceDashboardViewProps) {
   const router = useRouter();
 
-  // Derived metrics (matching provincial fleet scale of 120 units or active vehicle count)
-  const isDemoScale = vehicles.length < 20;
+  const totalUnits = vehicles.length;
+  const validRegCount = vehicles.filter((v) => {
+    const reg = v.expiringRegistration || v.latestRegistration;
+    return (
+      v.ownershipType === "donated" ||
+      v.status === "exempt_active" ||
+      (reg?.documentStatus !== "pending_documents" &&
+        (reg?.status === "valid" || reg?.status === "exempt_perpetual"))
+    );
+  }).length;
+  const expiringRegCount = vehicles.filter((v) => {
+    const reg = v.expiringRegistration || v.latestRegistration;
+    if (v.ownershipType === "donated" || v.status === "exempt_active") return false;
+    return (
+      v.latestRegistration?.documentStatus === "pending_documents" ||
+      reg?.status === "expiring_soon" ||
+      (reg?.daysRemaining !== undefined &&
+        reg.daysRemaining <= 60 &&
+        reg.daysRemaining > 0)
+    );
+  }).length;
+  const expiredRegCount = vehicles.filter((v) => {
+    const reg = v.expiringRegistration || v.latestRegistration;
+    if (v.ownershipType === "donated" || v.status === "exempt_active") return false;
+    return (
+      reg?.status === "expired" ||
+      (reg?.daysRemaining !== undefined && reg.daysRemaining <= 0)
+    );
+  }).length;
 
-  const totalUnits = isDemoScale ? 120 : vehicles.length;
-  const validRegCount = isDemoScale
-    ? 104
-    : vehicles.filter((v) => {
-        const reg = v.expiringRegistration || v.latestRegistration;
-        return (
-          v.ownershipType === "donated" ||
-          v.status === "exempt_active" ||
-          (reg?.documentStatus !== "pending_documents" &&
-            (reg?.status === "valid" || reg?.status === "exempt_perpetual"))
-        );
-      }).length;
-  const expiringRegCount = isDemoScale
-    ? 11
-    : vehicles.filter((v) => {
-        const reg = v.expiringRegistration || v.latestRegistration;
-        if (v.ownershipType === "donated" || v.status === "exempt_active") return false;
-        return (
-          v.latestRegistration?.documentStatus === "pending_documents" ||
-          reg?.status === "expiring_soon" ||
-          (reg?.daysRemaining !== undefined &&
-            reg.daysRemaining <= 60 &&
-            reg.daysRemaining > 0)
-        );
-      }).length;
-  const expiredRegCount = isDemoScale
-    ? 5
-    : vehicles.filter((v) => {
-        const reg = v.expiringRegistration || v.latestRegistration;
-        if (v.ownershipType === "donated" || v.status === "exempt_active") return false;
-        return (
-          reg?.status === "expired" ||
-          (reg?.daysRemaining !== undefined && reg.daysRemaining <= 0)
-        );
-      }).length;
-
-  const activeInsuranceCount = isDemoScale
-    ? 112
-    : vehicles.filter((v) => {
-        const ins = v.expiringInsurance || v.latestInsurance;
-        return ins?.status === "valid" || ins?.status === "one_time_initial";
-      }).length;
-  const donatedCount = isDemoScale
-    ? 6
-    : vehicles.filter((v) => v.ownershipType === "donated").length;
-  const repairCount = isDemoScale
-    ? 2
-    : vehicles.filter((v) => v.status === "under_repair").length;
+  const activeInsuranceCount = vehicles.filter((v) => {
+    const ins = v.expiringInsurance || v.latestInsurance;
+    return ins?.status === "valid" || ins?.status === "one_time_initial";
+  }).length;
+  const donatedCount = vehicles.filter((v) => v.ownershipType === "donated").length;
+  const repairCount = vehicles.filter((v) => v.status === "under_repair").length;
 
   // Filter vehicles requiring compliance action
   const complianceVehicles = useMemo(() => {
@@ -135,44 +120,48 @@ export function InsuranceDashboardView({
       });
   }, [vehicles]);
 
-  // Unified KPI grid items matching Admin Dashboard layout
+  // Unified KPI grid items with clickable quick links
   const kpis: KpiItem[] = useMemo(
     () => [
       {
-        label: "Total Fleet Vehicles",
+        label: "Total Vehicles",
         value: String(totalUnits),
-        description: "Registered provincial units",
+        description: "All registered vehicles",
         icon: Car,
         hasIconBox: true,
+        href: "/vehicles",
       },
       {
         label: "Valid & Insured",
         value: String(validRegCount),
-        description: "Cleared for official travel orders",
+        description: "Cleared for trips",
         icon: ShieldCheck,
         hasIconBox: true,
+        href: "/vehicles",
       },
       {
-        label: "Renewal Due (30–60d)",
+        label: "Due for Renewal",
         value: String(expiringRegCount),
         description:
           expiringRegCount > 0
-            ? `${expiringRegCount} vehicles need renewal soon`
-            : "No upcoming renewals due",
+            ? `${expiringRegCount} due within 60 days`
+            : "No upcoming renewals",
         icon: Clock,
         isAlert: expiringRegCount > 0,
         hasIconBox: true,
+        href: "/vehicles",
       },
       {
-        label: "Expired & Grounded",
+        label: "Expired",
         value: String(expiredRegCount),
         description:
           expiredRegCount > 0
-            ? `${expiredRegCount} units blocked from dispatch`
-            : "All fleet units compliant",
+            ? `${expiredRegCount} blocked from dispatch`
+            : "All vehicles up to date",
         icon: WarningOctagon,
         isAlert: expiredRegCount > 0,
         hasIconBox: true,
+        href: "/vehicles",
       },
     ],
     [totalUnits, validRegCount, expiringRegCount, expiredRegCount]

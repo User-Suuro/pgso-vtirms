@@ -112,7 +112,7 @@ export function RoHeadApprovalsView({ data }: RoHeadApprovalsViewProps) {
       }
       return b.requestId - a.requestId;
     });
-    return clusterByTravelOrder(sorted, (r) => r.travelOrderNo);
+    return clusterByTravelOrder(sorted, (r) => r.travelOrderGroupId || r.travelOrderNo);
   }, [data.items, activeBucket, channelFilter, sortOption]);
 
   const columns: DataGridColumn<WithConvoyGroupMeta<RoApprovalQueueItem>>[] = [
@@ -124,15 +124,19 @@ export function RoHeadApprovalsView({ data }: RoHeadApprovalsViewProps) {
       cellOverflowVisible: true,
       className: "relative w-[32%] sm:w-[21%]",
       cell: (item, _index, visibleRows) => {
-        const myTo = getGroupableTravelOrderKey(item.travelOrderNo);
+        const myTo = getGroupableTravelOrderKey(item.travelOrderGroupId || item.travelOrderNo);
         const idx = visibleRows ? visibleRows.indexOf(item) : -1;
         const prevTo =
           idx > 0 && visibleRows
-            ? getGroupableTravelOrderKey(visibleRows[idx - 1].travelOrderNo)
+            ? getGroupableTravelOrderKey(
+                visibleRows[idx - 1].travelOrderGroupId || visibleRows[idx - 1].travelOrderNo
+              )
             : "";
         const nextTo =
           idx >= 0 && visibleRows && idx < visibleRows.length - 1
-            ? getGroupableTravelOrderKey(visibleRows[idx + 1].travelOrderNo)
+            ? getGroupableTravelOrderKey(
+                visibleRows[idx + 1].travelOrderGroupId || visibleRows[idx + 1].travelOrderNo
+              )
             : "";
         const hasAbove = Boolean(myTo && prevTo === myTo);
         const hasBelow = Boolean(myTo && nextTo === myTo);

@@ -16,7 +16,7 @@ async function main() {
   });
 
   const [existingRows] = (await c.query(
-    "SELECT TABLE_NAME, COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME IN ('trip_tickets', 'trip_requests')",
+    "SELECT TABLE_NAME, COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME IN ('trip_tickets', 'trip_requests', 'vehicles')",
     [database]
   )) as [Array<{ TABLE_NAME: string; COLUMN_NAME: string }>, unknown];
 
@@ -27,11 +27,16 @@ async function main() {
   );
 
   const additions: Array<{
-    table: "trip_tickets" | "trip_requests";
+    table: "trip_tickets" | "trip_requests" | "vehicles";
     column: string;
     alterSql: string;
     fkSql?: string;
   }> = [
+    {
+      table: "vehicles",
+      column: "seating_capacity",
+      alterSql: "ALTER TABLE `vehicles` ADD COLUMN `seating_capacity` int NOT NULL DEFAULT 5",
+    },
     {
       table: "trip_tickets",
       column: "trip_ticket_file_id",
@@ -101,6 +106,69 @@ async function main() {
       alterSql: "ALTER TABLE `trip_requests` ADD COLUMN `ris_file_id` int NULL",
       fkSql:
         "ALTER TABLE `trip_requests` ADD FOREIGN KEY (`ris_file_id`) REFERENCES `files`(`id`) ON DELETE SET NULL",
+    },
+    {
+      table: "trip_requests",
+      column: "document_type",
+      alterSql:
+        "ALTER TABLE `trip_requests` ADD COLUMN `document_type` enum('travel_order','project_proposal','request_letter') NOT NULL DEFAULT 'travel_order'",
+    },
+    {
+      table: "trip_requests",
+      column: "travel_order_group_id",
+      alterSql:
+        "ALTER TABLE `trip_requests` ADD COLUMN `travel_order_group_id` varchar(64) NULL",
+    },
+    {
+      table: "trip_requests",
+      column: "issuance_date",
+      alterSql: "ALTER TABLE `trip_requests` ADD COLUMN `issuance_date` date NULL",
+    },
+    {
+      table: "trip_requests",
+      column: "allowance_basis",
+      alterSql:
+        "ALTER TABLE `trip_requests` ADD COLUMN `allowance_basis` enum('official_time_only','per_diem') NOT NULL DEFAULT 'official_time_only'",
+    },
+    {
+      table: "trip_requests",
+      column: "return_time_upon_completion",
+      alterSql:
+        "ALTER TABLE `trip_requests` ADD COLUMN `return_time_upon_completion` tinyint(1) NOT NULL DEFAULT 0",
+    },
+    {
+      table: "trip_requests",
+      column: "charge_to",
+      alterSql: "ALTER TABLE `trip_requests` ADD COLUMN `charge_to` varchar(255) NULL",
+    },
+    {
+      table: "trip_requests",
+      column: "remarks",
+      alterSql: "ALTER TABLE `trip_requests` ADD COLUMN `remarks` text NULL",
+    },
+    {
+      table: "trip_tickets",
+      column: "paper_returned_at",
+      alterSql:
+        "ALTER TABLE `trip_tickets` ADD COLUMN `paper_returned_at` timestamp NULL",
+    },
+    {
+      table: "trip_tickets",
+      column: "paper_returned_by_user_id",
+      alterSql:
+        "ALTER TABLE `trip_tickets` ADD COLUMN `paper_returned_by_user_id` int NULL",
+      fkSql:
+        "ALTER TABLE `trip_tickets` ADD FOREIGN KEY (`paper_returned_by_user_id`) REFERENCES `users`(`id`) ON DELETE SET NULL",
+    },
+    {
+      table: "trip_tickets",
+      column: "charge_to",
+      alterSql: "ALTER TABLE `trip_tickets` ADD COLUMN `charge_to` varchar(255) NULL",
+    },
+    {
+      table: "trip_tickets",
+      column: "remarks",
+      alterSql: "ALTER TABLE `trip_tickets` ADD COLUMN `remarks` text NULL",
     },
   ];
 

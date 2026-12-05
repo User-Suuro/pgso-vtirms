@@ -10,7 +10,8 @@ import {
   Calendar,
 } from "@phosphor-icons/react/dist/ssr";
 import { startRouteProgress } from "@/components/layout/progressive-loading-bar";
-import { KpiGrid, type KpiItem } from "@/components/shared/kpi-grid";
+import { Card, CardContent } from "@/components/ui/card";
+import { KpiGridSkeleton } from "@/components/shared/kpi-grid";
 import {
   Select,
   SelectContent,
@@ -73,8 +74,7 @@ export function VehicleManagementView({
     ];
   }, [initialVehicles]);
 
-  // TTP KPIs matching 07-ttp-fleet-vehicles.html lines 217-261
-  const ttpKpis: KpiItem[] = useMemo(() => {
+  const vehicleKpis = useMemo(() => {
     const total = initialVehicles.length;
     const pgsoPoolCount = initialVehicles.filter((v) => isPgsoOffice(v.assignedOffice)).length;
     const otherOfficeCount = Math.max(0, total - pgsoPoolCount);
@@ -92,40 +92,60 @@ export function VehicleManagementView({
 
     return [
       {
-        label: "Capitol Fleet Registry",
+        key: "all" as const,
+        label: "Total Vehicles",
         value: String(total),
-        description: "Registered provincial vehicles",
+        description: "All registered vehicles",
         icon: Car,
-        hasIconBox: true,
       },
       {
-        label: "PGSO Central Pool (Own)",
+        key: "pgso" as const,
+        label: "PGSO Pool",
         value: String(pgsoPoolCount),
-        description: "Assignable for Pool / Civilian",
+        description: "PGSO-owned vehicles",
         icon: CheckCircle,
-        hasIconBox: true,
       },
       {
-        label: "Other Office Units",
+        key: "other" as const,
+        label: "Other Offices",
         value: String(otherOfficeCount),
-        description: "Department-owned Capitol fleet",
+        description: "Office-assigned vehicles",
         icon: Buildings,
-        hasIconBox: true,
       },
       {
-        label: "Grounded / Dispatch Hold",
+        key: "blocked" as const,
+        label: "Grounded / Blocked",
         value: String(blockedCount),
         description: "Expired LTO/GSIS or under repair",
         icon: Warning,
-        hasIconBox: true,
       },
     ];
   }, [initialVehicles]);
 
+  const handleVehicleKpiClick = (key: "all" | "pgso" | "other" | "blocked") => {
+    setActiveTab("directory");
+    if (key === "all") {
+      setFleetScope("all");
+      setSelectedOffice("all");
+      setSelectedStatus("all");
+    } else if (key === "pgso") {
+      setFleetScope(fleetScope === "pgso" ? "all" : "pgso");
+      setSelectedOffice("all");
+      setSelectedStatus("all");
+    } else if (key === "other") {
+      setFleetScope(fleetScope === "other" ? "all" : "other");
+      setSelectedStatus("all");
+    } else if (key === "blocked") {
+      setFleetScope("all");
+      setSelectedOffice("all");
+      setSelectedStatus(selectedStatus === "compliance_hold" ? "all" : "compliance_hold");
+    }
+  };
+
   // Filtered Vehicles
   const filteredVehicles = useMemo(() => {
     return initialVehicles.filter((v) => {
-      if (isReadOnly) {
+      if (isReadOnly || Boolean(tripData)) {
         if (fleetScope === "pgso" && !isPgsoOffice(v.assignedOffice)) return false;
         if (fleetScope === "other") {
           if (isPgsoOffice(v.assignedOffice)) return false;
@@ -181,6 +201,7 @@ export function VehicleManagementView({
   }, [
     initialVehicles,
     isReadOnly,
+    tripData,
     fleetScope,
     selectedOffice,
     searchQuery,
@@ -203,10 +224,55 @@ export function VehicleManagementView({
         showEventCalendar={showEventCalendar}
       />
 
-      {/* TTP KPI Cards + Directory/Schedule Sub-tabs matching 07-ttp-fleet-vehicles.html */}
-      {isReadOnly && (
+      {/* Clickable KPI Cards + Vehicles / Vehicle Schedule Sub-tabs (Admin & TTP) */}
+      {(isReadOnly || Boolean(tripData)) && (
         <>
-          <KpiGrid items={ttpKpis} isLoading={isLoading} />
+          {isLoading ? (
+            <KpiGridSkeleton count={4} />
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {vehicleKpis.map((kpi) => {
+                const Icon = kpi.icon;
+                const isActive =
+                  (kpi.key === "pgso" && fleetScope === "pgso") ||
+                  (kpi.key === "other" && fleetScope === "other") ||
+                  (kpi.key === "blocked" && selectedStatus === "compliance_hold");
+                return (
+                  <button
+                    key={kpi.key}
+                    type="button"
+                    onClick={() => handleVehicleKpiClick(kpi.key)}
+                    className="text-left group cursor-pointer focus:outline-none"
+                  >
+                    <Card
+                      className={`bg-card shadow-2xs transition-all h-full ${
+                        isActive
+                          ? "border-primary ring-1 ring-primary/30 bg-primary/5"
+                          : "border-border hover:border-primary/40 hover:bg-muted/20"
+                      }`}
+                    >
+                      <CardContent className="p-4 sm:p-5 flex items-start justify-between gap-3">
+                        <div className="space-y-1 min-w-0">
+                          <p className="text-xs font-semibold text-muted-foreground truncate group-hover:text-foreground">
+                            {kpi.label}
+                          </p>
+                          <p className="text-2xl font-bold text-foreground font-mono">
+                            {kpi.value}
+                          </p>
+                          <p className="text-[11px] text-muted-foreground truncate">
+                            {kpi.description}
+                          </p>
+                        </div>
+                        <div className="size-8 rounded-lg flex items-center justify-center shrink-0 border border-primary/15 bg-primary/10 text-primary">
+                          <Icon className="size-4" />
+                        </div>
+                      </CardContent>
+                    </Card>
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-border pb-3">
             <div className="inline-flex items-center rounded-xl border border-border bg-muted/40 p-1 shadow-2xs self-start">
@@ -220,7 +286,7 @@ export function VehicleManagementView({
                 }`}
               >
                 <Car className="size-4" />
-                <span>Vehicle Directory</span>
+                <span>Vehicles</span>
                 <span
                   className={`text-[10px] font-mono py-0.5 px-2 rounded-full font-bold ${
                     activeTab === "directory"
@@ -301,7 +367,7 @@ export function VehicleManagementView({
         </>
       )}
 
-      {(!isReadOnly || activeTab === "directory") ? (
+      {activeTab === "directory" ? (
         <>
           <VehicleFilters
             searchQuery={searchQuery}

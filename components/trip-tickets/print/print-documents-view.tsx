@@ -26,6 +26,8 @@ import {
 } from "@/components/ui/select";
 import { formatDate, formatTime } from "@/lib/format-date";
 import { getOfficeShortcut } from "@/lib/format-office";
+import { InteractiveTripTicketSheet } from "@/components/trip-tickets/shared/interactive-trip-ticket-sheet";
+import { InteractiveRisSheet } from "@/components/trip-tickets/shared/interactive-ris-sheet";
 import type { TripTicketDetailRecord } from "@/types/trip-ticket.types";
 
 export interface PrintableTicketOption {
@@ -176,8 +178,16 @@ export function PrintDocumentsView({
     );
   }, [slides]);
 
+  const risPageChunks = useMemo(() => {
+    const chunks: TripTicketDetailRecord[][] = [];
+    for (let i = 0; i < risSlides.length; i += 2) {
+      chunks.push(risSlides.slice(i, i + 2));
+    }
+    return chunks;
+  }, [risSlides]);
+
   const safeTtIndex = Math.min(ttIndex, Math.max(0, slides.length - 1));
-  const safeRisIndex = Math.min(risIndex, Math.max(0, risSlides.length - 1));
+  const safeRisIndex = Math.min(risIndex, Math.max(0, risPageChunks.length - 1));
 
   const {
     setContainerEl: setTtContainerEl,
@@ -188,7 +198,7 @@ export function PrintDocumentsView({
     setContainerEl: setRisContainerEl,
     setFirstSlideEl: setRisFirstSlideEl,
     translateX: risTranslateX,
-  } = useCarouselOffset(risSlides.length, safeRisIndex);
+  } = useCarouselOffset(risPageChunks.length, safeRisIndex);
 
   const ticketSelectItems = availableTickets.map((t) => ({
     value: t.tripTicketNumber,
@@ -246,12 +256,12 @@ export function PrintDocumentsView({
       record.requestStatus === "cancelled");
 
   const activeTtSlide = slides[safeTtIndex] || record;
-  const activeRisSlide = risSlides[safeRisIndex] || null;
-  const activeRisLiters = activeRisSlide
-    ? parseFloat(
-      activeRisSlide.ris?.netIssuedLiters || activeRisSlide.estimatedFuelLiters || "0"
-    ) || 0
-    : 0;
+  const activeRisChunk = risPageChunks[safeRisIndex] || [];
+  const activeRisLiters = activeRisChunk.reduce(
+    (sum, item) =>
+      sum + (parseFloat(item.ris?.netIssuedLiters || item.estimatedFuelLiters || "0") || 0),
+    0
+  );
 
   return (
     <div className="space-y-8 max-w-[1340px] mx-auto pb-16 print:pb-0 print:space-y-0">
@@ -292,7 +302,22 @@ export function PrintDocumentsView({
             </Link>
           </div>
 
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="flex items-center gap-2.5 shrink-0 flex-wrap">
+            {!isPreviewOnly && (
+              <button
+                type="button"
+                onClick={() => setShowReprintWatermark((prev) => !prev)}
+                className={`h-9 px-3 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${showReprintWatermark
+                  ? "border-amber-500/40 bg-amber-500/10 text-amber-700"
+                  : "border-border bg-card text-muted-foreground hover:text-foreground"
+                  }`}
+              >
+                <Copy className="size-3.5" />
+                <span>
+                  {showReprintWatermark ? "Reprint Watermark: ON" : "Reprint Watermark"}
+                </span>
+              </button>
+            )}
             {isPreviewOnly ? (
               <Button
                 type="button"
@@ -329,71 +354,6 @@ export function PrintDocumentsView({
             </div>
           </div>
         )}
-
-        {/* Controls Bar: Switch Record, Copy Type & Reprint Toggle */}
-        <div className="rounded-xl border border-border bg-card p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          {ticketSelectItems.length > 0 && (
-            <div className="flex items-center gap-2 flex-1 max-w-md">
-              <span className="text-xs font-semibold text-muted-foreground whitespace-nowrap">
-                Switch Record:
-              </span>
-              <Select
-                value={record.tripTicketNumber || record.businessIdentifier}
-                items={ticketSelectItems}
-                onValueChange={(val) => {
-                  if (val) {
-                    router.push(`${printBaseHref}/${encodeURIComponent(val)}`);
-                  }
-                }}
-              >
-                <SelectTrigger className="h-9 text-xs bg-background">
-                  <SelectValue placeholder="Select Trip Ticket or Request" />
-                </SelectTrigger>
-                <SelectContent>
-                  {ticketSelectItems.map((item) => (
-                    <SelectItem key={item.value} value={item.value} className="text-xs">
-                      {item.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          )}
-
-          <div className="flex items-center gap-3 flex-wrap">
-            <div className="inline-flex items-center rounded-lg border border-border bg-muted p-1">
-              {(Object.keys(COPY_LABELS) as CopyType[]).map((key) => (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => setCopyType(key)}
-                  className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-all cursor-pointer ${copyType === key
-                    ? "bg-card text-foreground shadow-2xs"
-                    : "text-muted-foreground hover:text-foreground"
-                    }`}
-                >
-                  {COPY_LABELS[key]}
-                </button>
-              ))}
-            </div>
-
-            {!isPreviewOnly && (
-              <button
-                type="button"
-                onClick={() => setShowReprintWatermark((prev) => !prev)}
-                className={`h-8 px-3 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${showReprintWatermark
-                  ? "border-amber-500/40 bg-amber-500/10 text-amber-700"
-                  : "border-border bg-background text-muted-foreground hover:text-foreground"
-                  }`}
-              >
-                <Copy className="size-3.5" />
-                <span>
-                  {showReprintWatermark ? "Reprint Watermark: ON" : "Duplicate / Reprint Watermark"}
-                </span>
-              </button>
-            )}
-          </div>
-        </div>
       </div>
 
       {/* Prevent accidental browser Cmd/Ctrl+P output when locked for preview */}
@@ -442,7 +402,7 @@ export function PrintDocumentsView({
                   setTtIndex((prev) => (prev - 1 + slides.length) % slides.length)
                 }
                 aria-label="Previous Trip Ticket"
-                className="print:hidden absolute -left-2 sm:-left-6 lg:-left-10 top-1/2 -translate-y-1/2 z-30 size-11 rounded-full bg-card border border-border text-foreground hover:bg-muted shadow-md flex items-center justify-center cursor-pointer transition-all active:scale-95"
+                className="print:hidden absolute left-1 sm:left-2 top-1/2 -translate-y-1/2 z-30 size-11 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 shadow-md flex items-center justify-center cursor-pointer transition-all active:scale-95"
               >
                 <CaretLeft className="size-5" weight="bold" />
               </button>
@@ -450,7 +410,7 @@ export function PrintDocumentsView({
                 type="button"
                 onClick={() => setTtIndex((prev) => (prev + 1) % slides.length)}
                 aria-label="Next Trip Ticket"
-                className="print:hidden absolute -right-2 sm:-right-6 lg:-right-10 top-1/2 -translate-y-1/2 z-30 size-11 rounded-full bg-card border border-border text-foreground hover:bg-muted shadow-md flex items-center justify-center cursor-pointer transition-all active:scale-95"
+                className="print:hidden absolute right-1 sm:right-2 top-1/2 -translate-y-1/2 z-30 size-11 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 shadow-md flex items-center justify-center cursor-pointer transition-all active:scale-95"
               >
                 <CaretRight className="size-5" weight="bold" />
               </button>
@@ -462,7 +422,7 @@ export function PrintDocumentsView({
             className="overflow-hidden relative w-full px-2 sm:px-6 pt-3 pb-8 print:overflow-visible print:p-0"
           >
             <div
-              className={`flex transition-transform duration-500 ease-out gap-8 items-center print:block print:transform-none ${slides.length === 1 ? "justify-center" : ""
+              className={`print-carousel-track flex transition-transform duration-500 ease-out gap-8 items-center print:block ${slides.length === 1 ? "justify-center" : ""
                 }`}
               style={
                 slides.length > 1
@@ -475,46 +435,96 @@ export function PrintDocumentsView({
                 const scaleStyle =
                   slides.length > 1
                     ? {
-                      transform: isActive ? "scale(1)" : "scale(0.9)",
-                      opacity: isActive ? 1 : 0.62,
+                      transform: isActive ? "scale(1)" : "scale(0.92)",
+                      opacity: isActive ? 1 : 0.72,
                       zIndex: isActive ? 20 : 10,
                     }
                     : undefined;
 
-                return (
-                  <div
-                    key={`tt-slide-${slide.businessIdentifier}-${idx}`}
-                    ref={idx === 0 ? setTtFirstSlideEl : undefined}
-                    onClick={() => {
-                      if (!isActive && slides.length > 1) setTtIndex(idx);
-                    }}
-                    style={scaleStyle}
-                    className={`w-[92%] sm:w-[86%] max-w-[880px] shrink-0 transition-all duration-500 ease-out print:w-full print:max-w-full print:transform-none print:opacity-100 ${
-                      idx === slides.length - 1 && risSlides.length === 0
-                        ? "print:break-after-auto"
-                        : "print:break-after-page"
-                    } ${slides.length > 1 && !isActive ? "cursor-pointer hover:opacity-85" : ""
-                      }`}
-                  >
-                    <TripTicketSheet
-                      record={slide}
-                      copyType={copyType}
-                      fuelPriceDiesel={fuelPriceDiesel}
-                      fuelPriceGasoline={fuelPriceGasoline}
-                      issuerName={issuerName}
-                      isPreviewOnly={isPreviewOnly}
-                      showReprintWatermark={showReprintWatermark}
-                    />
-                  </div>
-                );
+                    const slidePlateNo =
+                      slide.vehicle?.plateNo || slide.borrowedDetails?.plateNo || "TBD";
+                    const slideVehicleModel = slide.vehicle
+                      ? `${slide.vehicle.brand} ${slide.vehicle.model}`
+                      : slide.borrowedDetails?.model || "";
+                    const slideDriverName =
+                      slide.driver?.fullName ||
+                      slide.borrowedDetails?.driverName ||
+                      "Assigned Driver";
+                    const slideOfficeCode =
+                      slide.requestingOfficeCode?.trim() ||
+                      getOfficeShortcut(slide.requestingOffice);
+                    const slideFuelLiters =
+                      parseFloat(slide.ris?.netIssuedLiters || slide.estimatedFuelLiters || "0") ||
+                      0;
+                    const slideCleanPurpose = (slide.purpose || "")
+                      .replace(/\s*(?:—|--|-)?\s*\[Urgent:\s*[^\]]+\]\s*$/i, "")
+                      .trim();
+                    const slidePassengers = (slide.passengerNames || "")
+                      .split(/[;\n,]+/)
+                      .map((p) => p.trim())
+                      .filter(Boolean)
+                      .filter(
+                        (p) =>
+                          p.toLowerCase() !== (slide.requesterName || "").trim().toLowerCase()
+                      )
+                      .map((name) => ({ name }));
+
+                    return (
+                      <div
+                        key={`tt-slide-${slide.businessIdentifier}-${idx}`}
+                        ref={idx === 0 ? setTtFirstSlideEl : undefined}
+                        onClick={() => {
+                          if (!isActive && slides.length > 1) setTtIndex(idx);
+                        }}
+                        style={scaleStyle}
+                        className={`print-carousel-slide shrink-0 transition-all duration-500 ease-out ${
+                          idx === slides.length - 1 && risPageChunks.length === 0
+                            ? "print:break-after-auto"
+                            : "print:break-after-page"
+                        } ${slides.length > 1 && !isActive ? "cursor-pointer hover:opacity-90" : ""}`}
+                      >
+                        <InteractiveTripTicketSheet
+                          readOnly
+                          officeName={slide.requestingOffice}
+                          officeShort={slideOfficeCode}
+                          officeLogoUrl={slide.requestingOfficeLogoUrl}
+                          tripTicketNo={slide.tripTicketNumber || slide.requestNumber || undefined}
+                          issuanceDateLabel={formatDate(slide.ris?.issuedAt || slide.createdAt)}
+                          plateNo={slidePlateNo}
+                          vehicleModel={slideVehicleModel}
+                          driverName={slideDriverName}
+                          relayDriverName={slide.relayDriver?.fullName || null}
+                          fuelType={
+                            slide.ris?.fuelType ||
+                            slide.fuelType ||
+                            slide.vehicle?.fuelType ||
+                            "Diesel"
+                          }
+                          fuelLiters={slideFuelLiters > 0 ? String(slideFuelLiters) : ""}
+                          destination={slide.destination}
+                          purpose={slideCleanPurpose}
+                          chargeTo={slideOfficeCode}
+                          requestorName={slide.requesterName || ""}
+                          passengers={slidePassengers}
+                          headSignatory={slide.officeHeadSignerName || ""}
+                          watermarkText={
+                            isPreviewOnly
+                              ? "PREVIEW"
+                              : showReprintWatermark
+                                ? "DUPLICATE / REPRINT"
+                                : ""
+                          }
+                        />
+                      </div>
+                    );
               })}
             </div>
 
             {slides.length > 1 && safeTtIndex > 0 && (
-              <div className="print:hidden pointer-events-none absolute left-0 top-0 bottom-8 w-20 sm:w-32 bg-gradient-to-r from-background via-background/70 to-transparent z-20" />
+              <div className="print:hidden pointer-events-none absolute left-0 top-0 bottom-8 w-8 sm:w-14 bg-gradient-to-r from-background/45 via-background/15 to-transparent z-20" />
             )}
             {slides.length > 1 && safeTtIndex < slides.length - 1 && (
-              <div className="print:hidden pointer-events-none absolute right-0 top-0 bottom-8 w-20 sm:w-32 bg-gradient-to-l from-background via-background/70 to-transparent z-20" />
+              <div className="print:hidden pointer-events-none absolute right-0 top-0 bottom-8 w-8 sm:w-14 bg-gradient-to-l from-background/45 via-background/15 to-transparent z-20" />
             )}
           </div>
         </div>
@@ -539,37 +549,37 @@ export function PrintDocumentsView({
             </div>
           </div>
 
-          {risSlides.length > 0 && activeRisSlide && (
+          {risPageChunks.length > 0 && activeRisChunk.length > 0 && (
             <span className="whitespace-nowrap text-[11px] font-semibold tracking-wide px-3 py-1 rounded-full bg-amber-500/10 text-amber-800 dark:text-amber-300 border border-amber-500/30 shrink-0 shadow-2xs">
-              Voucher {safeRisIndex + 1} of {risSlides.length}:{" "}
-              {getSlidePlate(activeRisSlide)} ({activeRisLiters.toFixed(1)}L)
+              Sheet {safeRisIndex + 1} of {risPageChunks.length}:{" "}
+              {activeRisChunk.map((item) => getSlidePlate(item)).join(" & ")} ({activeRisLiters.toFixed(1)}L)
             </span>
           )}
         </div>
 
-        {risSlides.length > 0 ? (
+        {risPageChunks.length > 0 ? (
           <div className="relative w-full max-w-[1160px] mx-auto py-2 print:max-w-full print:py-0">
-            {risSlides.length > 1 && (
+            {risPageChunks.length > 1 && (
               <>
                 <button
                   type="button"
                   onClick={() =>
                     setRisIndex(
-                      (prev) => (prev - 1 + risSlides.length) % risSlides.length
+                      (prev) => (prev - 1 + risPageChunks.length) % risPageChunks.length
                     )
                   }
-                  aria-label="Previous RIS Voucher"
-                  className="print:hidden absolute -left-2 sm:-left-6 lg:-left-10 top-1/2 -translate-y-1/2 z-30 size-11 rounded-full bg-card border border-border text-foreground hover:bg-muted shadow-md flex items-center justify-center cursor-pointer transition-all active:scale-95"
+                  aria-label="Previous RIS Sheet"
+                  className="print:hidden absolute left-1 sm:left-2 top-1/2 -translate-y-1/2 z-30 size-11 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 shadow-md flex items-center justify-center cursor-pointer transition-all active:scale-95"
                 >
                   <CaretLeft className="size-5" weight="bold" />
                 </button>
                 <button
                   type="button"
                   onClick={() =>
-                    setRisIndex((prev) => (prev + 1) % risSlides.length)
+                    setRisIndex((prev) => (prev + 1) % risPageChunks.length)
                   }
-                  aria-label="Next RIS Voucher"
-                  className="print:hidden absolute -right-2 sm:-right-6 lg:-right-10 top-1/2 -translate-y-1/2 z-30 size-11 rounded-full bg-card border border-border text-foreground hover:bg-muted shadow-md flex items-center justify-center cursor-pointer transition-all active:scale-95"
+                  aria-label="Next RIS Sheet"
+                  className="print:hidden absolute right-1 sm:right-2 top-1/2 -translate-y-1/2 z-30 size-11 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 shadow-md flex items-center justify-center cursor-pointer transition-all active:scale-95"
                 >
                   <CaretRight className="size-5" weight="bold" />
                 </button>
@@ -581,58 +591,101 @@ export function PrintDocumentsView({
               className="overflow-hidden relative w-full px-2 sm:px-6 pt-3 pb-8 print:overflow-visible print:p-0"
             >
               <div
-                className={`flex transition-transform duration-500 ease-out gap-8 items-center print:block print:transform-none ${risSlides.length === 1 ? "justify-center" : ""
-                  }`}
+                className={`print-carousel-track flex transition-transform duration-500 ease-out gap-8 items-center print:block ${
+                  risPageChunks.length === 1 ? "justify-center" : ""
+                }`}
                 style={
-                  risSlides.length > 1
+                  risPageChunks.length > 1
                     ? { transform: `translateX(${risTranslateX}px)` }
                     : undefined
                 }
               >
-                {risSlides.map((slide, idx) => {
+                {risPageChunks.map((chunk, idx) => {
                   const isActive = idx === safeRisIndex;
-                  const isLastOverall = idx === risSlides.length - 1;
+                  const isLastOverall = idx === risPageChunks.length - 1;
+                  const first = chunk[0];
+                  const firstOfficeCode =
+                    first.requestingOfficeCode?.trim() ||
+                    getOfficeShortcut(first.requestingOffice);
+                  const firstCleanPurpose = (first.purpose || "")
+                    .replace(/\s*(?:—|--|-)?\s*\[Urgent:\s*[^\]]+\]\s*$/i, "")
+                    .trim();
                   const scaleStyle =
-                    risSlides.length > 1
+                    risPageChunks.length > 1
                       ? {
-                        transform: isActive ? "scale(1)" : "scale(0.9)",
-                        opacity: isActive ? 1 : 0.62,
-                        zIndex: isActive ? 20 : 10,
-                      }
+                          transform: isActive ? "scale(1)" : "scale(0.92)",
+                          opacity: isActive ? 1 : 0.72,
+                          zIndex: isActive ? 20 : 10,
+                        }
                       : undefined;
 
                   return (
                     <div
-                      key={`ris-slide-${slide.businessIdentifier}-${idx}`}
+                      key={`ris-sheet-${idx}-${first.businessIdentifier}`}
                       ref={idx === 0 ? setRisFirstSlideEl : undefined}
                       onClick={() => {
-                        if (!isActive && risSlides.length > 1) setRisIndex(idx);
+                        if (!isActive && risPageChunks.length > 1) setRisIndex(idx);
                       }}
                       style={scaleStyle}
-                      className={`w-[92%] sm:w-[86%] max-w-[880px] shrink-0 transition-all duration-500 ease-out print:w-full print:max-w-full print:transform-none print:opacity-100 ${isLastOverall ? "print:break-after-auto" : "print:break-after-page"
-                        } ${risSlides.length > 1 && !isActive
-                          ? "cursor-pointer hover:opacity-85"
+                      className={`print-carousel-slide shrink-0 transition-all duration-500 ease-out ${
+                        isLastOverall ? "print:break-after-auto" : "print:break-after-page"
+                      } ${
+                        risPageChunks.length > 1 && !isActive
+                          ? "cursor-pointer hover:opacity-90"
                           : ""
-                        }`}
+                      }`}
                     >
-                      <RisVoucherSheet
-                        record={slide}
-                        fuelPriceDiesel={fuelPriceDiesel}
-                        fuelPriceGasoline={fuelPriceGasoline}
-                        issuerName={issuerName}
-                        isPreviewOnly={isPreviewOnly}
-                        showReprintWatermark={showReprintWatermark}
+                      <InteractiveRisSheet
+                        readOnly
+                        officeName={first.requestingOffice}
+                        officeCode={firstOfficeCode}
+                        dateLabel={formatDate(first.ris?.issuedAt || first.departureDate)}
+                        destination={first.destination}
+                        purpose={firstCleanPurpose}
+                        chargeTo={firstOfficeCode}
+                        watermarkText={
+                          isPreviewOnly
+                            ? "PREVIEW"
+                            : showReprintWatermark
+                              ? "DUPLICATE / REPRINT"
+                              : ""
+                        }
+                        units={chunk.map((item, uIdx) => {
+                          const litersNum =
+                            parseFloat(
+                              item.ris?.netIssuedLiters || item.estimatedFuelLiters || "0"
+                            ) || 0;
+                          return {
+                            id: `print-ris-${item.businessIdentifier}-${uIdx}`,
+                            risNoLabel: item.ris?.risNumber || "Pending PGSO",
+                            plateNo: getSlidePlate(item),
+                            vehicleModel: item.vehicle
+                              ? `${item.vehicle.brand} ${item.vehicle.model}`
+                              : item.borrowedDetails?.model || "",
+                            driverName:
+                              item.driver?.fullName ||
+                              item.borrowedDetails?.driverName ||
+                              "Assigned Driver",
+                            fuelType:
+                              item.ris?.fuelType ||
+                              item.fuelType ||
+                              item.vehicle?.fuelType ||
+                              "Diesel",
+                            fuelLiters: litersNum > 0 ? String(litersNum) : "0",
+                            noFuelNeeded: litersNum <= 0,
+                          };
+                        })}
                       />
                     </div>
                   );
                 })}
               </div>
 
-              {risSlides.length > 1 && safeRisIndex > 0 && (
-                <div className="print:hidden pointer-events-none absolute left-0 top-0 bottom-8 w-20 sm:w-32 bg-gradient-to-r from-background via-background/70 to-transparent z-20" />
+              {risPageChunks.length > 1 && safeRisIndex > 0 && (
+                <div className="print:hidden pointer-events-none absolute left-0 top-0 bottom-8 w-8 sm:w-14 bg-gradient-to-r from-background/45 via-background/15 to-transparent z-20" />
               )}
-              {risSlides.length > 1 && safeRisIndex < risSlides.length - 1 && (
-                <div className="print:hidden pointer-events-none absolute right-0 top-0 bottom-8 w-20 sm:w-32 bg-gradient-to-l from-background via-background/70 to-transparent z-20" />
+              {risPageChunks.length > 1 && safeRisIndex < risPageChunks.length - 1 && (
+                <div className="print:hidden pointer-events-none absolute right-0 top-0 bottom-8 w-8 sm:w-14 bg-gradient-to-l from-background/45 via-background/15 to-transparent z-20" />
               )}
             </div>
           </div>
@@ -1255,7 +1308,7 @@ export function RisVoucherSheet({
             <span className="font-bold text-[10px] text-slate-600 uppercase font-sans">
               RIS Control No.:
             </span>
-            <span className="border-b border-slate-600 px-2 font-bold text-slate-900">
+            <span className="border-b border-slate-600 px-2 font-bold italic text-slate-900">
               {record.ris ? (
                 <>
                   {record.ris.risNumber}
@@ -1274,10 +1327,10 @@ export function RisVoucherSheet({
           </div>
           <div className="flex justify-between gap-2">
             <span className="font-bold text-[10px] text-slate-600 uppercase font-sans">
-              Auth. / TO Ref:
+              Date of Travel:
             </span>
             <span className="border-b border-slate-600 px-2">
-              {record.travelOrderNo || "Emergency Pending"}
+              {formatDate(record.departureDate)}
             </span>
           </div>
         </div>
@@ -1289,9 +1342,9 @@ export function RisVoucherSheet({
             <th className="border border-slate-700 p-1 w-20">Stock No.</th>
             <th className="border border-slate-700 p-1 w-16">Unit</th>
             <th className="border border-slate-700 p-1">Item Description</th>
-            <th className="border border-slate-700 p-1 w-28">Requisition Qty.</th>
-            <th className="border border-slate-700 p-1 w-24">Issue Qty.</th>
-            <th className="border border-slate-700 p-1 w-28">Remarks</th>
+            <th className="border border-slate-700 p-1 w-24">Quantity</th>
+            <th className="border border-slate-700 p-1 w-24">Unit Price</th>
+            <th className="border border-slate-700 p-1 w-24">Amount</th>
           </tr>
         </thead>
         <tbody>
@@ -1301,18 +1354,14 @@ export function RisVoucherSheet({
             <td className="border border-slate-700 p-2 text-left">
               <div className="font-bold">{fuelType} Fuel</div>
               <div className="text-[10px] text-slate-600">
-                Vehicle: {vehicleDesc} &bull; Unit Price: ₱{unitPriceNum.toFixed(2)}
+                Vehicle: {vehicleDesc}
               </div>
             </td>
-            <td className="border border-slate-700 p-2 font-mono font-bold text-sm">
-              {allocatedLiters.toFixed(1)}
-            </td>
             <td className="border border-slate-700 p-2 font-mono font-bold text-sm text-slate-900">
-              {record.ris ? issuedLiters.toFixed(1) : "TBD"}
+              {record.ris ? issuedLiters.toFixed(1) : allocatedLiters.toFixed(1)}
             </td>
-            <td className="border border-slate-700 p-2 text-[10px] text-slate-600 font-mono">
-              Est. ₱{estimatedFuelAmount}
-            </td>
+            <td className="border border-slate-700 p-2 font-mono text-sm">&nbsp;</td>
+            <td className="border border-slate-700 p-2 font-mono text-sm">&nbsp;</td>
           </tr>
           <tr>
             <td className="border border-slate-700 p-2 font-mono text-[10px] text-slate-400">
@@ -1355,72 +1404,34 @@ export function RisVoucherSheet({
       </div>
 
       <div className="border border-slate-700 text-center text-xs">
-        <div className="grid grid-cols-4 bg-slate-100 font-bold text-[10px] uppercase border-b border-slate-700 py-1">
+        <div className="grid grid-cols-2 bg-slate-100 font-bold text-[10px] uppercase border-b border-slate-700 py-1">
           <div>Requested by:</div>
           <div>Approved by:</div>
-          <div>Issued by:</div>
-          <div>Received by:</div>
         </div>
-        <div className="grid grid-cols-4 divide-x divide-slate-700 text-[10px] pt-8 print:pt-5 pb-2 print:pb-1.5 items-end">
-          <div className="px-2 space-y-0.5 flex flex-col justify-end h-full">
-            {record.approvalMode !== "paper" &&
-              record.officeHeadApprovedAt &&
-              record.officeHeadSignatureUrl && (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={record.officeHeadSignatureUrl}
-                  alt="Office Head Signature"
-                  className="h-8 max-w-[130px] mx-auto object-contain -mt-6 -mb-1 pointer-events-none select-none"
-                />
-              )}
+        <div className="grid grid-cols-2 divide-x divide-slate-700 text-[10px] pt-8 print:pt-5 pb-2 print:pb-1.5 items-end">
+          <div className="px-4 space-y-0.5 flex flex-col justify-end h-full">
             <div className="border-b border-slate-700 pb-0.5 font-bold uppercase text-[11px] min-h-[18px] whitespace-nowrap truncate">
-              {headSignatory}
+              {driverName}
             </div>
             <span className="text-slate-500 block text-[9px] whitespace-nowrap truncate">
-              Requisitioning Officer
+              Driver
             </span>
           </div>
-          <div className="px-2 space-y-0.5 flex flex-col justify-end h-full">
-            {record.approvalMode !== "paper" &&
-              record.executiveApprovedAt &&
-              record.executiveSignatureUrl && (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={record.executiveSignatureUrl}
-                  alt="Executive Signature"
-                  className="h-8 max-w-[130px] mx-auto object-contain -mt-6 -mb-1 pointer-events-none select-none"
-                />
-              )}
-            <div className="border-b border-slate-700 pb-0.5 font-bold uppercase text-[11px] min-h-[18px] whitespace-nowrap truncate">
-              {execSignatoryName}
-            </div>
-            <span className="text-slate-500 block text-[9px] whitespace-nowrap truncate">
-              {execSignatoryOffice || "Approving Authority"}
-            </span>
-          </div>
-          <div className="px-2 space-y-0.5 flex flex-col justify-end h-full">
+          <div className="px-4 space-y-0.5 flex flex-col justify-end h-full">
             {record.approvalMode !== "paper" &&
               record.ris?.issuedBySignatureUrl && (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={record.ris.issuedBySignatureUrl}
-                  alt="PGSO Issuer Signature"
+                  alt="PGSO Signature"
                   className="h-8 max-w-[130px] mx-auto object-contain -mt-6 -mb-1 pointer-events-none select-none"
                 />
               )}
             <div className="border-b border-slate-700 pb-0.5 font-bold uppercase text-[11px] min-h-[18px] whitespace-nowrap truncate">
-              {record.ris?.issuedByName || (record.ris ? issuerName : "Pending PGSO")}
+              Head of PGSO
             </div>
             <span className="text-slate-500 block text-[9px] whitespace-nowrap truncate">
-              PGSO TTP &bull; Issued
-            </span>
-          </div>
-          <div className="px-2 space-y-0.5 flex flex-col justify-end h-full">
-            <div className="border-b border-slate-700 pb-0.5 font-bold uppercase text-[11px] min-h-[18px] whitespace-nowrap truncate">
-              {driverName}
-            </div>
-            <span className="text-slate-500 block text-[9px] whitespace-nowrap truncate">
-              Chauffeur / Driver
+              Provincial General Services Office
             </span>
           </div>
         </div>

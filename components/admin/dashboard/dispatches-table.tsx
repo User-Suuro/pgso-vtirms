@@ -56,35 +56,24 @@ export function DispatchesTable({
   const columns: DataGridColumn<DispatchRecord>[] = useMemo(
     () => [
       {
-        id: "tripTicketNumber",
-        header: "Trip Ticket",
-        accessorKey: "tripTicketNumber",
-        sortable: true,
-        className: "w-[28%] sm:w-[20%]",
-        cell: (record) => (
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              setSelectedDispatch(record);
-            }}
-            className="font-bold text-xs sm:text-sm text-primary hover:underline tracking-wide text-left cursor-pointer truncate block"
-          >
-            {record.tripTicketNumber}
-          </button>
-        ),
-      },
-      {
-        id: "requestingOffice",
-        header: "Route & Office",
+        id: "destination",
+        header: "Destination & Office",
         accessorKey: "destination",
         sortable: true,
-        className: "w-[42%] sm:w-[32%]",
+        className: "w-[48%] sm:w-[40%]",
         cell: (record) => (
           <div className="space-y-0.5 min-w-0">
-            <span className="font-bold text-xs text-foreground block truncate" title={record.destination}>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setSelectedDispatch(record);
+              }}
+              className="font-bold text-xs sm:text-sm text-primary hover:underline text-left cursor-pointer truncate block max-w-full"
+              title={record.destination}
+            >
               {record.destination}
-            </span>
+            </button>
             <span className="text-[11px] text-muted-foreground block truncate" title={record.requestingOffice}>
               {record.requestingOffice}
             </span>
@@ -96,7 +85,7 @@ export function DispatchesTable({
         header: "Vehicle & Driver",
         sortable: true,
         headerClassName: "hidden md:table-cell",
-        className: "hidden md:table-cell w-[30%]",
+        className: "hidden md:table-cell w-[36%]",
         cell: (record) => {
           const match = record.assignedUnit.match(/^([^\s(]+)\s*\(([^)]+)\)$/);
           const plate = match ? match[1] : record.assignedUnit;
@@ -236,10 +225,10 @@ export function DispatchesTable({
         <CardHeader className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3">
           <div className="space-y-0.5">
             <CardTitle className="font-bold text-sm sm:text-base text-foreground">
-              Live Fleet Dispatches & Official Missions
+              Recent &amp; Active Trips
             </CardTitle>
             <p className="text-xs text-muted-foreground">
-              Active provincial vehicle deployments and in-transit field assignments.
+              Ongoing and scheduled vehicle trips across Capitol offices.
             </p>
           </div>
           <CardAction>
@@ -263,12 +252,12 @@ export function DispatchesTable({
             hideToolbar
             isLoading={isLoading}
             rowActions={rowActions}
-            rowActionTitle={(record) => `Trip Ticket ${record.tripTicketNumber}`}
+            rowActionTitle={(record) => record.destination || "Trip"}
             rowActionSubtitle={(record) =>
-              `${record.requestingOffice} • Unit: ${record.assignedUnit} • Status: ${record.status}`
+              `${record.requestingOffice} • ${record.assignedUnit} • ${record.status}`
             }
-            emptyMessage="No active fleet dispatches or missions"
-            emptySubMessage="Live vehicle dispatches, in-transit convoys, and official trips will appear here once approved and dispatched from the queue."
+            emptyMessage="No active trips right now"
+            emptySubMessage="Scheduled and ongoing trips will appear here."
           />
         </CardContent>
       </Card>

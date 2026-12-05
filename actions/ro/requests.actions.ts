@@ -137,6 +137,7 @@ export async function getRoRequestsPageDataAction(): Promise<RoMyRequestsPageDat
       tripTicketId: linked?.tt.id || null,
       travelOrderNo:
         req.travelOrderNo || (req.isEmergency ? "FOLLOW-UP TO DUE" : "Pending TO"),
+      travelOrderGroupId: req.travelOrderGroupId || null,
       requestType: req.requestType,
       isEmergency: Boolean(req.isEmergency),
       destination: req.destination,

@@ -43,6 +43,12 @@ export const vehicleSchema = z
       .trim()
       .min(1, { message: "Select or enter the vehicle category/type" })
       .max(100, { message: "Vehicle category/type cannot exceed 100 characters" }),
+    seatingCapacity: z
+      .number()
+      .int()
+      .min(1, { message: "Enter seating capacity (at least 1 passenger)" })
+      .max(60, { message: "Seating capacity cannot exceed 60" })
+      .optional(),
     fuelType: z.enum(["Diesel", "Gasoline", "Electric", "Hybrid"], {
       message: "Select a valid fuel type",
     }),

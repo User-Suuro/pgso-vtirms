@@ -36,17 +36,17 @@ export function CoaHeader() {
           <div className="size-10 rounded-xl bg-muted text-muted-foreground border border-border flex items-center justify-center shrink-0">
             <ChartBar className="size-5" />
           </div>
-          <div className="space-y-1 min-w-0">
+          <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-lg sm:text-xl font-bold text-foreground tracking-tight">
+              <h1 className="text-xl sm:text-2xl font-bold text-foreground tracking-tight">
                 COA Fuel &amp; Operations Reports
               </h1>
               <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-primary/10 text-primary border border-primary/20 whitespace-nowrap">
                 COA Circular 75-6
               </span>
             </div>
-            <p className="text-xs sm:text-sm text-muted-foreground">
-              Official provincial fleet fuel consumption, statutory LTO/GSIS renewal forecasts, office dispatch frequency, and driver operational logs.
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Fuel usage, upcoming LTO/GSIS renewals, office trips, and driver logs.
             </p>
           </div>
         </div>

@@ -154,6 +154,21 @@ export function UserProvisioningForm({
       return;
     }
 
+    if (
+      parsed.data.roleId === "ro" &&
+      !activeHeadByOffice[parsed.data.capitolOffice] &&
+      !parsed.data.isOfficeHead
+    ) {
+      form.setError("roleId", {
+        type: "manual",
+        message: `Create the Department Office Head account for ${parsed.data.capitolOffice} first before adding regular RO staff.`,
+      });
+      toast.warning("Office Head Required First", {
+        description: `The first RO account for ${parsed.data.capitolOffice} must be the Department Office Head.`,
+      });
+      return;
+    }
+
     setPendingFormData(parsed.data);
     setIsConfirmProvisionOpen(true);
   }

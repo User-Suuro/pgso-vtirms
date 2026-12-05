@@ -53,6 +53,7 @@ export interface TripRequestWithDetails {
   borrowedDriverName: string | null;
   
   travelOrderNo: string | null;
+  travelOrderGroupId?: string | null;
   trackingSlipNo?: string | null;
   travelOrderFileUrl?: string | null;
   borrowedAgreementFileUrl?: string | null;
@@ -99,6 +100,7 @@ export interface ActiveDispatchRecord {
   relayDriverName?: string | null;
   
   travelOrderNo: string | null;
+  travelOrderGroupId?: string | null;
   departureDateTime: string | null;
   returnDateTime: string | null;
   passengerCount: number;
@@ -117,6 +119,7 @@ export interface LiquidationDueRecord {
   tripRequestId: number;
   requestNumber: string;
   travelOrderNo?: string | null;
+  travelOrderGroupId?: string | null;
   requestingOffice: string;
   isCivilianLending?: boolean;
   destination: string;
@@ -144,6 +147,7 @@ export interface MasterArchiveRecord {
   id: number;
   tripTicketNumber: string;
   travelOrderNo: string | null;
+  travelOrderGroupId?: string | null;
   requestNumber: string;
   requestingOffice: string;
   requestType: TripRequestType;
@@ -281,6 +285,7 @@ export interface TripTicketDetailRecord {
   isWalkIn: boolean;
   isEmergency: boolean;
   travelOrderNo?: string | null;
+  travelOrderGroupId?: string | null;
   trackingSlipNo?: string | null;
   signedCopyReceivedAt?: string | null;
   
@@ -423,6 +428,7 @@ export interface TripRequestActivityItem {
 
 export interface TripTicketDocuments {
   travelOrderNo?: string | null;
+  travelOrderGroupId?: string | null;
   travelOrderFileId?: number | null;
   travelOrderFileName?: string | null;
   travelOrderFileUrl?: string | null;
@@ -478,6 +484,7 @@ export interface NecessaryDocumentsModalData {
   requestNumber?: string | null;
   requestingOffice?: string | null;
   travelOrderNo?: string | null;
+  travelOrderGroupId?: string | null;
   travelOrderFileUrl?: string | null;
   travelOrderFileName?: string | null;
   risNumber?: string | null;

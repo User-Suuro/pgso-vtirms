@@ -1,14 +1,12 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { useFieldArray, useFormContext } from "react-hook-form";
-import Link from "next/link";
 import {
   ArrowRight,
-  Clock,
-  Compass,
+  Car,
+  Check,
   FileText,
-  GasPump,
   Lock,
   Plus,
   Trash,
@@ -16,6 +14,7 @@ import {
 } from "@phosphor-icons/react/dist/ssr";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import {
   FormControl,
@@ -29,584 +28,321 @@ import {
   SelectContent,
   SelectItem,
   SelectTrigger,
+  SelectValue,
 } from "@/components/ui/select";
-import { DestinationSearchField } from "@/components/trip-tickets/new/destination-search-field";
 import { WalkinFileUploadBox } from "@/components/trip-tickets/new/walkin-file-upload-box";
 import { TimeInputField } from "@/components/shared/time-input-field";
+import { SearchableSelect } from "@/components/shared/searchable-select";
+import { DatePicker } from "@/components/ui/date-picker";
 import type { UploadedScanMeta } from "@/components/trip-tickets/new/walkin-wizard-types";
+import type { BorrowedFileMap } from "@/components/ro/new-request/step2-trip-ticket";
 import type { RoNewRequestInput } from "@/schemas/ro-request.schema";
+import type { RoNewRequestOptions } from "@/types/ro.types";
 
-const MUNICIPALITY_PRESETS: Record<
-  string,
-  { destination: string; km: number; mins: number; fuel: number; lat: number; lon: number }
-> = {
-  Labo: {
-    destination: "Brgy. Fundado & Poblacion, Labo, Camarines Norte",
-    km: 21.0,
-    mins: 38,
-    fuel: 5.3,
-    lat: 14.1524,
-    lon: 122.8285,
-  },
-  Basud: {
-    destination: "Basud Poblacion & Agriculture Center, Camarines Norte",
-    km: 12.4,
-    mins: 22,
-    fuel: 3.1,
-    lat: 14.0622,
-    lon: 122.9628,
-  },
-  Capalonga: {
-    destination: "Capalonga Municipal Hall & Poblacion, Camarines Norte",
-    km: 72.5,
-    mins: 115,
-    fuel: 18.1,
-    lat: 14.331,
-    lon: 122.4925,
-  },
-  "Jose Panganiban": {
-    destination: "Jose Panganiban Port & Municipal Compound, CN",
-    km: 58.2,
-    mins: 92,
-    fuel: 14.5,
-    lat: 14.2982,
-    lon: 122.6953,
-  },
-  Mercedes: {
-    destination: "Mercedes Fish Port & Processing Center, Camarines Norte",
-    km: 8.5,
-    mins: 16,
-    fuel: 2.1,
-    lat: 14.1084,
-    lon: 123.0125,
-  },
-  Paracale: {
-    destination: "Paracale Poblacion & Coastal Barangay, Camarines Norte",
-    km: 48.6,
-    mins: 78,
-    fuel: 12.1,
-    lat: 14.2801,
-    lon: 122.7884,
-  },
-  "San Lorenzo Ruiz": {
-    destination: "San Lorenzo Ruiz Municipal Hall, Camarines Norte",
-    km: 14.2,
-    mins: 26,
-    fuel: 3.6,
-    lat: 14.1166,
-    lon: 122.875,
-  },
-  "San Vicente": {
-    destination: "San Vicente Municipal Compound, Camarines Norte",
-    km: 9.1,
-    mins: 18,
-    fuel: 2.3,
-    lat: 14.1147,
-    lon: 122.8683,
-  },
-  "Santa Elena": {
-    destination: "Santa Elena Boundary & Poblacion, Camarines Norte",
-    km: 94.0,
-    mins: 145,
-    fuel: 23.5,
-    lat: 14.1732,
-    lon: 122.3912,
-  },
-  Talisay: {
-    destination: "Talisay Municipal Hall & Poblacion, Camarines Norte",
-    km: 5.2,
-    mins: 11,
-    fuel: 1.3,
-    lat: 14.1528,
-    lon: 122.9589,
-  },
-  Vinzons: {
-    destination: "Vinzons Municipal Hall & Port, Camarines Norte",
-    km: 10.8,
-    mins: 19,
-    fuel: 2.7,
-    lat: 14.1804,
-    lon: 122.9082,
-  },
-  Daet: {
-    destination: "Provincial Capital District, Daet, Camarines Norte",
-    km: 4.0,
-    mins: 10,
-    fuel: 1.0,
-    lat: 14.1122,
-    lon: 122.9553,
-  },
-  "Naga City": {
-    destination: "Bicol Medical Center / Centro, Naga City, Camarines Sur",
-    km: 98.0,
-    mins: 140,
-    fuel: 24.5,
-    lat: 13.6218,
-    lon: 123.1814,
-  },
-  "Legazpi City": {
-    destination: "Regional Government Center, Rawis, Legazpi City, Albay",
-    km: 194.0,
-    mins: 255,
-    fuel: 48.5,
-    lat: 13.1554,
-    lon: 123.7438,
-  },
-  "Metro Manila": {
-    destination: "National Government Center, Quezon City / Metro Manila",
-    km: 342.0,
-    mins: 450,
-    fuel: 85.0,
-    lat: 14.6507,
-    lon: 121.0503,
-  },
-};
-
-const DEPARTURE_TIME_PRESETS = [
-  { time: "06:00", label: "6:00 AM" },
-  { time: "07:30", label: "7:30 AM" },
-  { time: "08:00", label: "8:00 AM" },
-  { time: "13:00", label: "1:00 PM" },
+const FREQUENT_LOCATIONS = [
+  "Provincewide (Camarines Norte)",
+  "Daet, Camarines Norte",
+  "Basud, Camarines Norte",
+  "Labo, Camarines Norte",
+  "Mercedes, Camarines Norte",
+  "Talisay, Camarines Norte",
+  "Vinzons, Camarines Norte",
+  "San Vicente, Camarines Norte",
+  "San Lorenzo Ruiz, Camarines Norte",
+  "Paracale, Camarines Norte",
+  "Jose Panganiban, Camarines Norte",
+  "Capalonga, Camarines Norte",
+  "Santa Elena, Camarines Norte",
+  "Naga City, Camarines Sur",
+  "Legazpi City, Albay",
+  "Metro Manila",
 ];
 
-const RETURN_TIME_PRESETS = [
-  { time: "12:00", label: "12:00 PM" },
-  { time: "17:00", label: "5:00 PM" },
-  { time: "19:00", label: "7:00 PM" },
+const APPROVING_AUTHORITIES = [
+  "Don Eduardo S. Padilla (Provincial Administrator / By Authority)",
+  "Ricarte R. Padilla (Provincial Governor)",
+  "Other",
+];
+
+const DOCUMENT_TYPES = [
+  { value: "travel_order" as const, label: "Travel Order" },
+  { value: "project_proposal" as const, label: "Project Proposal" },
+  { value: "request_letter" as const, label: "Request Letter" },
 ];
 
 interface Step1TravelOrderProps {
+  options: RoNewRequestOptions;
   toScan: UploadedScanMeta | null;
   onToScanChange: (meta: UploadedScanMeta | null) => void;
+  borrowedFiles: Record<number, BorrowedFileMap>;
+  onBorrowedFileChange: (index: number, patch: Partial<BorrowedFileMap>) => void;
+  busyVehicleIds: number[];
+  busyDriverIds: number[];
   isSameToLocked: boolean;
   onProceedNext: () => void;
 }
 
 export function Step1TravelOrder({
+  options,
   toScan,
   onToScanChange,
+  borrowedFiles,
+  onBorrowedFileChange,
+  busyVehicleIds,
+  busyDriverIds,
   isSameToLocked,
   onProceedNext,
 }: Step1TravelOrderProps) {
-  const { control, watch, setValue, getValues, clearErrors } = useFormContext<RoNewRequestInput>();
-  const { fields, append, remove } = useFieldArray({
-    control,
-    name: "officials",
-  });
+  const { control, watch, setValue, clearErrors } = useFormContext<RoNewRequestInput>();
+  const [frequentChoice, setFrequentChoice] = useState("");
 
-  const approvingAuthority = watch("approvingAuthority");
+  const ownArray = useFieldArray({ control, name: "ownUnits" });
+  const poolArray = useFieldArray({ control, name: "poolUnits" });
+  const borrowedArray = useFieldArray({ control, name: "borrowedUnits" });
+
+  const documentType = watch("documentType") || "travel_order";
   const isEmergency = watch("isEmergency");
-  const destination = watch("destination");
-  const [selectedPreset, setSelectedPreset] = useState("");
-  const distanceKm = watch("distanceKm") ?? 21.0;
-  const durationMinutes = watch("durationMinutes") ?? 38;
-  const baselineFuel = watch("baselineFuelLiters") ?? 5.3;
-  const lastAutoFuelRef = useRef<string>("40");
+  const departureDate = watch("departureDate");
+  const returnTimeUponCompletion = watch("returnTimeUponCompletion");
+  const approvingAuthority = watch("approvingAuthority");
+  const vehicleSource = watch("vehicleSource");
+  const allowanceBasis = watch("allowanceBasis");
 
-  const roundTripKm = (distanceKm * 2).toFixed(1);
-  const roundTripMins = durationMinutes * 2;
-  const durationText =
-    roundTripMins >= 60
-      ? `${Math.floor(roundTripMins / 60)}h ${roundTripMins % 60}m`
-      : `${roundTripMins} mins`;
-  const roundTripFuel = (baselineFuel * 2).toFixed(1);
+  const ownUnits = watch("ownUnits") || [];
+  const poolUnits = watch("poolUnits") || [];
+  const todayIso = options.todayIso || new Date().toISOString().slice(0, 10);
+  const busyVehSet = new Set(busyVehicleIds);
+  const busyDrvSet = new Set(busyDriverIds);
+  const maxConvoy = options.maxConvoyUnitsCap ?? 5;
 
-  const syncUnitFuelFromBaseline = (oneWayFuel: number) => {
-    const roundTripStr = Math.max(0.5, Number((oneWayFuel * 2).toFixed(1))).toFixed(1);
-    const prevAuto = lastAutoFuelRef.current;
-    const isUntouchedFuel = (val?: string | null) => {
-      const clean = (val || "").trim();
-      return !clean || clean === "40" || clean === "10.6" || clean === prevAuto;
-    };
+  const poolVehicles = options.poolVehicles ?? [];
+  const poolDrivers = options.poolDrivers ?? [];
 
-    (["ownUnits", "poolUnits", "borrowedUnits"] as const).forEach((listKey) => {
-      const unitsList = getValues(listKey);
-      unitsList.forEach((unit, idx) => {
-        if (isUntouchedFuel(unit.fuelLiters)) {
-          setValue(`${listKey}.${idx}.fuelLiters`, roundTripStr, {
-            shouldValidate: false,
-          });
-        }
-      });
-    });
+  const isDestinationOptional =
+    documentType === "project_proposal" || documentType === "request_letter";
+  const selectedDocLabel =
+    DOCUMENT_TYPES.find((d) => d.value === documentType)?.label || "Travel Order";
 
-    lastAutoFuelRef.current = roundTripStr;
-  };
-
-  const applyPreset = (key: string) => {
-    const preset = MUNICIPALITY_PRESETS[key];
-    if (!preset) return;
+  const handleFrequentLocationPick = (place: string | null) => {
+    if (!place) return;
+    setFrequentChoice(place);
     clearErrors("destination");
-    setValue("destination", preset.destination.slice(0, 200), {
-      shouldValidate: false,
-      shouldTouch: true,
-    });
-    setValue("destinationLat", preset.lat);
-    setValue("destinationLon", preset.lon);
-    setValue("distanceKm", preset.km);
-    setValue("durationMinutes", preset.mins);
-    setValue("baselineFuelLiters", preset.fuel);
-    syncUnitFuelFromBaseline(preset.fuel);
+    setValue("destination", place, { shouldTouch: true, shouldValidate: false });
   };
 
   return (
     <section className="space-y-6">
       <div className="rounded-xl border border-border bg-card p-5 sm:p-7 shadow-xs space-y-6">
-        <div className="flex items-center justify-between pb-4 border-b border-border gap-3">
-          <div className="flex items-center gap-2.5 min-w-0">
+        {/* Header with Emergency Trip On/Off Switch across from title */}
+        <div className="flex items-start justify-between gap-4 pb-4 border-b border-border flex-wrap">
+          <div className="flex items-center gap-2.5">
             <div className="size-9 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center text-primary shrink-0">
               <FileText className="size-5" />
             </div>
-            <div className="min-w-0">
-              <h2 className="text-base font-bold text-foreground">Step 1: Approved TO</h2>
-              <p className="text-xs text-muted-foreground truncate">
-                Encode approved travel order details exactly as signed, and attach official document scan.
+            <div>
+              <h2 className="text-base font-bold text-foreground">
+                Step 1: Travel Details, Vehicle &amp; Driver
+              </h2>
+              <p className="text-xs text-muted-foreground">
+                Encode your approved supporting document and select the vehicle and driver for this trip.
               </p>
             </div>
           </div>
-          <span className="text-xs font-semibold px-2.5 py-1 rounded-md bg-muted text-muted-foreground shrink-0">
-            {isSameToLocked ? "Shared Convoy TO" : "Reference Anchor"}
-          </span>
+
+          <div className="flex items-center gap-3">
+            {isSameToLocked && (
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary bg-primary/10 border border-primary/20 px-3 py-1 rounded-full">
+                <Lock className="size-3.5" />
+                Linked to Same Document
+              </span>
+            )}
+            <label className="inline-flex items-center gap-3 cursor-pointer select-none px-3 py-1.5 rounded-lg border border-border bg-muted/30">
+              <span
+                className={`text-sm font-bold flex items-center gap-1.5 ${
+                  isEmergency ? "text-amber-700 dark:text-amber-400" : "text-foreground"
+                }`}
+              >
+                <Warning
+                  className={`size-4 shrink-0 ${
+                    isEmergency ? "text-amber-600" : "text-muted-foreground"
+                  }`}
+                />
+                Emergency Trip
+              </span>
+              <Switch
+                checked={isEmergency}
+                disabled={isSameToLocked}
+                onCheckedChange={(checked) => {
+                  setValue("isEmergency", Boolean(checked));
+                  clearErrors();
+                }}
+                style={{
+                  backgroundColor: isEmergency ? "#f59e0b" : "#cbd5e1",
+                }}
+              />
+            </label>
+          </div>
         </div>
 
-        {isSameToLocked && (
-          <div className="p-3.5 rounded-xl border border-primary/25 bg-primary/5 flex items-center gap-3 text-xs">
-            <Lock className="size-4 text-primary shrink-0" />
-            <p className="text-foreground">
-              <strong>Shared Travel Order Mode:</strong> TO details, schedule, destination, and manifest are copied from your previous submission so PGSO sees both units together.
-            </p>
+        {/* Emergency Reason Card — Only shown when Emergency Trip switch is ON */}
+        {isEmergency && (
+          <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-4 space-y-3">
+            <div className="flex items-start gap-2">
+              <Warning className="size-4 text-amber-600 shrink-0 mt-0.5" />
+              <p className="text-xs text-amber-900 dark:text-amber-200 font-medium">
+                Emergency Trip enabled — supporting document and non-essential fields are hidden so you can submit right away.
+              </p>
+            </div>
+            <FormField
+              control={control}
+              name="urgentReason"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-xs font-semibold">
+                    Reason for Emergency Trip <span className="text-destructive">*</span>
+                  </FormLabel>
+                  <FormControl>
+                    <Input
+                      className="h-10 bg-background"
+                      placeholder="e.g. Emergency medical transport / disaster response"
+                      {...field}
+                      value={field.value || ""}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
           </div>
         )}
 
-        {/* Urgent / Emergency Skip-TO Option */}
-        <div
-          className={`rounded-xl border p-4 space-y-3 transition-colors ${
-            isEmergency
-              ? "border-amber-500/40 bg-amber-500/10"
-              : "border-border bg-muted/30"
-          }`}
-        >
-          <label className="flex items-start gap-3 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={isEmergency}
-              disabled={isSameToLocked}
-              onChange={(e) => {
-                const checked = e.target.checked;
-                clearErrors([
-                  "urgentReason",
-                  "travelOrderNo",
-                  "travelOrderDateIssued",
-                  "approvingAuthority",
-                ]);
-                setValue("isEmergency", checked);
-                if (checked && !watch("travelOrderNo")) {
-                  setValue("travelOrderNo", "FOLLOW-UP TO DUE");
-                } else if (!checked && watch("travelOrderNo") === "FOLLOW-UP TO DUE") {
-                  setValue("travelOrderNo", "");
-                }
-              }}
-              className="mt-0.5 size-4 rounded border-border accent-amber-600 cursor-pointer shrink-0"
-            />
-            <div className="flex-1 min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs font-bold text-foreground">
-                  Urgent / Emergency Request — Follow-Up Travel Order Later
-                </span>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/15 text-amber-800 border border-amber-500/30">
-                  Skip TO First
-                </span>
-              </div>
-              <p className="text-[11px] text-muted-foreground mt-0.5 leading-relaxed">
-                Enable only for urgent or disaster response trips when a signed Travel Order cannot be routed beforehand. Office Head and Governor / PA approval on the Trip Ticket &amp; RIS is still required before PGSO releases fuel.
-              </p>
-            </div>
-          </label>
-
-          {isEmergency && (
-            <div className="pt-2 border-t border-amber-500/25">
-              <FormField
-                control={control}
-                name="urgentReason"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-xs font-bold text-amber-900 dark:text-amber-300 flex items-center gap-1.5">
-                      <Warning className="size-3.5" />
-                      <span>
-                        Emergency Justification (Why Travel Order Will Follow){" "}
-                        <span className="text-destructive">*</span>
-                      </span>
-                    </FormLabel>
-                    <FormControl>
-                      <Textarea
-                        {...field}
-                        rows={2}
-                        disabled={isSameToLocked}
-                        placeholder="e.g., Immediate flood inspection & relief coordination; signed Travel Order being routed for follow-up submission tomorrow."
-                        className="bg-card text-xs"
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-          )}
-        </div>
-
-        {/* Row 1: TO Number, Date Issued, Approver */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <FormField
-            control={control}
-            name="travelOrderNo"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel className="text-xs font-bold">
-                  Travel Order No.{" "}
-                  {!isEmergency && <span className="text-destructive">*</span>}
-                </FormLabel>
-                <FormControl>
-                  <Input
-                    {...field}
-                    disabled={isSameToLocked}
-                    placeholder="e.g. TO-2026-0418"
-                    className="h-10 font-mono font-semibold text-xs"
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-
-          <FormField
-            control={control}
-            name="travelOrderDateIssued"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel className="text-xs font-bold">
-                  Date of Issuance{" "}
-                  {!isEmergency && <span className="text-destructive">*</span>}
-                </FormLabel>
-                <FormControl>
-                  <Input
-                    {...field}
-                    type="date"
-                    disabled={isSameToLocked}
-                    className="h-10 text-xs"
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-
-          <FormField
-            control={control}
-            name="approvingAuthority"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel className="text-xs font-bold">
-                  Approving Authority{" "}
-                  {!isEmergency && <span className="text-destructive">*</span>}
-                </FormLabel>
-                <Select
-                  value={field.value}
-                  onValueChange={(val) => {
-                    field.onChange(val);
-                    clearErrors("approvingAuthority");
-                  }}
+        {/* Document Type Radio Buttons */}
+        <div className="space-y-2">
+          <FormLabel className="text-xs font-semibold text-foreground">
+            Supporting Document Type <span className="text-destructive">*</span>
+          </FormLabel>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            {DOCUMENT_TYPES.map((dt) => {
+              const active = documentType === dt.value;
+              return (
+                <button
+                  key={dt.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
                   disabled={isSameToLocked}
+                  onClick={() => setValue("documentType", dt.value)}
+                  className={`py-3.5 px-3.5 rounded-lg text-xs font-semibold border transition-all flex items-center gap-2.5 cursor-pointer text-left ${
+                    active
+                      ? "border-primary bg-primary/10 text-primary"
+                      : "border-border bg-background text-muted-foreground hover:bg-muted/40"
+                  } ${isSameToLocked ? "opacity-60 pointer-events-none" : ""}`}
                 >
-                  <FormControl>
-                    <SelectTrigger className="h-10 text-xs">
-                      <span data-slot="select-value" className="flex flex-1 text-left truncate">
-                        {approvingAuthority || "Select approving official"}
-                      </span>
-                    </SelectTrigger>
-                  </FormControl>
-                  <SelectContent>
-                    <SelectItem value="Gov. Ricarte R. Padilla (Governor)">
-                      Gov. Ricarte R. Padilla (Governor)
-                    </SelectItem>
-                    <SelectItem value="Don Eduardo S. Padilla (Provincial Administrator / By Authority)">
-                      Don Eduardo S. Padilla (By Authority)
-                    </SelectItem>
-                  </SelectContent>
-                </Select>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-        </div>
-
-        {/* Row 2: Official(s) Directed to Travel */}
-        <div className="space-y-3">
-          <div className="flex items-center justify-between gap-2">
-            <label className="text-xs font-bold text-foreground">
-              Official(s) Directed to Travel (TO Addressee){" "}
-              <span className="text-destructive">*</span>
-            </label>
-            <span className="text-[11px] text-muted-foreground">
-              Department personnel authorized to leave station
-            </span>
-          </div>
-
-          <div className="space-y-2.5">
-            {fields.map((item, idx) => (
-              <div
-                key={item.id}
-                className="flex items-start gap-2 p-2.5 rounded-lg border border-border bg-muted/20"
-              >
-                <div
-                  className={`size-6 mt-1.5 rounded flex items-center justify-center font-bold text-xs shrink-0 ${
-                    idx === 0
-                      ? "bg-primary/10 text-primary"
-                      : "bg-muted text-muted-foreground"
-                  }`}
-                >
-                  {idx + 1}
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 flex-1">
-                  <FormField
-                    control={control}
-                    name={`officials.${idx}.name`}
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormControl>
-                          <Input
-                            {...field}
-                            disabled={isSameToLocked}
-                            placeholder="Full Name (e.g. Divine Mae S. Ponciano)"
-                            className="h-9 text-xs bg-card"
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={control}
-                    name={`officials.${idx}.designation`}
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormControl>
-                          <Input
-                            {...field}
-                            disabled={isSameToLocked}
-                            placeholder="Designation / Position"
-                            className="h-9 text-xs bg-card"
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-                {idx === 0 ? (
-                  <span className="text-[11px] font-semibold text-primary px-2 py-1 mt-1 rounded bg-primary/10 border border-primary/20 shrink-0 hidden sm:inline-block">
-                    Head of Party
+                  <span
+                    className={`size-4 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors ${
+                      active
+                        ? "border-primary bg-primary"
+                        : "border-muted-foreground/40 bg-background"
+                    }`}
+                  >
+                    {active && <span className="size-1.5 rounded-full bg-white" />}
                   </span>
-                ) : (
-                  !isSameToLocked && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => remove(idx)}
-                      title="Remove official"
-                      className="size-9 p-0 text-muted-foreground hover:text-destructive shrink-0 cursor-pointer"
-                    >
-                      <Trash className="size-4" />
-                    </Button>
-                  )
-                )}
-              </div>
-            ))}
+                  <span>{dt.label}</span>
+                </button>
+              );
+            })}
           </div>
-
-          {!isSameToLocked && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => append({ name: "", designation: "" })}
-              className="border-dashed border-primary/40 bg-primary/5 hover:bg-primary/10 text-primary text-xs font-semibold gap-2 cursor-pointer"
-            >
-              <Plus className="size-4" />
-              <span>Add Another Personnel Directed to Travel</span>
-            </Button>
+          {isDestinationOptional && (
+            <p className="text-xs text-muted-foreground">
+              Destination is optional for {selectedDocLabel}s (for confidential or agency fuel requests).
+            </p>
           )}
         </div>
 
-        {/* Row 3: Destination + Quick Select + GIS Route Matrix */}
-        <div className="space-y-4 pt-5 border-t border-border">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <FormLabel className="text-xs font-bold text-foreground">
-              Official Place of Destination(s) <span className="text-destructive">*</span>
-            </FormLabel>
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold text-muted-foreground whitespace-nowrap">
-                Quick Select:
-              </span>
-              <Select
-                value={selectedPreset}
-                onValueChange={(val) => {
-                  if (val) {
-                    setSelectedPreset(val);
-                    applyPreset(val);
-                  }
-                }}
-                disabled={isSameToLocked}
-              >
-                <SelectTrigger className="h-8 text-xs w-52">
-                  <span data-slot="select-value" className="flex flex-1 text-left truncate">
-                    {MUNICIPALITY_PRESETS[selectedPreset]
-                      ? `${selectedPreset} (${MUNICIPALITY_PRESETS[selectedPreset].km.toFixed(1)} km)`
-                      : "Choose Municipality"}
-                  </span>
-                </SelectTrigger>
-                <SelectContent>
-                  {Object.keys(MUNICIPALITY_PRESETS).map((mun) => (
-                    <SelectItem key={mun} value={mun}>
-                      {mun} ({MUNICIPALITY_PRESETS[mun].km.toFixed(1)} km)
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+        {/* Place(s) of Destination + Subtle Frequent Locations */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-start">
+          <div className="sm:col-span-2">
+            <FormField
+              control={control}
+              name="destination"
+              render={({ field }) => (
+                <FormItem className="gap-1.5">
+                  <FormLabel className="text-xs font-semibold leading-4">
+                    Place(s) of Destination{" "}
+                    {!isDestinationOptional ? (
+                      <span className="text-destructive">*</span>
+                    ) : (
+                      <span className="text-muted-foreground font-normal">(Optional)</span>
+                    )}
+                  </FormLabel>
+                  <FormControl>
+                    <Input
+                      className="h-10"
+                      disabled={isSameToLocked}
+                      placeholder="e.g. Labo / Paracale, Camarines Norte or Provincewide"
+                      {...field}
+                      onChange={(e) => {
+                        field.onChange(e);
+                        if (frequentChoice && e.target.value !== frequentChoice) {
+                          setFrequentChoice("");
+                        }
+                      }}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
           </div>
 
+          <div className="grid gap-1.5">
+            <label className="text-xs font-medium text-muted-foreground leading-4">
+              Frequent Locations
+            </label>
+            <Select
+              value={frequentChoice}
+              onValueChange={handleFrequentLocationPick}
+              disabled={isSameToLocked}
+            >
+              <SelectTrigger className="!h-10 w-full text-xs">
+                <SelectValue placeholder="Quick pick...">
+                  {frequentChoice || "Quick pick..."}
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                {FREQUENT_LOCATIONS.map((place) => (
+                  <SelectItem key={place} value={place} className="text-xs">
+                    {place}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+
+        {/* Dates & Times (Unified DatePicker matching Admin/TTP) */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <FormField
             control={control}
-            name="destination"
-            render={({ field, fieldState }) => (
+            name="departureDate"
+            render={({ field }) => (
               <FormItem>
+                <FormLabel className="text-xs font-semibold">
+                  Date of Departure <span className="text-destructive">*</span>
+                </FormLabel>
                 <FormControl>
-                  <DestinationSearchField
+                  <DatePicker
                     value={field.value}
-                    error={Boolean(fieldState.error)}
-                    onChange={(val) => {
-                      if (!isSameToLocked) {
-                        field.onChange(val.slice(0, 200));
-                        clearErrors("destination");
-                        const matchedKey =
-                          Object.entries(MUNICIPALITY_PRESETS).find(
-                            ([, preset]) =>
-                              preset.destination.toLowerCase() === val.trim().toLowerCase()
-                          )?.[0] || "";
-                        setSelectedPreset(matchedKey);
+                    minDate={isEmergency ? undefined : new Date(`${todayIso}T00:00:00`)}
+                    disabled={isSameToLocked}
+                    placeholder="Pick departure date"
+                    onChange={(nextDep) => {
+                      field.onChange(nextDep);
+                      const curRet = watch("returnDate");
+                      if (nextDep && (!curRet || curRet < nextDep)) {
+                        setValue("returnDate", nextDep);
                       }
                     }}
-                    onCoordinatesChange={(lat, lon) => {
-                      setValue("destinationLat", lat);
-                      setValue("destinationLon", lon);
-                    }}
-                    onDistanceCalculated={(info) => {
-                      setValue("distanceKm", info.distanceKm);
-                      setValue("durationMinutes", info.durationMinutes);
-                      setValue("baselineFuelLiters", info.estimatedFuelLiters.oneWay);
-                      syncUnitFuelFromBaseline(info.estimatedFuelLiters.oneWay);
-                    }}
                   />
                 </FormControl>
                 <FormMessage />
@@ -614,73 +350,112 @@ export function Step1TravelOrder({
             )}
           />
 
-          {/* 3 Route Metrics Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div className="p-3 rounded-lg bg-muted/20 border border-border">
-              <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1">
-                <Compass className="size-3.5 text-primary" />
-                <span>Calculated Distance</span>
-              </span>
-              <div className="flex items-baseline gap-1 mt-0.5">
-                <span className="text-lg font-bold font-mono text-foreground">
-                  {roundTripKm}
-                </span>
-                <span className="text-xs font-semibold text-muted-foreground">km</span>
-              </div>
-              <span className="text-[10px] text-muted-foreground block">
-                Round-Trip ({distanceKm.toFixed(1)} km each leg)
-              </span>
-            </div>
+          <FormField
+            control={control}
+            name="departureTime"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel className="text-xs font-semibold">
+                  Departure Time <span className="text-destructive">*</span>
+                </FormLabel>
+                <FormControl>
+                  <TimeInputField
+                    value={field.value || "07:30"}
+                    onChange={field.onChange}
+                    disabled={isSameToLocked}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
 
-            <div className="p-3 rounded-lg bg-muted/20 border border-border">
-              <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1">
-                <Clock className="size-3.5 text-primary" />
-                <span>Estimated Travel Time</span>
-              </span>
-              <div className="flex items-baseline gap-1 mt-0.5">
-                <span className="text-lg font-bold font-mono text-foreground">
-                  ~{durationText}
-                </span>
-              </div>
-              <span className="text-[10px] text-muted-foreground block">
-                Both legs ({durationMinutes} mins each way)
-              </span>
-            </div>
+          <FormField
+            control={control}
+            name="returnDate"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel className="text-xs font-semibold">
+                  Date of Arrival{" "}
+                  {!isEmergency ? (
+                    <span className="text-destructive">*</span>
+                  ) : (
+                    <span className="text-muted-foreground font-normal">(Optional)</span>
+                  )}
+                </FormLabel>
+                <FormControl>
+                  <DatePicker
+                    value={field.value || ""}
+                    minDate={new Date(`${departureDate || todayIso}T00:00:00`)}
+                    disabled={isSameToLocked}
+                    placeholder="Pick return date"
+                    onChange={(nextRet) => field.onChange(nextRet)}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
 
-            <div className="p-3 rounded-lg bg-primary/5 border border-primary/20">
-              <span className="text-[10px] font-bold text-primary uppercase tracking-wider flex items-center gap-1">
-                <GasPump className="size-3.5" />
-                <span>Fuel Consumption Anchor</span>
-              </span>
-              <div className="flex items-baseline gap-1 mt-0.5">
-                <span className="text-lg font-bold font-mono text-primary">
-                  ~{roundTripFuel}
-                </span>
-                <span className="text-xs font-semibold text-primary font-mono">Liters</span>
-              </div>
-              <span className="text-[10px] text-muted-foreground block">
-                {destination ? "Auto-feeds Step 3 RIS Requisition" : "Select destination"}
-              </span>
-            </div>
-          </div>
+          <FormField
+            control={control}
+            name="returnTime"
+            render={({ field }) => (
+              <FormItem>
+                <div className="flex items-center justify-between gap-2">
+                  <FormLabel className="text-xs font-semibold">Return Time</FormLabel>
+                  <button
+                    type="button"
+                    role="checkbox"
+                    aria-checked={Boolean(returnTimeUponCompletion)}
+                    disabled={isSameToLocked}
+                    onClick={() => {
+                      setValue("returnTimeUponCompletion", !returnTimeUponCompletion);
+                      clearErrors("returnTime");
+                    }}
+                    className="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground hover:text-foreground cursor-pointer select-none disabled:opacity-50"
+                  >
+                    <span
+                      style={{ borderRadius: "6px" }}
+                      className={`size-4 rounded-md border flex items-center justify-center transition-colors ${
+                        returnTimeUponCompletion
+                          ? "bg-primary border-primary text-primary-foreground"
+                          : "bg-background border-input"
+                      }`}
+                    >
+                      {returnTimeUponCompletion && <Check className="size-3" weight="bold" />}
+                    </span>
+                    <span>Upon completion</span>
+                  </button>
+                </div>
+                <FormControl>
+                  <TimeInputField
+                    value={field.value || "17:00"}
+                    onChange={field.onChange}
+                    disabled={isSameToLocked || Boolean(returnTimeUponCompletion)}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
         </div>
 
-        {/* Row 4: Authorized Purpose of Travel */}
+        {/* Purpose of Travel */}
         <FormField
           control={control}
           name="purpose"
           render={({ field }) => (
             <FormItem>
-              <FormLabel className="text-xs font-bold">
-                Authorized Purpose of Travel <span className="text-destructive">*</span>
+              <FormLabel className="text-xs font-semibold">
+                Purpose of Travel <span className="text-destructive">*</span>
               </FormLabel>
               <FormControl>
                 <Textarea
-                  {...field}
                   rows={2}
                   disabled={isSameToLocked}
-                  placeholder="State official mandate, inspection agenda, or inter-agency mission"
-                  className="text-xs leading-relaxed"
+                  placeholder="Describe the official purpose of this trip..."
+                  {...field}
                 />
               </FormControl>
               <FormMessage />
@@ -688,235 +463,708 @@ export function Step1TravelOrder({
           )}
         />
 
-        {/* Row 5: Authorized Departure & Arrival Dates/Times */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-border">
-          <div className="space-y-2">
-            <label className="block text-xs font-bold text-foreground">
-              Authorized Date of Departure &amp; Start Time{" "}
-              <span className="text-destructive">*</span>
-            </label>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 items-start">
-              <FormField
-                control={control}
-                name="departureDate"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormControl>
-                      <Input
-                        {...field}
-                        type="date"
-                        disabled={isSameToLocked}
-                        onChange={(e) => {
-                          const prevDep = field.value;
-                          const nextDep = e.target.value;
-                          field.onChange(nextDep);
-                          if (nextDep) {
-                            const curRet = getValues("returnDate");
-                            if (!curRet || curRet === prevDep || curRet < nextDep) {
-                              setValue("returnDate", nextDep, {
-                                shouldDirty: true,
-                                shouldValidate: true,
-                              });
-                            }
-                          }
-                          clearErrors(["departureDate", "returnDate"]);
-                        }}
-                        className="h-10 text-xs"
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={control}
-                name="departureTime"
-                render={({ field, fieldState }) => (
-                  <FormItem>
-                    <FormControl>
-                      <TimeInputField
-                        value={field.value}
-                        disabled={isSameToLocked}
-                        error={Boolean(fieldState.error)}
-                        ariaLabel="Authorized departure start time"
-                        presets={DEPARTURE_TIME_PRESETS}
-                        onChange={(nextTime) => {
-                          field.onChange(nextTime);
-                          clearErrors(["departureTime", "returnTime"]);
-                        }}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+        {/* Vehicle & Driver Selection (Moved here from Step 2!) */}
+        <div className="pt-4 border-t border-border space-y-4">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <div className="flex items-center gap-2">
+              <Car className="size-4 text-primary" />
+              <h3 className="text-sm font-bold text-foreground">
+                Vehicle &amp; Driver <span className="text-destructive">*</span>
+              </h3>
+            </div>
+            <div className="inline-flex rounded-lg border border-border bg-muted/40 p-1">
+              {[
+                { key: "own" as const, label: "My Office" },
+                { key: "pool" as const, label: "PGSO Pool" },
+                { key: "borrowed" as const, label: "Borrowed / External" },
+              ].map((src) => (
+                <button
+                  key={src.key}
+                  type="button"
+                  onClick={() => setValue("vehicleSource", src.key)}
+                  className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-all cursor-pointer ${
+                    vehicleSource === src.key
+                      ? "bg-primary text-primary-foreground shadow-2xs"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {src.label}
+                </button>
+              ))}
             </div>
           </div>
 
-          <div className="space-y-2">
-            <label className="block text-xs font-bold text-foreground">
-              Authorized Date of Arrival &amp; Expected Return Time{" "}
-              <span className="text-destructive">*</span>
-            </label>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 items-start">
-              <FormField
-                control={control}
-                name="returnDate"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormControl>
-                      <Input {...field} type="date" disabled={isSameToLocked} className="h-10 text-xs" />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={control}
-                name="returnTime"
-                render={({ field, fieldState }) => (
-                  <FormItem>
-                    <FormControl>
-                      <TimeInputField
-                        value={field.value}
-                        disabled={isSameToLocked}
-                        error={Boolean(fieldState.error)}
-                        ariaLabel="Authorized expected return time"
-                        presets={RETURN_TIME_PRESETS}
-                        onChange={(nextTime) => {
-                          field.onChange(nextTime);
-                          clearErrors("returnTime");
+          {vehicleSource === "own" && (
+            <div className="space-y-3">
+              {options.officeVehicles.length === 0 ? (
+                <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-900 dark:text-amber-200">
+                  No vehicles are assigned to your office yet. Select <strong>PGSO Pool</strong> or{" "}
+                  <strong>Borrowed / External</strong> above.
+                </div>
+              ) : (
+                ownArray.fields.map((item, idx) => (
+                  <div
+                    key={item.id}
+                    className="rounded-lg border border-border bg-muted/15 p-4 space-y-3"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-foreground">
+                        Vehicle #{idx + 1}
+                      </span>
+                      {ownArray.fields.length > 1 && (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => ownArray.remove(idx)}
+                          className="h-7 text-xs text-destructive hover:text-destructive"
+                        >
+                          <Trash className="size-3.5 mr-1" />
+                          Remove
+                        </Button>
+                      )}
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <FormField
+                        control={control}
+                        name={`ownUnits.${idx}.vehicleId`}
+                        render={({ field }) => {
+                          const takenOtherVehIds = new Set(
+                            ownUnits
+                              .filter((_, i) => i !== idx)
+                              .map((u) => u.vehicleId)
+                              .filter(Boolean)
+                          );
+                          const vehOpts = options.officeVehicles.map((v) => {
+                            const isBusy = busyVehSet.has(v.id);
+                            const isTaken = takenOtherVehIds.has(v.id);
+                            return {
+                              value: String(v.id),
+                              label: `${v.plateNo} — ${v.brand} ${v.model}`,
+                              sublabel: v.vehicleType || undefined,
+                              badgeText: isBusy
+                                ? "Busy"
+                                : isTaken
+                                  ? "Already Selected"
+                                  : "Available",
+                              badgeTone: (isBusy
+                                ? "rose"
+                                : isTaken
+                                  ? "amber"
+                                  : "emerald") as "rose" | "amber" | "emerald",
+                              disabled: isBusy || isTaken,
+                            };
+                          });
+                          return (
+                            <FormItem>
+                              <FormLabel className="text-xs font-semibold">
+                                Vehicle <span className="text-destructive">*</span>
+                              </FormLabel>
+                              <FormControl>
+                                <SearchableSelect
+                                  value={field.value ? String(field.value) : ""}
+                                  onChange={(val) => field.onChange(Number(val))}
+                                  options={vehOpts}
+                                  placeholder="Choose office vehicle..."
+                                  searchPlaceholder="Search plate, brand, or model..."
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          );
                         }}
                       />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
+
+                      <FormField
+                        control={control}
+                        name={`ownUnits.${idx}.driverId`}
+                        render={({ field }) => {
+                          const takenOtherDrvIds = new Set(
+                            ownUnits
+                              .filter((_, i) => i !== idx)
+                              .map((u) => u.driverId)
+                              .filter(Boolean)
+                          );
+                          const drvOpts = options.officeDrivers.map((d) => {
+                            const isBusy = busyDrvSet.has(d.id);
+                            const isTaken = takenOtherDrvIds.has(d.id);
+                            return {
+                              value: String(d.id),
+                              label: d.fullName,
+                              badgeText: d.isLicenseExpired
+                                ? "Expired License"
+                                : isBusy
+                                  ? "Busy"
+                                  : isTaken
+                                    ? "Already Selected"
+                                    : "Available",
+                              badgeTone: (d.isLicenseExpired || isBusy
+                                ? "rose"
+                                : isTaken
+                                  ? "amber"
+                                  : "emerald") as "rose" | "amber" | "emerald",
+                              disabled: isBusy || isTaken || Boolean(d.isLicenseExpired),
+                            };
+                          });
+                          return (
+                            <FormItem>
+                              <FormLabel className="text-xs font-semibold">
+                                Driver <span className="text-destructive">*</span>
+                              </FormLabel>
+                              <FormControl>
+                                <SearchableSelect
+                                  value={field.value ? String(field.value) : ""}
+                                  onChange={(val) => field.onChange(Number(val))}
+                                  options={drvOpts}
+                                  placeholder="Choose office driver..."
+                                  searchPlaceholder="Search driver name..."
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          );
+                        }}
+                      />
+                    </div>
+                  </div>
+                ))
+              )}
+
+              {options.officeVehicles.length > ownArray.fields.length &&
+                ownArray.fields.length < maxConvoy && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() =>
+                      ownArray.append({
+                        vehicleId: 0,
+                        driverId: 0,
+                        relayDriverId: null,
+                        fuelLiters: "",
+                      })
+                    }
+                    className="text-xs"
+                  >
+                    <Plus className="size-3.5 mr-1" />
+                    Add Another Vehicle (Convoy)
+                  </Button>
                 )}
-              />
             </div>
-          </div>
+          )}
+
+          {vehicleSource === "pool" && (
+            <div className="space-y-3">
+              <p className="text-xs text-muted-foreground">
+                Pick the PGSO vehicle and driver you coordinated with PGSO. Sir Victor will confirm or adjust the assignment before issuing the RIS.
+              </p>
+              {poolArray.fields.map((item, idx) => (
+                <div
+                  key={item.id}
+                  className="rounded-lg border border-border bg-muted/15 p-4 space-y-3"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-foreground">
+                      PGSO Pool Vehicle #{idx + 1}
+                    </span>
+                    {poolArray.fields.length > 1 && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => poolArray.remove(idx)}
+                        className="h-7 text-xs text-destructive hover:text-destructive"
+                      >
+                        <Trash className="size-3.5 mr-1" />
+                        Remove
+                      </Button>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <FormField
+                      control={control}
+                      name={`poolUnits.${idx}.vehicleId`}
+                      render={({ field }) => {
+                        const takenOtherVehIds = new Set(
+                          poolUnits
+                            .filter((_, i) => i !== idx)
+                            .map((u) => u.vehicleId)
+                            .filter(Boolean)
+                        );
+                        const vehOpts = poolVehicles.map((v) => {
+                          const isBusy = busyVehSet.has(v.id);
+                          const isTaken = takenOtherVehIds.has(v.id);
+                          return {
+                            value: String(v.id),
+                            label: `${v.plateNo} — ${v.brand} ${v.model}`,
+                            sublabel: v.vehicleType || undefined,
+                            badgeText: isBusy
+                              ? "Busy"
+                              : isTaken
+                                ? "Already Selected"
+                                : "Available",
+                            badgeTone: (isBusy
+                              ? "rose"
+                              : isTaken
+                                ? "amber"
+                                : "emerald") as "rose" | "amber" | "emerald",
+                            disabled: isBusy || isTaken,
+                          };
+                        });
+                        return (
+                          <FormItem>
+                            <FormLabel className="text-xs font-semibold">
+                              PGSO Vehicle <span className="text-destructive">*</span>
+                            </FormLabel>
+                            <FormControl>
+                              <SearchableSelect
+                                value={field.value ? String(field.value) : ""}
+                                onChange={(val) => field.onChange(val ? Number(val) : null)}
+                                options={vehOpts}
+                                placeholder="Choose PGSO vehicle..."
+                                searchPlaceholder="Search plate, brand, or model..."
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        );
+                      }}
+                    />
+
+                    <FormField
+                      control={control}
+                      name={`poolUnits.${idx}.driverId`}
+                      render={({ field }) => {
+                        const takenOtherDrvIds = new Set(
+                          poolUnits
+                            .filter((_, i) => i !== idx)
+                            .map((u) => u.driverId)
+                            .filter(Boolean)
+                        );
+                        const drvOpts = poolDrivers.map((d) => {
+                          const isBusy = busyDrvSet.has(d.id);
+                          const isTaken = takenOtherDrvIds.has(d.id);
+                          return {
+                            value: String(d.id),
+                            label: d.fullName,
+                            badgeText: d.isLicenseExpired
+                              ? "Expired License"
+                              : isBusy
+                                ? "Busy"
+                                : isTaken
+                                  ? "Already Selected"
+                                  : "Available",
+                            badgeTone: (d.isLicenseExpired || isBusy
+                              ? "rose"
+                              : isTaken
+                                ? "amber"
+                                : "emerald") as "rose" | "amber" | "emerald",
+                            disabled: isBusy || isTaken || Boolean(d.isLicenseExpired),
+                          };
+                        });
+                        return (
+                          <FormItem>
+                            <FormLabel className="text-xs font-semibold">
+                              PGSO Driver <span className="text-destructive">*</span>
+                            </FormLabel>
+                            <FormControl>
+                              <SearchableSelect
+                                value={field.value ? String(field.value) : ""}
+                                onChange={(val) => field.onChange(val ? Number(val) : null)}
+                                options={drvOpts}
+                                placeholder="Choose PGSO driver..."
+                                searchPlaceholder="Search driver name..."
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        );
+                      }}
+                    />
+                  </div>
+                </div>
+              ))}
+
+              {poolArray.fields.length < maxConvoy && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() =>
+                    poolArray.append({
+                      seaterCount: 8,
+                      preferredVehicleType: "Passenger Van",
+                      cargoSpecs: "",
+                      vehicleId: null,
+                      driverId: null,
+                      fuelLiters: "",
+                    })
+                  }
+                  className="text-xs"
+                >
+                  <Plus className="size-3.5 mr-1" />
+                  Add Another Vehicle (Convoy)
+                </Button>
+              )}
+            </div>
+          )}
+
+          {vehicleSource === "borrowed" && (
+            <div className="space-y-3">
+              {borrowedArray.fields.map((item, idx) => (
+                <div
+                  key={item.id}
+                  className="rounded-lg border border-border bg-muted/15 p-4 space-y-3"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-foreground">
+                      Borrowed / External Vehicle #{idx + 1}
+                    </span>
+                    {borrowedArray.fields.length > 1 && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => borrowedArray.remove(idx)}
+                        className="h-7 text-xs text-destructive"
+                      >
+                        <Trash className="size-3.5 mr-1" />
+                        Remove
+                      </Button>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <FormField
+                      control={control}
+                      name={`borrowedUnits.${idx}.lendingOffice`}
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-xs font-semibold">
+                            Lending Office / Agency <span className="text-destructive">*</span>
+                          </FormLabel>
+                          <FormControl>
+                            <Input className="h-10" placeholder="e.g. DPWH / PNP / Coast Guard" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={control}
+                      name={`borrowedUnits.${idx}.plateNo`}
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-xs font-semibold">
+                            Plate Number <span className="text-destructive">*</span>
+                          </FormLabel>
+                          <FormControl>
+                            <Input className="h-10" placeholder="e.g. SAA-1021" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={control}
+                      name={`borrowedUnits.${idx}.model`}
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-xs font-semibold">
+                            Vehicle Make &amp; Model <span className="text-destructive">*</span>
+                          </FormLabel>
+                          <FormControl>
+                            <Input className="h-10" placeholder="e.g. Toyota HiAce" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <FormField
+                      control={control}
+                      name={`borrowedUnits.${idx}.externalDriverName`}
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-xs font-semibold">
+                            Driver Name <span className="text-destructive">*</span>
+                          </FormLabel>
+                          <FormControl>
+                            <Input
+                              className="h-10"
+                              placeholder="Full name of driver"
+                              {...field}
+                              value={field.value || ""}
+                              onChange={(e) => {
+                                setValue(`borrowedUnits.${idx}.driverSource`, "external");
+                                field.onChange(e);
+                              }}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={control}
+                      name={`borrowedUnits.${idx}.externalDriverLicense`}
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-xs font-semibold">
+                            LTO License Number <span className="text-destructive">*</span>
+                          </FormLabel>
+                          <FormControl>
+                            <Input
+                              className="h-10"
+                              placeholder="e.g. D02-14-089123"
+                              {...field}
+                              value={field.value || ""}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+                    <WalkinFileUploadBox
+                      label="Lending Letter / MOA *"
+                      placeholder="Upload Lending Letter / MOA"
+                      required
+                      compact
+                      value={borrowedFiles[idx]?.agreement || null}
+                      onUploaded={(meta) => {
+                        onBorrowedFileChange(idx, { agreement: meta });
+                        setValue(`borrowedUnits.${idx}.agreementFileId`, meta.fileId);
+                      }}
+                      onClear={() => {
+                        onBorrowedFileChange(idx, { agreement: null });
+                        setValue(`borrowedUnits.${idx}.agreementFileId`, null);
+                      }}
+                    />
+                    <WalkinFileUploadBox
+                      label="Vehicle OR/CR Scan *"
+                      placeholder="Upload Vehicle OR/CR"
+                      required
+                      compact
+                      value={borrowedFiles[idx]?.orcr || null}
+                      onUploaded={(meta) => {
+                        onBorrowedFileChange(idx, { orcr: meta });
+                        setValue(`borrowedUnits.${idx}.orcrFileId`, meta.fileId);
+                      }}
+                      onClear={() => {
+                        onBorrowedFileChange(idx, { orcr: null });
+                        setValue(`borrowedUnits.${idx}.orcrFileId`, null);
+                      }}
+                    />
+                    <WalkinFileUploadBox
+                      label="Driver's License Scan *"
+                      placeholder="Upload Driver's License"
+                      required
+                      compact
+                      value={borrowedFiles[idx]?.license || null}
+                      onUploaded={(meta) => {
+                        onBorrowedFileChange(idx, { license: meta });
+                        setValue(`borrowedUnits.${idx}.driverLicenseFileId`, meta.fileId);
+                      }}
+                      onClear={() => {
+                        onBorrowedFileChange(idx, { license: null });
+                        setValue(`borrowedUnits.${idx}.driverLicenseFileId`, null);
+                      }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
-        {/* Row 6: Travel Allowance Basis */}
-        <FormField
-          control={control}
-          name="allowanceBasis"
-          render={({ field }) => (
-            <FormItem className="pt-3 border-t border-border">
-              <FormLabel className="text-xs font-bold">
-                Travel Allowance Basis <span className="text-destructive">*</span>
-              </FormLabel>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                <label
-                  className={`flex items-start gap-2.5 p-3 rounded-lg border cursor-pointer transition-colors ${
-                    field.value === "official_time"
-                      ? "border-primary bg-primary/5"
-                      : "border-border bg-muted/30 hover:bg-muted/60"
-                  }`}
-                >
-                  <input
-                    type="radio"
-                    checked={field.value === "official_time"}
-                    disabled={isSameToLocked}
-                    onChange={() => {
-                      field.onChange("official_time");
-                      clearErrors("allowanceBasis");
-                    }}
-                    className="size-4 text-primary mt-0.5 accent-primary"
-                  />
-                  <div className="text-xs">
-                    <span className="font-bold text-foreground block">Official Time Only</span>
-                    <span className="text-muted-foreground text-[11px] block mt-0.5">
-                      Local travel within Camarines Norte; vehicle/fuel provided, no cash per diem claimed.
-                    </span>
-                  </div>
-                </label>
-
-                <label
-                  className={`flex items-start gap-2.5 p-3 rounded-lg border cursor-pointer transition-colors ${
-                    field.value === "per_diems"
-                      ? "border-primary bg-primary/5"
-                      : "border-border bg-muted/30 hover:bg-muted/60"
-                  }`}
-                >
-                  <input
-                    type="radio"
-                    checked={field.value === "per_diems"}
-                    disabled={isSameToLocked}
-                    onChange={() => {
-                      field.onChange("per_diems");
-                      clearErrors("allowanceBasis");
-                    }}
-                    className="size-4 text-primary mt-0.5 accent-primary"
-                  />
-                  <div className="text-xs">
-                    <span className="font-bold text-foreground block">
-                      Entitled to Per Diems / Allowances
-                    </span>
-                    <span className="text-muted-foreground text-[11px] block mt-0.5">
-                      Authorized for meals/lodging reimbursements per COA Memo #021220-02 &amp; EO 77.
-                    </span>
-                  </div>
-                </label>
-              </div>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-
-        {/* Row 7: Physical Upload Scan */}
-        <FormField
-          control={control}
-          name="travelOrderFileId"
-          render={() => (
-            <FormItem className="pt-3 border-t border-border">
-              <FormControl>
-                <WalkinFileUploadBox
-                  label={
-                    isEmergency
-                      ? "Signed Travel Order Scan (Optional at Dispatch — Follow-Up Due Next Working Day)"
-                      : "Upload Signed Physical Travel Order Scan (PDF, JPG, PNG)"
-                  }
-                  placeholder={
-                    isEmergency
-                      ? "No Travel Order uploaded yet — follow-up copy due next working day"
-                      : "Attach Governor / PA signed Travel Order scan"
-                  }
-                  required={!isEmergency}
-                  value={toScan}
-                  onUploaded={(meta) => {
-                    onToScanChange(meta);
-                    setValue("travelOrderFileId", meta.fileId);
-                    clearErrors("travelOrderFileId");
-                  }}
-                  onClear={() => {
-                    onToScanChange(null);
-                    setValue("travelOrderFileId", null);
-                  }}
+        {/* Non-Emergency Supporting Document Details (Hidden when Urgent) */}
+        {!isEmergency && (
+          <div className="pt-4 border-t border-border space-y-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
+              <div className="space-y-2">
+                <FormField
+                  control={control}
+                  name="approvingAuthority"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-xs font-semibold">
+                        Approving Authority <span className="text-destructive">*</span>
+                      </FormLabel>
+                      <Select
+                        value={field.value || ""}
+                        onValueChange={field.onChange}
+                        disabled={isSameToLocked}
+                      >
+                        <FormControl>
+                          <SelectTrigger className="h-10 w-full text-xs">
+                            <SelectValue placeholder="Select approving official...">
+                              {field.value || "Select approving official..."}
+                            </SelectValue>
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {APPROVING_AUTHORITIES.map((auth) => (
+                            <SelectItem key={auth} value={auth} className="text-xs">
+                              {auth}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
                 />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-      </div>
 
-      {/* Step 1 Bottom Bar */}
-      <div className="flex items-center justify-between pt-4 border-t border-border">
-        <Link
-          href="/dashboard"
-          className="h-10 px-4 rounded-lg border border-border bg-card text-foreground text-xs font-semibold hover:bg-muted transition-colors inline-flex items-center gap-1.5"
-        >
-          <span>Cancel &amp; Return to Dashboard</span>
-        </Link>
-        <Button
-          type="button"
-          onClick={onProceedNext}
-          className="h-10 px-6 rounded-lg bg-primary text-primary-foreground text-xs font-bold hover:bg-primary/90 gap-2 cursor-pointer"
-        >
-          <span>Proceed to Step 2: Trip Ticket</span>
-          <ArrowRight className="size-4" />
-        </Button>
+                {approvingAuthority === "Other" && (
+                  <FormField
+                    control={control}
+                    name="approvingAuthorityOther"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormControl>
+                          <Input
+                            className="h-10 w-full"
+                            placeholder="Enter name and title of approving official"
+                            {...field}
+                            value={field.value || ""}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                )}
+              </div>
+
+              <FormField
+                control={control}
+                name="travelOrderDateIssued"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-xs font-semibold">
+                      Date of Issuance <span className="text-muted-foreground font-normal">(Optional)</span>
+                    </FormLabel>
+                    <FormControl>
+                      <DatePicker
+                        value={field.value || ""}
+                        disabled={isSameToLocked}
+                        placeholder="Optional issuance date"
+                        className="h-10"
+                        onChange={(val) => field.onChange(val)}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+
+            {/* Exact Capitol Allowance Blue Radio Buttons */}
+            <div className="space-y-2">
+              <span className="block text-xs font-semibold text-foreground">
+                Allowance / Travel Basis
+              </span>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={allowanceBasis === "per_diems"}
+                  disabled={isSameToLocked}
+                  onClick={() => setValue("allowanceBasis", "per_diems")}
+                  className={`flex items-start gap-2.5 py-3.5 px-3.5 rounded-lg border cursor-pointer text-xs text-left transition-colors ${
+                    allowanceBasis === "per_diems"
+                      ? "border-primary bg-primary/5 text-foreground"
+                      : "border-border bg-background hover:bg-muted/30 text-muted-foreground"
+                  }`}
+                >
+                  <span
+                    className={`mt-0.5 size-4 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors ${
+                      allowanceBasis === "per_diems"
+                        ? "border-primary bg-primary"
+                        : "border-muted-foreground/40 bg-background"
+                    }`}
+                  >
+                    {allowanceBasis === "per_diems" && (
+                      <span className="size-1.5 rounded-full bg-white" />
+                    )}
+                  </span>
+                  <span>
+                    Subject to Memorandum #021220-02 dated February 12, 2020 (Per diems / travel allowance)
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={allowanceBasis === "official_time"}
+                  disabled={isSameToLocked}
+                  onClick={() => setValue("allowanceBasis", "official_time")}
+                  className={`flex items-start gap-2.5 py-3.5 px-3.5 rounded-lg border cursor-pointer text-xs text-left transition-colors ${
+                    allowanceBasis === "official_time"
+                      ? "border-primary bg-primary/5 text-foreground"
+                      : "border-border bg-background hover:bg-muted/30 text-muted-foreground"
+                  }`}
+                >
+                  <span
+                    className={`mt-0.5 size-4 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors ${
+                      allowanceBasis === "official_time"
+                        ? "border-primary bg-primary"
+                        : "border-muted-foreground/40 bg-background"
+                    }`}
+                  >
+                    {allowanceBasis === "official_time" && (
+                      <span className="size-1.5 rounded-full bg-white" />
+                    )}
+                  </span>
+                  <span>Official time only</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Signed Document Scan */}
+            <FormField
+              control={control}
+              name="travelOrderFileId"
+              render={() => (
+                <FormItem>
+                  <WalkinFileUploadBox
+                    label={`Signed ${selectedDocLabel} Scan`}
+                    placeholder="Attach Signed Document Scan (PDF, JPG, PNG)"
+                    required
+                    value={toScan}
+                    onUploaded={(meta) => {
+                      onToScanChange(meta);
+                      setValue("travelOrderFileId", meta.fileId);
+                      clearErrors("travelOrderFileId");
+                    }}
+                    onClear={() => {
+                      onToScanChange(null);
+                      setValue("travelOrderFileId", null);
+                    }}
+                  />
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+        )}
+
+        {/* Footer Action */}
+        <div className="flex justify-end pt-4 border-t border-border">
+          <Button
+            type="button"
+            onClick={onProceedNext}
+            className="h-10 px-6 text-xs sm:text-sm font-semibold cursor-pointer"
+          >
+            Continue to Trip Ticket
+            <ArrowRight className="size-4 ml-1.5" />
+          </Button>
+        </div>
       </div>
     </section>
   );

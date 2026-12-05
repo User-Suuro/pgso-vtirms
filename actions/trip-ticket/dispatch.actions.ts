@@ -82,14 +82,8 @@ export async function dispatchTripTicketAction(input: DispatchTripTicketInput) {
     };
   }
 
-  // Enforce Travel Order requirement (waived for emergency missions; PGSO reads RO TO)
+  // Travel Order Number is no longer required (Capitol TOs have no control number)
   const travelOrderNo = (request.travelOrderNo || data.travelOrderNo || "").trim();
-  if (!travelOrderNo && !request.isEmergency) {
-    return {
-      success: false,
-      error: "Cannot dispatch vehicle: Official Travel Order (TO) number is required.",
-    };
-  }
 
   // Check unique trip ticket number (allow resuming if a prior dispatch created the TT without an RIS)
   const [existingTt] = await db
@@ -292,37 +286,63 @@ export async function dispatchTripTicketAction(input: DispatchTripTicketInput) {
 
     const ticketReqIds = new Set(activeTicketRows.map((r) => r.tt.tripRequestId));
 
+    const reqStartMs = parseTripDateTime(
+      request.departureDate,
+      request.departureTime,
+      "07:30"
+    ).getTime();
+    const reqEndMs = parseTripDateTime(
+      request.returnDate || request.departureDate,
+      request.returnTimeUponCompletion ? "23:59" : request.returnTime,
+      "17:00"
+    ).getTime();
+    const reqGroupId = (request.travelOrderGroupId || "").trim();
+
     for (const other of activeTicketRows) {
       if (existingTt && other.tt.id === existingTt.id) continue;
       if (other.tt.tripRequestId === data.requestId) continue;
+      // If paper trip ticket was already returned early, vehicle & driver are immediately free!
+      if (other.tt.paperReturnedAt) continue;
 
       const otherStart = toISODateOnly(
         other.tt.departureDateTime || other.req.departureDate
       );
       const otherEnd =
         toISODateOnly(other.tt.returnDateTime || other.req.returnDate) || otherStart;
-      const otherTo = (other.tt.travelOrderNo || other.req.travelOrderNo || "")
-        .trim()
-        .toLowerCase();
+      const otherStartMs = (
+        other.tt.departureDateTime ||
+        parseTripDateTime(other.req.departureDate, other.req.departureTime, "07:30")
+      ).getTime();
+      const otherEndMs = (
+        other.tt.returnDateTime ||
+        parseTripDateTime(
+          other.req.returnDate || other.req.departureDate,
+          other.req.returnTimeUponCompletion ? "23:59" : other.req.returnTime,
+          "17:00"
+        )
+      ).getTime();
 
-      const sameConvoyTo =
-        Boolean(cleanToLower) &&
-        cleanToLower !== "follow-up to due" &&
-        cleanToLower !== "emergency-dispatch-pending" &&
-        otherTo === cleanToLower;
-      const overlapsDates = Boolean(
-        reqStartIso &&
-          otherStart &&
-          otherStart <= reqEndIso &&
-          otherEnd >= reqStartIso
-      );
+      const otherGroupId = (other.req.travelOrderGroupId || "").trim();
+      const sameConvoyGroup = Boolean(reqGroupId && otherGroupId && reqGroupId === otherGroupId);
+      const overlapsWindow =
+        !Number.isNaN(reqStartMs) &&
+        !Number.isNaN(reqEndMs) &&
+        !Number.isNaN(otherStartMs) &&
+        !Number.isNaN(otherEndMs)
+          ? reqStartMs < otherEndMs && reqEndMs > otherStartMs
+          : Boolean(
+              reqStartIso &&
+                otherStart &&
+                otherStart <= reqEndIso &&
+                otherEnd >= reqStartIso
+            );
 
-      if (!sameConvoyTo && !overlapsDates) continue;
+      if (!sameConvoyGroup && !overlapsWindow) continue;
 
       if (selectedVehicleId && other.tt.vehicleId === selectedVehicleId) {
         return {
           success: false,
-          error: `Vehicle Availability Conflict: ${other.veh?.plateNo || "Selected vehicle"} is already assigned to ${other.tt.tripTicketNumber}. Select another vehicle.`,
+          error: `Vehicle Conflict: ${other.veh?.plateNo || "Selected vehicle"} is already scheduled on ${other.tt.tripTicketNumber} during this time window. Select another vehicle or mark the earlier trip returned first.`,
         };
       }
 
@@ -333,7 +353,7 @@ export async function dispatchTripTicketAction(input: DispatchTripTicketInput) {
       ) {
         return {
           success: false,
-          error: `Driver Availability Conflict: ${other.drv?.fullName || "Selected driver"} is already assigned to ${other.tt.tripTicketNumber}. Select another driver.`,
+          error: `Driver Conflict: ${other.drv?.fullName || "Selected driver"} is already scheduled on ${other.tt.tripTicketNumber} during this time window. Select another driver or mark the earlier trip returned first.`,
         };
       }
 
@@ -355,21 +375,32 @@ export async function dispatchTripTicketAction(input: DispatchTripTicketInput) {
 
       const otherStart = toISODateOnly(otherReq.req.departureDate);
       const otherEnd = toISODateOnly(otherReq.req.returnDate) || otherStart;
-      const otherTo = (otherReq.req.travelOrderNo || "").trim().toLowerCase();
+      const otherStartMs = parseTripDateTime(
+        otherReq.req.departureDate,
+        otherReq.req.departureTime,
+        "07:30"
+      ).getTime();
+      const otherEndMs = parseTripDateTime(
+        otherReq.req.returnDate || otherReq.req.departureDate,
+        otherReq.req.returnTimeUponCompletion ? "23:59" : otherReq.req.returnTime,
+        "17:00"
+      ).getTime();
+      const otherGroupId = (otherReq.req.travelOrderGroupId || "").trim();
+      const sameConvoyGroup = Boolean(reqGroupId && otherGroupId && reqGroupId === otherGroupId);
+      const overlapsWindow =
+        !Number.isNaN(reqStartMs) &&
+        !Number.isNaN(reqEndMs) &&
+        !Number.isNaN(otherStartMs) &&
+        !Number.isNaN(otherEndMs)
+          ? reqStartMs < otherEndMs && reqEndMs > otherStartMs
+          : Boolean(
+              reqStartIso &&
+                otherStart &&
+                otherStart <= reqEndIso &&
+                otherEnd >= reqStartIso
+            );
 
-      const sameConvoyTo =
-        Boolean(cleanToLower) &&
-        cleanToLower !== "follow-up to due" &&
-        cleanToLower !== "emergency-dispatch-pending" &&
-        otherTo === cleanToLower;
-      const overlapsDates = Boolean(
-        reqStartIso &&
-          otherStart &&
-          otherStart <= reqEndIso &&
-          otherEnd >= reqStartIso
-      );
-
-      if (!sameConvoyTo && !overlapsDates) continue;
+      if (!sameConvoyGroup && !overlapsWindow) continue;
 
       if (selectedVehicleId && otherReq.req.requestedVehicleId === selectedVehicleId) {
         return {
@@ -419,6 +450,8 @@ export async function dispatchTripTicketAction(input: DispatchTripTicketInput) {
         returnDateTime: parseTripDateTime(request.returnDate, request.returnTime, "17:00"),
         passengerCount: request.passengerCount,
         passengerNames: request.passengerNames,
+        chargeTo: request.chargeTo || request.requestingOffice || null,
+        remarks: request.remarks || null,
         tripTicketFileId: existingTt.tripTicketFileId || request.tripTicketFileId || null,
         risFileId: existingTt.risFileId || request.risFileId || null,
         status: initialTicketStatus,
@@ -442,6 +475,8 @@ export async function dispatchTripTicketAction(input: DispatchTripTicketInput) {
       returnDateTime: parseTripDateTime(request.returnDate, request.returnTime, "17:00"),
       passengerCount: request.passengerCount,
       passengerNames: request.passengerNames,
+      chargeTo: request.chargeTo || request.requestingOffice || null,
+      remarks: request.remarks || null,
       tripTicketFileId: request.tripTicketFileId || null,
       risFileId: request.risFileId || null,
       status: initialTicketStatus,
@@ -449,11 +484,10 @@ export async function dispatchTripTicketAction(input: DispatchTripTicketInput) {
     ttId = (ttResult as unknown as { insertId: number }).insertId;
   }
 
-  // Allocate unique sequential RIS control number and persist next_ris_counter
+  // Allocate unique sequential PGSO RIS control number (RIS-YYYY-0001)
   const nextSeq = await allocateNextRisSequence();
-
-  // Insert RIS issuance mapped directly from trip ticket number
-  const risNumber = `RIS-${normalizedTicketNo.replace("TT-", "")}`;
+  const risYear = new Date().getFullYear();
+  const risNumber = `RIS-${risYear}-${String(nextSeq).padStart(4, "0")}`;
   await db.insert(schema.risIssuances).values({
     risSequenceNo: nextSeq,
     risNumber,
@@ -733,4 +767,70 @@ export async function rescheduleTripTicketAction(input: RescheduleTripTicketInpu
     message: `${tt.tripTicketNumber} rescheduled to ${formatDate(data.departureDate)} (${data.departureTime} – ${data.returnTime}).`,
   };
 }
+
+/**
+ * 1-click "Mark Returned (Paper Received)" for TTP (PGSO vehicles/drivers) or RO (office-owned vehicles/drivers).
+ * Immediately frees the vehicle and driver for another trip on the same day, even before liquidation is encoded.
+ */
+export async function markTripPaperReturnedAction(tripTicketId: number) {
+  const session = await getSession();
+  if (
+    !session ||
+    (session.role !== "ttp" && session.role !== "admin" && session.role !== "ro")
+  ) {
+    return { success: false as const, error: "Unauthorized session." };
+  }
+
+  const [tt] = await db
+    .select()
+    .from(schema.tripTickets)
+    .where(eq(schema.tripTickets.id, tripTicketId));
+
+  if (!tt) {
+    return { success: false as const, error: "Trip record not found." };
+  }
+
+  if (tt.status !== "scheduled" && tt.status !== "in_transit") {
+    return {
+      success: false as const,
+      error: "This trip is already marked returned or closed.",
+    };
+  }
+
+  await db
+    .update(schema.tripTickets)
+    .set({
+      paperReturnedAt: new Date(),
+      paperReturnedByUserId: session.id,
+      status: "completed_awaiting_liquidation",
+    })
+    .where(eq(schema.tripTickets.id, tt.id));
+
+  await db
+    .update(schema.tripRequests)
+    .set({ status: "completed" })
+    .where(eq(schema.tripRequests.id, tt.tripRequestId));
+
+  await logTripRequestActivity({
+    tripRequestId: tt.tripRequestId,
+    actionType: "updated",
+    actorName: session.fullName,
+    actorRole: session.role === "ro" ? "Requesting Office" : "PGSO TTP",
+    summary: "Vehicle & Driver Marked Returned",
+    note: `Paper Trip Ticket returned (${tt.tripTicketNumber}). Vehicle and driver are now free for new trips; ready for liquidation.`,
+  });
+
+  revalidatePath("/trip-tickets");
+  revalidatePath(`/trip-tickets/${encodeURIComponent(tt.tripTicketNumber)}`);
+  revalidatePath("/ro/requests");
+  revalidatePath("/ro/fleet");
+  revalidatePath("/dispatch");
+  revalidatePath("/dashboard");
+
+  return {
+    success: true as const,
+    message: "Vehicle & driver marked returned and freed for new trips. Ready for liquidation.",
+  };
+}
+
 

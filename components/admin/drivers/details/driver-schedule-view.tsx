@@ -36,10 +36,10 @@ export function DriverScheduleView({
           </div>
           <div>
             <h2 className="text-lg sm:text-xl font-bold text-foreground tracking-tight">
-              Driver Dispatch Schedule & Availability
+              Trip History & Schedule
             </h2>
             <p className="text-xs text-muted-foreground mt-0.5">
-              Official PGSO motorpool dispatch schedule, operational availability, and calendar logs for {driver.fullName}.
+              Past, current, and upcoming trips for {driver.fullName}.
             </p>
           </div>
         </div>

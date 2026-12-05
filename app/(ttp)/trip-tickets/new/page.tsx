@@ -37,14 +37,12 @@ export default async function NewTripTicketPage() {
   ]);
 
   return (
-    <main className="p-4 sm:p-6 lg:p-8">
-      <CreateTripTicketForm
-        options={options}
-        nextRisCounter={settings.nextRisCounter ?? 3206}
-        maxConvoyVehicles={settings.maxConvoyVehicles ?? 5}
-        fuelPriceDiesel={settings.fuelPriceDiesel || "68.50"}
-        fuelPriceGasoline={settings.fuelPriceGasoline || "66.20"}
-      />
-    </main>
+    <CreateTripTicketForm
+      options={options}
+      nextRisCounter={settings.nextRisCounter ?? 3206}
+      maxConvoyVehicles={settings.maxConvoyVehicles ?? 5}
+      fuelPriceDiesel={settings.fuelPriceDiesel || "68.50"}
+      fuelPriceGasoline={settings.fuelPriceGasoline || "66.20"}
+    />
   );
 }

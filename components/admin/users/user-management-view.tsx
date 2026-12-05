@@ -51,28 +51,36 @@ export function UserManagementView({
 
     return [
       {
-        label: "Total Provisioned Accounts",
+        label: "Total User Accounts",
         value: String(users.length),
-        description: `${activeCount} Active • ${inactiveCount} Inactive portal accounts`,
+        description: `${activeCount} Active • ${inactiveCount} Inactive accounts`,
         icon: Users,
+        hasIconBox: true,
+        href: "/users?tab=users",
       },
       {
-        label: "Capitol Offices Configured",
+        label: "Capitol Offices",
         value: String(offices.length),
-        description: "Official department liaisons mapped",
+        description: "Registered Capitol offices",
         icon: Buildings,
+        hasIconBox: true,
+        href: "/users?tab=offices",
       },
       {
-        label: "Signatories & Approvers",
+        label: "Approvers",
         value: String(approverCount),
-        description: "Office Heads & Executive (GO / PA) approvers",
+        description: "Office Heads & GO / PA approvers",
         icon: UserCheck,
+        hasIconBox: true,
+        href: "/users?tab=users",
       },
       {
-        label: "Core Operations Staff",
+        label: "PGSO Staff",
         value: String(coreOpsCount),
-        description: "TTP dispatchers & IRP compliance staff",
+        description: "Admin, TTP, and IRP staff",
         icon: Lock,
+        hasIconBox: true,
+        href: "/users?tab=users",
       },
     ];
   }, [users, offices.length]);
@@ -83,10 +91,10 @@ export function UserManagementView({
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
-            User Management &amp; Office Access Directory
+            User Management
           </h1>
           <p className="text-xs sm:text-sm text-muted-foreground mt-1">
-            Central user account administration, Capitol department mapping ({offices.length} offices), and security access controls.
+            Manage user accounts, offices ({offices.length}), and system roles.
           </p>
         </div>
 
@@ -170,8 +178,8 @@ export function UserManagementView({
 
         <p className="text-xs text-muted-foreground">
           {activeTab === "users"
-            ? "Active provincial personnel accounts, roles, and security authorization directory."
-            : "Authorized Capitol departments and office heads eligible to requisition vehicles."}
+            ? "All registered users and their assigned offices."
+            : "Capitol offices that can submit trip requests."}
         </p>
       </div>
 

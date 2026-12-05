@@ -11,6 +11,7 @@ export {
   dispatchTripTicketAction,
   getRequestForDispatchAction,
   rescheduleTripTicketAction,
+  markTripPaperReturnedAction,
 } from "./trip-ticket/dispatch.actions";
 export {
   returnRequestDeficiencyAction,

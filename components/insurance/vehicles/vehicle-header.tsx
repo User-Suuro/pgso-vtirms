@@ -35,8 +35,8 @@ export function VehicleHeader({
         </div>
         <p className="text-xs sm:text-sm text-muted-foreground">
           {isReadOnly
-            ? "Check PGSO Central Pool units, department-assigned fleet compliance, tank carryovers, and per-vehicle dispatch schedules."
-            : "Manage fleet inventory, acquisition categories, maintenance statuses, and registration records."}
+            ? "View PGSO and office vehicles, registration status, and trip schedules."
+            : "View and manage vehicles, LTO registrations, and GSIS insurance."}
         </p>
       </div>
 

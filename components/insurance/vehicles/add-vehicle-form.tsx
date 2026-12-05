@@ -952,6 +952,32 @@ export function AddVehicleForm({
                 </FormItem>
               )}
             />
+
+            <FormField
+              control={form.control}
+              name="seatingCapacity"
+              render={({ field }) => (
+                <FormItem className="space-y-1.5">
+                  <FormLabel className="text-xs font-semibold">
+                    Max Passengers (Seating Capacity)
+                  </FormLabel>
+                  <FormControl>
+                    <Input
+                      type="number"
+                      min={1}
+                      max={60}
+                      placeholder="e.g. 5, 7, or 15"
+                      className="h-10 px-3 text-xs sm:text-sm"
+                      value={field.value ?? ""}
+                      onChange={(e) =>
+                        field.onChange(e.target.value ? Number(e.target.value) : undefined)
+                      }
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
           </CardContent>
         </Card>
 

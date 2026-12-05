@@ -23,27 +23,31 @@ export function RoDashboardView({ data }: RoDashboardViewProps) {
       {
         label: "Active & Scheduled Trips",
         value: String(data.kpis.activeScheduledCount),
-        description: `Dispatched & in-transit ${data.officeShort} missions`,
+        description: `Approved and ongoing ${data.officeShort} trips`,
         icon: PaperPlaneTilt,
+        href: "/ro/requests",
       },
       {
-        label: "Action Required",
+        label: "Needs Action",
         value: String(data.kpis.actionRequiredCount),
-        description: `${data.kpis.dueLiquidationCount} due liquidation • ${data.kpis.needsRevisionCount} needs revision`,
+        description: `${data.kpis.dueLiquidationCount} to liquidate • ${data.kpis.needsRevisionCount} returned`,
         icon: Warning,
         isAlert: data.kpis.actionRequiredCount > 0,
+        href: "/ro/requests",
       },
       {
         label: "For Office Head Approval",
         value: String(data.kpis.forHeadApprovalCount),
-        description: `Staff submissions awaiting ${data.officeShort} Head`,
+        description: `Waiting for ${data.officeShort} Head`,
         icon: CheckCircle,
+        href: data.isOfficeHead ? "/ro/approvals" : "/ro/requests",
       },
       {
-        label: `${data.officeShort} Dedicated Fleet`,
+        label: "My Drivers & Vehicles",
         value: String(data.kpis.dedicatedFleetCount),
-        description: `${data.kpis.standbyFleetCount} Standby • ${data.kpis.dispatchedFleetCount} Dispatched`,
+        description: `${data.kpis.standbyFleetCount} Available • ${data.kpis.dispatchedFleetCount} On Trip`,
         icon: Car,
+        href: "/ro/fleet",
       },
     ],
     [data]
@@ -97,17 +101,17 @@ export function RoDashboardView({ data }: RoDashboardViewProps) {
           <div className="px-4 sm:px-6 pt-8 sm:pt-10 pb-5 sm:pb-6 border-b border-border flex items-center justify-between gap-3">
             <div>
               <h2 className="text-base sm:text-lg font-bold text-foreground">
-                {data.officeShort} Dedicated Fleet Status
+                My Drivers &amp; Vehicles
               </h2>
               <p className="text-xs text-muted-foreground mt-1">
-                Department-assigned vehicles (LTO/GSIS managed centrally by IRP)
+                Vehicles assigned to your office
               </p>
             </div>
             <Link
               href="/ro/fleet"
               className="text-xs font-semibold text-primary hover:underline shrink-0"
             >
-              Open My Fleet &rarr;
+              Open My Drivers &amp; Vehicles &rarr;
             </Link>
           </div>
 

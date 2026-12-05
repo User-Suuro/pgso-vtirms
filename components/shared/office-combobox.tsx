@@ -204,7 +204,9 @@ export function OfficeCombobox({
                 </div>
               )}
               <span className="truncate text-foreground font-semibold">
-                {selectedOffice.officeName}
+                {selectedOffice.shortCode
+                  ? selectedOffice.officeName.replace(/(\s*\([^)]+\))+$/g, "").trim()
+                  : selectedOffice.officeName}
               </span>
               {selectedOffice.shortCode && (
                 <Badge
@@ -318,7 +320,11 @@ export function OfficeCombobox({
                       )}
 
                       <div className="min-w-0 flex-1">
-                        <p className="truncate leading-tight">{opt.officeName}</p>
+                        <p className="truncate leading-tight">
+                          {opt.shortCode
+                            ? opt.officeName.replace(/(\s*\([^)]+\))+$/g, "").trim()
+                            : opt.officeName}
+                        </p>
                         {opt.shortCode && (
                           <span className="text-xs text-muted-foreground font-mono">
                             {opt.shortCode}

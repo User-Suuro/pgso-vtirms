@@ -44,6 +44,26 @@ export const tripRequests = mysqlTable("trip_requests", {
   borrowedModel: varchar("borrowed_model", { length: 100 }),
   borrowedDriverName: varchar("borrowed_driver_name", { length: 255 }),
   travelOrderNo: varchar("travel_order_no", { length: 100 }),
+  documentType: mysqlEnum("document_type", [
+    "travel_order",
+    "project_proposal",
+    "request_letter",
+  ])
+    .notNull()
+    .default("travel_order"),
+  travelOrderGroupId: varchar("travel_order_group_id", { length: 64 }),
+  issuanceDate: date("issuance_date"),
+  allowanceBasis: mysqlEnum("allowance_basis", [
+    "official_time_only",
+    "per_diem",
+  ])
+    .notNull()
+    .default("official_time_only"),
+  returnTimeUponCompletion: boolean("return_time_upon_completion")
+    .notNull()
+    .default(false),
+  chargeTo: varchar("charge_to", { length: 255 }),
+  remarks: text("remarks"),
   trackingSlipNo: varchar("tracking_slip_no", { length: 100 }),
   approvalMode: mysqlEnum("approval_mode", ["digital", "paper"])
     .notNull()
@@ -101,6 +121,13 @@ export const tripTickets = mysqlTable(
     isEmergency: boolean("is_emergency").notNull().default(false),
     emergencyOverdueAt: timestamp("emergency_overdue_at"),
     signedCopyReceivedAt: timestamp("signed_copy_received_at"),
+    paperReturnedAt: timestamp("paper_returned_at"),
+    paperReturnedByUserId: int("paper_returned_by_user_id").references(
+      () => users.id,
+      { onDelete: "set null" }
+    ),
+    chargeTo: varchar("charge_to", { length: 255 }),
+    remarks: text("remarks"),
     physicalTicketFileId: int("physical_ticket_file_id").references(() => files.id, { onDelete: "set null" }),
     vehicleId: int("vehicle_id").references(() => vehicles.id, { onDelete: "set null" }),
     driverId: int("driver_id").references(() => users.id, { onDelete: "set null" }),

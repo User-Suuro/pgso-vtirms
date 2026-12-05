@@ -13,6 +13,7 @@ import {
   Printer,
   Flag,
   Calendar,
+  ArrowCounterClockwise,
 } from "@phosphor-icons/react/dist/ssr";
 import { toast } from "@/lib/toast";
 import {
@@ -41,10 +42,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { completeTripAction } from "@/actions/trip-ticket.actions";
-import { isSinglePassLiquidation } from "@/lib/trip-liquidation-mode";
+import { markTripPaperReturnedAction } from "@/actions/trip-ticket.actions";
 import { startRouteProgress } from "@/components/layout/progressive-loading-bar";
-import { formatDate } from "@/lib/format-date";
+import { formatDate, formatTime } from "@/lib/format-date";
 import { getOfficeShortcut } from "@/lib/format-office";
 import { useViewedQueueIds } from "@/lib/user-preferences";
 import type {
@@ -55,6 +55,7 @@ import type {
 
 interface TripTicketsPageViewProps {
   initialData: TripTicketsPageData;
+  viewerKey?: string;
 }
 
 type QueueStatusTab =
@@ -89,9 +90,11 @@ const SORT_FILTER_ITEMS: { value: QueueSortOption; label: string }[] = [
 interface UnifiedQueueRow {
   id: string;
   identifier: string;
+  risNumber?: string | null;
   secondaryRef: string;
+  groupKey: string;
   convoyBadge?: string;
-  modeTag: string;
+  modeTag?: string;
   officeShort: string;
   officeFull: string;
   destination: string;
@@ -101,6 +104,7 @@ interface UnifiedQueueRow {
   driverAndCategory: string;
   travelDateRaw: string;
   travelDateLabel: string;
+  travelTimeLabel: string;
   createdAtMs: number;
   fuelLabel: string;
   statusTab: Exclude<QueueStatusTab, "all">;
@@ -157,12 +161,21 @@ function mapQueryTab(tabParam: string | null): QueueStatusTab {
     case "liquidation":
       return "liquidation";
     case "active":
+    case "approved":
       return "approved";
     case "pending":
     case "walkin":
+    case "for_review":
       return "for_review";
+    case "pending_docs":
+      return "pending_docs";
+    case "returned":
+      return "returned";
     case "archive":
+    case "liquidated":
       return "liquidated";
+    case "cancelled":
+      return "cancelled";
     case "all":
       return "all";
     default:
@@ -170,7 +183,10 @@ function mapQueryTab(tabParam: string | null): QueueStatusTab {
   }
 }
 
-export function TripTicketsPageView({ initialData }: TripTicketsPageViewProps) {
+export function TripTicketsPageView({
+  initialData,
+  viewerKey = "ttp",
+}: TripTicketsPageViewProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const tabParam = searchParams.get("tab");
@@ -183,7 +199,7 @@ export function TripTicketsPageView({ initialData }: TripTicketsPageViewProps) {
   const [travelDateFilter, setTravelDateFilter] = useState("");
   const [deficiencyRequest, setDeficiencyRequest] = useState<TripRequestWithDetails | null>(null);
   const [viewDeficiencyRow, setViewDeficiencyRow] = useState<TripRequestWithDetails | null>(null);
-  const [viewedQueueIds, markQueueViewed] = useViewedQueueIds("ttp");
+  const [viewedQueueIds, markQueueViewed] = useViewedQueueIds(viewerKey);
   const viewedSet = useMemo(() => new Set(viewedQueueIds), [viewedQueueIds]);
 
   const isRowUnread = useCallback(
@@ -225,10 +241,22 @@ export function TripTicketsPageView({ initialData }: TripTicketsPageViewProps) {
               ? "Paper"
               : "Digital";
 
+      const sourcingLabel =
+        req.requestType === "borrowed_unit"
+          ? "External / Borrowed"
+          : req.requestType === "own_vehicle"
+            ? `${officeShort} Pool`
+            : "PGSO Pool";
+      const reqTimeLabel = req.departureTime
+        ? `${formatTime(req.departureTime)}${req.returnTime ? ` – ${formatTime(req.returnTime)}` : ""}`
+        : "Scheduled";
+
       return {
         id: `req-${req.id}`,
         identifier: req.requestNumber,
+        risNumber: null,
         secondaryRef: req.travelOrderNo || req.trackingSlipNo || "No TO Ref",
+        groupKey: req.travelOrderGroupId || req.travelOrderNo || "",
         modeTag,
         officeShort,
         officeFull: req.requestingOffice,
@@ -236,9 +264,10 @@ export function TripTicketsPageView({ initialData }: TripTicketsPageViewProps) {
         purposeAndRequester: `${req.purpose} • ${req.requesterName}`,
         plateOrNeed: plate || "Awaiting Pool Asset",
         vehicleSubtext: model || (req.requestType === "pgso_pool" ? "PGSO Pool Requested" : "Vehicle TBD"),
-        driverAndCategory: `${CATEGORY_LABELS[req.requestType] || "Pool"} • ${driver || "Driver TBD"}`,
+        driverAndCategory: `${sourcingLabel} • ${driver || "Driver TBD"}`,
         travelDateRaw: req.departureDate,
         travelDateLabel: formatDate(req.departureDate),
+        travelTimeLabel: reqTimeLabel,
         createdAtMs: new Date(req.createdAt || req.updatedAt || req.departureDate || 0).getTime() || 0,
         fuelLabel: req.estimatedFuelLiters ? `${req.estimatedFuelLiters} L • ${officeShort}` : `TBD • ${officeShort}`,
         statusTab: isReturned
@@ -274,91 +303,134 @@ export function TripTicketsPageView({ initialData }: TripTicketsPageViewProps) {
       };
     });
 
-    const activeRows: UnifiedQueueRow[] = initialData.activeDispatches.map((d) => ({
-      id: `act-${d.id}`,
-      identifier: d.tripTicketNumber,
-      secondaryRef: d.travelOrderNo || "TO Attached",
-      modeTag: "Dispatched",
-      officeShort: getOfficeShortcut(d.requestingOffice),
-      officeFull: d.requestingOffice,
-      destination: d.destination,
-      purposeAndRequester: d.purpose,
-      plateOrNeed: d.plateNo,
-      vehicleSubtext: d.vehicleModel,
-      driverAndCategory: `${d.driverName} • ${d.passengerCount} Pax`,
-      travelDateRaw: d.departureDateTime ? d.departureDateTime.split("T")[0] : "",
-      travelDateLabel: formatDate(d.departureDateTime),
-      createdAtMs: new Date(d.createdAt || d.departureDateTime || 0).getTime() || 0,
-      fuelLabel: d.fuelReleasedLiters
-        ? `${d.fuelReleasedLiters} L • ${getOfficeShortcut(d.requestingOffice)}`
-        : `Trip Only • ${getOfficeShortcut(d.requestingOffice)}`,
-      statusTab: "approved",
-      statusLabel: d.status === "scheduled" ? "Scheduled" : "In Transit",
-      statusSubtext: d.risNumber ? `${d.risNumber} active` : "On official mission",
-      tone: "emerald",
-      requestType: "pgso_pool",
-      isWalkIn: false,
-      isEmergency: false,
-      hasTripTicket: true,
-      actionLabel: "Inspect & Complete",
-      primaryHref: `/trip-tickets/${encodeURIComponent(d.tripTicketNumber)}`,
-      detailsHref: `/trip-tickets/${encodeURIComponent(d.tripTicketNumber)}`,
-      printHref: `/trip-tickets/print/${encodeURIComponent(d.tripTicketNumber)}`,
-      rawActiveDispatch: d,
-    }));
+    const activeRows: UnifiedQueueRow[] = initialData.activeDispatches.map((d) => {
+      const depTimeStr = d.departureDateTime
+        ? formatTime(
+            new Date(d.departureDateTime).toTimeString().slice(0, 5)
+          )
+        : "";
+      const retTimeStr = d.returnDateTime
+        ? formatTime(new Date(d.returnDateTime).toTimeString().slice(0, 5))
+        : "";
+      return {
+        id: `act-${d.id}`,
+        identifier: d.tripTicketNumber,
+        risNumber: d.risNumber || null,
+        secondaryRef: d.travelOrderNo || "",
+        groupKey: d.travelOrderGroupId || d.travelOrderNo || "",
+        modeTag: "",
+        officeShort: getOfficeShortcut(d.requestingOffice),
+        officeFull: d.requestingOffice,
+        destination: d.destination,
+        purposeAndRequester: d.purpose,
+        plateOrNeed: d.plateNo,
+        vehicleSubtext: d.vehicleModel,
+        driverAndCategory: `PGSO Pool • ${d.driverName}`,
+        travelDateRaw: d.departureDateTime ? d.departureDateTime.split("T")[0] : "",
+        travelDateLabel: formatDate(d.departureDateTime),
+        travelTimeLabel: depTimeStr
+          ? `${depTimeStr}${retTimeStr ? ` – ${retTimeStr}` : ""}`
+          : "Scheduled",
+        createdAtMs: new Date(d.createdAt || d.departureDateTime || 0).getTime() || 0,
+        fuelLabel: d.fuelReleasedLiters
+          ? `${d.fuelReleasedLiters} L`
+          : "No Fuel",
+        statusTab: "approved",
+        statusLabel: d.status === "scheduled" ? "Scheduled" : "In Transit",
+        statusSubtext: "",
+        tone: "emerald",
+        requestType: "pgso_pool",
+        isWalkIn: false,
+        isEmergency: false,
+        hasTripTicket: true,
+        actionLabel: "View Trip",
+        primaryHref: `/trip-tickets/${encodeURIComponent(d.tripTicketNumber)}`,
+        detailsHref: `/trip-tickets/${encodeURIComponent(d.tripTicketNumber)}`,
+        printHref: `/trip-tickets/print/${encodeURIComponent(d.tripTicketNumber)}`,
+        rawActiveDispatch: d,
+      };
+    });
 
-    const liqRows: UnifiedQueueRow[] = initialData.liquidationDues.map((l) => ({
-      id: `liq-${l.id}`,
-      identifier: l.tripTicketNumber,
-      secondaryRef: l.travelOrderNo || "Follow-Up TO Due",
-      modeTag: "Returned",
-      officeShort: getOfficeShortcut(l.requestingOffice),
-      officeFull: l.requestingOffice,
-      destination: l.destination,
-      purposeAndRequester: l.purpose,
-      plateOrNeed: l.plateNo,
-      vehicleSubtext: l.vehicleModel,
-      driverAndCategory: `Driver: ${l.driverName}`,
-      travelDateRaw: l.departureDateTime ? l.departureDateTime.split("T")[0] : "",
-      travelDateLabel: formatDate(l.departureDateTime || l.travelDates.split("–")[0]?.trim()),
-      createdAtMs: new Date(l.returnDateTime || l.departureDateTime || 0).getTime() || 0,
-      fuelLabel: `${l.allocatedFuelLiters} L • ${getOfficeShortcut(l.requestingOffice)}`,
-      statusTab: "liquidation",
-      statusLabel: "For Liq. Audit",
-      statusSubtext: "Verify odometer",
-      tone: "primary",
-      requestType: "pgso_pool",
-      isWalkIn: false,
-      isEmergency: false,
-      hasTripTicket: true,
-      actionLabel: "Audit & Close",
-      primaryHref: `/trip-tickets/liquidate/${encodeURIComponent(l.tripTicketNumber)}`,
-      detailsHref: `/trip-tickets/${encodeURIComponent(l.tripTicketNumber)}`,
-      printHref: `/trip-tickets/print/${encodeURIComponent(l.tripTicketNumber)}`,
-    }));
+    const liqRows: UnifiedQueueRow[] = initialData.liquidationDues.map((l) => {
+      const depTimeStr = l.departureDateTime
+        ? formatTime(new Date(l.departureDateTime).toTimeString().slice(0, 5))
+        : "";
+      const retTimeStr = l.returnDateTime
+        ? formatTime(new Date(l.returnDateTime).toTimeString().slice(0, 5))
+        : "";
+      return {
+        id: `liq-${l.id}`,
+        identifier: l.tripTicketNumber,
+        risNumber: l.risNumber || null,
+        secondaryRef: l.travelOrderNo || "",
+        groupKey: l.travelOrderGroupId || l.travelOrderNo || "",
+        modeTag: "",
+        officeShort: getOfficeShortcut(l.requestingOffice),
+        officeFull: l.requestingOffice,
+        destination: l.destination,
+        purposeAndRequester: l.purpose,
+        plateOrNeed: l.plateNo,
+        vehicleSubtext: l.vehicleModel,
+        driverAndCategory: `PGSO Pool • ${l.driverName}`,
+        travelDateRaw: l.departureDateTime ? l.departureDateTime.split("T")[0] : "",
+        travelDateLabel: formatDate(l.departureDateTime || l.travelDates.split("–")[0]?.trim()),
+        travelTimeLabel: depTimeStr
+          ? `${depTimeStr}${retTimeStr ? ` – ${retTimeStr}` : ""}`
+          : "Returned",
+        createdAtMs: new Date(l.returnDateTime || l.departureDateTime || 0).getTime() || 0,
+        fuelLabel: `${l.allocatedFuelLiters} L`,
+        statusTab: "liquidation",
+        statusLabel: "For Liquidation",
+        statusSubtext: "",
+        tone: "primary",
+        requestType: "pgso_pool",
+        isWalkIn: false,
+        isEmergency: false,
+        hasTripTicket: true,
+        actionLabel: "Audit & Close",
+        primaryHref: `/trip-tickets/liquidate/${encodeURIComponent(l.tripTicketNumber)}`,
+        detailsHref: `/trip-tickets/${encodeURIComponent(l.tripTicketNumber)}`,
+        printHref: `/trip-tickets/print/${encodeURIComponent(l.tripTicketNumber)}`,
+      };
+    });
 
     const archRows: UnifiedQueueRow[] = initialData.masterArchives.map((a) => {
       const isCancelled =
         a.status === "cancelled_pre_issuance" || a.status === "voided_post_issuance";
+      const archOfficeShort = getOfficeShortcut(a.requestingOffice);
+      const archSourcing =
+        a.requestType === "borrowed_unit"
+          ? "External / Borrowed"
+          : a.requestType === "own_vehicle"
+            ? `${archOfficeShort} Pool`
+            : "PGSO Pool";
+      const extractedRisMatch = a.fuelReleased.match(/\(([^)]+)\)/);
+      const extractedRis =
+        extractedRisMatch && extractedRisMatch[1] !== "Not Issued"
+          ? extractedRisMatch[1]
+          : null;
       return {
         id: `arch-${a.id}`,
         identifier: a.tripTicketNumber,
-        secondaryRef: a.travelOrderNo || a.requestNumber,
-        modeTag: isCancelled ? "Voided" : "Closed",
-        officeShort: getOfficeShortcut(a.requestingOffice),
+        risNumber: extractedRis,
+        secondaryRef: a.travelOrderNo || "",
+        groupKey: a.travelOrderGroupId || a.travelOrderNo || "",
+        modeTag: "",
+        officeShort: archOfficeShort,
         officeFull: a.requestingOffice,
         destination: a.destination,
         purposeAndRequester: a.purpose,
         plateOrNeed: a.plateNo,
         vehicleSubtext: a.vehicleModel,
-        driverAndCategory: `${CATEGORY_LABELS[a.requestType] || "Pool"} • ${a.driverName}`,
+        driverAndCategory: `${archSourcing} • ${a.driverName}`,
         travelDateRaw: a.createdAt ? a.createdAt.split("T")[0] : "",
         travelDateLabel: formatDate(a.travelDates ? a.travelDates.split("–")[0]?.trim() : a.createdAt),
+        travelTimeLabel: isCancelled ? "Cancelled" : "Completed",
         createdAtMs: new Date(a.liquidatedAt || a.createdAt || 0).getTime() || 0,
-        fuelLabel: `${a.fuelReleased.split(" (")[0]} • ${getOfficeShortcut(a.requestingOffice)}`,
+        fuelLabel: a.fuelReleased.split(" (")[0],
         statusTab: isCancelled ? "cancelled" : "liquidated",
         statusLabel: isCancelled ? "Cancelled" : "Liquidated",
-        statusSubtext: a.actualDistanceKm ? `${a.actualDistanceKm} km logged` : a.finalStatus,
+        statusSubtext: a.actualDistanceKm ? `${a.actualDistanceKm} km logged` : "",
         tone: isCancelled ? "muted" : "emerald",
         requestType: a.requestType,
         isWalkIn: false,
@@ -376,7 +448,7 @@ export function TripTicketsPageView({ initialData }: TripTicketsPageViewProps) {
     );
     const groups = new Map<string, UnifiedQueueRow[]>();
     for (const row of combined) {
-      const key = getGroupableToKey(row.secondaryRef);
+      const key = getGroupableToKey(row.groupKey);
       if (key) {
         const list = groups.get(key) || [];
         list.push(row);
@@ -387,7 +459,7 @@ export function TripTicketsPageView({ initialData }: TripTicketsPageViewProps) {
     const clustered: UnifiedQueueRow[] = [];
     const emittedKeys = new Set<string>();
     for (const row of combined) {
-      const key = getGroupableToKey(row.secondaryRef);
+      const key = getGroupableToKey(row.groupKey);
       if (!key) {
         clustered.push(row);
         continue;
@@ -482,75 +554,78 @@ export function TripTicketsPageView({ initialData }: TripTicketsPageViewProps) {
     return matched;
   }, [allRows, activeTab, channelFilter, travelDateFilter, searchQuery, sortOption]);
 
-  // 4 Summary KPI Cards matching 01-ttp-requests-queue.html
+  // 4 Clickable Summary KPI Cards
   const kpis: KpiItem[] = useMemo(
     () => [
       {
-        label: "Total Requests",
+        label: "Total Trips",
         value: String(allRows.length),
-        description: "Digital, Paper & Walk-In missions",
+        description: "All trip requests and active trips",
         icon: FileText,
         hasIconBox: true,
+        href: "/trip-tickets?tab=all",
       },
       {
         label: "For PGSO Review",
         value: String(tabCounts.for_review + tabCounts.pending_docs),
-        description: "Needs RIS assignment or vehicle match",
+        description: "Needs vehicle confirmation or RIS",
         icon: Clock,
         hasIconBox: true,
+        href: "/trip-tickets?tab=for_review",
       },
       {
         label: "Urgent / Pending Docs",
         value: String(tabCounts.pending_docs + tabCounts.returned),
-        description: "Emergency follow-ups & deficiency holds",
+        description: "Urgent trips and returned requests",
         icon: WarningCircle,
         hasIconBox: true,
+        href: "/trip-tickets?tab=pending_docs",
       },
       {
-        label: "For Liquidation Audit",
+        label: "For Liquidation",
         value: String(tabCounts.liquidation),
-        description: "Verify & mark Signed Copy Received",
+        description: "Returned trips ready to close",
         icon: CheckCircle,
         hasIconBox: true,
+        href: "/trip-tickets?tab=liquidation",
       },
     ],
     [allRows.length, tabCounts]
   );
 
-  const handleCompleteTrip = useCallback(async (dispatch: ActiveDispatchRecord) => {
-    if (!isSinglePassLiquidation(dispatch)) {
-      toast.info("Awaiting Requesting Office", {
-        description: `${dispatch.requestingOffice} RO marks this trip returned together with the initial liquidation.`,
-      });
-      return;
-    }
-    try {
-      const res = await completeTripAction(dispatch.id);
-      if (res.success) {
-        toast.success("Trip Mission Completed", {
-          description: res.message || `Mission completed for ${dispatch.tripTicketNumber}.`,
-        });
-        router.refresh();
-      } else {
-        toast.error("Trip Completion Failed", {
-          description: res.error || "Failed to complete trip",
-        });
+  const handleCompleteTrip = useCallback(
+    async (dispatch: ActiveDispatchRecord) => {
+      try {
+        const res = await markTripPaperReturnedAction(dispatch.id);
+        if (res.success) {
+          toast.success("Vehicle & Driver Marked Returned", {
+            description:
+              res.message ||
+              `${dispatch.tripTicketNumber} returned. Vehicle & driver are now free for new trips.`,
+          });
+          router.refresh();
+        } else {
+          toast.error("Could Not Mark Returned", {
+            description: res.error || "Please try again.",
+          });
+        }
+      } catch (err: unknown) {
+        const errorMsg = err instanceof Error ? err.message : "An error occurred";
+        toast.error("Error", { description: errorMsg });
       }
-    } catch (err: unknown) {
-      const errorMsg = err instanceof Error ? err.message : "An error occurred";
-      toast.error("Trip Completion Error", { description: errorMsg });
-    }
-  }, [router]);
+    },
+    [router]
+  );
 
   const columns: DataGridColumn<UnifiedQueueRow>[] = useMemo(
     () => [
       {
         id: "ticket",
-        header: "Ticket & Mode",
-        sortValue: (r) => r.identifier,
+        header: "Destination & Date",
+        sortValue: (r) => r.destination,
         sortable: true,
         cellOverflowVisible: true,
-        className: "relative w-[26%] sm:w-[16%]",
+        className: "relative w-[36%] sm:w-[25%]",
         cell: (r, _index, visibleRows) => {
           const modePillCls =
             r.modeTag === "Digital"
@@ -563,15 +638,15 @@ export function TripTicketsPageView({ initialData }: TripTicketsPageViewProps) {
                     ? "bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-500/10 dark:text-amber-400 dark:border-amber-500/20"
                     : "bg-muted text-muted-foreground border-border";
 
-          const myTo = getGroupableToKey(r.secondaryRef);
+          const myTo = getGroupableToKey(r.groupKey);
           const idx = visibleRows ? visibleRows.indexOf(r) : -1;
           const prevTo =
             idx > 0 && visibleRows
-              ? getGroupableToKey(visibleRows[idx - 1].secondaryRef)
+              ? getGroupableToKey(visibleRows[idx - 1].groupKey)
               : "";
           const nextTo =
             idx >= 0 && visibleRows && idx < visibleRows.length - 1
-              ? getGroupableToKey(visibleRows[idx + 1].secondaryRef)
+              ? getGroupableToKey(visibleRows[idx + 1].groupKey)
               : "";
           const hasAbove = Boolean(myTo && prevTo === myTo);
           const hasBelow = Boolean(myTo && nextTo === myTo);
@@ -609,26 +684,31 @@ export function TripTicketsPageView({ initialData }: TripTicketsPageViewProps) {
                         startRouteProgress();
                         router.push(r.primaryHref);
                       }}
-                      className="font-bold text-xs sm:text-sm text-primary hover:underline tracking-wide text-left cursor-pointer truncate block"
+                      className="font-bold text-xs sm:text-sm text-primary hover:underline text-left cursor-pointer truncate block max-w-full"
+                      title={r.destination}
                     >
-                      {r.identifier}
+                      {r.destination || "Official Travel"}
                     </button>
                   </div>
-                  <p className="font-mono text-[11px] text-muted-foreground truncate max-w-full">
-                    {r.secondaryRef}
+                  <p className="text-[11px] text-muted-foreground truncate max-w-full">
+                    {r.travelDateLabel} &bull; {r.officeShort}
                   </p>
-                  <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
-                    <span
-                      className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold border whitespace-nowrap ${modePillCls}`}
-                    >
-                      {r.modeTag}
-                    </span>
-                    {r.convoyBadge && (
-                      <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-blue-50 text-primary border border-blue-200 dark:bg-blue-500/10 dark:border-blue-500/20 whitespace-nowrap shrink-0">
-                        {r.convoyBadge}
-                      </span>
-                    )}
-                  </div>
+                  {(r.modeTag || r.convoyBadge) && (
+                    <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
+                      {r.modeTag && (
+                        <span
+                          className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold border whitespace-nowrap ${modePillCls}`}
+                        >
+                          {r.modeTag}
+                        </span>
+                      )}
+                      {r.convoyBadge && (
+                        <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-blue-50 text-primary border border-blue-200 dark:bg-blue-500/10 dark:border-blue-500/20 whitespace-nowrap shrink-0">
+                          {r.convoyBadge}
+                        </span>
+                      )}
+                    </div>
+                  )}
                 </div>
               </div>
             </>
@@ -636,18 +716,18 @@ export function TripTicketsPageView({ initialData }: TripTicketsPageViewProps) {
         },
       },
       {
-        id: "destination",
-        header: "Destination & Purpose",
-        sortValue: (r) => r.destination,
+        id: "ris",
+        header: "RIS Number & Fuel",
+        sortValue: (r) => r.risNumber || "",
         sortable: true,
-        className: "w-[38%] sm:w-[22%]",
+        className: "w-[22%] sm:w-[13%]",
         cell: (r) => (
           <div className="min-w-0 space-y-0.5">
-            <p className="font-medium text-xs text-foreground truncate" title={r.destination}>
-              {r.destination}
+            <p className="font-semibold italic text-xs text-foreground truncate">
+              {r.risNumber || "Pending RIS"}
             </p>
-            <p className="text-[11px] text-muted-foreground truncate" title={r.purposeAndRequester}>
-              {r.purposeAndRequester}
+            <p className="text-[11px] text-muted-foreground truncate" title={r.fuelLabel}>
+              {r.fuelLabel}
             </p>
           </div>
         ),
@@ -672,15 +752,15 @@ export function TripTicketsPageView({ initialData }: TripTicketsPageViewProps) {
       },
       {
         id: "travel",
-        header: "Travel & Fuel",
+        header: "Travel Date",
         sortValue: (r) => r.travelDateRaw,
         sortable: true,
         headerClassName: "hidden lg:table-cell",
-        className: "hidden lg:table-cell w-[12%]",
+        className: "hidden lg:table-cell w-[13%]",
         cell: (r) => (
           <div className="min-w-0 space-y-0.5">
             <p className="text-xs font-medium text-foreground truncate">{r.travelDateLabel}</p>
-            <p className="text-[11px] text-muted-foreground font-mono truncate">{r.fuelLabel}</p>
+            <p className="text-[11px] text-muted-foreground truncate">{r.travelTimeLabel}</p>
           </div>
         ),
       },
@@ -688,7 +768,7 @@ export function TripTicketsPageView({ initialData }: TripTicketsPageViewProps) {
         id: "status",
         header: "Status",
         sortValue: (r) => r.statusLabel,
-        className: "w-[22%] sm:w-[15%]",
+        className: "w-[24%] sm:w-[16%]",
         cell: (r) => {
           const pillCls = {
             primary:
@@ -711,14 +791,13 @@ export function TripTicketsPageView({ initialData }: TripTicketsPageViewProps) {
           }[r.tone];
 
           return (
-            <div className="min-w-0 space-y-1">
+            <div className="min-w-0">
               <span
                 className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border whitespace-nowrap ${pillCls}`}
               >
                 <span className={`size-1.5 rounded-full shrink-0 ${dotCls}`} />
                 <span className="truncate">{r.statusLabel}</span>
               </span>
-              <p className="text-[11px] text-muted-foreground truncate">{r.statusSubtext}</p>
             </div>
           );
         },
@@ -728,7 +807,7 @@ export function TripTicketsPageView({ initialData }: TripTicketsPageViewProps) {
         header: "Action",
         align: "right",
         headerClassName: "text-right",
-        className: "w-[14%] text-right",
+        className: "w-[12%] text-right",
         cell: (r) => (
           <div className="flex justify-end w-full" onClick={(e) => e.stopPropagation()}>
             <Button
@@ -804,8 +883,8 @@ export function TripTicketsPageView({ initialData }: TripTicketsPageViewProps) {
       },
       {
         id: "mark-completed",
-        label: "Mark Mission Returned (Ready for Liquidation)",
-        description: "Conclude active road dispatch and unlock Post-Trip Liquidation Audit",
+        label: "Mark Returned (Paper Received)",
+        description: "Immediately free vehicle & driver for new trips and move to liquidation",
         icon: CheckCircle,
         hidden: (r) => !r.rawActiveDispatch,
         onClick: (r) => {
@@ -958,34 +1037,22 @@ export function TripTicketsPageView({ initialData }: TripTicketsPageViewProps) {
                 />
               </div>
 
-              {unseenPendingIds.length > 0 && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => markQueueViewed(unseenPendingIds)}
-                  className="h-9 px-3 text-xs font-semibold border-primary/30 bg-primary/5 text-primary hover:bg-primary/10 cursor-pointer gap-1.5"
-                >
-                  <span className="size-2 rounded-full bg-primary" />
-                  <span>{unseenPendingIds.length} New</span>
-                  <span className="text-muted-foreground font-normal">&bull; Mark seen</span>
-                </Button>
-              )}
-
               {(searchQuery || channelFilter !== "all" || travelDateFilter || sortOption !== "newest") && (
                 <Button
                   type="button"
-                  variant="ghost"
-                  size="sm"
+                  variant="outline"
+                  size="icon"
+                  title="Reset filters"
+                  aria-label="Reset filters"
                   onClick={() => {
                     setSearchQuery("");
                     setChannelFilter("all");
                     setTravelDateFilter("");
                     setSortOption("newest");
                   }}
-                  className="h-9 px-2.5 text-xs font-semibold text-primary cursor-pointer"
+                  className="size-9 text-muted-foreground hover:text-foreground cursor-pointer shrink-0"
                 >
-                  Reset
+                  <ArrowCounterClockwise className="size-4" />
                 </Button>
               )}
             </div>

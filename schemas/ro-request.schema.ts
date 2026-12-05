@@ -13,25 +13,17 @@ export const roOfficialItemSchema = z.object({
   name: z
     .string()
     .trim()
-    .refine(isValidPersonName, {
+    .refine((v) => !v || isValidPersonName(v), {
       message: "Enter full name (First and Last name, e.g. Divine Ponciano)",
     }),
-  designation: z
-    .string()
-    .trim()
-    .min(2, { message: "Enter position or designation" }),
+  designation: z.string().trim().optional(),
 });
 
 export const roOwnUnitSchema = z.object({
   vehicleId: z.number().int().nonnegative(),
   driverId: z.number().int().nonnegative(),
   relayDriverId: z.number().int().nullable().optional(),
-  fuelLiters: z
-    .string()
-    .trim()
-    .refine(isPositiveFuelLiters, {
-      message: "Enter valid fuel quantity between 0.1 and 5,000 liters",
-    }),
+  fuelLiters: z.string().trim(),
 });
 
 export const roPoolUnitSchema = z.object({
@@ -41,12 +33,7 @@ export const roPoolUnitSchema = z.object({
   vehicleId: z.number().int().nullable().optional(),
   driverId: z.number().int().nullable().optional(),
   relayDriverId: z.number().int().nullable().optional(),
-  fuelLiters: z
-    .string()
-    .trim()
-    .refine(isPositiveFuelLiters, {
-      message: "Enter valid fuel quantity between 0.1 and 5,000 liters",
-    }),
+  fuelLiters: z.string().trim(),
 });
 
 export const roBorrowedUnitSchema = z.object({
@@ -61,29 +48,25 @@ export const roBorrowedUnitSchema = z.object({
   agreementFileId: z.number().int().nullable().optional(),
   orcrFileId: z.number().int().nullable().optional(),
   driverLicenseFileId: z.number().int().nullable().optional(),
-  fuelLiters: z
-    .string()
-    .trim()
-    .refine(isPositiveFuelLiters, {
-      message: "Enter valid fuel quantity between 0.1 and 5,000 liters",
-    }),
+  fuelLiters: z.string().trim(),
 });
 
 export const roNewRequestSchema = z
   .object({
+    documentType: z
+      .enum(["travel_order", "project_proposal", "request_letter"])
+      .optional(),
     isEmergency: z.boolean(),
     urgentReason: z.string().optional(),
     travelOrderNo: z.string().optional(),
     travelOrderDateIssued: z.string().optional(),
     approvingAuthority: z.string().optional(),
+    approvingAuthorityOther: z.string().optional(),
     travelOrderFileId: z.number().int().nullable().optional(),
-    officials: z
-      .array(roOfficialItemSchema)
-      .min(1, { message: "Add at least one official directed to travel" }),
+    officials: z.array(roOfficialItemSchema),
     destination: z
       .string()
       .trim()
-      .min(3, { message: "Enter official destination (minimum 3 characters)" })
       .max(200, { message: "Keep destination concise (maximum 200 characters)" }),
     destinationLat: z.number().optional(),
     destinationLon: z.number().optional(),
@@ -93,12 +76,16 @@ export const roNewRequestSchema = z
     purpose: z
       .string()
       .trim()
-      .min(5, { message: "Enter authorized purpose of travel (minimum 5 characters)" }),
+      .min(3, { message: "Enter purpose of travel (minimum 3 characters)" }),
     departureDate: z.string().min(1, { message: "Select departure date" }),
     departureTime: z.string().min(1, { message: "Select departure time" }),
-    returnDate: z.string().min(1, { message: "Select expected return date" }),
-    returnTime: z.string().min(1, { message: "Select expected return time" }),
+    returnDate: z.string().optional(),
+    returnTime: z.string().optional(),
+    returnTimeUponCompletion: z.boolean().optional(),
     allowanceBasis: z.enum(["official_time", "per_diems"]),
+    chargeTo: z.string().optional(),
+    remarks: z.string().optional(),
+    tankBalanceLiters: z.string().optional(),
     vehicleSource: z.enum(["own", "pool", "borrowed"]),
     poolProvision: z.enum(["both", "vehicle", "driver"]),
     poolReason: z.string().optional(),
@@ -109,58 +96,73 @@ export const roNewRequestSchema = z
     approvalMode: z.enum(["paper", "digital"]),
   })
   .superRefine((data, ctx) => {
+    const docType = data.documentType || "travel_order";
+    const nonBlankOfficials = data.officials.filter((o) => o.name.trim().length > 0);
+    if (nonBlankOfficials.length < 1) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["officials", 0, "name"],
+        message: "Enter at least one requestor or passenger name",
+      });
+    }
+
+    // Destination is required for Travel Orders, optional for Project Proposals / Request Letters (e.g. confidential Army/PNP requests)
+    if (docType === "travel_order" && data.destination.trim().length < 2) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["destination"],
+        message: "Enter place of destination (e.g. Labo, Camarines Norte or Provincewide)",
+      });
+    }
+
+    // Block past departure dates unless Urgent / Emergency
+    if (!data.isEmergency && data.departureDate) {
+      const manilaNow = new Date(
+        new Date().toLocaleString("en-US", { timeZone: "Asia/Manila" })
+      );
+      const todayIso = `${manilaNow.getFullYear()}-${String(
+        manilaNow.getMonth() + 1
+      ).padStart(2, "0")}-${String(manilaNow.getDate()).padStart(2, "0")}`;
+      if (data.departureDate < todayIso) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["departureDate"],
+          message: "Departure date cannot be in the past. Pick today or a future date.",
+        });
+      }
+    }
+
     if (data.isEmergency) {
       if (!data.urgentReason || data.urgentReason.trim().length < 5) {
         ctx.addIssue({
           code: "custom",
           path: ["urgentReason"],
-          message: "State emergency justification why Travel Order will follow (min 5 characters)",
+          message: "State the urgent reason (minimum 5 characters)",
         });
       }
     } else {
-      const cleanTo = (data.travelOrderNo || "").trim();
-      if (!cleanTo || cleanTo.length < 4 || cleanTo === "FOLLOW-UP TO DUE") {
+      if (!data.returnDate || data.returnDate.trim().length < 1) {
         ctx.addIssue({
           code: "custom",
-          path: ["travelOrderNo"],
-          message: "Enter a valid Travel Order number (minimum 4 characters, e.g. TO-2026-0418).",
+          path: ["returnDate"],
+          message: "Select expected date of arrival / return",
         });
-      } else if (cleanTo.length > 60) {
-        ctx.addIssue({
-          code: "custom",
-          path: ["travelOrderNo"],
-          message: "Travel Order number cannot exceed 60 characters.",
-        });
-      } else if (
-        !/^[A-Za-z0-9][A-Za-z0-9\-/_.\s]{2,59}$/.test(cleanTo) ||
-        !hasControlDigits(cleanTo)
+      }
+      if (
+        (!data.approvingAuthority || data.approvingAuthority.trim().length < 2) &&
+        (!data.approvingAuthorityOther || data.approvingAuthorityOther.trim().length < 2)
       ) {
         ctx.addIssue({
           code: "custom",
-          path: ["travelOrderNo"],
-          message:
-            "Enter a valid Travel Order number containing letters and numbers (e.g. TO-2026-0418).",
-        });
-      }
-      if (!data.travelOrderDateIssued || data.travelOrderDateIssued.trim().length < 1) {
-        ctx.addIssue({
-          code: "custom",
-          path: ["travelOrderDateIssued"],
-          message: "Select Travel Order issuance date",
-        });
-      }
-      if (!data.approvingAuthority || data.approvingAuthority.trim().length < 2) {
-        ctx.addIssue({
-          code: "custom",
           path: ["approvingAuthority"],
-          message: "Select Approving Authority",
+          message: "Select or enter the Approving Authority",
         });
       }
       if (!data.travelOrderFileId || data.travelOrderFileId <= 0) {
         ctx.addIssue({
           code: "custom",
           path: ["travelOrderFileId"],
-          message: "Attach the signed Travel Order scan (required unless Urgent / Emergency)",
+          message: "Attach the signed document scan (waived only for Urgent requests)",
         });
       }
     }
@@ -173,9 +175,10 @@ export const roNewRequestSchema = z
       ctx.addIssue({
         code: "custom",
         path: ["returnDate"],
-        message: "Expected return date cannot be earlier than departure date",
+        message: "Date of arrival cannot be earlier than date of departure",
       });
     } else if (
+      !data.returnTimeUponCompletion &&
       data.departureDate &&
       data.returnDate &&
       data.departureDate === data.returnDate &&
@@ -186,7 +189,7 @@ export const roNewRequestSchema = z
       ctx.addIssue({
         code: "custom",
         path: ["returnTime"],
-        message: "Expected return time must be later than departure time for same-day travel.",
+        message: "Return time must be later than departure time for same-day travel.",
       });
     }
 
@@ -196,45 +199,45 @@ export const roNewRequestSchema = z
           ctx.addIssue({
             code: "custom",
             path: ["ownUnits", idx, "vehicleId"],
-            message: "Select an office-assigned vehicle",
+            message: "Select a vehicle",
           });
         }
         if (!u.driverId || u.driverId <= 0) {
           ctx.addIssue({
             code: "custom",
             path: ["ownUnits", idx, "driverId"],
-            message: "Select a designated office driver",
+            message: "Select a driver",
+          });
+        }
+        if (!isPositiveFuelLiters(u.fuelLiters || "")) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["ownUnits", idx, "fuelLiters"],
+            message: "Enter valid fuel quantity between 0.1 and 5,000 liters",
           });
         }
       });
     } else if (data.vehicleSource === "pool") {
-      if (!data.poolReason || data.poolReason.trim().length < 5) {
-        ctx.addIssue({
-          code: "custom",
-          path: ["poolReason"],
-          message: "Enter reason for PGSO Central Pool request (min 5 characters)",
-        });
-      }
       data.poolUnits.forEach((u, idx) => {
-        if (data.poolProvision === "driver" && (!u.vehicleId || u.vehicleId <= 0)) {
+        if (!u.vehicleId || u.vehicleId <= 0) {
           ctx.addIssue({
             code: "custom",
             path: ["poolUnits", idx, "vehicleId"],
-            message: "Select your office vehicle that requires a PGSO pool driver",
+            message: "Select a PGSO vehicle",
           });
         }
-        if (data.poolProvision === "vehicle" && (!u.driverId || u.driverId <= 0)) {
+        if (!u.driverId || u.driverId <= 0) {
           ctx.addIssue({
             code: "custom",
             path: ["poolUnits", idx, "driverId"],
-            message: "Select your office driver to operate the pool vehicle",
+            message: "Select a PGSO driver",
           });
         }
-        if (data.poolProvision !== "driver" && (!u.seaterCount || u.seaterCount < 1)) {
+        if (!isPositiveFuelLiters(u.fuelLiters || "")) {
           ctx.addIssue({
             code: "custom",
-            path: ["poolUnits", idx, "seaterCount"],
-            message: "Enter required seating capacity",
+            path: ["poolUnits", idx, "fuelLiters"],
+            message: "Enter valid fuel quantity between 0.1 and 5,000 liters",
           });
         }
       });
@@ -308,6 +311,13 @@ export const roNewRequestSchema = z
             code: "custom",
             path: ["borrowedUnits", idx, "driverLicenseFileId"],
             message: "Attach external driver's professional license scan",
+          });
+        }
+        if (!isPositiveFuelLiters(u.fuelLiters || "")) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["borrowedUnits", idx, "fuelLiters"],
+            message: "Enter valid fuel quantity between 0.1 and 5,000 liters",
           });
         }
       });

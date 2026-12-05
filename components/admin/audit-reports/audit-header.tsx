@@ -29,7 +29,7 @@ export function AuditHeader() {
               System Audit Reports
             </h1>
             <p className="text-xs text-muted-foreground mt-0.5">
-              Immutable ledger of administrative actions, user provisioning, requester offices, and compliance operations.
+              Record of system activity, account changes, and vehicle updates.
             </p>
           </div>
         </div>

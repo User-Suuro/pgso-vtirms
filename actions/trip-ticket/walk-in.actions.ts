@@ -19,6 +19,8 @@ import {
 } from "@/types/settings.types";
 import {
   allocateNextRisSequence,
+  buildManilaDateTimeMs,
+  doManilaTimeWindowsOverlap,
   parseTripDateTime,
   toISODateOnly,
 } from "./trip-ticket.helpers";
@@ -274,6 +276,8 @@ export async function createWalkInRequestAction(input: WalkInRequestInput) {
   const todayIso = toISODateOnly(new Date());
   const reqStartIso = toISODateOnly(data.departureDate);
   const reqEndIso = toISODateOnly(data.returnDate) || reqStartIso;
+  const reqStartMs = buildManilaDateTimeMs(reqStartIso, data.departureTime, "07:30");
+  const reqEndMs = buildManilaDateTimeMs(reqEndIso, data.returnTime, "17:00");
   const cleanToLower = (data.travelOrderNo || "").trim().toLowerCase();
 
   if (requestedVehicleIds.length > 0) {
@@ -383,8 +387,20 @@ export async function createWalkInRequestAction(input: WalkInRequestInput) {
         cleanToLower !== "follow-up to due" &&
         cleanToLower !== "emergency-dispatch-pending" &&
         otherTo === cleanToLower;
+      const existingStartMs = other.tt.departureDateTime
+        ? new Date(other.tt.departureDateTime).getTime()
+        : buildManilaDateTimeMs(other.req.departureDate, other.req.departureTime, "07:30");
+      const existingEndMs = other.tt.returnDateTime
+        ? new Date(other.tt.returnDateTime).getTime()
+        : buildManilaDateTimeMs(
+            other.req.returnDate || other.req.departureDate,
+            other.req.returnTime,
+            "17:00"
+          );
       const overlapsDates = Boolean(
-        reqStartIso && otherStart && otherStart <= reqEndIso && otherEnd >= reqStartIso
+        reqStartIso &&
+          otherStart &&
+          doManilaTimeWindowsOverlap(reqStartMs, reqEndMs, existingStartMs, existingEndMs)
       );
 
       if (!sameConvoyTo && !overlapsDates) continue;
@@ -420,8 +436,20 @@ export async function createWalkInRequestAction(input: WalkInRequestInput) {
         cleanToLower !== "follow-up to due" &&
         cleanToLower !== "emergency-dispatch-pending" &&
         otherTo === cleanToLower;
+      const existingStartMs = buildManilaDateTimeMs(
+        otherReq.req.departureDate,
+        otherReq.req.departureTime,
+        "07:30"
+      );
+      const existingEndMs = buildManilaDateTimeMs(
+        otherReq.req.returnDate || otherReq.req.departureDate,
+        otherReq.req.returnTime,
+        "17:00"
+      );
       const overlapsDates = Boolean(
-        reqStartIso && otherStart && otherStart <= reqEndIso && otherEnd >= reqStartIso
+        reqStartIso &&
+          otherStart &&
+          doManilaTimeWindowsOverlap(reqStartMs, reqEndMs, existingStartMs, existingEndMs)
       );
 
       if (!sameConvoyTo && !overlapsDates) continue;
@@ -444,6 +472,10 @@ export async function createWalkInRequestAction(input: WalkInRequestInput) {
   const requestNumbers: string[] = [];
   const tripTicketNumbers: string[] = [];
   const risNumbers: string[] = [];
+  const travelOrderGroupId = `TOG-${Date.now().toString(36).toUpperCase()}-${Math.random()
+    .toString(36)
+    .slice(2, 6)
+    .toUpperCase()}`;
 
   for (let idx = 0; idx < unitList.length; idx++) {
     const unit = unitList[idx];
@@ -501,6 +533,7 @@ export async function createWalkInRequestAction(input: WalkInRequestInput) {
       borrowedDriverName:
         unit.borrowedDriverName || unit.roDriverName || null,
       travelOrderNo: data.travelOrderNo?.trim() || null,
+      travelOrderGroupId,
       trackingSlipNo: data.trackingSlipNo?.trim() || null,
       approvalMode: data.approvalMode || "paper",
       isCivilianLending: Boolean(data.isCivilianLending),
@@ -563,7 +596,8 @@ export async function createWalkInRequestAction(input: WalkInRequestInput) {
 
       if (ttId) {
         const nextSeq = await allocateNextRisSequence();
-        const risNumber = `RIS-${ttNumber.replace("TT-", "")}`;
+        const risYear = new Date().getFullYear();
+        const risNumber = `RIS-${risYear}-${String(nextSeq).padStart(4, "0")}`;
         await db.insert(schema.risIssuances).values({
           risSequenceNo: nextSeq,
           risNumber,

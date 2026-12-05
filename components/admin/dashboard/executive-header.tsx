@@ -12,10 +12,9 @@ interface ExecutiveHeaderProps {
   className?: string;
 }
 
-const DEFAULT_EXECUTIVE_TITLE =
-  "Provincial Fleet & System Executive Dashboard";
+const DEFAULT_EXECUTIVE_TITLE = "PGSO Admin Dashboard";
 const DEFAULT_EXECUTIVE_SUBTITLE =
-  "Comprehensive administrative command center for the Provincial General Services Office — Camarines Norte.";
+  "Overview of vehicles, drivers, trips, and pending actions for PGSO Camarines Norte.";
 
 export function ExecutiveHeader({
   title = DEFAULT_EXECUTIVE_TITLE,
@@ -47,7 +46,7 @@ export function ExecutiveHeader({
           className="bg-primary hover:bg-primary/90 text-primary-foreground font-semibold h-10 px-4 rounded-lg shadow-2xs flex items-center justify-center gap-2 cursor-pointer w-full sm:w-auto"
         >
           <Plus className="size-4" />
-          Provision User
+          Add User
         </Button>
         <Button
           variant="outline"

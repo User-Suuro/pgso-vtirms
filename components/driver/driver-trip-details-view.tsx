@@ -37,6 +37,12 @@ interface DriverTripDetailsViewProps {
   userId: number;
 }
 
+function cleanTripPurpose(raw: string | null | undefined): string {
+  return (raw || "")
+    .replace(/\s*(?:—|--|-)?\s*\[Urgent(?:\s+Justification)?:\s*[^\]]+\]\s*$/i, "")
+    .trim();
+}
+
 /**
  * Clean mobile-first Trip Ticket Details screen matching Figma Screen 6.
  */
@@ -150,30 +156,24 @@ export function DriverTripDetailsView({
             <h1 className="text-base sm:text-lg font-bold text-foreground">
               {trip.officeShort} &bull; {trip.destination}
             </h1>
-            <p className="text-muted-foreground font-mono mt-1">
-              {trip.travelOrderNo} &bull; {trip.departureDateLabel}
-              {trip.returnDateLabel && trip.returnDateLabel !== trip.departureDateLabel
-                ? ` – ${trip.returnDateLabel}`
-                : ""}
-            </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-lg border border-border bg-muted/20">
             <div className="flex flex-col justify-between gap-1">
               <span className="text-[11px] text-muted-foreground flex items-center gap-1">
                 <Clock className="size-3.5 text-primary shrink-0" />
-                <span>Authorized Start Time</span>
+                <span>Start Time</span>
               </span>
               <span className="font-mono font-bold text-foreground text-sm">
-                {trip.startTimeLabel}
+                {trip.departureDateLabel} &bull; {trip.startTimeLabel}
               </span>
             </div>
             <div className="flex flex-col justify-between gap-1">
               <span className="text-[11px] text-muted-foreground">
-                Expected Return Time
+                Return Time
               </span>
               <span className="font-mono font-bold text-foreground text-sm">
-                {trip.returnTimeLabel}
+                {trip.returnDateLabel || trip.departureDateLabel} &bull; {trip.returnTimeLabel}
               </span>
             </div>
           </div>
@@ -204,7 +204,7 @@ export function DriverTripDetailsView({
             )}
 
           <p className="text-foreground leading-relaxed pt-1 border-t border-border">
-            {trip.purpose}
+            {cleanTripPurpose(trip.purpose)}
           </p>
         </div>
       </section>
@@ -227,25 +227,14 @@ export function DriverTripDetailsView({
             <span className="text-muted-foreground flex items-center gap-1.5 min-w-0">
               <GasPump className="size-3.5 shrink-0" />
               <span className="truncate">
-                Fuel ({trip.risNumber ? trip.risNumber : "RIS Issued"})
+                Fuel ({trip.risNumber ? trip.risNumber : "RIS"})
               </span>
             </span>
             <div className="text-right shrink-0">
               <span className="font-mono font-bold text-emerald-700 dark:text-emerald-300 whitespace-nowrap block">
                 {trip.allocatedFuelLabel}
               </span>
-              {trip.risNetIssuedNote && (
-                <span className="text-[11px] text-muted-foreground block">
-                  {trip.risNetIssuedNote}
-                </span>
-              )}
             </div>
-          </div>
-          <div className="py-3 flex items-center justify-between gap-3">
-            <span className="text-muted-foreground shrink-0">Starting Odometer</span>
-            <span className="font-mono font-bold text-foreground text-right whitespace-nowrap shrink-0">
-              {trip.startingOdometer.toLocaleString("en-US")} km
-            </span>
           </div>
           {trip.primaryDriverName && (
             <div className="py-3 flex items-center justify-between gap-3">
@@ -314,7 +303,7 @@ export function DriverTripDetailsView({
           <div className="px-4 sm:px-6 py-4 border-b border-border flex items-center justify-between gap-2">
             <h2 className="text-sm font-bold text-foreground flex items-center gap-2">
               <ClipboardText className="size-4 text-primary" />
-              <span>Submitted Trip &amp; Field Log Summary</span>
+              <span>Trip Log Summary</span>
             </h2>
           </div>
 
@@ -402,13 +391,13 @@ export function DriverTripDetailsView({
         <div className="px-4 sm:px-6 py-4 border-b border-border flex items-center justify-between gap-2">
           <h2 className="text-sm font-bold text-foreground flex items-center gap-2">
             <Users className="size-4 text-primary" />
-            <span>Authorized Passengers ({trip.passengerCount})</span>
+            <span>Passengers ({trip.passengerCount})</span>
           </h2>
         </div>
 
         {trip.fieldLog.passengerSignoffs.length === 0 ? (
           <div className="p-4 sm:p-6 text-xs text-muted-foreground">
-            {trip.passengerCount} authorized personnel on this mission. Drivers can add passenger names or capture signatures on the trip log screen.
+            {trip.passengerCount} passenger(s) listed. Add names or capture signatures on the trip log screen.
           </div>
         ) : (
           <div className="divide-y divide-border text-xs">
@@ -512,7 +501,7 @@ export function DriverTripDetailsView({
               className="w-full h-11 px-4 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-2 shadow-xs transition-colors"
             >
               <ClipboardText className="size-4" />
-              <span>Proceed to Field Trip Log &amp; Stops</span>
+              <span>Log Trip &amp; Stops</span>
               <ArrowRight className="size-4" />
             </Link>
           ))}

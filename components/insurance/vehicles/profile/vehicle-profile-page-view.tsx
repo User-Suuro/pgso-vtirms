@@ -9,6 +9,10 @@ import { VehicleLtoRecordCard } from "./vehicle-lto-record-card";
 import { VehicleGsisPolicyCard } from "./vehicle-gsis-policy-card";
 import { VehicleActivityLogCard } from "./vehicle-activity-log-card";
 import {
+  VehicleTripHistoryCard,
+  type VehicleTripHistoryItem,
+} from "./vehicle-trip-history-card";
+import {
   VehicleDocumentDialog,
   type DocumentDialogType,
 } from "./vehicle-document-dialog";
@@ -16,6 +20,7 @@ import type { VehicleWithDetails } from "@/types/vehicle.types";
 
 interface VehicleProfilePageViewProps {
   vehicle: VehicleWithDetails;
+  tripHistory?: VehicleTripHistoryItem[];
   isReadOnly?: boolean;
   canEdit?: boolean;
   isIrp?: boolean;
@@ -23,6 +28,7 @@ interface VehicleProfilePageViewProps {
 
 export function VehicleProfilePageView({
   vehicle,
+  tripHistory = [],
   isReadOnly = false,
   canEdit = false,
   isIrp = false,
@@ -63,7 +69,10 @@ export function VehicleProfilePageView({
         />
       </div>
 
-      {/* 4. Shared Edit & Compliance History (Admin & IRP) */}
+      {/* 4. Trip & Fuel History (Past & Upcoming Trips) */}
+      <VehicleTripHistoryCard trips={tripHistory} plateNo={vehicle.plateNo} />
+
+      {/* 5. Shared Edit & Compliance History (Admin & IRP) */}
       <VehicleActivityLogCard logs={vehicle.activityLogs ?? []} />
 
       {/* 5. Vehicle Specifications & Fleet Allocation Modal */}

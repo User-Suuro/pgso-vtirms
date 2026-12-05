@@ -20,6 +20,7 @@ import {
   FileText,
   UploadSimple,
   Stamp,
+  SteeringWheel,
 } from "@phosphor-icons/react/dist/ssr";
 import { toast } from "@/lib/toast";
 import { Badge } from "@/components/ui/badge";
@@ -43,10 +44,8 @@ import { RejectRequestModal } from "@/components/trip-tickets/modals/reject-requ
 import { ConfirmationModal } from "@/components/shared/confirmation-modal";
 import { DocumentPreviewModal } from "@/components/shared/document-preview-modal";
 import { TimeInputField } from "@/components/shared/time-input-field";
-import {
-  TripTicketSheet,
-  RisVoucherSheet,
-} from "@/components/trip-tickets/print/print-documents-view";
+import { InteractiveTripTicketSheet } from "@/components/trip-tickets/shared/interactive-trip-ticket-sheet";
+import { InteractiveRisSheet } from "@/components/trip-tickets/shared/interactive-ris-sheet";
 import {
   completeTripAction,
   cancelTripTicketAction,
@@ -426,11 +425,11 @@ export function TtpRequestReviewView({
     paperVerificationsComplete;
 
   const categoryLabels: Record<string, string> = {
-    pgso_pool: "PGSO Central Pool",
-    own_vehicle: "RO Own Vehicle",
-    borrowed_unit: "Borrowed Agency Unit",
-    convoy: "Multi-Vehicle Convoy",
-    emergency: "Emergency Priority",
+    pgso_pool: "PGSO Pool",
+    own_vehicle: "Office Vehicle",
+    borrowed_unit: "Borrowed Vehicle",
+    convoy: "Convoy",
+    emergency: "Emergency",
   };
 
   const convoyUnits = useMemo(
@@ -750,20 +749,14 @@ export function TtpRequestReviewView({
                     dot: "bg-amber-500",
                   };
 
-  return (
-    <div className="space-y-5 pb-12 w-full">
-      {/* Breadcrumb Navigation */}
-      <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs sm:text-sm">
-        <Link
-          href="/trip-tickets"
-          className="font-bold text-primary hover:underline transition-colors"
-        >
-          Trip Tickets Queue
-        </Link>
-        <CaretRight className="size-4 text-muted-foreground shrink-0" />
-        <span className="font-bold text-foreground truncate">Request Review</span>
-      </nav>
+  const urgentMatch = (record.purpose || "").match(/\s*(?:—|--|-)?\s*\[Urgent:\s*([^\]]+)\]\s*$/i);
+  const extractedUrgentReason = urgentMatch?.[1]?.trim() || "";
+  const cleanPurpose = (record.purpose || "")
+    .replace(/\s*(?:—|--|-)?\s*\[Urgent:\s*[^\]]+\]\s*$/i, "")
+    .trim();
 
+  return (
+    <div className="max-w-6xl mx-auto space-y-5 pb-12 w-full">
       {/* 1. Top Navigation & Status Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <Link
@@ -791,7 +784,7 @@ export function TtpRequestReviewView({
       </div>
 
       {/* 2. Request Title Header */}
-      <div className="pb-1">
+      <div className="pt-3 pb-1">
         <div className="flex items-center gap-2 flex-wrap">
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
             {isConvoy ? "Convoy Request Review:" : "Request Review:"}{" "}
@@ -801,10 +794,6 @@ export function TtpRequestReviewView({
             {channelBadge}
           </span>
         </div>
-        <p className="text-xs sm:text-sm text-muted-foreground mt-1">
-          {record.requestingOffice} &bull; {record.destination} &bull; Travel Date:{" "}
-          {formatDate(record.departureDate)}
-        </p>
       </div>
 
       {/* 3. TWO-COLUMN WORKSPACE (Left 8: Stepper + Convoy Bar + Read-Only Sections | Right 4: Sticky Checklist + Activity Log) */}
@@ -812,8 +801,8 @@ export function TtpRequestReviewView({
         {/* LEFT 8 COLUMNS */}
         <div className="lg:col-span-8 space-y-5">
           {/* A. 5-Circle Progress Stepper with Connected Blue Track */}
-          <section className="rounded-xl border border-border bg-card p-4 sm:p-6 shadow-2xs">
-            <div className="relative grid grid-cols-5 gap-2 max-w-4xl mx-auto">
+          <section className="rounded-xl border border-border bg-card py-5 px-2 sm:px-3 shadow-2xs">
+            <div className="relative grid grid-cols-5 gap-3 w-full">
               <div
                 aria-hidden="true"
                 className="hidden sm:block absolute top-5 left-[10%] right-[10%] h-0.5 bg-border z-0"
@@ -917,6 +906,7 @@ export function TtpRequestReviewView({
             <FollowUpToCard
               tripRequestId={record.tripRequestId || record.id}
               currentTravelOrderNo={record.travelOrderNo}
+              urgentReason={extractedUrgentReason}
               onSuccess={() => router.refresh()}
             />
           ) : record.isEmergency ? (
@@ -939,15 +929,11 @@ export function TtpRequestReviewView({
                   <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-primary text-primary-foreground shrink-0">
                     Convoy Units
                   </span>
-                  <p className="text-xs font-semibold text-foreground">
-                    {convoyUnits.length} vehicles linked to{" "}
-                    <span className="font-mono">{record.travelOrderNo}</span> &mdash; verify
-                    and generate separate sequential RIS # per unit.
+                  <p className="text-xs text-muted-foreground">
+                    {convoyUnits.length} vehicles under the same Travel Order &mdash; verify
+                    and generate a separate RIS number for each unit.
                   </p>
                 </div>
-                <span className="text-xs font-mono font-semibold text-primary shrink-0">
-                  {convoyIssuedCount} of {convoyUnits.length} RIS Issued
-                </span>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1044,19 +1030,23 @@ export function TtpRequestReviewView({
               <dl className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5">
                 <div>
                   <dt className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                    Travel Order No.
+                    Requesting Office
                   </dt>
-                  <dd className="mt-1 text-sm font-bold font-mono text-primary">
-                    {record.travelOrderNo || "Emergency Pending"}
+                  <dd className="mt-1 text-sm font-bold text-foreground">
+                    {officeShort}
                   </dd>
                   <dd className="mt-0.5 text-xs text-muted-foreground">
-                    {record.requestingOffice}
+                    {record.isEmergency
+                      ? "Emergency Trip (Scan to follow)"
+                      : record.documents.travelOrderFileName
+                        ? "Requestor attached Scanned TO"
+                        : "Supporting document"}
                   </dd>
                 </div>
 
                 <div>
                   <dt className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                    Authorized Travel Dates
+                    Travel Schedule
                   </dt>
                   <dd className="mt-1 text-sm font-semibold text-foreground">
                     {formatDate(record.departureDate)}
@@ -1072,16 +1062,14 @@ export function TtpRequestReviewView({
 
                 <div>
                   <dt className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                    Official Manifest
+                    Requestor &amp; Passengers
                   </dt>
                   <dd className="mt-1 text-sm font-semibold text-foreground">
                     {record.requesterName}
                   </dd>
                   <dd className="mt-0.5 text-xs text-muted-foreground">
                     {record.passengerCount}{" "}
-                    {record.passengerCount === 1
-                      ? "Authorized Passenger"
-                      : "Authorized Passengers"}
+                    {record.passengerCount === 1 ? "Passenger" : "Passengers"}
                   </dd>
                 </div>
               </dl>
@@ -1097,10 +1085,10 @@ export function TtpRequestReviewView({
                 </div>
                 <div>
                   <dt className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                    Authorized Purpose
+                    Purpose
                   </dt>
                   <dd className="mt-1 text-xs sm:text-sm font-medium text-foreground leading-relaxed">
-                    {record.purpose}
+                    {cleanPurpose || "—"}
                   </dd>
                 </div>
               </dl>
@@ -1116,19 +1104,19 @@ export function TtpRequestReviewView({
                 </div>
                 <div>
                   <div className="flex items-center gap-2 flex-wrap">
-                    <h2 className="text-base font-bold font-mono text-foreground">
-                      {tripTicketNumber}
+                    <h2 className="text-base font-bold text-foreground">
+                      2. Trip Ticket Details
                     </h2>
                     <Badge variant="outline" className="text-[10px] font-semibold">
                       {record.isWalkIn
-                        ? "Walk-In Counter"
+                        ? "Walk-In"
                         : isPaperChannel
-                          ? "Paper Approval"
-                          : "Digital Approval"}
+                          ? "Paper"
+                          : "Digital"}
                     </Badge>
                   </div>
                   <p className="text-xs text-muted-foreground mt-0.5">
-                    2. Trip Ticket &mdash; Vehicle, Driver &amp; Passenger Details
+                    Vehicle, Driver &amp; Passenger Details
                   </p>
                 </div>
               </div>
@@ -1141,7 +1129,7 @@ export function TtpRequestReviewView({
                   className="h-9 px-3 text-xs font-semibold gap-1.5 cursor-pointer"
                 >
                   <FileText className="size-4 text-primary" />
-                  <span>Preview TT Form</span>
+                  <span>Preview</span>
                 </Button>
                 {Boolean(record.documents.tripTicketFileUrl) && (
                   <Button
@@ -1181,8 +1169,8 @@ export function TtpRequestReviewView({
                         {uploadingStage === "trip_ticket"
                           ? "Uploading..."
                           : record.documents.tripTicketFileUrl
-                            ? "Replace TT Scan"
-                            : "Attach TT Scan (Optional)"}
+                            ? "Replace Scan"
+                            : "Attach Scan"}
                       </span>
                     </Button>
                   </>
@@ -1191,55 +1179,65 @@ export function TtpRequestReviewView({
             </div>
 
             <div className="p-5 sm:p-6 space-y-5">
-              {/* Vehicle Card Strip with Outline Grey Car & Inline Compliance Status */}
+              {/* Vehicle & Driver Card Strip */}
               <div className="p-4 rounded-xl bg-muted/40 border border-border space-y-4">
                 <div className="flex items-center justify-between gap-3 flex-wrap">
                   <div className="flex items-center gap-3 min-w-0">
                     <div className="size-10 rounded-lg bg-muted border border-border flex items-center justify-center shrink-0 text-muted-foreground">
-                      <Car className="size-5" />
+                      <SteeringWheel className="size-5" />
                     </div>
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                          {categoryLabels[record.requestType] || "Fleet Unit"}
-                        </span>
-                        <span className="text-muted-foreground/50">&bull;</span>
-                        <span
-                          className={`inline-flex items-center gap-1.5 text-xs font-semibold ${!hasVehicleReady
-                            ? "text-amber-600 dark:text-amber-400"
-                            : isVehicleCompliant
-                              ? "text-emerald-600 dark:text-emerald-400"
-                              : "text-rose-600 dark:text-rose-400"
-                            }`}
-                        >
-                          <span
-                            className={`size-1.5 rounded-full ${!hasVehicleReady
-                              ? "bg-amber-500"
-                              : isVehicleCompliant
-                                ? "bg-emerald-500"
-                                : "bg-rose-500"
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <strong className="text-sm font-bold text-foreground truncate">
+                          {record.vehicle
+                            ? `${record.vehicle.plateNo} — ${record.vehicle.brand} ${record.vehicle.model}`
+                            : record.borrowedDetails?.plateNo
+                              ? `${record.borrowedDetails.plateNo} — ${record.borrowedDetails.model || "Borrowed Vehicle"}`
+                              : selectedVehicle
+                                ? `${selectedVehicle.plateNo} — ${selectedVehicle.brand} ${selectedVehicle.model}`
+                                : "Awaiting PGSO Vehicle Selection"}
+                        </strong>
+                        {hasVehicleReady && !isExternalBorrowed && (
+                          <>
+                            <span
+                              className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
+                                isVehicleCompliant
+                                  ? "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20"
+                                  : "bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-500/10 dark:text-rose-400 dark:border-rose-500/20"
                               }`}
-                          />
-                          <span>
-                            {!hasVehicleReady
-                              ? "Pending Pool Selection"
-                              : isExternalBorrowed
-                                ? `External Agency (${record.borrowedDetails?.lendingOffice || "Verified"})`
-                                : isVehicleCompliant
-                                  ? "Valid • LTO & GSIS Active"
-                                  : "Hold • IRP Renewal Required"}
-                          </span>
-                        </span>
+                            >
+                              {isVehicleCompliant ? "Insured" : "Insurance Hold"}
+                            </span>
+                            <span
+                              className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
+                                isVehicleCompliant
+                                  ? "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20"
+                                  : "bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-500/10 dark:text-rose-400 dark:border-rose-500/20"
+                              }`}
+                            >
+                              {isVehicleCompliant ? "Registered" : "LTO Hold"}
+                            </span>
+                          </>
+                        )}
                       </div>
-                      <strong className="text-sm font-bold text-foreground block truncate mt-0.5">
-                        {record.vehicle
-                          ? `${record.vehicle.plateNo} — ${record.vehicle.brand} ${record.vehicle.model}`
-                          : record.borrowedDetails?.plateNo
-                            ? `${record.borrowedDetails.plateNo} — ${record.borrowedDetails.model || "External Borrowed Unit"}`
-                            : selectedVehicle
-                              ? `${selectedVehicle.plateNo} — ${selectedVehicle.brand} ${selectedVehicle.model}`
-                              : "Awaiting PGSO Pool Vehicle Selection"}
-                      </strong>
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="text-xs font-medium text-muted-foreground">
+                          {record.driver?.fullName ||
+                            record.borrowedDetails?.driverName ||
+                            selectedDriver?.fullName ||
+                            "Awaiting Driver Selection"}
+                          {(record.driver?.licenseNo || selectedDriver?.licenseNo) && (
+                            <span className="font-mono text-[11px] text-muted-foreground/80">
+                              {" "}• {record.driver?.licenseNo || selectedDriver?.licenseNo}
+                            </span>
+                          )}
+                        </span>
+                        {hasDriverReady && (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold border bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20">
+                            Valid
+                          </span>
+                        )}
+                      </div>
                     </div>
                   </div>
 
@@ -1397,47 +1395,21 @@ export function TtpRequestReviewView({
                 )}
               </div>
 
-              <dl className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                <div>
-                  <dt className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                    Assigned Driver
-                  </dt>
-                  <dd className="mt-1 text-sm font-semibold text-foreground">
-                    {record.driver?.fullName ||
-                      record.borrowedDetails?.driverName ||
-                      selectedDriver?.fullName ||
-                      "Awaiting PGSO Driver Selection"}
-                  </dd>
-                  <dd className="mt-0.5 text-xs text-muted-foreground font-mono">
-                    {record.driver?.licenseNo
-                      ? `License: ${record.driver.licenseNo}`
-                      : selectedDriver?.licenseNo
-                        ? `License: ${selectedDriver.licenseNo}`
-                        : isExternalBorrowed
-                          ? "External Lending Agency Chauffeur"
-                          : "Verified Chauffeur"}
-                  </dd>
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  Passengers
+                </p>
+                <div className="mt-1.5">
+                  <PassengerChips
+                    raw={record.passengerNames}
+                    fallbackName={record.requesterName}
+                  />
                 </div>
-
-                <div>
-                  <dt className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                    Authorized Passengers
-                  </dt>
-                  <dd className="mt-1">
-                    <PassengerChips
-                      raw={record.passengerNames}
-                      fallbackName={record.requesterName}
-                    />
-                  </dd>
-                  <dd className="mt-1.5 text-xs text-muted-foreground">
-                    Driver &amp; passengers sign physically on TT pickup
-                  </dd>
-                </div>
-              </dl>
+              </div>
             </div>
           </section>
 
-          {/* SECTION 3: FUEL REQUISITION (RIS) & PGSO SEQUENTIAL NUMBERING (100% Read-Only) */}
+          {/* SECTION 3: RIS & NUMBERING */}
           <section className="rounded-xl border border-border bg-card shadow-xs overflow-hidden">
             <div className="p-5 sm:p-6 border-b border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-3">
@@ -1446,10 +1418,10 @@ export function TtpRequestReviewView({
                 </div>
                 <div>
                   <h2 className="text-base font-bold text-foreground">
-                    3. Fuel Requisition (RIS) &amp; Numbering
+                    3. RIS &amp; Numbering
                   </h2>
                   <p className="text-xs text-muted-foreground mt-0.5">
-                    Sequential RIS # is generated exclusively by PGSO (never encoded by RO)
+                    Review fuel quantity and issue the next RIS number
                   </p>
                 </div>
               </div>
@@ -1462,7 +1434,7 @@ export function TtpRequestReviewView({
                   className="h-9 px-3 text-xs font-semibold gap-1.5 cursor-pointer"
                 >
                   <FileText className="size-4 text-amber-600" />
-                  <span>Preview RIS Form</span>
+                  <span>Preview</span>
                 </Button>
                 {Boolean(record.documents.risFileUrl) && (
                   <Button
@@ -1502,8 +1474,8 @@ export function TtpRequestReviewView({
                         {uploadingStage === "ris"
                           ? "Uploading..."
                           : record.documents.risFileUrl
-                            ? "Replace RIS Scan"
-                            : "Attach RIS Scan (Optional)"}
+                            ? "Replace Scan"
+                            : "Attach Scan"}
                       </span>
                     </Button>
                   </>
@@ -1549,20 +1521,19 @@ export function TtpRequestReviewView({
                       Unnumbered
                     </span>
                   </div>
-                  <div className="text-lg font-bold font-mono text-foreground">
-                    Next in Queue: #{nextRisCounter}
+                  <div className="text-lg font-bold italic text-foreground">
+                    Next RIS: RIS-{new Date().getFullYear()}-{String(nextRisCounter).padStart(4, "0")}
                   </div>
                   <p className="text-xs text-muted-foreground">
-                    Complete the Verification Checklist on the right to unlock RIS
-                    generation.
+                    Complete the checklist on the right to issue the RIS number.
                   </p>
                 </div>
               )}
 
-              <dl className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+              <dl className="grid grid-cols-2 gap-4">
                 <div>
                   <dt className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                    Fuel Type &amp; Qty
+                    Fuel Quantity
                   </dt>
                   <dd className="mt-1 text-sm font-bold font-mono text-foreground">
                     {displayFuelLiters.toFixed(1)} Liters
@@ -1576,44 +1547,13 @@ export function TtpRequestReviewView({
                 </div>
                 <div>
                   <dt className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                    Charged To
+                    Charge To
                   </dt>
                   <dd className="mt-1 text-sm font-bold text-foreground">
-                    {officeShort} Budget
+                    {officeShort}
                   </dd>
-                  <dd className="text-xs font-mono text-muted-foreground">
-                    Est. ₱{estimatedFuelCost}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                    Requested By
-                  </dt>
-                  <dd className="mt-1 text-xs font-semibold text-foreground">
-                    {record.requesterName}
-                  </dd>
-                  <dd className="text-[11px] text-muted-foreground">RO Head</dd>
-                </div>
-                <div>
-                  <dt className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                    Approved By
-                  </dt>
-                  <dd className="mt-1 text-xs font-semibold text-foreground">
-                    {isEarlyPreview
-                      ? "Pending Executive Sign-Off"
-                      : record.isEmergency && !record.travelOrderNo
-                        ? "Follow-Up Signed TO Due"
-                        : record.executiveApprovedByTitle ||
-                        "Provincial Administrator"}
-                  </dd>
-                  <dd className="text-[11px] text-muted-foreground">
-                    {isEarlyPreview
-                      ? "Governor / PA Inbox"
-                      : record.isEmergency && !record.travelOrderNo
-                        ? "Submitted After Dispatch"
-                        : isPaperChannel
-                          ? "Wet-Ink / Hardcopy"
-                          : "Digital Stamp"}
+                  <dd className="text-xs text-muted-foreground">
+                    Price filled at Gas Station
                   </dd>
                 </div>
               </dl>
@@ -1638,7 +1578,7 @@ export function TtpRequestReviewView({
                   PGSO Verification Checklist
                 </h2>
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  Auto-built from request type &amp; approval channel
+                  Confirm each item before issuing RIS
                 </p>
               </div>
               <span
@@ -1676,8 +1616,8 @@ export function TtpRequestReviewView({
                     <div>
                       <p className="font-bold text-foreground">
                         {isExternalBorrowed
-                          ? "External Borrowed Unit Agreement"
-                          : "Capitol Fleet LTO & GSIS Valid"}
+                          ? "Borrowed Vehicle Agreement"
+                          : "Vehicle Registered & Insured"}
                       </p>
                       <p className="text-[11px] text-muted-foreground mt-0.5">
                         {activeVehicle?.plateNo ||
@@ -1849,8 +1789,8 @@ export function TtpRequestReviewView({
                           id: "chk-to",
                           checked: verifiedTo,
                           onToggle: () => setVerifiedTo((v) => !v),
-                          title: `Verify ${record.travelOrderNo || "Travel Order"} wet-ink sign & dates`,
-                          sub: `Physical Travel Order matches ${formatDate(record.departureDate)} schedule`,
+                          title: "Travel Order signed",
+                          sub: `Matches ${formatDate(record.departureDate)} schedule`,
                         },
                       ]
                       : []),
@@ -1858,15 +1798,15 @@ export function TtpRequestReviewView({
                       id: "chk-tt",
                       checked: verifiedTt,
                       onToggle: () => setVerifiedTt((v) => !v),
-                      title: "Verify Trip Ticket wet-ink signature & manifest",
-                      sub: `${record.driver?.fullName || record.borrowedDetails?.driverName || selectedDriver?.fullName || "Driver TBD"} • ${record.passengerCount} Passengers`,
+                      title: "Trip Ticket signed",
+                      sub: `${record.driver?.fullName || record.borrowedDetails?.driverName || selectedDriver?.fullName || "Driver TBD"} • ${record.passengerCount} ${record.passengerCount === 1 ? "Passenger" : "Passengers"}`,
                     },
                     {
                       id: "chk-ris",
                       checked: verifiedRis,
                       onToggle: () => setVerifiedRis((v) => !v),
-                      title: "Verify RIS wet-ink signatures (Head & Prov. Admin)",
-                      sub: `Requested by ${record.requesterName} • ${netIssuedLiters.toFixed(1)} L`,
+                      title: "RIS signed",
+                      sub: `${netIssuedLiters.toFixed(1)} L ${fuelTypeLabel}`,
                     },
                   ].map((chk) => (
                     <button
@@ -2380,24 +2320,83 @@ export function TtpRequestReviewView({
           <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-4 bg-muted/25">
             <div className="max-w-[880px] mx-auto">
               {formPreviewTab === "tt" && (
-                <TripTicketSheet
-                  record={previewRecord}
-                  copyType="pgso_archive"
-                  fuelPriceDiesel={fuelPriceDiesel}
-                  fuelPriceGasoline={fuelPriceGasoline}
-                  issuerName="PGSO Trip Ticket Officer"
-                  isPreviewOnly={isPendingDispatch}
-                  showReprintWatermark={false}
+                <InteractiveTripTicketSheet
+                  readOnly
+                  officeName={previewRecord.requestingOffice}
+                  officeShort={officeShort}
+                  officeLogoUrl={previewRecord.requestingOfficeLogoUrl}
+                  tripTicketNo={previewRecord.tripTicketNumber || undefined}
+                  issuanceDateLabel={formatDate(
+                    previewRecord.ris?.issuedAt || previewRecord.createdAt
+                  )}
+                  plateNo={
+                    previewRecord.vehicle?.plateNo ||
+                    previewRecord.borrowedDetails?.plateNo ||
+                    "TBD"
+                  }
+                  vehicleModel={
+                    previewRecord.vehicle
+                      ? `${previewRecord.vehicle.brand} ${previewRecord.vehicle.model}`
+                      : previewRecord.borrowedDetails?.model || ""
+                  }
+                  driverName={
+                    previewRecord.driver?.fullName ||
+                    previewRecord.borrowedDetails?.driverName ||
+                    "Assigned Driver"
+                  }
+                  fuelType={fuelTypeLabel}
+                  fuelLiters={displayFuelLiters > 0 ? String(displayFuelLiters) : ""}
+                  destination={previewRecord.destination}
+                  purpose={previewRecord.purpose}
+                  chargeTo={officeShort}
+                  requestorName={previewRecord.requesterName || ""}
+                  passengers={(previewRecord.passengerNames || "")
+                    .split(/[;\n,]+/)
+                    .map((p) => p.trim())
+                    .filter(
+                      (p) =>
+                        Boolean(p) &&
+                        p.toLowerCase() !==
+                          (previewRecord.requesterName || "").trim().toLowerCase()
+                    )
+                    .map((name) => ({ name }))}
+                  headSignatory={previewRecord.officeHeadSignerName || ""}
+                  watermarkText={isPendingDispatch ? "PREVIEW" : ""}
                 />
               )}
               {formPreviewTab === "ris" && (
-                <RisVoucherSheet
-                  record={previewRecord}
-                  fuelPriceDiesel={fuelPriceDiesel}
-                  fuelPriceGasoline={fuelPriceGasoline}
-                  issuerName="PGSO Trip Ticket Officer"
-                  isPreviewOnly={isPendingDispatch}
-                  showReprintWatermark={false}
+                <InteractiveRisSheet
+                  readOnly
+                  officeName={previewRecord.requestingOffice}
+                  officeCode={officeShort}
+                  dateLabel={formatDate(
+                    previewRecord.ris?.issuedAt || previewRecord.departureDate
+                  )}
+                  destination={previewRecord.destination}
+                  purpose={previewRecord.purpose}
+                  chargeTo={officeShort}
+                  watermarkText={isPendingDispatch ? "PREVIEW" : ""}
+                  units={[
+                    {
+                      id: `ttp-preview-ris-${previewRecord.id}`,
+                      risNoLabel:
+                        previewRecord.ris?.risNumber ||
+                        `RIS-${new Date().getFullYear()}-${String(nextRisCounter).padStart(4, "0")}`,
+                      plateNo:
+                        previewRecord.vehicle?.plateNo ||
+                        previewRecord.borrowedDetails?.plateNo ||
+                        "TBD",
+                      vehicleModel: previewRecord.vehicle
+                        ? `${previewRecord.vehicle.brand} ${previewRecord.vehicle.model}`
+                        : previewRecord.borrowedDetails?.model || "",
+                      driverName:
+                        previewRecord.driver?.fullName ||
+                        previewRecord.borrowedDetails?.driverName ||
+                        "Assigned Driver",
+                      fuelType: fuelTypeLabel,
+                      fuelLiters: displayFuelLiters > 0 ? String(displayFuelLiters) : "",
+                    },
+                  ]}
                 />
               )}
             </div>

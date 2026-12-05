@@ -61,31 +61,48 @@ export function RoMyFleetView({ data }: RoMyFleetViewProps) {
   const kpis: KpiItem[] = useMemo(
     () => [
       {
-        label: "Assigned Units",
+        label: "Vehicles",
         value: String(data.kpis.assignedUnitsCount),
-        description: `Permanently dedicated to ${data.officeShort}`,
+        description: `Assigned to ${data.officeShort}`,
         icon: Car,
+        active: activeTab === "vehicles" && statusFilter === "all",
+        onClick: () => {
+          setActiveTab("vehicles");
+          setStatusFilter("all");
+        },
       },
       {
-        label: "Available on Standby",
+        label: "Available",
         value: String(data.kpis.standbyCount),
-        description: "Units cleared for immediate dispatch",
+        description: "Ready for trips",
         icon: CheckCircle,
+        active: activeTab === "vehicles" && statusFilter === "standby",
+        onClick: () => {
+          setActiveTab("vehicles");
+          setStatusFilter("standby");
+        },
       },
       {
-        label: "Active / Scheduled Trips",
+        label: "On Trip / Scheduled",
         value: String(data.kpis.onTripCount),
-        description: "Currently dispatched or reserved",
+        description: "Currently booked or out",
         icon: NavigationArrow,
+        active: activeTab === "vehicles" && statusFilter === "on_trip",
+        onClick: () => {
+          setActiveTab("vehicles");
+          setStatusFilter("on_trip");
+        },
       },
       {
-        label: "Designated Drivers",
+        label: "Drivers",
         value: String(data.kpis.driversCount),
-        description: `Active chauffeurs under ${data.officeShort}`,
+        description: `Active drivers in ${data.officeShort}`,
         icon: Users,
+        active: activeTab === "drivers",
+        onClick: () => setActiveTab("drivers"),
       },
     ],
-    [data]
+    [data, activeTab, statusFilter]
   );
 
   const filteredVehicles = useMemo(() => {
@@ -129,19 +146,19 @@ export function RoMyFleetView({ data }: RoMyFleetViewProps) {
       ),
     },
     {
-      id: "odometerKm",
-      header: "Odometer & Tank",
-      accessorKey: "odometerKm",
+      id: "fuelBalanceLiters",
+      header: "Fuel & Tank",
+      accessorKey: "fuelBalanceLiters",
       sortable: true,
       className: "hidden md:table-cell md:w-[17%]",
       headerClassName: "hidden md:table-cell",
       cell: (item) => (
         <div>
-          <div className="font-mono text-xs font-semibold text-foreground">
-            {item.odometerKm.toLocaleString()} km
+          <div className="text-xs font-semibold text-foreground">
+            {item.fuelType}
           </div>
           <div className="text-[11px] text-muted-foreground">
-            {item.fuelBalanceLiters} L ({item.fuelType})
+            Tank: {item.fuelBalanceLiters} L
           </div>
         </div>
       ),
@@ -360,14 +377,14 @@ export function RoMyFleetView({ data }: RoMyFleetViewProps) {
         <div className="space-y-1 min-w-0 max-w-2xl">
           <div className="flex items-center gap-2.5 flex-wrap">
             <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
-              My Fleet
+              My Drivers &amp; Vehicles
             </h1>
             <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-primary/10 text-primary border border-primary/20">
-              {data.officeShort} Assigned
+              {data.officeShort}
             </span>
           </div>
           <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-            Monitor {data.officeName} dedicated vehicles, assigned chauffeurs, and dispatch schedules.
+            View {data.officeName} vehicles, drivers, and trip schedules.
           </p>
         </div>
 
@@ -389,18 +406,18 @@ export function RoMyFleetView({ data }: RoMyFleetViewProps) {
         <div className="px-4 sm:px-6 pt-8 sm:pt-10 pb-5 sm:pb-6 border-b border-border flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <h2 className="text-base sm:text-lg font-bold text-foreground">
-              {data.officeShort} Fleet Inventory &amp; Schedule
+              {data.officeShort} Vehicles, Drivers &amp; Schedule
             </h2>
             <p className="text-xs sm:text-sm text-muted-foreground mt-1">
-              Read-only office roster maintained with PGSO Motorpool Registry.
+              Check vehicle and driver availability before creating a Travel Order.
             </p>
           </div>
 
           <div className="inline-flex items-center gap-1 rounded-xl border border-border bg-muted/40 p-1 shadow-2xs self-start sm:self-center">
             {[
-              { key: "vehicles" as const, label: `Assigned Vehicles (${data.vehicles.length})` },
-              { key: "drivers" as const, label: `Office Drivers (${data.drivers.length})` },
-              { key: "schedule" as const, label: "Fleet Schedule" },
+              { key: "vehicles" as const, label: `Vehicles (${data.vehicles.length})` },
+              { key: "drivers" as const, label: `Drivers (${data.drivers.length})` },
+              { key: "schedule" as const, label: "Schedule" },
             ].map((tab) => (
               <button
                 key={tab.key}

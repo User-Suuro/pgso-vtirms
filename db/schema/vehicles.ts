@@ -39,6 +39,7 @@ export const vehicles = mysqlTable("vehicles", {
     .notNull()
     .default("compliant_active"),
   odometerKm: int("odometer_km").notNull().default(0),
+  seatingCapacity: int("seating_capacity").notNull().default(5),
   fuelBalanceLiters: varchar("fuel_balance_liters", { length: 20 })
     .notNull()
     .default("0.0"),

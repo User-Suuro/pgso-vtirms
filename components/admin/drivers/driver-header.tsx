@@ -18,7 +18,7 @@ export function DriverHeader({ isReadOnly = false, totalDrivers }: DriverHeaderP
           </h1>
           {typeof totalDrivers === "number" && (
             <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-primary/10 text-primary border border-primary/20 whitespace-nowrap shrink-0">
-              {totalDrivers} {totalDrivers === 1 ? "Certified Driver" : "Certified Drivers"}
+              {totalDrivers} {totalDrivers === 1 ? "Driver" : "Drivers"}
             </span>
           )}
           {isReadOnly && (
@@ -28,7 +28,7 @@ export function DriverHeader({ isReadOnly = false, totalDrivers }: DriverHeaderP
           )}
         </div>
         <p className="text-xs sm:text-sm text-muted-foreground">
-          Certified PGSO motorpool and department chauffeurs, duty &amp; leave attendance logs, and schedules.
+          View and manage drivers, licenses, leave status, and trip schedules.
         </p>
       </div>
 
@@ -39,7 +39,7 @@ export function DriverHeader({ isReadOnly = false, totalDrivers }: DriverHeaderP
             className="h-10 px-4 text-xs sm:text-sm font-semibold gap-2 bg-primary hover:bg-primary/90 text-primary-foreground shadow-xs inline-flex items-center rounded-lg cursor-pointer transition-colors"
           >
             <Plus className="size-4" />
-            <span>Register Certified Driver</span>
+            <span>Add Driver</span>
           </Link>
         </div>
       ) : (

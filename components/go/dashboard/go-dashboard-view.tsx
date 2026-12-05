@@ -82,7 +82,7 @@ export function GoDashboardView({ data }: GoDashboardViewProps) {
     () =>
       clusterByTravelOrder(
         activeTab === "pending" ? data.pendingItems : data.signedItems,
-        (r) => r.travelOrderNo
+        (r) => r.travelOrderGroupId || r.travelOrderNo
       ),
     [activeTab, data.pendingItems, data.signedItems]
   );
@@ -97,15 +97,19 @@ export function GoDashboardView({ data }: GoDashboardViewProps) {
       cellOverflowVisible: true,
       className: "relative",
       cell: (item, _index, rowsInView) => {
-        const myTo = getGroupableTravelOrderKey(item.travelOrderNo);
+        const myTo = getGroupableTravelOrderKey(item.travelOrderGroupId || item.travelOrderNo);
         const idx = rowsInView ? rowsInView.indexOf(item) : -1;
         const prevTo =
           idx > 0 && rowsInView
-            ? getGroupableTravelOrderKey(rowsInView[idx - 1].travelOrderNo)
+            ? getGroupableTravelOrderKey(
+                rowsInView[idx - 1].travelOrderGroupId || rowsInView[idx - 1].travelOrderNo
+              )
             : "";
         const nextTo =
           idx >= 0 && rowsInView && idx < rowsInView.length - 1
-            ? getGroupableTravelOrderKey(rowsInView[idx + 1].travelOrderNo)
+            ? getGroupableTravelOrderKey(
+                rowsInView[idx + 1].travelOrderGroupId || rowsInView[idx + 1].travelOrderNo
+              )
             : "";
         const hasAbove = Boolean(myTo && prevTo === myTo);
         const hasBelow = Boolean(myTo && nextTo === myTo);

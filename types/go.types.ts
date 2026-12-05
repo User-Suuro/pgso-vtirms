@@ -15,6 +15,7 @@ export interface GoQueueRecord {
   requestNumber: string;
   tripTicketNumber: string | null;
   travelOrderNo: string;
+  travelOrderGroupId?: string | null;
   requestingOffice: string;
   officeShort: string;
   requesterName: string;
@@ -102,6 +103,7 @@ export interface GoConvoySibling {
 
 export interface GoPendingConvoyNotice {
   travelOrderNo: string;
+  travelOrderGroupId?: string | null;
   remainingUnits: {
     requestId: number;
     identifier: string;

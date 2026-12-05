@@ -14,7 +14,11 @@ import type {
   AvailableDriverOption,
   CreateTripTicketOptions,
 } from "@/types/trip-ticket.types";
-import { toISODateOnly } from "./trip-ticket.helpers";
+import {
+  buildManilaDateTimeMs,
+  doManilaTimeWindowsOverlap,
+  toISODateOnly,
+} from "./trip-ticket.helpers";
 
 export async function getTripTicketsAction(): Promise<TripTicketsPageData> {
   const dbStatus = await checkDatabaseConnection();
@@ -67,6 +71,7 @@ export async function getTripTicketsAction(): Promise<TripTicketsPageData> {
     borrowedModel: req.borrowedModel,
     borrowedDriverName: req.borrowedDriverName,
     travelOrderNo: req.travelOrderNo,
+    travelOrderGroupId: req.travelOrderGroupId || null,
     trackingSlipNo: req.trackingSlipNo,
     estimatedFuelLiters: req.estimatedFuelLiters,
     fuelType: req.fuelType,
@@ -120,6 +125,7 @@ export async function getTripTicketsAction(): Promise<TripTicketsPageData> {
       driverName: drv?.fullName || req.borrowedDriverName || "Designated Driver",
       relayDriverId: tt.relayDriverId,
       travelOrderNo: tt.travelOrderNo || req.travelOrderNo,
+      travelOrderGroupId: req.travelOrderGroupId || null,
       departureDateTime: tt.departureDateTime
         ? new Date(tt.departureDateTime).toISOString()
         : req.departureDate
@@ -211,6 +217,7 @@ export async function getTripTicketsAction(): Promise<TripTicketsPageData> {
         tripRequestId: tt.tripRequestId,
         requestNumber: req.requestNumber,
         travelOrderNo: tt.travelOrderNo || req.travelOrderNo || null,
+        travelOrderGroupId: req.travelOrderGroupId || null,
         requestingOffice: req.requestingOffice,
         isCivilianLending: Boolean(req.isCivilianLending),
         destination: tt.destination,
@@ -263,6 +270,7 @@ export async function getTripTicketsAction(): Promise<TripTicketsPageData> {
       id: tt.id,
       tripTicketNumber: tt.tripTicketNumber,
       travelOrderNo: tt.travelOrderNo || req.travelOrderNo,
+      travelOrderGroupId: req.travelOrderGroupId || null,
       requestNumber: req.requestNumber,
       requestingOffice: req.requestingOffice,
       requestType: req.requestType,
@@ -393,6 +401,8 @@ function formatShortIsoLabel(iso: string): string {
 export async function getCreateTripTicketOptionsAction(scheduleFilter?: {
   departureDate?: string;
   returnDate?: string;
+  departureTime?: string;
+  returnTime?: string;
   travelOrderNo?: string | null;
   excludeRequestId?: number;
   currentVehicleId?: number | null;
@@ -458,6 +468,16 @@ export async function getCreateTripTicketOptionsAction(scheduleFilter?: {
     scheduleFilter?.returnDate && scheduleFilter.returnDate >= targetStart
       ? scheduleFilter.returnDate
       : targetStart;
+  const targetStartMs = buildManilaDateTimeMs(
+    targetStart,
+    scheduleFilter?.departureTime,
+    "07:30"
+  );
+  const targetEndMs = buildManilaDateTimeMs(
+    targetEnd,
+    scheduleFilter?.returnTime,
+    "17:00"
+  );
   const cleanTargetTo = (scheduleFilter?.travelOrderNo || "").trim().toLowerCase();
 
   const busyVehicleIds = new Set<number>();
@@ -511,11 +531,18 @@ export async function getCreateTripTicketOptionsAction(scheduleFilter?: {
       cleanTargetTo !== "emergency-dispatch-pending" &&
       otherTo === cleanTargetTo;
 
+    const existingStartMs = tt.departureDateTime
+      ? new Date(tt.departureDateTime).getTime()
+      : buildManilaDateTimeMs(req.departureDate, req.departureTime, "07:30");
+    const existingEndMs = tt.returnDateTime
+      ? new Date(tt.returnDateTime).getTime()
+      : buildManilaDateTimeMs(req.returnDate || req.departureDate, req.returnTime, "17:00");
+
     const overlapsSchedule = otherStart
-      ? otherStart <= targetEnd && otherEnd >= targetStart
+      ? doManilaTimeWindowsOverlap(targetStartMs, targetEndMs, existingStartMs, existingEndMs)
       : tt.status === "in_transit";
 
-    if (tt.status === "in_transit" || isSameConvoyTo || overlapsSchedule) {
+    if (isSameConvoyTo || overlapsSchedule) {
       if (tt.vehicleId) busyVehicleIds.add(tt.vehicleId);
       if (tt.driverId) busyDriverIds.add(tt.driverId);
       if (tt.relayDriverId) busyDriverIds.add(tt.relayDriverId);
@@ -557,8 +584,19 @@ export async function getCreateTripTicketOptionsAction(scheduleFilter?: {
       cleanTargetTo !== "emergency-dispatch-pending" &&
       otherTo === cleanTargetTo;
 
+    const existingStartMs = buildManilaDateTimeMs(
+      req.departureDate,
+      req.departureTime,
+      "07:30"
+    );
+    const existingEndMs = buildManilaDateTimeMs(
+      req.returnDate || req.departureDate,
+      req.returnTime,
+      "17:00"
+    );
     const overlapsSchedule = Boolean(
-      otherStart && otherStart <= targetEnd && otherEnd >= targetStart
+      otherStart &&
+        doManilaTimeWindowsOverlap(targetStartMs, targetEndMs, existingStartMs, existingEndMs)
     );
 
     if (isSameConvoyTo || overlapsSchedule) {

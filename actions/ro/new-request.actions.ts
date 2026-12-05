@@ -113,6 +113,7 @@ export async function getRoNewRequestOptionsAction(): Promise<RoNewRequestOption
     fuelType: v.fuelType,
     status: v.status,
     odometerKm: v.odometerKm || 0,
+    seatingCapacity: v.seatingCapacity || 5,
     fuelBalanceLiters: v.fuelBalanceLiters || "0.0",
     ltoExpiryLabel:
       v.status === "exempt_active"
@@ -267,6 +268,49 @@ export async function getRoNewRequestOptionsAction(): Promise<RoNewRequestOption
   const availablePoolDriversCount =
     poolDrivers.length > 0 ? poolDrivers.length : allEligibleDriversFallback.length;
 
+  const pgsoVehiclesAll = allVehicles.filter((v) => isPgsoAssigned(v.assignedOffice));
+  const poolVehicles: RoVehicleOption[] = (
+    pgsoVehiclesAll.length > 0 ? pgsoVehiclesAll : allVehicles
+  ).map((v) => ({
+    id: v.id,
+    plateNo: v.plateNo,
+    brand: v.brand,
+    model: v.model,
+    vehicleType: v.vehicleType,
+    fuelType: v.fuelType,
+    status: v.status,
+    odometerKm: v.odometerKm || 0,
+    seatingCapacity: v.seatingCapacity || 5,
+    fuelBalanceLiters: v.fuelBalanceLiters || "0.0",
+    ltoExpiryLabel:
+      v.status === "exempt_active"
+        ? "LTO Exempt"
+        : v.status === "compliant_active"
+          ? "LTO Valid"
+          : v.status === "expiring_soon"
+            ? "Expiring Soon"
+            : "Compliance Hold",
+  }));
+
+  const pgsoDriversAll = availableDrivers.filter((d) => isPgsoAssigned(d.capitolOffice));
+  const poolDriversList: RoDriverOption[] = (
+    pgsoDriversAll.length > 0 ? pgsoDriversAll : availableDrivers
+  ).map((d) => {
+    const expiryIso = d.licenseExpiry ? toIsoDateOnly(d.licenseExpiry) : "";
+    const isLicenseExpired = Boolean(expiryIso && expiryIso < todayStr);
+    return {
+      id: d.id,
+      fullName: d.fullName,
+      employeeId: d.employeeId,
+      dutyStatus: d.dutyStatus,
+      licenseNo: d.licenseNo || null,
+      licenseType: d.licenseType || null,
+      licenseExpiryLabel: d.licenseExpiry ? formatDate(d.licenseExpiry) : "Valid on File",
+      isLicenseExpired,
+      employmentType: d.employmentType || null,
+    };
+  });
+
   return {
     officeId,
     officeName,
@@ -282,6 +326,8 @@ export async function getRoNewRequestOptionsAction(): Promise<RoNewRequestOption
     gasolineRate,
     officeVehicles,
     officeDrivers,
+    poolVehicles,
+    poolDrivers: poolDriversList,
     availablePoolVehiclesCount,
     availablePoolDriversCount,
     maxConvoyUnitsCap,
@@ -328,13 +374,30 @@ export async function submitRoRequestAction(input: RoNewRequestInput): Promise<{
     .from(schema.tripRequests);
   const baseSeq = Math.max(options.nextSequenceNumber, existingCountRows.length + 1);
 
-  const passengerNames = data.officials
-    .map((o) => `${o.name} (${o.designation})`)
+  const cleanOfficials = data.officials.filter((o) => o.name.trim().length > 0);
+  const passengerNames = cleanOfficials
+    .map((o) =>
+      o.designation?.trim() ? `${o.name.trim()} (${o.designation.trim()})` : o.name.trim()
+    )
     .join("; ");
-  const passengerCount = data.officials.length;
-  const travelOrderNo = data.isEmergency
-    ? data.travelOrderNo?.trim() || "FOLLOW-UP TO DUE"
-    : data.travelOrderNo?.trim() || "";
+  const passengerCount = Math.max(1, cleanOfficials.length);
+  const travelOrderNo = data.travelOrderNo?.trim() || "";
+  const travelOrderGroupId = `TOG-${Date.now().toString(36).toUpperCase()}-${Math.random()
+    .toString(36)
+    .slice(2, 6)
+    .toUpperCase()}`;
+  const docType = data.documentType || "travel_order";
+  const resolvedDestination =
+    data.destination.trim() ||
+    (docType === "travel_order" ? "Official Travel" : "As Authorized (Confidential)");
+  const resolvedReturnDate = data.returnDate?.trim() || data.departureDate;
+  const resolvedReturnTime = data.returnTimeUponCompletion
+    ? "Upon Completion"
+    : data.returnTime?.trim() || "17:00";
+  const resolvedApprovingAuthority =
+    data.approvingAuthority === "Other"
+      ? data.approvingAuthorityOther?.trim() || "Other"
+      : data.approvingAuthority || null;
 
   const requestNumbers: string[] = [];
   const vehicleSummary: string[] = [];
@@ -387,11 +450,12 @@ export async function submitRoRequestAction(input: RoNewRequestInput): Promise<{
         requestingOffice: options.officeName,
         requesterName: options.userName,
         purpose: unitResolved.fullPurpose,
-        destination: data.destination.trim(),
+        destination: resolvedDestination,
         departureDate: new Date(`${data.departureDate}T12:00:00`),
         departureTime: data.departureTime,
-        returnDate: new Date(`${data.returnDate}T12:00:00`),
-        returnTime: data.returnTime,
+        returnDate: new Date(`${resolvedReturnDate}T12:00:00`),
+        returnTime: resolvedReturnTime,
+        returnTimeUponCompletion: Boolean(data.returnTimeUponCompletion),
         passengerCount,
         passengerNames,
         requestedVehicleId: unitResolved.requestedVehicleId,
@@ -400,12 +464,21 @@ export async function submitRoRequestAction(input: RoNewRequestInput): Promise<{
         borrowedPlateNo: unitResolved.borrowedPlateNo,
         borrowedModel: unitResolved.borrowedModel,
         borrowedDriverName: unitResolved.borrowedDriverName,
-        travelOrderNo: data.isEmergency ? null : travelOrderNo,
+        documentType: docType,
+        travelOrderGroupId,
+        travelOrderNo: travelOrderNo || null,
+        issuanceDate: data.travelOrderDateIssued?.trim()
+          ? new Date(`${data.travelOrderDateIssued.trim()}T12:00:00`)
+          : null,
+        allowanceBasis:
+          data.allowanceBasis === "per_diems" ? "per_diem" : "official_time_only",
+        chargeTo: data.chargeTo?.trim() || options.officeName,
+        remarks: data.remarks?.trim() || null,
         approvalMode: data.approvalMode,
         isCivilianLending: false,
         officeHeadApprovedById: options.isOfficeHead ? session.id : null,
         officeHeadApprovedAt: options.isOfficeHead ? new Date() : null,
-        executiveApprovedByTitle: data.approvingAuthority || null,
+        executiveApprovedByTitle: resolvedApprovingAuthority,
         travelOrderFileId: data.travelOrderFileId || null,
         borrowedAgreementFileId: unitResolved.agreementFileId,
         borrowedOrcrFileId: unitResolved.orcrFileId,
@@ -450,7 +523,7 @@ export async function submitRoRequestAction(input: RoNewRequestInput): Promise<{
       vehicleSource: data.vehicleSource,
       poolProvision: data.poolProvision,
       isEmergency: data.isEmergency,
-      destination: data.destination.trim(),
+      destination: resolvedDestination,
       departureDate: formatDate(data.departureDate),
       vehicleSummary,
       driverSummary,

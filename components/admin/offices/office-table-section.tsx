@@ -34,9 +34,9 @@ export function OfficeTableSection({
         sortable: true,
         className: "w-[54%] sm:w-[50%]",
         cell: (item) => {
-          const cleanName = item.shortCode
-            ? item.officeName.replace(/\s*\([^)]+\)\s*$/, "").trim()
-            : item.officeName;
+          const cleanName = item.officeName
+            .replace(/(\s*\([^)]+\))+$/g, "")
+            .trim();
           return (
             <div className="flex items-center gap-2.5 min-w-0">
               {item.logoUrl ? (

@@ -181,25 +181,26 @@ export async function submitFollowUpTravelOrderAction(
   }
 
   const data = parsed.data;
+  const toLabel = (data.travelOrderNo || "").trim() || "Signed TO Attached";
 
   await db
     .update(schema.tripRequests)
     .set({
-      travelOrderNo: data.travelOrderNo,
+      travelOrderNo: toLabel,
       ...(data.travelOrderFileId ? { travelOrderFileId: data.travelOrderFileId } : {}),
     })
     .where(eq(schema.tripRequests.id, data.tripRequestId));
 
   await db
     .update(schema.tripTickets)
-    .set({ travelOrderNo: data.travelOrderNo })
+    .set({ travelOrderNo: toLabel })
     .where(eq(schema.tripTickets.tripRequestId, data.tripRequestId));
 
   revalidatePath("/trip-tickets");
   revalidatePath("/dashboard");
   return {
     success: true,
-    message: `Follow-Up Travel Order ${data.travelOrderNo} recorded cleanly.`,
+    message: "Signed Follow-Up Travel Order recorded cleanly.",
   };
 }
 
