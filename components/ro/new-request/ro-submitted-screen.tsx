@@ -1,31 +1,24 @@
 "use client";
 
-import { useState } from "react";
 import {
   ArrowLeft,
   Check,
   Eye,
   Info,
-  PaperPlaneTilt,
+  ListBullets,
   Plus,
 } from "@phosphor-icons/react/dist/ssr";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import type { RoSubmittedBatchSummary } from "@/types/ro.types";
 
 interface RoSubmittedScreenProps {
   summary: RoSubmittedBatchSummary;
   batchCount: number;
   maxConvoyUnitsCap?: number;
+  isOfficeHead?: boolean;
   isFinalizing: boolean;
   onRequestWithSameTo: () => void;
+  onViewRequestDetails: () => void;
   onBackToMyRequests: () => void;
 }
 
@@ -33,11 +26,12 @@ export function RoSubmittedScreen({
   summary,
   batchCount,
   maxConvoyUnitsCap = 5,
+  isOfficeHead = false,
   isFinalizing,
   onRequestWithSameTo,
+  onViewRequestDetails,
   onBackToMyRequests,
 }: RoSubmittedScreenProps) {
-  const [isDetailsOpen, setIsDetailsOpen] = useState(false);
   const isConvoyCapReached = batchCount >= maxConvoyUnitsCap;
 
   return (
@@ -86,18 +80,14 @@ export function RoSubmittedScreen({
             Request Submitted
           </h2>
           <p className="text-xs text-muted-foreground leading-relaxed">
-            Your travel requisition has been saved under{" "}
+            Saved under{" "}
             <strong className="text-primary font-mono font-bold">
               {summary.requestNumbers.join(", ")}
-            </strong>{" "}
-            linked to{" "}
-            <strong className="text-foreground font-mono">
-              {summary.travelOrderNo}
             </strong>
             .{" "}
             {batchCount > 1
-              ? `${batchCount} requests under this TO will reach PGSO together when you return to My Requests.`
-              : "Add another vehicle under this TO or click Back to My Requests to release it to PGSO."}
+              ? `All ${batchCount} requests are grouped together under this trip.`
+              : "Add another vehicle or open My Requests to track your submission."}
           </p>
         </div>
 
@@ -109,22 +99,17 @@ export function RoSubmittedScreen({
             </span>
           </div>
 
-          <div className="flex items-center justify-between py-2 gap-3">
-            <span className="text-muted-foreground font-medium">Travel Order Ref</span>
-            <span className="font-mono font-bold text-foreground text-right">
-              {summary.travelOrderNo}
-            </span>
-          </div>
-
           <div className="flex items-start justify-between py-2 gap-3">
             <span className="text-muted-foreground font-medium shrink-0">
               {summary.vehicleSource === "pool" && summary.poolProvision !== "driver"
                 ? "Requested Pool Specs"
                 : "Vehicle Unit/s"}
             </span>
-            <span className="font-semibold text-foreground text-right">
-              {summary.vehicleSummary.join(" + ")}
-            </span>
+            <div className="font-semibold text-foreground text-right space-y-0.5">
+              {summary.vehicleSummary.map((veh, idx) => (
+                <div key={`${veh}-${idx}`}>{veh}</div>
+              ))}
+            </div>
           </div>
 
           <div className="flex items-start justify-between py-2 gap-3">
@@ -170,9 +155,11 @@ export function RoSubmittedScreen({
             <p className="text-[11px] opacity-90">
               {summary.approvalMode === "paper"
                 ? summary.vehicleSource === "pool"
-                  ? "Click Send & Go to My Requests to release this request to PGSO, then bring your signed Travel Order to the PGSO Dispatch Counter so TTP can assign an available Pool vehicle and driver before printing your Trip Ticket & RIS."
-                  : "Click Send & Go to My Requests to forward this request to PGSO, then route your physical documents for Office Head and Governor / PA signatures so TTP can stamp and release your printable Trip Ticket & RIS."
-                : "Your request enters the digital endorsement queue (Office Head then Governor / PA). Once approved and stamped by PGSO TTP, printable Trip Ticket and RIS slips unlock in My Requests."}
+                  ? "Bring your signed Travel Order to the PGSO Dispatch Counter so TTP can confirm your Pool vehicle and driver before printing your Trip Ticket & RIS."
+                  : "Route your printed documents for Office Head and Governor / PA signatures, then bring them to PGSO TTP for stamping and RIS issuance."
+                : isOfficeHead
+                  ? "Endorsed by your office and routed directly to Governor / PA. Printable Trip Ticket and RIS unlock once approved by PGSO."
+                  : "Routed digitally to your Office Head, then Governor / PA. Printable Trip Ticket and RIS unlock once approved by PGSO."}
             </p>
           </div>
         </div>
@@ -180,11 +167,12 @@ export function RoSubmittedScreen({
         <div className="space-y-3 pt-0.5">
           <Button
             type="button"
-            onClick={() => setIsDetailsOpen(true)}
+            disabled={isFinalizing}
+            onClick={onViewRequestDetails}
             className="w-full h-10 bg-primary text-primary-foreground hover:bg-primary/90 text-xs font-bold gap-2 cursor-pointer"
           >
             <Eye className="size-4" />
-            <span>View Request Details</span>
+            <span>{isFinalizing ? "Opening..." : "View Request Details"}</span>
           </Button>
 
           <div className="relative flex items-center justify-center py-1">
@@ -225,62 +213,14 @@ export function RoSubmittedScreen({
               onClick={onBackToMyRequests}
               className="h-10 text-xs font-bold gap-2 cursor-pointer"
             >
-              <PaperPlaneTilt className="size-4 text-primary" />
+              <ListBullets className="size-4 text-primary" />
               <span>
-                {isFinalizing ? "Sending..." : "Send & Open My Requests"}
+                {isFinalizing ? "Opening..." : "Done — Go to My Requests"}
               </span>
             </Button>
           </div>
         </div>
       </div>
-
-      {/* Request Summary Preview Dialog */}
-      <Dialog open={isDetailsOpen} onOpenChange={setIsDetailsOpen}>
-        <DialogContent className="sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle className="text-base font-bold">
-              Requisition Batch Summary
-            </DialogTitle>
-            <DialogDescription className="text-xs">
-              Tracking Reference: {summary.requestNumbers.join(", ")} &bull;{" "}
-              {summary.travelOrderNo}
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-3 text-xs">
-            <div className="p-3 rounded-lg border border-border bg-muted/20 space-y-1">
-              <p className="font-bold text-foreground">Destination &amp; Schedule</p>
-              <p className="text-muted-foreground">
-                {summary.destination} &bull; {summary.departureDate}
-              </p>
-            </div>
-            <div className="p-3 rounded-lg border border-border bg-muted/20 space-y-1">
-              <p className="font-bold text-foreground">Vehicles &amp; Drivers</p>
-              {summary.vehicleSummary.map((v, i) => (
-                <p key={v + i} className="text-muted-foreground">
-                  Unit #{i + 1}: {v} — Driver: {summary.driverSummary[i] || "TBD"}
-                </p>
-              ))}
-            </div>
-            <div className="p-3 rounded-lg border border-border bg-muted/20 space-y-1">
-              <p className="font-bold text-foreground">Fuel Requisition</p>
-              <p className="text-muted-foreground">
-                Total Allocation: <strong className="text-foreground">{summary.fuelLabel}</strong> (
-                {summary.approvalMode === "paper" ? "Paper-Based Routing" : "Digital Approval"})
-              </p>
-            </div>
-          </div>
-          <DialogFooter>
-            <Button
-              type="button"
-              size="sm"
-              onClick={() => setIsDetailsOpen(false)}
-              className="text-xs font-bold cursor-pointer"
-            >
-              Close
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }

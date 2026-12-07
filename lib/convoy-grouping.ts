@@ -1,10 +1,14 @@
 const NON_GROUPABLE_TO = new Set([
   "",
-  "Pending TO",
-  "Follow-Up TO Due",
-  "No TO Ref",
-  "TO Attached",
-  "EMERGENCY-DISPATCH-PENDING",
+  "pending to",
+  "follow-up to due",
+  "no to ref",
+  "to attached",
+  "signed to attached",
+  "attached",
+  "emergency-dispatch-pending",
+  "n/a",
+  "none",
 ]);
 
 /**
@@ -12,7 +16,7 @@ const NON_GROUPABLE_TO = new Set([
  */
 export function getGroupableTravelOrderKey(toRef: string | null | undefined): string {
   const clean = (toRef || "").trim();
-  if (!clean || NON_GROUPABLE_TO.has(clean)) return "";
+  if (!clean || NON_GROUPABLE_TO.has(clean.toLowerCase())) return "";
   return clean.toUpperCase();
 }
 

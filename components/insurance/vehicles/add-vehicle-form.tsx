@@ -255,6 +255,7 @@ export function AddVehicleForm({
             ownershipType: initialVehicle.ownershipType || "pgcn_owned",
             odometerKm: String(initialVehicle.odometerKm ?? 0),
             fuelBalanceLiters: initialVehicle.fuelBalanceLiters || "0.0",
+            tankCapacityLiters: initialVehicle.tankCapacityLiters || "60.0",
             dateAcquired: initialVehicle.dateAcquired || initialToday,
             includeLtoRegistration: Boolean(existingReg),
             ltoRegistrationOrNo: existingReg?.registrationOrNo || "",
@@ -287,6 +288,7 @@ export function AddVehicleForm({
             ownershipType: "pgcn_owned",
             odometerKm: "0",
             fuelBalanceLiters: "0.0",
+            tankCapacityLiters: "60.0",
             dateAcquired: initialToday,
             includeLtoRegistration: true,
             ltoRegistrationOrNo: "",
@@ -495,6 +497,7 @@ export function AddVehicleForm({
       formData.append("ownershipType", data.ownershipType);
       formData.append("odometerKm", String(data.odometerKm));
       formData.append("fuelBalanceLiters", data.fuelBalanceLiters);
+      formData.append("tankCapacityLiters", data.tankCapacityLiters || "60.0");
       formData.append("dateAcquired", data.dateAcquired);
       if (isEdit) {
         formData.append("statusOverride", statusOverride);
@@ -712,6 +715,31 @@ export function AddVehicleForm({
                       {...field}
                       placeholder="e.g. 2GD-839102"
                       className="h-10 px-3 text-xs sm:text-sm uppercase font-mono tracking-wider"
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="tankCapacityLiters"
+              render={({ field }) => (
+                <FormItem className="space-y-1.5">
+                  <FormLabel className="text-xs font-semibold">
+                    Max Tank Capacity (Liters)
+                  </FormLabel>
+                  <FormControl>
+                    <Input
+                      type="number"
+                      step="0.5"
+                      min={1}
+                      max={1000}
+                      placeholder="e.g. 60.0"
+                      className="h-10 px-3 text-xs sm:text-sm font-mono"
+                      {...field}
+                      value={field.value ?? "60.0"}
                     />
                   </FormControl>
                   <FormMessage />
@@ -978,6 +1006,31 @@ export function AddVehicleForm({
                 </FormItem>
               )}
             />
+
+            <FormField
+              control={form.control}
+              name="tankCapacityLiters"
+              render={({ field }) => (
+                <FormItem className="space-y-1.5">
+                  <FormLabel className="text-xs font-semibold">
+                    Max Tank Capacity (Liters)
+                  </FormLabel>
+                  <FormControl>
+                    <Input
+                      type="number"
+                      step="0.5"
+                      min={1}
+                      max={1000}
+                      placeholder="e.g. 60.0"
+                      className="h-10 px-3 text-xs sm:text-sm font-mono"
+                      {...field}
+                      value={field.value ?? "60.0"}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
           </CardContent>
         </Card>
 
@@ -1178,6 +1231,31 @@ export function AddVehicleForm({
                       onChange={field.onChange}
                       placeholder="Select acquisition date"
                       className="h-10 text-xs sm:text-sm bg-background"
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="tankCapacityLiters"
+              render={({ field }) => (
+                <FormItem className="space-y-1.5">
+                  <FormLabel className="text-xs font-semibold">
+                    Max Tank Capacity (Liters)
+                  </FormLabel>
+                  <FormControl>
+                    <Input
+                      type="number"
+                      step="0.5"
+                      min={1}
+                      max={1000}
+                      placeholder="e.g. 60.0"
+                      className="h-10 px-3 text-xs sm:text-sm font-mono"
+                      {...field}
+                      value={field.value ?? "60.0"}
                     />
                   </FormControl>
                   <FormMessage />

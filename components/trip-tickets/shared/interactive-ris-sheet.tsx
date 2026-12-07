@@ -10,6 +10,8 @@ export interface RisSlipUnitItem {
   fuelType?: string;
   fuelLiters: string;
   onFuelLitersChange?: (val: string) => void;
+  onFuelFocus?: () => void;
+  onFuelBlur?: () => void;
   fuelError?: string;
   noFuelNeeded?: boolean;
   onNoFuelNeededChange?: (val: boolean) => void;
@@ -23,10 +25,23 @@ interface InteractiveRisSheetProps {
   destination: string;
   purpose: string;
   chargeTo?: string;
+  poNumber?: string;
+  onPoNumberChange?: (val: string) => void;
   remarks?: string;
   units: RisSlipUnitItem[];
   readOnly?: boolean;
   watermarkText?: string;
+  requestedByName?: string | null;
+  requestedByDesignation?: string | null;
+  requestedBySignatureUrl?: string | null;
+  isRequestedByDigitallySigned?: boolean;
+  requestedBySignedAtLabel?: string | null;
+  executiveSignatureUrl?: string | null;
+  executiveApprovedByName?: string | null;
+  executiveApprovedAtLabel?: string | null;
+  issuedBySignatureUrl?: string | null;
+  isIssuedByDigitallySigned?: boolean;
+  issuedBySignedAtLabel?: string | null;
 }
 
 /**
@@ -41,21 +56,54 @@ export function InteractiveRisSheet({
   destination,
   purpose,
   chargeTo,
+  poNumber = "",
+  onPoNumberChange,
   remarks = "",
   units,
   readOnly = false,
   watermarkText = "PREVIEW",
+  requestedByName = null,
+  requestedByDesignation = null,
+  requestedBySignatureUrl = null,
+  isRequestedByDigitallySigned = false,
+  requestedBySignedAtLabel = null,
+  executiveSignatureUrl = null,
+  executiveApprovedByName = null,
+  executiveApprovedAtLabel = null,
+  issuedBySignatureUrl = null,
+  isIssuedByDigitallySigned = false,
+  issuedBySignedAtLabel = null,
 }: InteractiveRisSheetProps) {
   const cleanOfficeCode = (chargeTo || officeCode || "PGSO").trim();
   const visibleUnits = units.slice(0, 2);
+  const cleanRequestedByName = (requestedByName || "")
+    .replace(/\s*\(Acting Head\)\s*$/i, "")
+    .trim();
+  const displayRequestedByName = cleanRequestedByName || "ENGR. EDEN F. BORJA";
+  const displayRequestedByDesignation =
+    requestedByDesignation ||
+    (requestedByName
+      ? /acting head/i.test(requestedByName)
+        ? "Acting Office Head (OIC)"
+        : /eden\s+f\.?\s+borja/i.test(cleanRequestedByName)
+          ? "Provincial General Services Officer"
+          : "Requisitioning Office Head"
+      : "Provincial General Services Officer");
+  const hasRequestedBySign = Boolean(
+    requestedBySignatureUrl || (isRequestedByDigitallySigned && cleanRequestedByName)
+  );
+  const hasExecutiveSign = Boolean(executiveSignatureUrl || executiveApprovedByName);
+  const isProvincialAdminSign = Boolean(
+    executiveApprovedByName &&
+      /administrator|by authority|\bpa\b|don eduardo/i.test(executiveApprovedByName)
+  );
+  const isGovernorDirect = hasExecutiveSign && !isProvincialAdminSign;
+  const hasIssuedBySign = Boolean(issuedBySignatureUrl || isIssuedByDigitallySigned);
 
   const renderSlip = (unit: RisSlipUnitItem) => (
-    <div
-      style={{ border: "1.5px solid #0f172a" }}
-      className="w-full flex flex-col bg-white"
-    >
+    <div className="w-full flex flex-col bg-white border-2 border-slate-900">
       {/* Compact Official Title Header (matching requsition and issue slip.jpg) */}
-      <div className="text-center py-2.5 px-4 border-b border-slate-900 leading-tight">
+      <div className="text-center py-2.5 print:py-1.5 px-4 border-b border-slate-900 leading-tight">
         <h3 className="text-base font-extrabold uppercase tracking-[0.1em] text-slate-900">
           REQUISITION AND ISSUE SLIP
         </h3>
@@ -65,30 +113,44 @@ export function InteractiveRisSheet({
       </div>
 
       {/* Metadata Grid */}
-      <table className="w-full border-collapse text-[11px] border-b border-slate-900">
+      <table className="w-full table-fixed border-collapse text-[11px] border-b border-slate-900">
         <tbody>
           <tr>
-            <td className="border-r border-b border-slate-900 px-2.5 py-1 w-[34%]">
+            <td className="border-r border-b border-slate-900 px-2 py-1 w-[28%] whitespace-nowrap">
               <span className="font-semibold">Division :</span>{" "}
-              <span className="text-slate-800">PGSO</span>
+              <span className="font-semibold text-slate-900">{cleanOfficeCode}</span>
+              {!readOnly && onPoNumberChange ? (
+                <>
+                  {" - "}
+                  <input
+                    type="text"
+                    value={poNumber}
+                    onChange={(e) => onPoNumberChange(e.target.value)}
+                    placeholder="PO No."
+                    className="w-20 border-b border-slate-500 bg-blue-50/40 focus:bg-white focus:outline-none px-1 text-[10px] font-mono text-slate-900"
+                  />
+                </>
+              ) : poNumber ? (
+                <span className="font-mono text-slate-800"> - {poNumber}</span>
+              ) : null}
             </td>
-            <td className="border-r border-b border-slate-900 px-2.5 py-1 w-[28%]">
+            <td className="border-r border-b border-slate-900 px-2 py-1 w-[27%] whitespace-nowrap">
               <span className="font-semibold">Responsibility Center :</span>{" "}
               <span className="font-bold text-slate-900">{cleanOfficeCode}</span>
             </td>
-            <td className="border-r border-b border-slate-900 px-2.5 py-1 w-[22%]">
+            <td className="border-r border-b border-slate-900 px-2 py-1 w-[25%] whitespace-nowrap">
               <span className="font-semibold">RIS No. :</span>{" "}
               <span className="italic font-semibold text-slate-800">
                 {unit.risNoLabel || "Pending PGSO"}
               </span>
             </td>
-            <td className="border-b border-slate-900 px-2.5 py-1 w-[16%]">
+            <td className="border-b border-slate-900 px-2 py-1 w-[20%] whitespace-nowrap">
               <span className="font-semibold">Date :</span>{" "}
               <span>{dateLabel || "—"}</span>
             </td>
           </tr>
           <tr>
-            <td className="border-r border-slate-900 px-2.5 py-1 truncate">
+            <td className="border-r border-slate-900 px-2 py-1 text-[10px] leading-tight truncate">
               <span className="font-semibold">Office :</span>{" "}
               <span className="font-medium text-slate-900">{officeName}</span>
             </td>
@@ -137,7 +199,7 @@ export function InteractiveRisSheet({
           </tr>
         </thead>
         <tbody>
-          <tr className="align-top" style={{ height: "165px" }}>
+          <tr className="align-top h-[136px] print:h-[108px]">
             {/* Stock No. */}
             <td className="border-r border-b border-slate-900 p-2 text-center">&nbsp;</td>
 
@@ -146,16 +208,13 @@ export function InteractiveRisSheet({
               {unit.noFuelNeeded ? "—" : "Ltrs."}
             </td>
 
-            {/* Description */}
+            {/* Description (Exact match: Fuel type + Plate No. only) */}
             <td className="border-r border-b border-slate-900 px-4 py-4">
-              <div className="space-y-3">
+              <div className="space-y-4">
                 <div className="text-center">
                   <p className="text-sm font-bold text-slate-900">
                     {unit.noFuelNeeded ? "No Fuel Requested" : unit.fuelType || "Diesel"}
                   </p>
-                  {unit.vehicleModel && (
-                    <p className="text-[10px] text-slate-600">{unit.vehicleModel}</p>
-                  )}
                 </div>
 
                 <div className="flex items-baseline gap-2 max-w-[260px] mx-auto pt-2">
@@ -164,13 +223,6 @@ export function InteractiveRisSheet({
                     {unit.plateNo || "TBD"}
                   </div>
                 </div>
-
-                <p className="text-center text-[10px] text-slate-600 truncate">
-                  Destination:{" "}
-                  <span className="font-semibold text-slate-900">
-                    {destination || "As Authorized"}
-                  </span>
-                </p>
               </div>
             </td>
 
@@ -191,6 +243,14 @@ export function InteractiveRisSheet({
                     max="5000"
                     value={unit.fuelLiters}
                     onChange={(e) => unit.onFuelLitersChange?.(e.target.value)}
+                    onFocus={() => unit.onFuelFocus?.()}
+                    onBlur={() => unit.onFuelBlur?.()}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        e.currentTarget.blur();
+                      }
+                    }}
                     placeholder="Qty *"
                     aria-invalid={Boolean(unit.fuelError)}
                     className={`w-full border rounded-[2px] h-8 px-2 text-center font-mono font-bold text-xs focus:outline-none focus:ring-2 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none ${
@@ -258,40 +318,152 @@ export function InteractiveRisSheet({
             <td className="border-r border-slate-900 px-2 text-left font-semibold">
               Signature
             </td>
-            <td className="border-r border-slate-900">&nbsp;</td>
-            <td className="border-r border-slate-900">&nbsp;</td>
-            <td className="border-r border-slate-900">&nbsp;</td>
+            <td className="border-r border-slate-900 px-1 align-bottom pb-0.5 relative overflow-visible">
+              {hasRequestedBySign ? (
+                requestedBySignatureUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={requestedBySignatureUrl}
+                    alt="Requested by digital signature"
+                    className="h-11 w-auto max-w-none object-contain pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-[62%] z-10"
+                  />
+                ) : (
+                  <span className="italic font-semibold text-[11px] text-primary leading-none block truncate">
+                    {cleanRequestedByName}
+                  </span>
+                )
+              ) : (
+                "\u00A0"
+              )}
+              {hasRequestedBySign && requestedBySignedAtLabel && (
+                <span className="block text-[9px] text-slate-600 leading-none relative z-0">
+                  {requestedBySignedAtLabel}
+                </span>
+              )}
+            </td>
+            <td className="border-r border-slate-900 px-1 align-bottom pb-0.5 relative overflow-visible">
+              {hasExecutiveSign && isGovernorDirect ? (
+                executiveSignatureUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={executiveSignatureUrl}
+                    alt="Executive digital signature"
+                    className="h-11 w-auto max-w-none object-contain pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-[62%] z-10"
+                  />
+                ) : (
+                  <span className="italic font-semibold text-[11px] text-primary leading-none block truncate">
+                    {executiveApprovedByName}
+                  </span>
+                )
+              ) : (
+                "\u00A0"
+              )}
+              {hasExecutiveSign && isGovernorDirect && executiveApprovedAtLabel && (
+                <span className="block text-[9px] text-slate-600 leading-none relative z-0">
+                  {executiveApprovedAtLabel}
+                </span>
+              )}
+            </td>
+            <td className="border-r border-slate-900 px-1 align-bottom pb-0.5 relative overflow-visible">
+              {hasIssuedBySign ? (
+                issuedBySignatureUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={issuedBySignatureUrl}
+                    alt="Issued by digital signature"
+                    className="h-11 w-auto max-w-none object-contain pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-[62%] z-10"
+                  />
+                ) : (
+                  <span className="italic font-semibold text-[11px] text-primary leading-none block truncate">
+                    Maricel G. Basquiñas
+                  </span>
+                )
+              ) : (
+                "\u00A0"
+              )}
+              {hasIssuedBySign && issuedBySignedAtLabel && (
+                <span className="block text-[9px] text-slate-600 leading-none relative z-0">
+                  {issuedBySignedAtLabel}
+                </span>
+              )}
+            </td>
             <td>&nbsp;</td>
           </tr>
-          <tr className="border-b border-slate-900 h-7">
+          <tr className="border-b border-slate-900 h-6">
             <td className="border-r border-slate-900 px-2 text-left font-semibold">
               Printed Name
             </td>
-            <td className="border-r border-slate-900 px-1.5 font-bold uppercase text-slate-900 truncate">
-              {unit.driverName || "Assigned Driver"}
+            <td className="border-r border-slate-900 px-1.5 font-bold uppercase text-slate-900">
+              {displayRequestedByName}
             </td>
             <td className="border-r border-slate-900 px-1.5 font-bold uppercase text-slate-900">
-              HEAD OF PGSO
+              RICARTE R. PADILLA
             </td>
-            <td className="border-r border-slate-900 px-1.5">&nbsp;</td>
+            <td className="border-r border-slate-900 px-1.5 font-bold uppercase text-slate-900">
+              MARICEL G. BASQUIÑAS
+            </td>
             <td className="px-1.5 font-bold uppercase text-slate-900 truncate">
               {unit.driverName || "Assigned Driver"}
             </td>
           </tr>
-          <tr className="h-7">
+          <tr className="border-b border-slate-900 h-6">
             <td className="border-r border-slate-900 px-2 text-left font-semibold">
               Designation
             </td>
             <td className="border-r border-slate-900 px-1.5 text-slate-700">
-              Driver / Requisitioning Officer
+              {displayRequestedByDesignation}
             </td>
             <td className="border-r border-slate-900 px-1.5 text-slate-700">
-              Provincial General Services Office
+              Governor
             </td>
             <td className="border-r border-slate-900 px-1.5 text-slate-700">
-              Gas Station / PGSO
+              SAO (Supply Officer IV)
             </td>
-            <td className="px-1.5 text-slate-700">Driver</td>
+            <td className="px-1.5 text-slate-700">Operator/Driver</td>
+          </tr>
+          <tr className="h-6">
+            <td rowSpan={3} className="border-r border-slate-900">&nbsp;</td>
+            <td rowSpan={3} className="border-r border-slate-900">&nbsp;</td>
+            <td className="border-r border-b border-slate-900 px-1.5 py-1 text-[9px] text-slate-700 text-center align-middle">
+              By: Authority of the Governor:
+            </td>
+            <td rowSpan={3} className="border-r border-slate-900">&nbsp;</td>
+            <td rowSpan={3}>&nbsp;</td>
+          </tr>
+          <tr className="h-7">
+            <td className="border-r border-b border-slate-900 px-1 align-bottom pb-0.5 relative overflow-visible">
+              {hasExecutiveSign && !isGovernorDirect ? (
+                executiveSignatureUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={executiveSignatureUrl}
+                    alt="Executive digital signature"
+                    className="h-11 w-auto max-w-none object-contain pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-[62%] z-10"
+                  />
+                ) : (
+                  <span className="italic font-semibold text-[11px] text-primary">
+                    {executiveApprovedByName}
+                  </span>
+                )
+              ) : (
+                "\u00A0"
+              )}
+              {hasExecutiveSign && !isGovernorDirect && executiveApprovedAtLabel && (
+                <span className="block text-[9px] text-slate-600 leading-none relative z-0">
+                  {executiveApprovedAtLabel}
+                </span>
+              )}
+            </td>
+          </tr>
+          <tr className="h-auto">
+            <td className="border-r border-slate-900 px-1.5 py-1 text-center leading-tight">
+              <p className="font-bold uppercase text-slate-900 text-[10px]">
+                DON EDUARDO S. PADILLA
+              </p>
+              <p className="text-[9px] text-slate-700">
+                Provincial Administrator
+              </p>
+            </td>
           </tr>
         </tbody>
       </table>
@@ -335,11 +507,9 @@ export function InteractiveRisSheet({
           style={{
             position: "absolute",
             top: "50%",
-            left: "32px",
-            right: "32px",
             transform: "translateY(-50%)",
           }}
-          className="z-10 flex items-center gap-2 select-none pointer-events-none"
+          className="left-8 right-8 print:left-4 print:right-4 z-10 flex items-center gap-2 select-none pointer-events-none"
         >
           <div className="flex-1 border-t border-dashed border-slate-400" />
           <span className="text-[9px] uppercase tracking-widest text-slate-400 font-medium bg-white px-2">
@@ -350,12 +520,12 @@ export function InteractiveRisSheet({
       )}
 
       {/* Exact 50% Top Half (608px) — Slip #1 vertically centered inside its own half */}
-      <div className="relative z-10 h-full px-8 flex items-center justify-center">
+      <div className="relative z-10 h-full px-8 print:px-4 flex items-center print:items-start print:pt-2 justify-center">
         {visibleUnits[0] && renderSlip(visibleUnits[0])}
       </div>
 
       {/* Exact 50% Bottom Half (608px) — Slip #2 vertically centered inside its own half (blank if only 1 slip) */}
-      <div className="relative z-10 h-full px-8 flex items-center justify-center">
+      <div className="relative z-10 h-full px-8 print:px-4 flex items-center justify-center">
         {visibleUnits[1] ? renderSlip(visibleUnits[1]) : null}
       </div>
     </div>

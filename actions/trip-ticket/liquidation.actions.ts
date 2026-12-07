@@ -11,8 +11,11 @@ import { isSinglePassLiquidation } from "@/lib/trip-liquidation-mode";
 import { toISODateOnly } from "./trip-ticket.helpers";
 import {
   liquidateTripTicketSchema,
+  returnLiquidationRevisionSchema,
   type LiquidateTripTicketInput,
+  type ReturnLiquidationRevisionInput,
 } from "@/schemas/trip-ticket.schema";
+import { LIQUIDATION_REVISION_PREFIX } from "@/lib/deficiency-issues";
 
 const completeTripInputSchema = z.object({
   tripTicketId: z.number().int().positive({ message: "Invalid trip ticket ID." }),
@@ -118,6 +121,20 @@ export async function liquidateTripTicketAction(input: LiquidateTripTicketInput)
       })
     : true;
 
+  // Non-PGSO offices: TTP/Admin cannot submit liquidation until the office's RO submits first
+  if (!isSinglePassTrip && (session.role === "ttp" || session.role === "admin")) {
+    const [existingRoLiq] = await db
+      .select({ id: schema.tripLiquidations.id })
+      .from(schema.tripLiquidations)
+      .where(eq(schema.tripLiquidations.tripTicketId, tt.id));
+    if (!existingRoLiq) {
+      return {
+        success: false,
+        error: "Awaiting Requesting Office (RO) initial liquidation submission before PGSO audit.",
+      };
+    }
+  }
+
   // Verify RO users only liquidate trips owned by their own office
   if (session.role === "ro" && tt.tripRequestId) {
     const [req] = await db
@@ -141,8 +158,8 @@ export async function liquidateTripTicketAction(input: LiquidateTripTicketInput)
     }
   }
 
-  // Enforce Follow-Up Travel Order lock for urgent/emergency dispatches skipped without TO
-  if (tt.tripRequestId) {
+  // Enforce Follow-Up Travel Order lock ONLY when PGSO/TTP closes liquidation (RO may submit first)
+  if (session.role !== "ro" && tt.tripRequestId) {
     const [req] = await db
       .select()
       .from(schema.tripRequests)
@@ -150,7 +167,10 @@ export async function liquidateTripTicketAction(input: LiquidateTripTicketInput)
     const effectiveTo = (tt.travelOrderNo || req?.travelOrderNo || "").trim();
     if (
       req?.isEmergency &&
-      (!effectiveTo || effectiveTo === "EMERGENCY-DISPATCH-PENDING")
+      (!effectiveTo ||
+        effectiveTo === "EMERGENCY-DISPATCH-PENDING" ||
+        effectiveTo === "FOLLOW-UP TO DUE" ||
+        !req.travelOrderFileId)
     ) {
       return {
         success: false,
@@ -163,14 +183,33 @@ export async function liquidateTripTicketAction(input: LiquidateTripTicketInput)
   const effectivePhysicalFileId =
     data.physicalTicketFileId !== undefined
       ? data.physicalTicketFileId
-      : tt.physicalTicketFileId ?? null;
+      : tt.physicalTicketFileId ?? tt.tripTicketFileId ?? null;
 
   if (session.role === "ro" && !effectivePhysicalFileId) {
     return {
       success: false,
       error:
-        "Signed Physical Trip Ticket Required: Attach a photo or scan of the signed physical Trip Ticket before submitting liquidation.",
+        "Signed Physical Trip Ticket Required: Attach a photo or scan of the signed physical Trip Ticket in Physical Documents Cross-Check before submitting liquidation.",
     };
+  }
+
+  if (session.role === "ro" && !tt.risFileId && !modeReq?.risFileId) {
+    const [checkRis] = await db
+      .select({
+        netIssuedLiters: schema.risIssuances.netIssuedLiters,
+        allocatedLiters: schema.risIssuances.allocatedLiters,
+      })
+      .from(schema.risIssuances)
+      .where(eq(schema.risIssuances.tripTicketId, tt.id));
+    const checkRisLiters =
+      parseFloat(checkRis?.netIssuedLiters || checkRis?.allocatedLiters || "0") || 0;
+    if (checkRisLiters > 0) {
+      return {
+        success: false,
+        error:
+          "Signed Physical RIS Required: Attach a photo or scan of the signed RIS in Physical Documents Cross-Check before submitting liquidation.",
+      };
+    }
   }
 
   const hasSignedCopyForPgso = Boolean(
@@ -388,6 +427,15 @@ export async function liquidateTripTicketAction(input: LiquidateTripTicketInput)
     discrepancyNote,
     duplicateCopyNote,
     pgsoAuditReasonNote,
+    data.poNumber?.trim()
+      ? `[PO NUMBER: ${data.poNumber.trim()}]`
+      : null,
+    data.fuelStationName?.trim()
+      ? `[FUEL STATION: ${data.fuelStationName.trim()}]`
+      : null,
+    data.hasLostFuelReceipt && data.lostFuelReceiptRemarks?.trim()
+      ? `[LOST FUEL RECEIPT JUSTIFICATION: ${data.lostFuelReceiptRemarks.trim()}]`
+      : null,
     cleanedUserRemarks,
   ]
     .filter(Boolean)
@@ -525,13 +573,26 @@ export async function liquidateTripTicketAction(input: LiquidateTripTicketInput)
       })
       .where(eq(schema.tripTickets.id, data.tripTicketId));
 
+    // Clear any prior Liquidation Revision flag once RO resubmits
+    if (tt.tripRequestId && modeReq?.deficiencyReason?.startsWith(LIQUIDATION_REVISION_PREFIX)) {
+      await db
+        .update(schema.tripRequests)
+        .set({
+          deficiencyReason: null,
+          deficiencyRemarks: null,
+        })
+        .where(eq(schema.tripRequests.id, tt.tripRequestId));
+    }
+
     if (tt.tripRequestId) {
       await logTripRequestActivity({
         tripRequestId: tt.tripRequestId,
         actionType: "updated",
         actorName: session.fullName,
         actorRole: "Requesting Office",
-        summary: "RO Liquidation Submitted to PGSO",
+        summary: modeReq?.deficiencyReason?.startsWith(LIQUIDATION_REVISION_PREFIX)
+          ? "RO Resubmitted Revised Liquidation to PGSO"
+          : "RO Liquidation Submitted to PGSO",
         note: [
           `${distance} km reported`,
           `${data.actualFuelConsumedLiters} L fuel consumed`,
@@ -774,7 +835,10 @@ export async function cancelTripTicketAction(tripTicketId: number, reason: strin
     const effectiveTo = (tt.travelOrderNo || req?.travelOrderNo || "").trim();
     if (
       req?.isEmergency &&
-      (!effectiveTo || effectiveTo === "EMERGENCY-DISPATCH-PENDING")
+      (!effectiveTo ||
+        effectiveTo === "EMERGENCY-DISPATCH-PENDING" ||
+        effectiveTo === "FOLLOW-UP TO DUE" ||
+        !req.travelOrderFileId)
     ) {
       return {
         success: false,
@@ -784,14 +848,50 @@ export async function cancelTripTicketAction(tripTicketId: number, reason: strin
     }
   }
 
+  if (
+    tt.status === "in_transit" ||
+    tt.status === "completed_awaiting_liquidation" ||
+    tt.status === "liquidated_closed"
+  ) {
+    return {
+      success: false,
+      error:
+        "This trip ticket is already in transit, completed, or liquidated and cannot be cancelled.",
+    };
+  }
+
+  const [existingRis] = await db
+    .select({ id: schema.risIssuances.id, risNumber: schema.risIssuances.risNumber })
+    .from(schema.risIssuances)
+    .where(eq(schema.risIssuances.tripTicketId, tt.id));
+  const hasIssuedRis = Boolean(existingRis);
+
   await db
     .update(schema.tripTickets)
     .set({
-      status: "cancelled_pre_issuance",
+      status: hasIssuedRis ? "voided_post_issuance" : "cancelled_pre_issuance",
       cancellationReason: reason,
       cancelledAt: new Date(),
     })
     .where(eq(schema.tripTickets.id, tripTicketId));
+
+  if (tt.tripRequestId) {
+    await db
+      .update(schema.tripRequests)
+      .set({ status: "cancelled" })
+      .where(eq(schema.tripRequests.id, tt.tripRequestId));
+
+    await logTripRequestActivity({
+      tripRequestId: tt.tripRequestId,
+      actionType: "cancelled",
+      actorName: session.fullName,
+      actorRole: session.role === "admin" ? "PGSO Admin" : "PGSO TTP",
+      summary: hasIssuedRis
+        ? `Trip & RIS Voided by PGSO (${existingRis.risNumber})`
+        : "Trip Ticket Cancelled by PGSO",
+      note: reason,
+    });
+  }
 
   await releaseTicketDriversToStandby(tt.driverId, tt.relayDriverId);
 
@@ -802,6 +902,117 @@ export async function cancelTripTicketAction(tripTicketId: number, reason: strin
   revalidatePath("/drivers");
   return {
     success: true,
-    message: `Trip ticket ${tt.tripTicketNumber} cancelled with control number retained for COA audit.`,
+    message: hasIssuedRis
+      ? `Trip ticket ${tt.tripTicketNumber} and ${existingRis.risNumber} voided (post-issuance) with control numbers retained for COA audit.`
+      : `Trip ticket ${tt.tripTicketNumber} cancelled (pre-issuance) with control number retained for COA audit.`,
+  };
+}
+
+/**
+ * Returns an RO-submitted post-trip liquidation back to the Requesting Office
+ * for revision (non-PGSO trips only). Preserves RO's existing inputs so they
+ * only need to fix the flagged areas and resubmit.
+ */
+export async function returnLiquidationRevisionAction(
+  input: ReturnLiquidationRevisionInput
+): Promise<{ success: boolean; message?: string; error?: string }> {
+  const session = await getSession();
+  if (!session || (session.role !== "ttp" && session.role !== "admin")) {
+    return { success: false, error: "Unauthorized." };
+  }
+
+  const parsed = returnLiquidationRevisionSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      success: false,
+      error: parsed.error.issues[0]?.message || "Invalid revision notice details.",
+    };
+  }
+
+  const { tripTicketId, reasonCategory, feedbackRemarks } = parsed.data;
+
+  const [tt] = await db
+    .select()
+    .from(schema.tripTickets)
+    .where(eq(schema.tripTickets.id, tripTicketId));
+
+  if (!tt) {
+    return { success: false, error: "Trip ticket not found." };
+  }
+  if (tt.status === "liquidated_closed") {
+    return {
+      success: false,
+      error: "Cannot return a liquidation that has already been finalized and closed.",
+    };
+  }
+  if (!tt.tripRequestId) {
+    return { success: false, error: "Linked trip request not found." };
+  }
+
+  const [req] = await db
+    .select()
+    .from(schema.tripRequests)
+    .where(eq(schema.tripRequests.id, tt.tripRequestId));
+
+  if (!req) {
+    return { success: false, error: "Linked trip request not found." };
+  }
+
+  if (
+    isSinglePassLiquidation({
+      requestingOffice: req.requestingOffice,
+      isCivilianLending: req.isCivilianLending,
+    })
+  ) {
+    return {
+      success: false,
+      error: "Single-pass PGSO and Civilian Lending trips cannot be returned to a separate Requesting Office.",
+    };
+  }
+
+  const [existingLiq] = await db
+    .select({ id: schema.tripLiquidations.id })
+    .from(schema.tripLiquidations)
+    .where(eq(schema.tripLiquidations.tripTicketId, tt.id));
+
+  if (!existingLiq) {
+    return {
+      success: false,
+      error: "No RO liquidation has been submitted yet for this trip ticket.",
+    };
+  }
+
+  const formattedReason = `${LIQUIDATION_REVISION_PREFIX} ${reasonCategory}`;
+
+  await db
+    .update(schema.tripRequests)
+    .set({
+      deficiencyReason: formattedReason,
+      deficiencyRemarks: feedbackRemarks,
+    })
+    .where(eq(schema.tripRequests.id, req.id));
+
+  await logTripRequestActivity({
+    tripRequestId: req.id,
+    actionType: "returned",
+    actorName: session.fullName || "PGSO TTP",
+    actorRole: session.role.toUpperCase(),
+    summary: "Liquidation Returned to RO for Revision",
+    note: `${reasonCategory} • ${feedbackRemarks}`,
+  });
+
+  revalidatePath("/trip-tickets");
+  revalidatePath("/dashboard");
+  revalidatePath("/ro/requests");
+  if (tt.tripTicketNumber) {
+    revalidatePath(`/trip-tickets/${encodeURIComponent(tt.tripTicketNumber)}`);
+    revalidatePath(`/trip-tickets/liquidate/${encodeURIComponent(tt.tripTicketNumber)}`);
+    revalidatePath(`/ro/requests/${encodeURIComponent(tt.tripTicketNumber)}`);
+    revalidatePath(`/ro/liquidate/${encodeURIComponent(tt.tripTicketNumber)}`);
+  }
+
+  return {
+    success: true,
+    message: `Liquidation for ${tt.tripTicketNumber} returned to ${req.requestingOffice} for revision.`,
   };
 }

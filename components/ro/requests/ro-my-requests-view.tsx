@@ -84,15 +84,18 @@ export function RoMyRequestsView({ data }: RoMyRequestsViewProps) {
   const viewedSet = useMemo(() => new Set(viewedIds), [viewedIds]);
 
   const getRowSeenKey = (item: RoRequestRecord) =>
-    `ro-${item.requestId}-${item.filterBucket}`;
+    `ro-${item.requestId}-${item.requestStatus}-${item.ticketStatus || "none"}`;
 
   const isRowUnread = useCallback(
     (item: RoRequestRecord) => {
-      const needsAttention =
+      const hasUpdate =
         item.filterBucket === "for_revision" ||
         item.filterBucket === "for_liquidation" ||
-        (item.filterBucket === "approved" && item.canPrint);
-      return needsAttention && !viewedSet.has(`ro-${item.requestId}-${item.filterBucket}`);
+        item.filterBucket === "approved" ||
+        item.filterBucket === "liquidated" ||
+        item.requestStatus === "pending_executive" ||
+        (item.requestStatus === "pending_dispatch" && item.approvalMode === "digital");
+      return hasUpdate && !viewedSet.has(getRowSeenKey(item));
     },
     [viewedSet]
   );
@@ -101,7 +104,7 @@ export function RoMyRequestsView({ data }: RoMyRequestsViewProps) {
     () =>
       data.requests
         .filter((item) => isRowUnread(item))
-        .map((item) => `ro-${item.requestId}-${item.filterBucket}`),
+        .map((item) => getRowSeenKey(item)),
     [data.requests, isRowUnread]
   );
 
@@ -129,7 +132,7 @@ export function RoMyRequestsView({ data }: RoMyRequestsViewProps) {
       {
         label: "Pending Clearance",
         value: String(data.kpis.pendingCount),
-        description: "Office Head, Governor / PA, or PGSO queue",
+        description: "Awaiting Head, GO/PA, or PGSO",
         icon: Clock,
         active: activeTab === "pending",
         onClick: () => setActiveTab("pending"),
@@ -365,13 +368,12 @@ export function RoMyRequestsView({ data }: RoMyRequestsViewProps) {
       },
     ];
 
-    if (item.canEdit) {
+    if (item.canEdit && item.needsRevision) {
       actions.push({
         id: "edit-resubmit",
-        label: item.needsRevision ? "Edit & Resubmit Request" : "Edit Request Details",
-        description: item.needsRevision
-          ? "Jump directly to the flagged section on the request form to fix and resubmit"
-          : "Open the request form to update itinerary, vehicle, or fuel details",
+        label: "Edit & Resubmit Request",
+        description:
+          "Jump directly to the flagged section on the request form to fix and resubmit",
         icon: PencilSimple,
         onClick: (row) => {
           router.push(`/ro/requests/new?edit=${encodeURIComponent(row.requestNumber)}`);
@@ -455,8 +457,7 @@ export function RoMyRequestsView({ data }: RoMyRequestsViewProps) {
             My Requests
           </h1>
           <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-            Track, manage, and print trip ticket and fuel requests submitted by{" "}
-            {data.officeName}.
+            Track, manage, and print trip requests for {data.officeShort}.
           </p>
         </div>
 

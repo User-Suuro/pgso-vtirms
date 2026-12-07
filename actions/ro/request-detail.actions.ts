@@ -5,7 +5,9 @@ import { desc, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { formatDate } from "@/lib/format-date";
+import { getOfficeShortcut } from "@/lib/format-office";
 import { getEncryptedFileUrl } from "@/lib/file-security";
+import { getGroupableTravelOrderKey } from "@/lib/convoy-grouping";
 import { evaluateUnitAndDriverReadiness } from "@/lib/fleet-readiness";
 import { parseDeficiencyIssues } from "@/lib/deficiency-issues";
 import {
@@ -97,7 +99,7 @@ export async function getRoRequestDetailByIdentifierAction(
     )
   );
 
-  const [drv, regRows, insRows, approverRows, activityLogs] = await Promise.all([
+  const [drv, regRows, insRows, approverRows, activityLogs, stopRows] = await Promise.all([
     targetDriverId
       ? db
           .select()
@@ -123,6 +125,13 @@ export async function getRoRequestDetailByIdentifierAction(
       ? db.select().from(schema.users).where(inArray(schema.users.id, approverIds))
       : Promise.resolve([]),
     getTripRequestActivityLogs(req.id),
+    linkedTt?.tt.id
+      ? db
+          .select()
+          .from(schema.itineraryStops)
+          .where(eq(schema.itineraryStops.tripTicketId, linkedTt.tt.id))
+          .orderBy(schema.itineraryStops.id)
+      : Promise.resolve([]),
   ]);
 
   const approverMap = new Map(approverRows.map((u) => [u.id, u]));
@@ -205,6 +214,15 @@ export async function getRoRequestDetailByIdentifierAction(
   const isReturnedByPgso =
     req.status === "deficiency_flagged" && !isReturnedByHead && !isReturnedByGo;
 
+  const isPaperHeadVerified =
+    req.approvalMode === "paper" &&
+    (Boolean(linkedTt?.tt) ||
+      Boolean(linkedTt?.tt.signedCopyReceivedAt) ||
+      req.status === "pending_dispatch" ||
+      req.status === "approved" ||
+      req.status === "dispatched" ||
+      req.status === "liquidated");
+
   const timeline: RoRequestDetailViewData["timeline"] = [
     {
       label: "Staff Submitted",
@@ -215,16 +233,19 @@ export async function getRoRequestDetailByIdentifierAction(
       label: "Office Head Sign-Off",
       detail: req.officeHeadApprovedAt
         ? `Endorsed${officeHeadApproverName ? ` by ${officeHeadApproverName}` : ""} on ${formatDate(req.officeHeadApprovedAt)}`
-        : isReturnedByHead
-          ? `Returned by Head: ${req.deficiencyRemarks || "Correction needed"}`
-          : "Pending Department Head / Acting Head review",
-      tone: req.officeHeadApprovedAt
-        ? "done"
-        : isReturnedByHead
-          ? "error"
-          : req.status === "pending_office_head"
-            ? "active"
-            : "pending",
+        : isPaperHeadVerified
+          ? "Wet-ink paper signature verified on dispatch"
+          : isReturnedByHead
+            ? `Returned by Head: ${req.deficiencyRemarks || "Correction needed"}`
+            : "Pending Department Head / Acting Head review",
+      tone:
+        req.officeHeadApprovedAt || isPaperHeadVerified
+          ? "done"
+          : isReturnedByHead
+            ? "error"
+            : req.status === "pending_office_head"
+              ? "active"
+              : "pending",
     },
     {
       label: "Executive Sign-Off",
@@ -286,6 +307,30 @@ export async function getRoRequestDetailByIdentifierAction(
         req.travelOrderNo === "EMERGENCY-DISPATCH-PENDING")
   );
 
+  const groupKey = getGroupableTravelOrderKey(
+    match.travelOrderGroupId || match.travelOrderNo
+  );
+  const convoySiblings = groupKey
+    ? requestsData.requests.filter(
+        (r) =>
+          getGroupableTravelOrderKey(r.travelOrderGroupId || r.travelOrderNo) ===
+          groupKey
+      )
+    : [];
+  const convoyUnits: RoRequestDetailViewData["convoyUnits"] =
+    convoySiblings.length > 1
+      ? convoySiblings.map((sib) => ({
+          id: String(sib.id),
+          identifier: sib.identifier,
+          vehicleLabel: sib.vehicleLabel,
+          driverLabel: sib.driverLabel,
+          statusLabel: sib.statusLabel,
+          statusTone: sib.statusTone,
+          isCurrent: sib.requestId === match.requestId,
+          href: `/ro/requests/${encodeURIComponent(sib.identifier)}`,
+        }))
+      : [];
+
   return {
     ...match,
     officeName,
@@ -304,7 +349,15 @@ export async function getRoRequestDetailByIdentifierAction(
     approvingAuthorityTitle: req.executiveApprovedByTitle || null,
     officeHeadApproverName,
     officeHeadApproverRole,
+    officeHeadSignatureUrl:
+      req.approvalMode === "digital" && headUser?.signatureImageId
+        ? getEncryptedFileUrl(headUser.signatureImageId, { scope: "trip_ticket_doc" })
+        : null,
     executiveApproverName,
+    executiveSignatureUrl:
+      req.approvalMode === "digital" && execUser?.signatureImageId
+        ? getEncryptedFileUrl(execUser.signatureImageId, { scope: "trip_ticket_doc" })
+        : null,
     ttpDispatchedByName,
     officeHeadApprovedAtLabel: req.officeHeadApprovedAt
       ? formatDate(req.officeHeadApprovedAt)
@@ -323,9 +376,78 @@ export async function getRoRequestDetailByIdentifierAction(
     driverValidityLabel,
     driverValidityTone,
     travelOrderFileUrl: toUrl,
+    signedTtFileUrl: getEncryptedFileUrl(
+      req.tripTicketFileId ||
+        linkedTt?.tt.tripTicketFileId ||
+        linkedTt?.tt.physicalTicketFileId,
+      { scope: "trip_ticket_doc" }
+    ),
+    signedRisFileUrl: getEncryptedFileUrl(
+      req.risFileId || linkedTt?.tt.risFileId,
+      { scope: "trip_ticket_doc" }
+    ),
+    vehiclePlateNo: veh?.plateNo || req.borrowedPlateNo || null,
+    vehicleBrandModel: veh
+      ? `${veh.brand} ${veh.model}`.trim()
+      : req.borrowedModel || null,
+    vehicleIsInsured: Boolean(
+      insRows[0]?.expiryDate && new Date(insRows[0].expiryDate).getTime() >= Date.now()
+    ),
+    vehicleIsRegistered: Boolean(
+      regRows[0]?.expiryDate && new Date(regRows[0].expiryDate).getTime() >= Date.now()
+    ),
+    vehicleOdometerKm: veh?.odometerKm ?? null,
+    vehicleTankBalanceLiters: veh?.fuelBalanceLiters ?? null,
+    vehicleOfficeCode: veh?.assignedOffice
+      ? getOfficeShortcut(veh.assignedOffice)
+      : req.borrowedPlateNo
+        ? "Borrowed"
+        : null,
+    driverLicenseNo: drv?.licenseNo || null,
+    driverOfficeCode: drv?.capitolOffice
+      ? getOfficeShortcut(drv.capitolOffice)
+      : req.borrowedDriverName
+        ? "External"
+        : null,
+    fuelType:
+      linkedTt?.ris?.fuelType ||
+      req.fuelType ||
+      veh?.fuelType ||
+      "diesel",
+    risSequenceNo: linkedTt?.ris?.risSequenceNo ?? null,
+    risDepotSource: linkedTt?.ris?.depotSource ?? null,
+    risIssuedAtLabel: linkedTt?.ris?.issuedAt
+      ? formatDate(linkedTt.ris.issuedAt)
+      : null,
+    chargeTo: req.chargeTo || linkedTt?.tt.chargeTo || officeShort,
     attachments,
     timeline,
     activityLogs,
+    itineraryStops: stopRows.map((s) => ({
+      travelDateTime: [
+        s.tripDate ? String(s.tripDate).slice(0, 10) : "",
+        (s.departureTime || "").trim(),
+      ]
+        .filter(Boolean)
+        .join(" "),
+      origin: (s.fromPlace || "").trim(),
+      destination: (s.toPlace || "").trim(),
+      distanceKm: Number(s.kmsTravelled || 0),
+    })),
+    liquidationPreview: linkedTt?.liq
+      ? {
+          startingOdometer: linkedTt.liq.startingOdometer,
+          endingOdometer: linkedTt.liq.endingOdometer,
+          totalDistanceKm: Math.max(
+            0,
+            linkedTt.liq.endingOdometer - linkedTt.liq.startingOdometer
+          ),
+          actualFuelConsumedLiters: linkedTt.liq.actualFuelConsumedLiters || "0",
+          fuelCost: linkedTt.liq.fuelCost || null,
+          remarks: linkedTt.liq.remarks || null,
+        }
+      : null,
+    convoyUnits,
   };
 }
 
@@ -360,12 +482,7 @@ export async function getRoRequestEditPayloadAction(
     req.requestingOffice.toLowerCase() === officeName.toLowerCase();
   if (!sameOffice) return null;
 
-  if (
-    req.status === "dispatched" ||
-    req.status === "completed" ||
-    req.status === "liquidated" ||
-    req.status === "cancelled"
-  ) {
+  if (req.status !== "deficiency_flagged") {
     return null;
   }
 
@@ -444,13 +561,13 @@ export async function getRoRequestEditPayloadAction(
       : "own";
 
   const poolProvision: RoNewRequestInput["poolProvision"] =
-    vehicleSource === "pool" && req.requestedVehicleId
-      ? "driver"
-      : vehicleSource === "pool" && req.requestedDriverId
-        ? "vehicle"
-        : "both";
+    vehicleSource === "pool"
+      ? "both"
+      : "both";
 
-  const fuelStr = String(parseFloat(req.estimatedFuelLiters || "20") || 20);
+  const parsedFuel = parseFloat(req.estimatedFuelLiters || "0");
+  const isNoFuel = !Number.isFinite(parsedFuel) || parsedFuel <= 0;
+  const fuelStr = isNoFuel ? "0" : String(parsedFuel);
   const defaultVehId = options.officeVehicles[0]?.id ?? 0;
   const defaultDrvId = options.officeDrivers[0]?.id ?? 0;
 
@@ -463,11 +580,18 @@ export async function getRoRequestEditPayloadAction(
   }
 
   const values: RoNewRequestInput = {
+    documentType:
+      req.documentType === "project_proposal" || req.documentType === "request_letter"
+        ? req.documentType
+        : "travel_order",
     isEmergency: Boolean(req.isEmergency),
     urgentReason,
     travelOrderNo:
       req.travelOrderNo === "FOLLOW-UP TO DUE" ? "" : req.travelOrderNo || "",
-    travelOrderDateIssued: toIsoDateOnly(req.createdAt) || toIsoDateOnly(new Date()),
+    travelOrderDateIssued:
+      toIsoDateOnly(req.issuanceDate) ||
+      toIsoDateOnly(req.createdAt) ||
+      toIsoDateOnly(new Date()),
     approvingAuthority:
       req.executiveApprovedByTitle ||
       "Don Eduardo S. Padilla (Provincial Administrator / By Authority)",
@@ -482,10 +606,14 @@ export async function getRoRequestEditPayloadAction(
     departureTime: req.departureTime || "07:30",
     returnDate: toIsoDateOnly(req.returnDate),
     returnTime: req.returnTime || "17:00",
-    allowanceBasis: "official_time",
+    returnTimeUponCompletion: Boolean(req.returnTimeUponCompletion),
+    allowanceBasis:
+      req.allowanceBasis === "per_diem" ? "per_diems" : "official_time",
+    chargeTo: req.chargeTo || options.officeShort || options.officeName,
+    remarks: req.remarks || "",
     vehicleSource,
     poolProvision,
-    poolReason: poolReason || cleanPurpose,
+    poolReason: poolReason || "",
     poolTerrain,
     ownUnits: [
       {
@@ -493,6 +621,7 @@ export async function getRoRequestEditPayloadAction(
         driverId: req.requestedDriverId ?? defaultDrvId,
         relayDriverId: null,
         fuelLiters: fuelStr,
+        noFuelNeeded: isNoFuel,
       },
     ],
     poolUnits: [
@@ -500,15 +629,10 @@ export async function getRoRequestEditPayloadAction(
         seaterCount: 8,
         preferredVehicleType: "Passenger Van (12-15 Seaters • HiAce)",
         cargoSpecs: "",
-        vehicleId:
-          poolProvision === "driver"
-            ? req.requestedVehicleId ?? defaultVehId
-            : defaultVehId || null,
-        driverId:
-          poolProvision === "vehicle"
-            ? req.requestedDriverId ?? defaultDrvId
-            : defaultDrvId || null,
+        vehicleId: req.requestedVehicleId ?? (defaultVehId || null),
+        driverId: req.requestedDriverId ?? (defaultDrvId || null),
         fuelLiters: fuelStr,
+        noFuelNeeded: isNoFuel,
       },
     ],
     borrowedUnits: [
@@ -525,6 +649,7 @@ export async function getRoRequestEditPayloadAction(
         orcrFileId: req.borrowedOrcrFileId || null,
         driverLicenseFileId: req.borrowedDriverLicenseFileId || null,
         fuelLiters: fuelStr,
+        noFuelNeeded: isNoFuel,
       },
     ],
     approvalMode: req.approvalMode,
@@ -590,20 +715,10 @@ export async function resubmitRoFullRequestAction(
     };
   }
 
-  if (
-    req.status === "dispatched" ||
-    req.status === "completed" ||
-    req.status === "liquidated" ||
-    req.status === "cancelled" ||
-    (req.approvalMode === "digital" &&
-      (req.status === "pending_executive" || req.status === "pending_dispatch"))
-  ) {
+  if (req.status !== "deficiency_flagged") {
     return {
       success: false as const,
-      error:
-        req.status === "pending_executive" || req.status === "pending_dispatch"
-          ? "Digitally endorsed requests cannot be edited while awaiting GO / PGSO unless returned for revision."
-          : "This request has already been dispatched or closed and cannot be edited.",
+      error: "Submitted requests cannot be edited unless returned for revision.",
     };
   }
 
@@ -628,7 +743,7 @@ export async function resubmitRoFullRequestAction(
     officeHeadApprovedAt: req.officeHeadApprovedAt,
     executiveApprovedAt: req.executiveApprovedAt,
   };
-  let nextStatus = req.status;
+  let nextStatus: typeof schema.tripRequests.$inferSelect.status = req.status;
   if (req.status === "deficiency_flagged") {
     if (data.approvalMode === "paper") {
       nextStatus = "pending_dispatch";
@@ -794,6 +909,8 @@ export async function resubmitRoFullRequestAction(
       borrowedDriverLicenseFileId: unitResolved.driverLicenseFileId,
       estimatedFuelLiters: (parseFloat(unitResolved.unitFuelLiters) || 0).toFixed(1),
       fuelType: unitResolved.unitFuelType,
+      chargeTo: data.chargeTo?.trim() || null,
+      remarks: data.remarks?.trim() || null,
       isEmergency: data.isEmergency,
       status: nextStatus,
       ...(req.status === "deficiency_flagged"

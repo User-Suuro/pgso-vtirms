@@ -97,12 +97,14 @@ export function GoApproveSignModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="text-base font-bold">
             {item.isCivilianLending
               ? "Verify GO Endorsement Memo"
-              : "Sign Executive RIS Approval"}
+              : item.fuelLiters > 0
+                ? "Approve & Sign RIS"
+                : "Approve Trip Dispatch"}
           </DialogTitle>
           <DialogDescription className="text-xs font-mono text-primary">
             {item.identifier} &bull; {item.officeShort}
@@ -125,9 +127,11 @@ export function GoApproveSignModal({
           <p className="text-muted-foreground leading-relaxed">
             {item.isCivilianLending
               ? "Verifying this Governor's Office Endorsement Memo clears the Civilian Lending Gate and releases the request to PGSO TTP for pool scheduling."
-              : "Affixing your digital signature completes RIS Approved by: and routes this request to PGSO TTP for sequential RIS numbering."}
+              : item.fuelLiters > 0
+                ? "Signing approves this request and forwards it to PGSO for RIS issuance."
+                : "Approving clears this trip for PGSO dispatch (no fuel RIS requested)."}
           </p>
-          <div className="p-3 rounded-lg border border-border bg-muted/20 space-y-1">
+          <div className="p-4 rounded-lg border border-border bg-muted/20 flex flex-col items-center text-center space-y-1.5">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground block">
               Digital Stamp Preview
             </span>
@@ -136,32 +140,32 @@ export function GoApproveSignModal({
               <img
                 src={signatureImageUrl}
                 alt="Executive signature stamp"
-                className="h-10 object-contain my-1"
+                className="h-12 w-auto max-w-full object-contain my-1"
               />
             ) : (
-              <p className="text-base font-semibold italic text-primary">{userName}</p>
+              <p className="text-lg font-semibold italic text-primary">
+                {userName}
+              </p>
             )}
             <p className="text-[11px] font-semibold text-foreground">{signerTitleLabel}</p>
           </div>
         </div>
 
-        <DialogFooter className="gap-2">
+        <DialogFooter className="gap-2 pt-2">
           <Button
             type="button"
             variant="outline"
-            size="sm"
             disabled={isSubmitting}
             onClick={() => onOpenChange(false)}
-            className="text-xs font-semibold cursor-pointer"
+            className="h-10 px-4 text-xs sm:text-sm font-semibold cursor-pointer"
           >
             Cancel
           </Button>
           <Button
             type="button"
-            size="sm"
             disabled={isSubmitting || missingCivilianMemo}
             onClick={() => void handleConfirm()}
-            className="text-xs font-bold gap-1.5 cursor-pointer"
+            className="h-10 px-4 text-xs sm:text-sm font-bold gap-1.5 cursor-pointer"
           >
             <CheckCircle className="size-4" />
             <span>{isSubmitting ? "Signing..." : "Confirm & Sign"}</span>
@@ -266,7 +270,7 @@ export function GoReturnRequestModal({
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-base font-bold">
             <XCircle className="size-5 text-rose-600" />
@@ -409,7 +413,7 @@ export function GoSignatureStampModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="text-base font-bold">Executive Signature Stamp</DialogTitle>
           <DialogDescription className="text-xs">
@@ -507,7 +511,7 @@ export function GoConvoyPendingModal({ notice, onClose }: ConvoyPendingModalProp
         if (!open) onClose();
       }}
     >
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="text-base font-bold">
             Other Convoy Vehicle{remainingCount > 1 ? "s" : ""} Still Pending Sign-Off

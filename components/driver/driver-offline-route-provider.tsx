@@ -148,7 +148,8 @@ export function DriverOfflineRouteProvider({
         );
       }
 
-      const logMatch = offlinePath.match(/^\/driver\/trips\/([^/]+)\/log$/);
+      const [offlinePathname, offlineQuery = ""] = offlinePath.split("?");
+      const logMatch = offlinePathname.match(/^\/driver\/trips\/([^/]+)\/log$/);
       if (logMatch) {
         const ticketKey = decodeURIComponent(logMatch[1]).trim().toLowerCase();
         const trip = snapshot.allTrips.find(
@@ -157,19 +158,21 @@ export function DriverOfflineRouteProvider({
             t.requestNumber.toLowerCase() === ticketKey
         );
         if (trip) {
+          const fromParam = new URLSearchParams(offlineQuery).get("from");
           return (
             <div className={a11yClassName}>
               <DriverTripLogView
                 trip={trip}
                 portalData={snapshot}
                 userId={userId}
+                backTo={fromParam === "details" ? "details" : "dashboard"}
               />
             </div>
           );
         }
       }
 
-      const detailMatch = offlinePath.match(/^\/driver\/trips\/([^/]+)$/);
+      const detailMatch = offlinePathname.match(/^\/driver\/trips\/([^/]+)$/);
       if (detailMatch) {
         const ticketKey = decodeURIComponent(detailMatch[1]).trim().toLowerCase();
         const trip = snapshot.allTrips.find(

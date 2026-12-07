@@ -277,20 +277,27 @@
   .a4-tt-sheet {
     width: 100% !important;
     max-width: 100% !important;
-    min-height: 274mm !important;
+    min-height: 280mm !important;
+    height: 280mm !important;
     border: none !important;
     box-shadow: none !important;
     border-radius: 0 !important;
-    padding: 6mm !important;
+    padding: 4mm !important;
+    font-size: 10.5px !important;
+    break-inside: avoid !important;
   }
 
   .a4-ris-sheet {
     width: 100% !important;
     max-width: 100% !important;
-    height: 276mm !important;
+    height: 268mm !important;
+    padding-top: 4mm !important;
+    padding-bottom: 4mm !important;
     grid-template-rows: 50% 50% !important;
     border: none !important;
     box-shadow: none !important;
     border-radius: 0 !important;
+    overflow: visible !important;
+    break-inside: avoid !important;
   }
 }

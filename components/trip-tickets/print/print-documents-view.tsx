@@ -174,7 +174,7 @@ export function PrintDocumentsView({
   const risSlides = useMemo(() => {
     return slides.filter(
       (item) =>
-        Boolean(item.ris) || (parseFloat(item.estimatedFuelLiters || "0") || 0) > 0
+        (parseFloat(item.ris?.netIssuedLiters || item.estimatedFuelLiters || "0") || 0) > 0
     );
   }, [slides]);
 
@@ -267,21 +267,61 @@ export function PrintDocumentsView({
     <div className="space-y-8 max-w-[1340px] mx-auto pb-16 print:pb-0 print:space-y-0">
       {/* Screen-only Action Toolbar */}
       <div className="print:hidden space-y-4">
-        <div className="flex items-center gap-2 text-xs sm:text-sm font-medium">
-          <Link href={listHref} className="font-bold text-primary hover:underline">
-            {listCrumbLabel}
-          </Link>
-          <CaretRight className="size-4 text-muted-foreground shrink-0" />
-          <Link
-            href={`${detailBaseHref}/${encodeURIComponent(record.businessIdentifier)}`}
-            className="font-mono font-bold text-primary hover:underline"
-          >
-            {record.businessIdentifier}
-          </Link>
-          <CaretRight className="size-4 text-muted-foreground shrink-0" />
-          <span className="font-bold text-foreground truncate">
-            {isPreviewOnly ? "Preview Printables" : "Print Trip Documents"}
-          </span>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2 text-xs sm:text-sm font-medium">
+            <Link href={listHref} className="font-bold text-primary hover:underline">
+              {listCrumbLabel}
+            </Link>
+            <CaretRight className="size-4 text-muted-foreground shrink-0" />
+            <Link
+              href={`${detailBaseHref}/${encodeURIComponent(record.businessIdentifier)}`}
+              className="font-mono font-bold text-primary hover:underline"
+            >
+              {record.businessIdentifier}
+            </Link>
+            <CaretRight className="size-4 text-muted-foreground shrink-0" />
+            <span className="font-bold text-foreground truncate">
+              {isPreviewOnly ? "Preview Printables" : "Print Trip Documents"}
+            </span>
+          </div>
+
+          {(() => {
+            const st = record.ticketStatus || record.requestStatus || "scheduled";
+            const pillClass =
+              st === "liquidated_closed" || st === "scheduled" || st === "liquidated"
+                ? "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20"
+                : st === "in_transit" || st === "pending_dispatch" || st === "dispatched"
+                  ? "bg-blue-50 text-primary border-blue-200 dark:bg-blue-500/10 dark:border-blue-500/20"
+                  : st === "cancelled" ||
+                      st === "cancelled_pre_issuance" ||
+                      st === "voided_post_issuance" ||
+                      st === "deficiency_flagged"
+                    ? "bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-500/10 dark:text-rose-400 dark:border-rose-500/20"
+                    : "bg-amber-50 text-amber-800 border-amber-300 dark:bg-amber-500/10 dark:text-amber-400 dark:border-amber-500/20";
+            const dotClass =
+              st === "liquidated_closed" || st === "scheduled" || st === "liquidated"
+                ? "bg-emerald-500"
+                : st === "in_transit" || st === "pending_dispatch" || st === "dispatched"
+                  ? "bg-primary"
+                  : st === "cancelled" ||
+                      st === "cancelled_pre_issuance" ||
+                      st === "voided_post_issuance" ||
+                      st === "deficiency_flagged"
+                    ? "bg-rose-500"
+                    : "bg-amber-500";
+            const label = st
+              .replace(/_/g, " ")
+              .replace(/\b\w/g, (c) => c.toUpperCase());
+
+            return (
+              <span
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border shrink-0 ${pillClass}`}
+              >
+                <span className={`size-2 rounded-full ${dotClass}`} />
+                <span>{label}</span>
+              </span>
+            );
+          })()}
         </div>
 
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border pb-4">
@@ -371,7 +411,7 @@ export function PrintDocumentsView({
       {/* ==========================================
            SECTION 1: DRIVER'S TRIP TICKETS (COVER-FLOW CAROUSEL)
          ========================================== */}
-      <section className={`space-y-4 ${isPreviewOnly ? "print:hidden" : ""}`}>
+      <section className={`space-y-4 print:space-y-0 ${isPreviewOnly ? "print:hidden" : ""}`}>
         <div className="flex items-center justify-between pb-3 border-b border-border print:hidden gap-3">
           <div className="flex items-center gap-2.5">
             <div className="size-8 sm:size-9 rounded-lg bg-primary text-primary-foreground flex items-center justify-center font-bold font-mono text-xs sm:text-sm shadow-xs shrink-0">
@@ -394,6 +434,24 @@ export function PrintDocumentsView({
         </div>
 
         <div className="relative w-full max-w-[1160px] mx-auto py-2 print:max-w-full print:py-0">
+          {slides.length > 1 && (
+            <div className="print:hidden flex items-center gap-2 flex-wrap mb-3">
+              {slides.map((s, idx) => (
+                <button
+                  key={`tt-tab-${s.businessIdentifier}-${idx}`}
+                  type="button"
+                  onClick={() => setTtIndex(idx)}
+                  className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
+                    safeTtIndex === idx
+                      ? "bg-primary text-primary-foreground border-primary shadow-xs"
+                      : "bg-card text-muted-foreground border-border hover:bg-muted"
+                  }`}
+                >
+                  Unit {idx + 1}: {getSlidePlate(s)}
+                </button>
+              ))}
+            </div>
+          )}
           {slides.length > 1 && (
             <>
               <button
@@ -485,6 +543,7 @@ export function PrintDocumentsView({
                       >
                         <InteractiveTripTicketSheet
                           readOnly
+                          fuelEditable={Boolean(slide.ris?.risNumber) || slideFuelLiters > 0}
                           officeName={slide.requestingOffice}
                           officeShort={slideOfficeCode}
                           officeLogoUrl={slide.requestingOfficeLogoUrl}
@@ -493,6 +552,96 @@ export function PrintDocumentsView({
                           plateNo={slidePlateNo}
                           vehicleModel={slideVehicleModel}
                           driverName={slideDriverName}
+                          itineraryStops={
+                            slide.liquidation || slide.driverFieldLog
+                              ? (slide.itineraryStops || []).map((s) => ({
+                                  travelDateTime: [
+                                    s.tripDate ? String(s.tripDate).slice(0, 10) : "",
+                                    (s.departureTime || "").trim(),
+                                  ]
+                                    .filter(Boolean)
+                                    .join(" "),
+                                  origin: (s.fromPlace || "").trim(),
+                                  destination: (s.toPlace || "").trim(),
+                                  distanceKm: Number(s.kmsTravelled || 0),
+                                }))
+                              : []
+                          }
+                          startOdometer={
+                            slide.liquidation?.startingOdometer !== undefined
+                              ? String(slide.liquidation.startingOdometer)
+                              : slide.driverFieldLog?.departureOdometer !== null &&
+                                  slide.driverFieldLog?.departureOdometer !== undefined
+                                ? String(slide.driverFieldLog.departureOdometer)
+                                : ""
+                          }
+                          endOdometer={
+                            slide.liquidation?.endingOdometer !== undefined
+                              ? String(slide.liquidation.endingOdometer)
+                              : slide.driverFieldLog?.arrivalOdometer !== null &&
+                                  slide.driverFieldLog?.arrivalOdometer !== undefined
+                                ? String(slide.driverFieldLog.arrivalOdometer)
+                                : ""
+                          }
+                          tankPriorBalance={
+                            slide.liquidation && slide.vehicle?.fuelBalanceLiters
+                              ? `${slide.vehicle.fuelBalanceLiters} L`
+                              : ""
+                          }
+                          tankIssuedOnStock={
+                            slide.liquidation && slideFuelLiters > 0
+                              ? `${slideFuelLiters.toFixed(1)} L`
+                              : ""
+                          }
+                          tankTotalFuel={(() => {
+                            if (!slide.liquidation) return "";
+                            const prior =
+                              parseFloat(slide.vehicle?.fuelBalanceLiters || "0") || 0;
+                            const total = prior + slideFuelLiters;
+                            return total > 0 ? `${total.toFixed(1)} L` : "";
+                          })()}
+                          actualFuelConsumed={(() => {
+                            if (!slide.liquidation) return "";
+                            const distKm = Math.max(
+                              0,
+                              slide.liquidation.endingOdometer -
+                                slide.liquidation.startingOdometer
+                            );
+                            const hasFuel =
+                              Boolean(slide.ris?.risNumber) || slideFuelLiters > 0;
+                            const consumed =
+                              parseFloat(
+                                slide.liquidation.actualFuelConsumedLiters || "0"
+                              ) || 0;
+                            return hasFuel
+                              ? `${distKm} km / ${consumed.toFixed(1)} L`
+                              : `${distKm} km`;
+                          })()}
+                          tankEndingBalance={(() => {
+                            if (!slide.liquidation) return "";
+                            const prior =
+                              parseFloat(slide.vehicle?.fuelBalanceLiters || "0") || 0;
+                            const total = prior + slideFuelLiters;
+                            const consumed =
+                              parseFloat(
+                                slide.liquidation.actualFuelConsumedLiters || "0"
+                              ) || 0;
+                            return total > 0
+                              ? `${Math.max(0, total - consumed).toFixed(1)} L`
+                              : "";
+                          })()}
+                          fuelAmount={
+                            (Boolean(slide.ris?.risNumber) || slideFuelLiters > 0) &&
+                            slide.liquidation?.fuelCost
+                              ? `₱ ${slide.liquidation.fuelCost}`
+                              : ""
+                          }
+                          remarks={(slide.liquidation?.remarks || "")
+                            .replace(
+                              /^\[(ODOMETER DISCREPANCY REASON|RO OPTIONAL DUPLICATE HARDCOPY|PGSO AUDIT REASON):[^\]]*\]\s*/gm,
+                              ""
+                            )
+                            .trim()}
                           relayDriverName={slide.relayDriver?.fullName || null}
                           fuelType={
                             slide.ris?.fuelType ||
@@ -507,6 +656,26 @@ export function PrintDocumentsView({
                           requestorName={slide.requesterName || ""}
                           passengers={slidePassengers}
                           headSignatory={slide.officeHeadSignerName || ""}
+                          headSignatureUrl={
+                            slide.approvalMode === "digital"
+                              ? slide.officeHeadSignatureUrl
+                              : null
+                          }
+                          isHeadDigitallySigned={Boolean(
+                            slide.officeHeadApprovedAt && slide.approvalMode === "digital"
+                          )}
+                          headSignedAtLabel={
+                            slide.approvalMode === "digital" && slide.officeHeadApprovedAt
+                              ? `${formatDate(slide.officeHeadApprovedAt)} • ${new Date(
+                                  slide.officeHeadApprovedAt
+                                ).toLocaleTimeString("en-US", {
+                                  hour: "numeric",
+                                  minute: "2-digit",
+                                  hour12: true,
+                                  timeZone: "Asia/Manila",
+                                })}`
+                              : null
+                          }
                           watermarkText={
                             isPreviewOnly
                               ? "PREVIEW"
@@ -533,7 +702,7 @@ export function PrintDocumentsView({
       {/* ==========================================
            SECTION 2: REQUISITION AND ISSUE SLIPS (RIS) (COVER-FLOW CAROUSEL)
          ========================================== */}
-      <section className={`space-y-4 ${isPreviewOnly ? "print:hidden" : ""}`}>
+      <section className={`space-y-4 print:space-y-0 ${isPreviewOnly ? "print:hidden" : ""}`}>
         <div className="flex items-center justify-between pb-3 border-b border-border print:hidden gap-3">
           <div className="flex items-center gap-2.5">
             <div className="size-8 sm:size-9 rounded-lg bg-amber-500 text-white flex items-center justify-center font-bold font-mono text-xs sm:text-sm shadow-xs shrink-0">
@@ -559,6 +728,24 @@ export function PrintDocumentsView({
 
         {risPageChunks.length > 0 ? (
           <div className="relative w-full max-w-[1160px] mx-auto py-2 print:max-w-full print:py-0">
+            {risPageChunks.length > 1 && (
+              <div className="print:hidden flex items-center gap-2 flex-wrap mb-3">
+                {risPageChunks.map((chunk, idx) => (
+                  <button
+                    key={`ris-tab-${idx}`}
+                    type="button"
+                    onClick={() => setRisIndex(idx)}
+                    className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
+                      safeRisIndex === idx
+                        ? "bg-primary text-primary-foreground border-primary shadow-xs"
+                        : "bg-card text-muted-foreground border-border hover:bg-muted"
+                    }`}
+                  >
+                    Sheet {idx + 1}: {chunk.map((item) => getSlidePlate(item)).join(" & ")}
+                  </button>
+                ))}
+              </div>
+            )}
             {risPageChunks.length > 1 && (
               <>
                 <button
@@ -643,6 +830,71 @@ export function PrintDocumentsView({
                         destination={first.destination}
                         purpose={firstCleanPurpose}
                         chargeTo={firstOfficeCode}
+                        requestedByName={first.officeHeadSignerName || null}
+                        requestedBySignatureUrl={
+                          first.approvalMode === "digital"
+                            ? first.officeHeadSignatureUrl
+                            : null
+                        }
+                        isRequestedByDigitallySigned={Boolean(
+                          first.approvalMode === "digital" && first.officeHeadApprovedAt
+                        )}
+                        requestedBySignedAtLabel={
+                          first.approvalMode === "digital" && first.officeHeadApprovedAt
+                            ? `${formatDate(first.officeHeadApprovedAt)} • ${new Date(
+                                first.officeHeadApprovedAt
+                              ).toLocaleTimeString("en-US", {
+                                hour: "numeric",
+                                minute: "2-digit",
+                                hour12: true,
+                                timeZone: "Asia/Manila",
+                              })}`
+                            : null
+                        }
+                        executiveSignatureUrl={
+                          first.approvalMode === "digital"
+                            ? first.executiveSignatureUrl
+                            : null
+                        }
+                        executiveApprovedByName={
+                          first.approvalMode === "digital" && first.executiveApprovedAt
+                            ? first.executiveApprovedByTitle || "Governor / PA"
+                            : null
+                        }
+                        executiveApprovedAtLabel={
+                          first.approvalMode === "digital" && first.executiveApprovedAt
+                            ? `${formatDate(first.executiveApprovedAt)} • ${new Date(
+                                first.executiveApprovedAt
+                              ).toLocaleTimeString("en-US", {
+                                hour: "numeric",
+                                minute: "2-digit",
+                                hour12: true,
+                                timeZone: "Asia/Manila",
+                              })}`
+                            : null
+                        }
+                        issuedBySignatureUrl={
+                          first.approvalMode === "digital" && first.ris?.risNumber
+                            ? first.ris.issuedBySignatureUrl
+                            : null
+                        }
+                        isIssuedByDigitallySigned={Boolean(
+                          first.approvalMode === "digital" && first.ris?.risNumber
+                        )}
+                        issuedBySignedAtLabel={
+                          first.approvalMode === "digital" &&
+                          first.ris?.risNumber &&
+                          first.ris.issuedAt
+                            ? `${formatDate(first.ris.issuedAt)} • ${new Date(
+                                first.ris.issuedAt
+                              ).toLocaleTimeString("en-US", {
+                                hour: "numeric",
+                                minute: "2-digit",
+                                hour12: true,
+                                timeZone: "Asia/Manila",
+                              })}`
+                            : null
+                        }
                         watermarkText={
                           isPreviewOnly
                             ? "PREVIEW"

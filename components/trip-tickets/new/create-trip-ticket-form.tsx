@@ -1470,16 +1470,16 @@ export function CreateTripTicketForm({
 
         return (
           <section className="space-y-4">
-            <div className="flex items-center justify-between gap-3 flex-wrap max-w-[860px] mx-auto pb-6 mb-2">
+            <div className="flex items-center justify-between gap-3 flex-wrap sm:flex-nowrap max-w-[860px] mx-auto pb-2">
               <p className="text-sm font-medium text-foreground">
-                Pre-filled from Step 1. Edit <strong>Charge To</strong>, <strong>Passengers</strong> (max {totalSeats} seats), optional <strong>Remarks</strong>, and <strong>Requestor</strong> at the bottom.
+                Pre-filled from Step 1. Edit <strong>Charge To</strong>, <strong>Passengers</strong>, optional <strong>Remarks</strong>, and <strong>Requestor</strong> at the bottom.
               </p>
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
                 onClick={() => setStep(1)}
-                className="text-xs cursor-pointer"
+                className="h-7 px-2.5 text-xs cursor-pointer shrink-0"
               >
                 <PencilSimple className="size-3.5 mr-1" />
                 Edit Step 1

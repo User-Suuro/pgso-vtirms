@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { MapPin, Plus } from "@phosphor-icons/react/dist/ssr";
+import { useEffect, useState } from "react";
+import { Check, MapPin, Plus } from "@phosphor-icons/react/dist/ssr";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -12,61 +12,78 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import type { DriverStopRecord } from "@/types/driver-portal.types";
 
-const STOP_CATEGORIES = [
-  "Departure Origin",
-  "Main Destination",
-  "Interim / Relay Stop",
-  "Fuel Refill Stop",
-  "Return Arrival",
-] as const;
+function sanitizeKm(raw: string): string {
+  const cleaned = raw.replace(/[^\d.]/g, "");
+  const dotIdx = cleaned.indexOf(".");
+  if (dotIdx === -1) return cleaned.replace(/^0+(?=\d)/, "");
+  const intPart = cleaned.slice(0, dotIdx).replace(/^0+(?=\d)/, "") || "0";
+  const decPart = cleaned.slice(dotIdx + 1).replace(/\./g, "").slice(0, 1);
+  return `${intPart}.${decPart}`;
+}
 
 interface DriverStopModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   defaultFromPlace: string;
   nextOrderIndex: number;
-  onAddStop: (stop: DriverStopRecord) => void;
+  editingStop?: DriverStopRecord | null;
+  insertBetweenStop?: DriverStopRecord | null;
+  onSaveStop: (stop: DriverStopRecord) => void;
 }
 
 /**
- * Mobile-friendly dialog matching Figma Screen 4 for adding a field itinerary stop.
+ * Mobile-friendly dialog for adding, editing, or inserting a field itinerary stop.
  */
 export function DriverStopModal({
   open,
   onOpenChange,
   defaultFromPlace,
   nextOrderIndex,
-  onAddStop,
+  editingStop = null,
+  insertBetweenStop = null,
+  onSaveStop,
 }: DriverStopModalProps) {
-  const [stopCategory, setStopCategory] = useState<string>("Main Destination");
   const [fromPlace, setFromPlace] = useState(defaultFromPlace);
   const [toPlace, setToPlace] = useState("");
   const [departureTime, setDepartureTime] = useState("08:00");
   const [arrivalTime, setArrivalTime] = useState("09:30");
-  const [kmsTravelled, setKmsTravelled] = useState("0");
+  const [kmsTravelled, setKmsTravelled] = useState("");
   const [purpose, setPurpose] = useState("");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const handleOpenChange = (nextOpen: boolean) => {
-    if (nextOpen) {
+  useEffect(() => {
+    if (!open) return;
+    if (editingStop) {
+      setFromPlace(editingStop.fromPlace || "");
+      setToPlace(editingStop.toPlace || "");
+      setDepartureTime(editingStop.departureTime || "08:00");
+      setArrivalTime(editingStop.arrivalTime || "09:30");
+      setKmsTravelled(
+        editingStop.kmsTravelled && editingStop.kmsTravelled > 0
+          ? String(editingStop.kmsTravelled)
+          : ""
+      );
+      setPurpose(editingStop.purpose || "");
+    } else if (insertBetweenStop) {
+      setFromPlace(insertBetweenStop.fromPlace || defaultFromPlace);
+      setToPlace("");
+      setDepartureTime(insertBetweenStop.departureTime || "08:00");
+      setArrivalTime("08:30");
+      setKmsTravelled("");
+      setPurpose("");
+    } else {
       setFromPlace(defaultFromPlace || "Provincial Capitol Motorpool, Daet");
       setToPlace("");
-      setKmsTravelled("0");
+      setDepartureTime("08:00");
+      setArrivalTime("09:30");
+      setKmsTravelled("");
       setPurpose("");
-      setErrorMsg(null);
     }
-    onOpenChange(nextOpen);
-  };
+    setErrorMsg(null);
+  }, [open, editingStop, insertBetweenStop, defaultFromPlace]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -75,34 +92,44 @@ export function DriverStopModal({
       return;
     }
     if (toPlace.trim().length < 2) {
-      setErrorMsg("Enter the establishment, municipality, or stop destination.");
+      setErrorMsg("Enter the destination or stop location.");
       return;
     }
-    const kmNum = Math.max(0, parseInt(kmsTravelled || "0", 10) || 0);
+    const kmNum = Math.max(0, parseFloat(kmsTravelled || "0") || 0);
 
-    onAddStop({
-      orderIndex: nextOrderIndex,
-      stopCategory,
+    onSaveStop({
+      orderIndex: editingStop ? editingStop.orderIndex : nextOrderIndex,
       fromPlace: fromPlace.trim(),
       toPlace: toPlace.trim(),
       departureTime: departureTime.trim(),
       arrivalTime: arrivalTime.trim(),
       kmsTravelled: kmNum,
-      purpose: purpose.trim() || stopCategory,
+      purpose: purpose.trim(),
     });
     onOpenChange(false);
   };
 
+  const isEditing = Boolean(editingStop);
+  const isInserting = Boolean(insertBetweenStop);
+
   return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-base font-bold">
             <MapPin className="size-5 text-primary shrink-0" />
-            <span>Add Field Itinerary Stop</span>
+            <span>
+              {isEditing
+                ? "Edit Itinerary Stop"
+                : isInserting
+                  ? "Insert Stop in Between"
+                  : "Add Itinerary Stop"}
+            </span>
           </DialogTitle>
           <DialogDescription className="text-xs">
-            Record departure/arrival stop times and route segment distance.
+            {isInserting && insertBetweenStop
+              ? `Splits "${insertBetweenStop.fromPlace} → ${insertBetweenStop.toPlace}" into two connected legs.`
+              : "Record departure/arrival times and distance for this leg."}
           </DialogDescription>
         </DialogHeader>
 
@@ -114,26 +141,8 @@ export function DriverStopModal({
           )}
 
           <div className="space-y-1.5">
-            <label className="block text-xs font-bold text-foreground">
-              Stop Category / Type
-            </label>
-            <Select value={stopCategory} onValueChange={(v) => v && setStopCategory(v)}>
-              <SelectTrigger className="h-10 text-xs">
-                <SelectValue placeholder="Select category" />
-              </SelectTrigger>
-              <SelectContent>
-                {STOP_CATEGORIES.map((cat) => (
-                  <SelectItem key={cat} value={cat} className="text-xs">
-                    {cat}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="space-y-1.5">
             <label htmlFor="stop-from" className="block text-xs font-bold text-foreground">
-              From / Origin <span className="text-destructive">*</span>
+              From <span className="text-destructive">*</span>
             </label>
             <Input
               id="stop-from"
@@ -150,7 +159,7 @@ export function DriverStopModal({
 
           <div className="space-y-1.5">
             <label htmlFor="stop-to" className="block text-xs font-bold text-foreground">
-              Destination / Stop Location <span className="text-destructive">*</span>
+              {isInserting ? "Stop in Between" : "To"} <span className="text-destructive">*</span>
             </label>
             <Input
               id="stop-to"
@@ -160,13 +169,23 @@ export function DriverStopModal({
                 setToPlace(e.target.value);
                 setErrorMsg(null);
               }}
-              placeholder="e.g., Labo RHU / Shell Station"
+              placeholder={
+                isInserting
+                  ? "e.g., Shell Station Daet / Drop-off Point"
+                  : "e.g., Labo RHU / Shell Station"
+              }
               className="h-10 text-xs"
             />
+            {isInserting && insertBetweenStop && (
+              <p className="text-[11px] text-muted-foreground">
+                Next leg will automatically continue from this stop to{" "}
+                <strong className="text-foreground">{insertBetweenStop.toPlace}</strong>.
+              </p>
+            )}
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               <label htmlFor="stop-dep" className="block text-xs font-bold text-foreground">
                 Departure
               </label>
@@ -178,7 +197,7 @@ export function DriverStopModal({
                 className="h-10 text-xs font-mono"
               />
             </div>
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               <label htmlFor="stop-arr" className="block text-xs font-bold text-foreground">
                 Arrival
               </label>
@@ -190,17 +209,17 @@ export function DriverStopModal({
                 className="h-10 text-xs font-mono"
               />
             </div>
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               <label htmlFor="stop-km" className="block text-xs font-bold text-foreground">
-                Leg (km)
+                Distance (km)
               </label>
               <Input
                 id="stop-km"
-                type="number"
-                min={0}
-                max={10000}
+                type="text"
+                inputMode="decimal"
+                placeholder="0"
                 value={kmsTravelled}
-                onChange={(e) => setKmsTravelled(e.target.value)}
+                onChange={(e) => setKmsTravelled(sanitizeKm(e.target.value))}
                 className="h-10 text-xs font-mono"
               />
             </div>
@@ -208,7 +227,7 @@ export function DriverStopModal({
 
           <div className="space-y-1.5">
             <label htmlFor="stop-purpose" className="block text-xs font-bold text-foreground">
-              Purpose / Remarks
+              Remarks (Optional)
             </label>
             <Textarea
               id="stop-purpose"
@@ -216,7 +235,7 @@ export function DriverStopModal({
               maxLength={250}
               value={purpose}
               onChange={(e) => setPurpose(e.target.value)}
-              placeholder="Optional note (e.g., passenger drop-off, fuel refill, shift relay)"
+              placeholder="Add optional note..."
               className="text-xs"
             />
           </div>
@@ -236,8 +255,10 @@ export function DriverStopModal({
               size="sm"
               className="h-10 text-xs font-bold gap-1.5 cursor-pointer"
             >
-              <Plus className="size-4" />
-              <span>Confirm &amp; Add Stop</span>
+              {isEditing ? <Check className="size-4" /> : <Plus className="size-4" />}
+              <span>
+                {isEditing ? "Save Changes" : isInserting ? "Insert Stop" : "Add Stop"}
+              </span>
             </Button>
           </DialogFooter>
         </form>

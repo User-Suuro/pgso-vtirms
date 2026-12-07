@@ -173,6 +173,7 @@ export function Step2TripTicket({
         driverName={u.driverName}
         fuelType={u.fuelType}
         fuelLiters={u.fuelLiters}
+        fuelQuantityHint="Inputted in Step 3"
         destination={values.destination?.trim() || "As Authorized (Confidential)"}
         purpose={values.purpose?.trim() || ""}
         chargeTo={values.chargeTo ?? (options.officeShort || options.officeName)}
@@ -196,9 +197,9 @@ export function Step2TripTicket({
 
   return (
     <section className="space-y-4">
-      <div className="flex items-center justify-between gap-3 flex-wrap max-w-[860px] mx-auto pb-6 mb-2">
-        <p className="text-sm font-medium text-foreground">
-          Pre-filled from Step 1. Edit <strong>Charge To</strong>, <strong>Passengers</strong> (max {totalConvoySeats} seats), optional <strong>Remarks</strong>, and <strong>Requestor</strong> at the bottom.
+      <div className="flex items-center justify-between gap-3 flex-wrap sm:flex-nowrap max-w-[860px] mx-auto pb-4">
+        <p className="text-xs sm:text-sm font-medium text-foreground">
+          Pre-filled from Step 1. Edit <strong>Charge To</strong>, <strong>Passengers</strong>, optional <strong>Remarks</strong>, and <strong>Requestor</strong> at the bottom.
         </p>
         {!isSameToLocked && (
           <Button
@@ -206,7 +207,7 @@ export function Step2TripTicket({
             variant="outline"
             size="sm"
             onClick={() => onGoToStep(1)}
-            className="text-xs cursor-pointer"
+            className="h-7 px-2.5 text-xs cursor-pointer shrink-0 whitespace-nowrap"
           >
             <PencilSimple className="size-3.5 mr-1" />
             Edit Step 1

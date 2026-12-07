@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Eraser, PenNib, Check } from "@phosphor-icons/react/dist/ssr";
 import { Button } from "@/components/ui/button";
 import {
@@ -19,14 +19,10 @@ interface DriverSignatureModalProps {
   onSaveSignature: (dataUrl: string) => void;
 }
 
-interface OrientationWithLock extends ScreenOrientation {
-  lock?: (orientation: "landscape" | "portrait" | "any") => Promise<void>;
-}
-
 /**
  * Mobile touchscreen/mouse signature capture modal for authorized passengers.
- * Attempts automatic landscape lock on supported mobile browsers (Android Chrome / PWA)
- * and restores portrait on close, while keeping a blurred backdrop in both orientations.
+ * Avoids forcing browser Fullscreen API so native "swipe to exit full screen"
+ * overlays do not obscure the signature canvas in landscape mode.
  */
 export function DriverSignatureModal({
   open,
@@ -36,48 +32,7 @@ export function DriverSignatureModal({
 }: DriverSignatureModalProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const isDrawingRef = useRef(false);
-  const enteredFullscreenRef = useRef(false);
   const [hasStroke, setHasStroke] = useState(false);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const isTouchPhone =
-      window.matchMedia?.("(pointer: coarse)").matches &&
-      Math.min(window.innerWidth, window.innerHeight) < 768;
-
-    const orientation = window.screen?.orientation as OrientationWithLock | undefined;
-
-    if (open && isTouchPhone) {
-      const tryLandscape = async () => {
-        try {
-          if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
-            await document.documentElement.requestFullscreen();
-            enteredFullscreenRef.current = true;
-          }
-          if (orientation?.lock) {
-            await orientation.lock("landscape");
-          }
-        } catch {
-          // Silently fall back when browser (e.g. iOS Safari) disallows orientation lock
-        }
-      };
-      void tryLandscape();
-    }
-
-    return () => {
-      if (open && isTouchPhone) {
-        try {
-          orientation?.unlock?.();
-        } catch {
-          // ignore
-        }
-        if (enteredFullscreenRef.current && document.fullscreenElement && document.exitFullscreen) {
-          enteredFullscreenRef.current = false;
-          void document.exitFullscreen().catch(() => {});
-        }
-      }
-    };
-  }, [open]);
 
   const getCoords = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const canvas = canvasRef.current;
@@ -173,7 +128,7 @@ export function DriverSignatureModal({
               onPointerMove={handlePointerMove}
               onPointerUp={handlePointerUp}
               onPointerCancel={handlePointerUp}
-              className="w-full h-48 sm:h-56 landscape:h-[46dvh] touch-none cursor-crosshair block"
+              className="w-full h-48 sm:h-56 landscape:h-[40dvh] touch-none cursor-crosshair block"
             />
           </div>
           <p className="text-[11px] text-muted-foreground text-center">

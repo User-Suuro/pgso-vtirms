@@ -79,6 +79,13 @@ export const vehicleSchema = z
       .regex(/^\d+(\.\d{1,2})?$/, {
         message: "Enter a valid fuel balance in liters (e.g. 15.0)",
       }),
+    tankCapacityLiters: z
+      .string()
+      .trim()
+      .regex(/^\d+(\.\d{1,2})?$/, {
+        message: "Enter a valid max tank capacity in liters (e.g. 60.0)",
+      })
+      .optional(),
     dateAcquired: z
       .string()
       .min(1, { message: "Select the official acquisition date" })

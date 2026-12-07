@@ -60,12 +60,6 @@ export default async function RoLiquidateTicketPage({
     redirect("/unauthorized");
   }
 
-  if (record.ticketStatus === "liquidated_closed" && record.liquidation) {
-    redirect(
-      `/ro/requests/${encodeURIComponent(record.tripTicketNumber || record.businessIdentifier)}`
-    );
-  }
-
   return (
     <LiquidatePageView
       record={record}

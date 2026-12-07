@@ -164,6 +164,7 @@ export async function getRoDashboardDataAction(): Promise<RoDashboardData> {
       requestNumber: req.requestNumber,
       tripTicketNumber: linked?.tt.tripTicketNumber || null,
       travelOrderNo: req.travelOrderNo || (req.isEmergency ? "Follow-Up TO Due" : "Pending TO"),
+      travelOrderGroupId: req.travelOrderGroupId || null,
       departureDate: toIsoDateOnly(req.departureDate),
       dateLabel: formatDate(req.departureDate),
       destination: req.destination,
@@ -182,10 +183,7 @@ export async function getRoDashboardDataAction(): Promise<RoDashboardData> {
       ticketStatus: linked?.tt.status || null,
       hasFuelIssued: Boolean(linked?.ris),
       canCancel: isPreClosed && !isInTransit,
-      canEdit:
-        req.status === "pending_office_head" ||
-        req.status === "deficiency_flagged" ||
-        (req.approvalMode === "paper" && req.status === "pending_dispatch"),
+      canEdit: req.status === "deficiency_flagged",
       convoyPeersCount: req.travelOrderNo
         ? Math.max(0, (toSiblingCounts.get(req.travelOrderNo) || 1) - 1)
         : 0,

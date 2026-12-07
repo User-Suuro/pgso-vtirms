@@ -2,6 +2,7 @@
 
 import type { UseFormReturn } from "react-hook-form";
 import {
+  Check,
   Eye,
   GasPump,
   WarningCircle,
@@ -27,6 +28,7 @@ interface LiquidationFuelCardProps {
   form: UseFormReturn<LiquidateTripTicketInput>;
   record: TripTicketDetailRecord;
   portalMode: "ttp" | "ro";
+  isReadOnly?: boolean;
   priorBalance: number;
   risIssued: number;
   totalInTank: number;
@@ -75,6 +77,7 @@ export function LiquidationFuelCard({
   form,
   record,
   portalMode,
+  isReadOnly = false,
   priorBalance,
   risIssued,
   totalInTank,
@@ -96,11 +99,12 @@ export function LiquidationFuelCard({
   const watchedFuel = form.watch("actualFuelConsumedLiters") ?? "";
   const watchedFuelCost = form.watch("fuelCost") ?? "";
   const watchedReceiptNo = form.watch("fuelReceiptNo") ?? "";
+  const hasLostFuelReceipt = Boolean(form.watch("hasLostFuelReceipt"));
   const watchedCostNum =
     parseFloat(watchedFuelCost.replace(/[₱,\s]/g, "")) || 0;
 
-  const isReceiptRequiredForRo =
-    portalMode === "ro" &&
+  const isReceiptRequired =
+    !hasLostFuelReceipt &&
     (risIssued > 0 || watchedCostNum > 0 || Boolean(watchedReceiptNo.trim()));
   const isOverTank = totalInTank > 0 && actualConsumed > totalInTank + 0.05;
   const roOriginalFuel = record.liquidation?.actualFuelConsumedLiters
@@ -117,7 +121,10 @@ export function LiquidationFuelCard({
   const isReceiptNoEdited = watchedReceiptNo !== initialFuelReceiptNo;
 
   return (
-    <section className="rounded-xl border border-border bg-card shadow-xs overflow-hidden">
+    <section
+      id="fuel-receipt-section"
+      className="rounded-xl border border-border bg-card shadow-xs overflow-hidden scroll-mt-24 transition-shadow"
+    >
       <div className="px-4 sm:px-6 pt-6 pb-4 border-b border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-start gap-3">
           <div className="size-10 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center text-primary shrink-0">
@@ -125,10 +132,10 @@ export function LiquidationFuelCard({
           </div>
           <div>
             <h2 className="text-base font-bold text-foreground">
-              4. Fuel &amp; Tank Consumption Balance
+              Fuel and Receipt
             </h2>
             <p className="text-xs text-muted-foreground mt-1">
-              Tank balance from previous trip and RIS, fuel burned on this trip, gas paid, and receipt proof
+              Gas station OR number and receipt attachment (fuel figures sync from Digital Trip Ticket above)
             </p>
           </div>
         </div>
@@ -148,206 +155,65 @@ export function LiquidationFuelCard({
       </div>
 
       <div className="p-4 sm:p-6 space-y-5">
-        {/* Compact Tank Ledger Summary Strip */}
-        <div className="space-y-2">
-          <div className="flex items-center justify-between gap-2 flex-wrap">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-              Tank Balance Summary ({fuelTypeLabel})
-            </h3>
-            <span className="text-[11px] font-mono text-muted-foreground">
-              Ref Rate: ₱{activeFuelRate.toFixed(2)} / L
-            </span>
-          </div>
-
-          <div className="rounded-xl border border-border bg-muted/30 p-3 sm:p-4 grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        {isOverTank && (
+          <div className="p-3 rounded-lg border border-rose-500/30 bg-rose-500/10 text-xs text-rose-800 dark:text-rose-300 flex items-start gap-2">
+            <WarningCircle className="size-4 shrink-0 mt-0.5 text-rose-600" />
             <div className="space-y-1">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground block">
-                Prior in Tank
-              </span>
-              <div className="font-mono font-bold text-base text-foreground">
-                {priorBalance.toFixed(1)} L
-              </div>
-              <p className="text-[11px] text-muted-foreground">
-                Left from last trip
+              <p className="font-bold">
+                Fuel consumed ({actualConsumed.toFixed(1)} L) exceeds available fuel in tank ({totalInTank.toFixed(1)} L)
               </p>
-            </div>
-
-            <div className="space-y-1 lg:border-l lg:border-border lg:pl-4">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground block">
-                + Issued on RIS
-              </span>
-              <div className="font-mono font-bold text-base text-foreground">
-                {risIssued.toFixed(1)} L
-              </div>
-              <p className="text-[11px] text-muted-foreground truncate">
-                {record.ris?.risNumber || "RIS"} • ₱
-                {(risIssued * activeFuelRate).toLocaleString("en-US", {
-                  minimumFractionDigits: 2,
-                  maximumFractionDigits: 2,
-                })}
-              </p>
-            </div>
-
-            <div className="space-y-1 lg:border-l lg:border-border lg:pl-4">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-primary block">
-                = Available in Tank
-              </span>
-              <div className="font-mono font-bold text-base text-primary">
-                {totalInTank.toFixed(1)} L
-              </div>
-              <p className="text-[11px] text-muted-foreground">
-                Prior + RIS fuel
-              </p>
-            </div>
-
-            <div className="space-y-1 lg:border-l lg:border-border lg:pl-4">
-              <span
-                className={cn(
-                  "text-[10px] font-bold uppercase tracking-wider block",
-                  isOverTank
-                    ? "text-rose-700 dark:text-rose-300"
-                    : "text-emerald-700 dark:text-emerald-300"
-                )}
-              >
-                → Left After Trip
-              </span>
-              <div
-                className={cn(
-                  "font-mono font-bold text-base",
-                  isOverTank
-                    ? "text-rose-700 dark:text-rose-300"
-                    : "text-emerald-700 dark:text-emerald-300"
-                )}
-              >
-                {endingTankBalance.toFixed(1)} L
-              </div>
-              <p className="text-[11px] text-muted-foreground">
-                Carries over • ₱
-                {(endingTankBalance * activeFuelRate).toLocaleString("en-US", {
-                  minimumFractionDigits: 2,
-                  maximumFractionDigits: 2,
-                })}
+              <p className="text-[11px]">
+                Close-out is blocked until consumed liters fit within the available tank + RIS supply.
               </p>
             </div>
           </div>
+        )}
 
-          {isOverTank && (
-            <div className="p-3 rounded-lg border border-rose-500/30 bg-rose-500/10 text-xs text-rose-800 dark:text-rose-300 flex items-start gap-2">
-              <WarningCircle className="size-4 shrink-0 mt-0.5 text-rose-600" />
-              <div className="space-y-1">
-                <p className="font-bold">
-                  Fuel consumed ({actualConsumed.toFixed(1)} L) exceeds available fuel in tank ({totalInTank.toFixed(1)} L)
-                </p>
-                <p className="text-[11px]">
-                  Close-out is blocked until consumed liters fit within the available tank + RIS supply.
-                </p>
-              </div>
-            </div>
+        {/* All fuel fields in one line on desktop (3 cols when receipt is marked lost, 4 cols otherwise) */}
+        <div
+          className={cn(
+            "grid grid-cols-1 sm:grid-cols-2 gap-3 items-start",
+            hasLostFuelReceipt ? "lg:grid-cols-3" : "lg:grid-cols-4"
           )}
-
-          {isFuelVarianceExceeded && !isOverTank && (
-            <div className="p-3 rounded-lg border border-amber-500/30 bg-amber-500/10 text-xs text-amber-800 dark:text-amber-300 flex items-start gap-2">
-              <WarningCircle className="size-4 shrink-0 mt-0.5 text-amber-600" />
-              <div>
-                <span className="font-bold">
-                  Fuel Consumption Variance Notice ({fuelVariancePct > 0 ? "+" : ""}
-                  {fuelVariancePct}%):
-                </span>{" "}
-                Reported fuel varies by more than 20% from the route estimate (~8 km/L). Verify the receipt or explain heavy traffic/idle factors in notes below.
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* 3 Clean Trip Fuel Inputs: Fuel Consumed + Total Amount Paid + OR Number(s) */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-3 border-t border-border items-start">
+        >
           <FormField
             control={form.control}
             name="actualFuelConsumedLiters"
             render={({ field }) => (
               <FormItem className="space-y-1">
                 <div className="flex items-center justify-between gap-2 min-h-5">
-                  <FormLabel className="text-xs font-semibold text-foreground">
-                    {portalMode === "ttp" ? "Audited Fuel Consumed (L)" : "Fuel Consumed (L)"}{" "}
+                  <FormLabel className="text-xs font-semibold text-foreground truncate">
+                    {portalMode === "ttp" ? "Audited Fuel (L)" : "Fuel Consumed (L)"}{" "}
                     <span className="text-destructive">*</span>
                   </FormLabel>
-                  {estimatedFromDistance > 0 &&
-                    watchedFuel !== estimatedFromDistanceStr && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          form.setValue(
-                            "actualFuelConsumedLiters",
-                            estimatedFromDistanceStr,
-                            { shouldValidate: true }
-                          )
-                        }
-                        className="text-[11px] font-semibold text-primary hover:underline cursor-pointer shrink-0"
-                        title={`Estimate based on ${totalDistance} km ÷ 8 km/L`}
-                      >
-                        Use est. ({estimatedFromDistanceStr} L)
-                      </button>
-                    )}
                 </div>
-                <div className="flex items-center gap-2">
-                  <div className="relative flex-1 min-w-0">
-                    <FormControl>
-                      <Input
-                        type="number"
-                        step="0.1"
-                        min={0}
-                        max={5000}
-                        placeholder="0.0"
-                        className={cn(
-                          "h-9 text-xs font-mono font-bold bg-card",
-                          isOverTank && "border-destructive focus-visible:ring-destructive",
-                          isFuelEdited && "pr-8"
-                        )}
-                        {...field}
-                      />
-                    </FormControl>
-                    {isFuelEdited && (
-                      <InlineResetButton
-                        visible
-                        title="Reset fuel consumed"
-                        className="absolute right-1 top-1/2 -translate-y-1/2"
-                        onClick={() =>
-                          form.setValue(
-                            "actualFuelConsumedLiters",
-                            initialFuelConsumed,
-                            { shouldValidate: true }
-                          )
-                        }
-                      />
+                <div className="flex items-center gap-1.5">
+                  <div
+                    aria-readonly="true"
+                    className={cn(
+                      "flex-1 min-w-0 h-9 px-3 rounded-lg border flex items-center text-xs font-mono font-bold bg-muted/40 text-muted-foreground select-none pointer-events-none",
+                      isOverTank ? "border-destructive text-destructive" : "border-border"
                     )}
+                  >
+                    {field.value || "0.0"}
                   </div>
                   <span className="text-xs font-bold text-muted-foreground shrink-0">
                     L
                   </span>
                 </div>
                 <div className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
-                  <span className="font-mono">
-                    Est. ₱
-                    {(actualConsumed * activeFuelRate).toLocaleString("en-US", {
-                      minimumFractionDigits: 2,
-                      maximumFractionDigits: 2,
-                    })}
-                  </span>
                   {roOriginalFuel !== null && !Number.isNaN(roOriginalFuel) ? (
                     <span className="font-mono">
                       RO: {roOriginalFuel.toFixed(1)} L
                     </span>
                   ) : record.driverFieldLog?.fuelConsumedLiters ? (
                     <span className="font-mono">
-                      Driver: {record.driverFieldLog.fuelConsumedLiters} L
+                      Driver log: {record.driverFieldLog.fuelConsumedLiters} L
                     </span>
-                  ) : null}
+                  ) : (
+                    <span>Edit in TT above</span>
+                  )}
                 </div>
-                <p className="text-[11px] text-muted-foreground">
-                  {totalDistance > 0
-                    ? `From driver log, full-tank refill OR, or ~${estimatedFromDistanceStr} L est. for ${totalDistance} km.`
-                    : "From driver log, full-tank refill OR, or handwritten Trip Ticket."}
-                </p>
                 <FormMessage />
               </FormItem>
             )}
@@ -359,39 +225,16 @@ export function LiquidationFuelCard({
             render={({ field }) => (
               <FormItem className="space-y-1">
                 <div className="flex items-center justify-between gap-2 min-h-5">
-                  <FormLabel className="text-xs font-semibold text-foreground">
-                    Total Fuel Amount Paid (₱)
+                  <FormLabel className="text-xs font-semibold text-foreground truncate">
+                    Total Fuel Paid (₱)
                   </FormLabel>
                 </div>
-                <div className="relative">
-                  <FormControl>
-                    <Input
-                      type="text"
-                      inputMode="decimal"
-                      placeholder="0.00"
-                      className={cn("h-9 text-xs font-mono", isCostEdited && "pr-8")}
-                      value={field.value ?? ""}
-                      onChange={(e) => {
-                        field.onChange(formatPesoInput(e.target.value));
-                      }}
-                    />
-                  </FormControl>
-                  {isCostEdited && (
-                    <InlineResetButton
-                      visible
-                      title="Reset fuel amount paid"
-                      className="absolute right-1 top-1/2 -translate-y-1/2"
-                      onClick={() =>
-                        form.setValue("fuelCost", initialFuelCost, {
-                          shouldValidate: true,
-                        })
-                      }
-                    />
-                  )}
+                <div
+                  aria-readonly="true"
+                  className="h-9 px-3 rounded-lg border border-border flex items-center text-xs font-mono bg-muted/40 text-muted-foreground select-none pointer-events-none"
+                >
+                  {field.value ? field.value : "0.00"}
                 </div>
-                <p className="text-[11px] text-muted-foreground">
-                  Exact peso total printed on the gas station receipt.
-                </p>
                 <FormMessage />
               </FormItem>
             )}
@@ -399,71 +242,206 @@ export function LiquidationFuelCard({
 
           <FormField
             control={form.control}
-            name="fuelReceiptNo"
+            name="fuelStationName"
             render={({ field }) => (
               <FormItem className="space-y-1">
                 <div className="flex items-center justify-between gap-2 min-h-5">
-                  <FormLabel className="text-xs font-semibold text-foreground">
-                    Gas Station OR Number(s)
+                  <FormLabel className="text-xs font-semibold text-foreground truncate">
+                    Fuel Station / Supplier{" "}
+                    {risIssued > 0 && <span className="text-destructive">*</span>}
                   </FormLabel>
                 </div>
-                <div className="relative">
-                  <FormControl>
-                    <Input
-                      maxLength={100}
-                      placeholder="OR-101, OR-102"
-                      className={cn(
-                        "h-9 text-xs font-mono",
-                        isReceiptNoEdited && "pr-8"
-                      )}
-                      {...field}
-                    />
-                  </FormControl>
-                  {isReceiptNoEdited && (
-                    <InlineResetButton
-                      visible
-                      title="Reset OR number(s)"
-                      className="absolute right-1 top-1/2 -translate-y-1/2"
-                      onClick={() =>
-                        form.setValue("fuelReceiptNo", initialFuelReceiptNo, {
-                          shouldValidate: true,
-                        })
-                      }
-                    />
-                  )}
-                </div>
-                <p className="text-[11px] text-muted-foreground">
-                  Separate multiple receipt numbers with commas.
-                </p>
+                <FormControl>
+                  <Input
+                    maxLength={120}
+                    disabled={isReadOnly}
+                    placeholder="e.g. Petron Daet"
+                    className="h-9 text-xs"
+                    {...field}
+                    onChange={(e) => {
+                      field.onChange(e);
+                      form.clearErrors("fuelStationName");
+                    }}
+                  />
+                </FormControl>
                 <FormMessage />
               </FormItem>
             )}
           />
+
+          {!hasLostFuelReceipt && (
+            <FormField
+              control={form.control}
+              name="fuelReceiptNo"
+              render={({ field }) => (
+                <FormItem className="space-y-1">
+                  <div className="flex items-center justify-between gap-2 min-h-5">
+                    <FormLabel className="text-xs font-semibold text-foreground truncate">
+                      Official Receipt (OR) #{" "}
+                      {isReceiptRequired && <span className="text-destructive">*</span>}
+                    </FormLabel>
+                  </div>
+                  <div className="relative">
+                    <FormControl>
+                      <Input
+                        maxLength={100}
+                        disabled={isReadOnly}
+                        placeholder="e.g. OR-2026-0142"
+                        className={cn(
+                          "h-9 text-xs font-mono",
+                          isReceiptNoEdited && !isReadOnly && "pr-8"
+                        )}
+                        {...field}
+                        onChange={(e) => {
+                          field.onChange(e);
+                          form.clearErrors("fuelReceiptNo");
+                        }}
+                      />
+                    </FormControl>
+                    {isReceiptNoEdited && !isReadOnly && (
+                      <InlineResetButton
+                        visible
+                        title="Reset OR number(s)"
+                        className="absolute right-1 top-1/2 -translate-y-1/2"
+                        onClick={() =>
+                          form.setValue("fuelReceiptNo", initialFuelReceiptNo, {
+                            shouldValidate: false,
+                          })
+                        }
+                      />
+                    )}
+                  </div>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          )}
         </div>
 
-        {/* Fuel Receipt / Gas Station OR Photo */}
-        <div className="space-y-1">
-          <WalkinFileUploadBox
-            label={
-              isReceiptRequiredForRo
-                ? "Fuel Receipt / Gas Station OR Photo (Required)"
-                : "Fuel Receipt / Gas Station OR Photo"
-            }
-            placeholder={
-              record.driverFieldLog?.fuelReceiptUrl
-                ? "Pre-filled from Driver Portal log — review or replace if needed."
-                : "Attach photo or PDF of the gas station official receipt or RIS fuel stub."
-            }
-            required={isReceiptRequiredForRo}
-            uploadButtonLabel="Attach"
-            value={fuelReceiptScan}
-            onUploaded={onFuelReceiptUploaded}
-            onClear={onFuelReceiptCleared}
+        {/* Fuel Receipt / Gas Station OR Photo (Hidden when marked lost/unavailable) */}
+        {!hasLostFuelReceipt && (
+          <div className="space-y-1">
+            {isReadOnly ? (
+              <div className="rounded-lg border border-border bg-muted/20 px-4 py-3 flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-foreground">
+                    Fuel Receipt / Gas Station OR Photo
+                  </p>
+                  <p className="text-[11px] text-muted-foreground truncate mt-0.5">
+                    {fuelReceiptScan?.filename || "No fuel receipt attached"}
+                  </p>
+                </div>
+                {fuelReceiptScan?.url && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => onOpenDoc("fuel_receipt")}
+                    className="h-8 px-3 text-xs font-semibold gap-1.5 cursor-pointer shrink-0"
+                  >
+                    <Eye className="size-3.5 text-muted-foreground" />
+                    <span>View Photo</span>
+                  </Button>
+                )}
+              </div>
+            ) : (
+              <>
+                <WalkinFileUploadBox
+                  label={
+                    isReceiptRequired
+                      ? "Fuel Receipt / Gas Station OR Photo (Required)"
+                      : "Fuel Receipt / Gas Station OR Photo"
+                  }
+                  placeholder={
+                    record.driverFieldLog?.fuelReceiptUrl
+                      ? "Pre-filled from Driver Portal log — review or replace if needed."
+                      : "Attach photo or PDF of the gas station official receipt or RIS fuel stub."
+                  }
+                  required={isReceiptRequired}
+                  uploadButtonLabel="Attach"
+                  value={fuelReceiptScan}
+                  onUploaded={onFuelReceiptUploaded}
+                  onClear={onFuelReceiptCleared}
+                />
+                {form.formState.errors.fuelReceiptFileId?.message && (
+                  <p className="text-xs font-medium text-destructive">
+                    {form.formState.errors.fuelReceiptFileId.message}
+                  </p>
+                )}
+              </>
+            )}
+          </div>
+        )}
+
+        {/* Escape hatch for lost / unavailable physical fuel receipt */}
+        <div className="rounded-lg border border-border bg-muted/20 p-3 space-y-2">
+          <FormField
+            control={form.control}
+            name="hasLostFuelReceipt"
+            render={({ field }) => {
+              const isChecked = Boolean(field.value);
+              return (
+                <button
+                  type="button"
+                  role="checkbox"
+                  aria-checked={isChecked}
+                  disabled={isReadOnly}
+                  onClick={() => {
+                    if (isReadOnly) return;
+                    const next = !isChecked;
+                    field.onChange(next);
+                    if (next) {
+                      form.setValue("fuelReceiptNo", "", { shouldValidate: false });
+                      onFuelReceiptCleared();
+                      form.clearErrors(["fuelReceiptNo", "fuelReceiptFileId"]);
+                    } else {
+                      form.clearErrors("lostFuelReceiptRemarks");
+                    }
+                  }}
+                  className="inline-flex items-center gap-2.5 cursor-pointer text-xs font-medium text-foreground text-left"
+                >
+                  <span
+                    className={cn(
+                      "size-4 rounded-[5px] border flex items-center justify-center shrink-0 transition-colors",
+                      isChecked
+                        ? "bg-primary border-primary text-primary-foreground"
+                        : "border-muted-foreground/40 bg-background"
+                    )}
+                  >
+                    {isChecked && <Check className="size-3" weight="bold" />}
+                  </span>
+                  <span>Fuel receipt lost or unavailable (provide written explanation)</span>
+                </button>
+              );
+            }}
           />
-          {form.formState.errors.fuelReceiptFileId?.message && (
-            <p className="text-xs font-medium text-destructive">
-              {form.formState.errors.fuelReceiptFileId.message}
-            </p>
+
+          {hasLostFuelReceipt && (
+            <FormField
+              control={form.control}
+              name="lostFuelReceiptRemarks"
+              render={({ field }) => (
+                <FormItem className="space-y-1">
+                  <FormLabel className="text-[11px] font-semibold text-foreground">
+                    Explanation / Verification Note <span className="text-destructive">*</span>
+                  </FormLabel>
+                  <FormControl>
+                    <Input
+                      maxLength={500}
+                      disabled={isReadOnly}
+                      placeholder="Explain why receipt is missing and how fuel purchase was verified (e.g. station logbook, RIS stub)..."
+                      className="h-9 text-xs bg-background"
+                      {...field}
+                      onChange={(e) => {
+                        field.onChange(e);
+                        form.clearErrors("lostFuelReceiptRemarks");
+                      }}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
           )}
         </div>
       </div>

@@ -36,6 +36,8 @@ export interface KpiItem {
   icon?: Icon | ComponentType<{ className?: string; size?: number | string }>;
   isAlert?: boolean;
   hasIconBox?: boolean;
+  active?: boolean;
+  onClick?: () => void;
 }
 
 export interface DispatchRecord {
@@ -104,7 +106,6 @@ export const RO_NAV_LINKS: NavLinkItem[] = [
 export const GO_NAV_LINKS: NavLinkItem[] = [
   { label: "Dashboard", href: "/dashboard" },
   { label: "Executive Sign-Off", href: "/go/approvals" },
-  { label: "Civilian Memos", href: "/go/approvals?filter=civilian" },
 ];
 
 export const DRIVER_NAV_LINKS: NavLinkItem[] = [

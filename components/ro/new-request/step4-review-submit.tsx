@@ -163,10 +163,11 @@ export function Step4ReviewSubmit({
     ),
   }));
 
+  const fuelUnits = unitSummaries.filter((u) => u.liters > 0);
   const risChunks: RisSlipUnitItem[][] = [];
-  for (let i = 0; i < unitSummaries.length; i += 2) {
+  for (let i = 0; i < fuelUnits.length; i += 2) {
     risChunks.push(
-      unitSummaries.slice(i, i + 2).map((u) => ({
+      fuelUnits.slice(i, i + 2).map((u) => ({
         id: `step4-ris-${u.id}`,
         risNoLabel: "Pending PGSO",
         plateNo: u.plateNo,
@@ -174,7 +175,7 @@ export function Step4ReviewSubmit({
         driverName: u.driverName,
         fuelType: u.fuelType,
         fuelLiters: u.litersStr,
-        noFuelNeeded: u.liters <= 0,
+        noFuelNeeded: false,
       }))
     );
   }
@@ -400,7 +401,7 @@ export function Step4ReviewSubmit({
             </div>
             <div>
               <p className="text-[11px] text-muted-foreground">
-                Passengers ({passengerRows.length})
+                Extra Passengers ({passengerRows.length})
               </p>
               <p className="font-semibold text-foreground mt-0.5">
                 {passengerRows.length > 0
@@ -423,8 +424,9 @@ export function Step4ReviewSubmit({
                   3. Fuel Voucher (RIS) Summary
                 </h3>
                 <p className="text-[11px] text-muted-foreground">
-                  Total Requested: {totalLiters} L &bull; {risChunks.length}{" "}
-                  {risChunks.length === 1 ? "A4 Sheet" : "A4 Sheets"} (2 slips per sheet)
+                  {fuelUnits.length === 0
+                    ? "No fuel RIS requested — running on existing tank balance"
+                    : `Total Requested: ${totalLiters} L • ${fuelUnits.length} ${fuelUnits.length === 1 ? "RIS Slip" : "RIS Slips"}`}
                 </p>
               </div>
             </div>

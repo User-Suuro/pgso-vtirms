@@ -30,7 +30,7 @@ export default async function RoNewRequestPage({
   const parsedVehId = params.vehicleId ? Number(params.vehicleId) : NaN;
   const initialVehicleId =
     Number.isFinite(parsedVehId) && parsedVehId > 0 ? parsedVehId : undefined;
-  const renderKey = `${params.edit?.trim() || ""}:${params.to?.trim() || ""}:${initialVehicleId || ""}:${crypto.randomUUID()}`;
+  const renderKey = `${params.edit?.trim() || ""}:${params.to?.trim() || ""}:${initialVehicleId || ""}`;
 
   return (
     <RoNewRequestWizard

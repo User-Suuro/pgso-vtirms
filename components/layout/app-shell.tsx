@@ -168,7 +168,7 @@ export async function AppShell({ session, children }: AppShellProps) {
   });
 
   return (
-    <div className="min-h-screen bg-background flex flex-col font-sans">
+    <div className="min-h-screen bg-background print:bg-white print:min-h-0 flex flex-col font-sans">
       <SessionWatchdog />
       <div className="sticky top-0 z-40 print:hidden">
         <TopHeader

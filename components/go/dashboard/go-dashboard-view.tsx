@@ -50,21 +50,26 @@ export function GoDashboardView({ data }: GoDashboardViewProps) {
       {
         label: "Pending RIS Sign-Off",
         value: String(data.kpis.pendingSignOffCount),
-        description: `${data.kpis.digitalRisPendingCount} RIS • ${data.kpis.civilianGateCount} Civilian Memo`,
+        description: `${data.kpis.digitalRisPendingCount} digital requests awaiting signature`,
         icon: CheckCircle,
         isAlert: data.kpis.pendingSignOffCount > 0,
+        active: activeTab === "pending",
+        onClick: () => setActiveTab("pending"),
       },
       {
-        label: "Civilian Lending Gate",
-        value: String(data.kpis.civilianGateCount),
-        description: "Public requests requiring GO memo verification",
-        icon: ShieldCheck,
-      },
-      {
-        label: "Signed RIS This Month",
+        label: "Signed This Month",
         value: String(data.kpis.signedThisMonthCount),
-        description: `${data.kpis.monthLabel} Governor / PA approvals`,
+        description: `${data.kpis.monthLabel} approvals`,
         icon: FileText,
+        active: activeTab === "signed",
+        onClick: () => setActiveTab("signed"),
+      },
+      {
+        label: "Total Signed",
+        value: String(data.signedItems.length),
+        description: "All approved executive sign-offs",
+        icon: ShieldCheck,
+        onClick: () => router.push("/go/approvals?tab=signed"),
       },
       {
         label: "Active Signatory",
@@ -73,9 +78,10 @@ export function GoDashboardView({ data }: GoDashboardViewProps) {
           : "PA Active",
         description: data.signerTitleLabel,
         icon: PencilSimple,
+        onClick: () => setStampOpen(true),
       },
     ],
-    [data]
+    [data, activeTab, router]
   );
 
   const visibleRows = useMemo(
@@ -86,12 +92,11 @@ export function GoDashboardView({ data }: GoDashboardViewProps) {
       ),
     [activeTab, data.pendingItems, data.signedItems]
   );
-  const firstCivilian = data.pendingCivilianNotices[0];
 
   const columns: DataGridColumn<WithConvoyGroupMeta<GoQueueRecord>>[] = [
     {
       id: "identifier",
-      header: "Ticket / Memo Ref",
+      header: "Request / Ticket",
       accessorKey: "identifier",
       sortable: true,
       cellOverflowVisible: true,
@@ -151,7 +156,7 @@ export function GoDashboardView({ data }: GoDashboardViewProps) {
     },
     {
       id: "requestingOffice",
-      header: "Requesting Office / Applicant",
+      header: "Requesting Office",
       accessorKey: "requestingOffice",
       sortable: true,
       cell: (item) => (
@@ -249,7 +254,7 @@ export function GoDashboardView({ data }: GoDashboardViewProps) {
             Governor&apos;s Office / Executive Approver Portal
           </h1>
           <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-            Digital sign-off on Requisition &amp; Issue Slips (Approved by:) and mandatory verification for Civilian Lending requests.
+            Review and digitally sign travel requests and fuel vouchers (RIS).
           </p>
         </div>
 
@@ -272,31 +277,7 @@ export function GoDashboardView({ data }: GoDashboardViewProps) {
         </div>
       </div>
 
-      {/* Hard-Gate Civilian Lending Notice */}
-      {firstCivilian && (
-        <div className="p-4 rounded-xl border border-amber-500/20 bg-amber-500/10 text-amber-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-start gap-3">
-            <Warning className="size-5 text-amber-600 shrink-0 mt-0.5" />
-            <div className="text-xs">
-              <p className="font-bold text-amber-900">
-                {data.kpis.civilianGateCount} Civilian Lending Endorsement Memo Awaiting GO Verification
-              </p>
-              <p className="mt-0.5 leading-relaxed">
-                <span className="font-mono font-bold">{firstCivilian.identifier}</span> (
-                {firstCivilian.requestingOffice}) is held at the Governor&apos;s Office Gate before PGSO TTP can assign a pool unit.
-              </p>
-            </div>
-          </div>
-          <Link
-            href={`/go/approvals/${encodeURIComponent(firstCivilian.identifier)}`}
-            className="h-9 px-3.5 rounded-lg bg-card border border-amber-500/30 text-amber-900 hover:bg-amber-50 font-semibold text-xs inline-flex items-center justify-center shrink-0"
-          >
-            Verify Memo
-          </Link>
-        </div>
-      )}
-
-      {/* 4 KPI Cards */}
+      {/* KPI Cards */}
       <KpiGrid items={kpis} />
 
       {/* Executive Sign-Off Queue Card */}
@@ -307,7 +288,7 @@ export function GoDashboardView({ data }: GoDashboardViewProps) {
               Executive Sign-Off &amp; Endorsement Queue
             </h2>
             <p className="text-xs sm:text-sm text-muted-foreground mt-1">
-              Click any row to sign RIS approval, verify Civilian GO Memos, or return with reason.
+              Click any row to review, digitally sign, or return a request.
             </p>
           </div>
 
@@ -352,7 +333,7 @@ export function GoDashboardView({ data }: GoDashboardViewProps) {
           rowActionTitle={(item) => item.identifier}
           rowActionSubtitle={(item) => `${item.requestingOffice} • ${item.departureDateLabel}`}
           emptyMessage="No executive sign-off items in this view"
-          emptySubMessage="Requests endorsed by Department Heads for Digital approval or Civilian lending appear here."
+          emptySubMessage="Requests endorsed by Department Heads for Digital approval appear here."
         />
       </div>
 
@@ -420,14 +401,8 @@ export function GoDashboardView({ data }: GoDashboardViewProps) {
               </p>
             </div>
             <div className="p-3 rounded-lg border border-border bg-muted/20">
-              <p className="font-semibold text-foreground">2. Civilian Lending Hard Gate</p>
-              <p className="mt-0.5 leading-relaxed">
-                Public/external vehicle lending cannot enter PGSO pool scheduling until the Governor&apos;s Office Endorsement Memo is verified here.
-              </p>
-            </div>
-            <div className="p-3 rounded-lg border border-border bg-muted/20">
               <p className="font-semibold text-foreground">
-                3. Zero RIS Counter Consumption on Return
+                2. Zero RIS Counter Consumption on Return
               </p>
               <p className="mt-0.5 leading-relaxed">
                 Disapproving or returning a request preserves its Trip Ticket / Request # and consumes zero sequential RIS numbers.

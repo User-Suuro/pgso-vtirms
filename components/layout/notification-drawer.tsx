@@ -1,9 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
-  ArrowRight,
   Bell,
   CheckCircle,
   Clock,
@@ -47,6 +46,7 @@ export function NotificationDrawer({
   isSoundEnabled = true,
   onToggleSound,
 }: NotificationDrawerProps) {
+  const router = useRouter();
   const [activeTab, setActiveTab] = useState<NotificationTab>("all");
 
   const readSet = useMemo(() => new Set(readIds), [readIds]);
@@ -89,9 +89,9 @@ export function NotificationDrawer({
       <SheetContent
         side="right"
         showCloseButton={false}
-        className="w-full sm:max-w-md p-0 gap-0 bg-card border-l border-border flex flex-col"
+        className="data-[side=right]:w-full data-[side=right]:sm:max-w-xl p-0 gap-0 bg-card border-l border-border flex flex-col"
       >
-        <SheetHeader className="px-4 sm:px-6 pt-6 pb-4 border-b border-border space-y-4 bg-card shrink-0">
+        <SheetHeader className="px-6 pt-6 pb-4 border-b border-border space-y-4 bg-card shrink-0">
           <div className="flex items-center justify-between gap-2">
             <div>
               <SheetTitle className="text-base sm:text-lg font-bold text-foreground">
@@ -212,60 +212,54 @@ export function NotificationDrawer({
                       ? CheckCircle
                       : FileText;
 
-              const ctaClass =
-                item.requiresAction && item.severity === "critical"
-                  ? "bg-rose-600 hover:bg-rose-700 text-white border-transparent"
-                  : item.requiresAction
-                    ? "bg-primary hover:bg-primary/90 text-primary-foreground border-transparent"
-                    : "bg-card hover:bg-muted text-foreground border-border";
+              const handleSelectItem = () => {
+                if (isUnread) onMarkRead([item.id]);
+                if (item.href) {
+                  onOpenChange(false);
+                  router.push(item.href);
+                }
+              };
 
               return (
                 <div
                   key={item.id}
-                  onClick={() => {
-                    if (isUnread) onMarkRead([item.id]);
+                  role={item.href ? "button" : undefined}
+                  tabIndex={item.href ? 0 : undefined}
+                  onClick={handleSelectItem}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      handleSelectItem();
+                    }
                   }}
-                  className={`px-4 sm:px-6 py-4 flex items-start gap-3 transition-colors cursor-pointer ${
+                  className={`px-6 py-5 sm:py-6 flex items-start gap-4 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary ${
                     isUnread
                       ? "bg-blue-50/90 dark:bg-primary/15 hover:bg-blue-100/75 dark:hover:bg-primary/20 shadow-[inset_3px_0_0_0_hsl(var(--primary))]"
                       : "bg-card hover:bg-muted/30"
                   }`}
                 >
                   <div
-                    className={`size-9 rounded-full flex items-center justify-center shrink-0 mt-0.5 transition-opacity ${iconWrapClass} ${
+                    className={`size-10 rounded-full flex items-center justify-center shrink-0 transition-opacity ${iconWrapClass} ${
                       isUnread ? "" : "opacity-70"
                     }`}
                   >
-                    <SeverityIcon className="size-4" />
+                    <SeverityIcon className="size-5" />
                   </div>
 
-                  <div className="min-w-0 flex-1 space-y-1.5">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex items-center gap-1.5 flex-wrap min-w-0">
-                        {isUnread && (
-                          <span
-                            className="size-2 rounded-full bg-primary shrink-0"
-                            aria-label="Unread notification"
-                          />
-                        )}
-                        <p
-                          className={`text-xs sm:text-sm leading-snug ${
-                            isUnread
-                              ? "font-bold text-foreground"
-                              : "font-medium text-muted-foreground"
-                          }`}
-                        >
-                          {item.title}
-                        </p>
-                        {isUnread && (
-                          <span className="inline-flex items-center px-1.5 py-0 rounded text-[9px] font-extrabold uppercase tracking-wider bg-primary text-primary-foreground shrink-0">
-                            New
-                          </span>
-                        )}
-                      </div>
-                      <div className="flex items-center gap-2 shrink-0 pt-0.5">
+                  <div className="min-w-0 flex-1 space-y-3">
+                    <div className="flex items-center justify-between gap-4">
+                      <p
+                        className={`text-sm leading-snug truncate min-w-0 ${
+                          isUnread
+                            ? "font-bold text-foreground"
+                            : "font-medium text-muted-foreground"
+                        }`}
+                      >
+                        {item.title}
+                      </p>
+                      <div className="flex items-center gap-2 shrink-0">
                         <span
-                          className={`text-[11px] font-medium ${
+                          className={`text-xs font-medium whitespace-nowrap ${
                             item.severity === "critical" && isUnread
                               ? "text-rose-600 font-semibold"
                               : "text-muted-foreground"
@@ -273,34 +267,27 @@ export function NotificationDrawer({
                         >
                           {item.timeLabel}
                         </span>
+                        {item.severity === "critical" ? (
+                          <span
+                            className="size-2 rounded-full bg-rose-600 shrink-0 animate-pulse"
+                            aria-label="Urgent or overdue notification"
+                          />
+                        ) : isUnread ? (
+                          <span
+                            className="size-2 rounded-full bg-primary shrink-0"
+                            aria-label="Unread notification"
+                          />
+                        ) : null}
                       </div>
                     </div>
 
                     <p
-                      className={`text-xs leading-relaxed ${
+                      className={`text-xs sm:text-sm leading-relaxed ${
                         isUnread ? "text-foreground/85" : "text-muted-foreground/80"
                       }`}
                     >
                       {item.message}
                     </p>
-
-                    {item.href && item.actionLabel && (
-                      <div className="pt-1">
-                        <Link
-                          href={item.href}
-                          onClick={() => {
-                            if (isUnread) onMarkRead([item.id]);
-                            onOpenChange(false);
-                          }}
-                          className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border text-xs font-semibold transition-colors ${ctaClass}`}
-                        >
-                          <span>{item.actionLabel}</span>
-                          {!item.requiresAction && (
-                            <ArrowRight className="size-3 shrink-0" />
-                          )}
-                        </Link>
-                      </div>
-                    )}
                   </div>
                 </div>
               );

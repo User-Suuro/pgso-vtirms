@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
@@ -204,14 +204,32 @@ export function DispatchTicketCalendar({ tripData }: DispatchTicketCalendarProps
   const initialDateParam = searchParams.get("date");
   const initialSearchParam = searchParams.get("search") || "";
 
+  const resolvedParamDate = useMemo(() => {
+    const cleanSearch = initialSearchParam.trim().toLowerCase();
+    if (cleanSearch) {
+      const exactMatch = allEntries.find(
+        (e) => e.identifier.toLowerCase() === cleanSearch
+      );
+      if (exactMatch?.startDate) return exactMatch.startDate;
+    }
+    const parsedDate = toISODate(initialDateParam);
+    if (parsedDate && /^\d{4}-\d{2}-\d{2}$/.test(parsedDate)) {
+      return parsedDate;
+    }
+    return defaultDate;
+  }, [allEntries, initialDateParam, initialSearchParam, defaultDate]);
+
   const [viewMode, setViewMode] = useState<CalendarMode>("hours");
-  const [selectedDate, setSelectedDate] = useState(() =>
-    initialDateParam && /^\d{4}-\d{2}-\d{2}$/.test(initialDateParam)
-      ? initialDateParam
-      : defaultDate
-  );
+  const [selectedDate, setSelectedDate] = useState(() => resolvedParamDate);
   const [searchQuery, setSearchQuery] = useState(initialSearchParam);
   const [officeFilter, setOfficeFilter] = useState("all");
+
+  useEffect(() => {
+    if (initialDateParam || initialSearchParam) {
+      setSelectedDate(resolvedParamDate);
+      setSearchQuery(initialSearchParam);
+    }
+  }, [initialDateParam, initialSearchParam, resolvedParamDate]);
 
   const officeItems = useMemo(() => {
     const set = new Set<string>();
@@ -573,24 +591,47 @@ export function DispatchTicketCalendar({ tripData }: DispatchTicketCalendarProps
             <table className="w-full min-w-[960px] table-fixed border-collapse text-xs">
               <thead>
                 <tr className="border-b border-border bg-muted/40 text-muted-foreground font-semibold">
-                  {weekDays.map((day) => (
-                    <th key={day.iso} className="p-3 text-left border-l first:border-l-0 border-border/50">
-                      <span className="font-bold text-foreground block">{day.dayName}</span>
-                      <span className="text-[11px] font-mono text-muted-foreground">{day.dateNum}</span>
-                    </th>
-                  ))}
+                  {weekDays.map((day) => {
+                    const isSelected = day.iso === selectedDate;
+                    return (
+                      <th
+                        key={day.iso}
+                        className={`p-3 text-left border-l first:border-l-0 border-border/50 ${
+                          isSelected ? "bg-primary/10" : ""
+                        }`}
+                      >
+                        <span
+                          className={`font-bold block ${
+                            isSelected ? "text-primary" : "text-foreground"
+                          }`}
+                        >
+                          {day.dayName}
+                        </span>
+                        <span
+                          className={`text-[11px] font-mono ${
+                            isSelected ? "text-primary font-semibold" : "text-muted-foreground"
+                          }`}
+                        >
+                          {day.dateNum}
+                        </span>
+                      </th>
+                    );
+                  })}
                 </tr>
               </thead>
               <tbody>
                 <tr className="align-top">
                   {weekDays.map((day) => {
+                    const isSelected = day.iso === selectedDate;
                     const items = filteredEntries.filter(
                       (e) => day.iso >= e.startDate && day.iso <= e.endDate
                     );
                     return (
                       <td
                         key={day.iso}
-                        className="p-2.5 border-l first:border-l-0 border-border/50 min-h-[240px] space-y-2"
+                        className={`p-2.5 border-l first:border-l-0 border-border/50 min-h-[240px] space-y-2 ${
+                          isSelected ? "bg-primary/[0.03]" : ""
+                        }`}
                       >
                         {items.map((item) => (
                           <Link

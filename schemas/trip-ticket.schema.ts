@@ -297,6 +297,10 @@ export const liquidateTripTicketSchema = z
     actualReturnDate: z.string().optional(),
     fuelReceiptFileId: z.number().int().positive().optional().nullable(),
     fuelReceiptNo: z.string().trim().max(100).optional(),
+    fuelStationName: z.string().trim().max(120).optional(),
+    poNumber: z.string().trim().max(100).optional(),
+    hasLostFuelReceipt: z.boolean().optional(),
+    lostFuelReceiptRemarks: z.string().trim().max(500).optional(),
     destination: z.string().trim().max(255).optional(),
     purpose: z.string().trim().max(1000).optional(),
     auditEditReason: z.string().trim().max(1000).optional(),
@@ -343,6 +347,22 @@ export const liquidateTripTicketSchema = z
         "Please provide remarks explaining why the odometer value does not match km traveled (e.g. vehicle odometer defect, broken cable, or calibration variance).",
       path: ["odometerDiscrepancyRemarks"],
     }
+  )
+  .refine(
+    (data) => {
+      if (data.hasLostFuelReceipt) {
+        return (
+          typeof data.lostFuelReceiptRemarks === "string" &&
+          data.lostFuelReceiptRemarks.trim().length >= 5
+        );
+      }
+      return true;
+    },
+    {
+      message:
+        "Please provide a brief explanation for the missing fuel receipt (min 5 characters).",
+      path: ["lostFuelReceiptRemarks"],
+    }
   );
 
 export type LiquidateTripTicketInput = z.infer<typeof liquidateTripTicketSchema>;
@@ -369,9 +389,29 @@ export const followUpTravelOrderSchema = z.object({
   tripRequestId: z.number({ message: "Request ID is required" }).positive(),
   travelOrderNo: z.string().trim().max(100).optional(),
   travelOrderFileId: z.number().int().positive().nullable().optional(),
+  executiveApprovedByTitle: z.string().trim().max(150).optional(),
+  issuanceDate: z.string().trim().max(30).optional(),
+  allowanceBasis: z.enum(["official_time_only", "per_diem"]).optional(),
 });
 
 export type FollowUpTravelOrderInput = z.infer<typeof followUpTravelOrderSchema>;
+
+export const returnLiquidationRevisionSchema = z.object({
+  tripTicketId: z.number({ message: "Trip ticket ID is required" }).int().positive(),
+  reasonCategory: z
+    .string()
+    .trim()
+    .min(1, { message: "Select at least one area that needs correction" }),
+  feedbackRemarks: z
+    .string()
+    .trim()
+    .min(5, { message: "Enter clear instructions on what needs to be fixed (min 5 characters)" })
+    .max(1000, { message: "Remarks cannot exceed 1000 characters" }),
+});
+
+export type ReturnLiquidationRevisionInput = z.infer<
+  typeof returnLiquidationRevisionSchema
+>;
 
 export const updateNecessaryDocumentsSchema = z.object({
   tripTicketId: z.number({ message: "Trip ticket ID is required" }).positive(),

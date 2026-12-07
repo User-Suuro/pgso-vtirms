@@ -4,6 +4,7 @@ import { eq, desc, and, or, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { checkDatabaseConnection } from "@/lib/db-health";
+import { isPgsoRequestingOffice } from "@/lib/trip-liquidation-mode";
 import type {
   TripTicketsPageData,
   TripRequestWithDetails,
@@ -152,6 +153,11 @@ export async function getTripTicketsAction(): Promise<TripTicketsPageData> {
       passengerNames: tt.passengerNames || req.passengerNames,
       risNumber: ris?.risNumber || null,
       fuelReleasedLiters: ris?.netIssuedLiters || null,
+      isPgsoPoolAsset: Boolean(
+        req.requestType === "pgso_pool" ||
+          isPgsoRequestingOffice(veh?.assignedOffice) ||
+          isPgsoRequestingOffice(drv?.capitolOffice)
+      ),
       status: tt.status,
       createdAt: tt.createdAt ? new Date(tt.createdAt).toISOString() : "",
     })
@@ -265,38 +271,90 @@ export async function getTripTicketsAction(): Promise<TripTicketsPageData> {
     )
     .orderBy(desc(schema.tripTickets.updatedAt));
 
-  const masterArchives: MasterArchiveRecord[] = masterArchivesRaw.map(
-    ({ tt, req, veh, drv, ris, liq }) => ({
-      id: tt.id,
-      tripTicketNumber: tt.tripTicketNumber,
-      travelOrderNo: tt.travelOrderNo || req.travelOrderNo,
+  const archivedRequestIds = new Set(masterArchivesRaw.map(({ req }) => req.id));
+
+  // Also include pre-dispatch cancelled/rejected/invalidated trip requests (no trip_tickets row yet)
+  const cancelledReqsRaw = await db
+    .select({
+      req: schema.tripRequests,
+      veh: schema.vehicles,
+      drv: schema.users,
+    })
+    .from(schema.tripRequests)
+    .leftJoin(schema.vehicles, eq(schema.tripRequests.requestedVehicleId, schema.vehicles.id))
+    .leftJoin(schema.users, eq(schema.tripRequests.requestedDriverId, schema.users.id))
+    .where(eq(schema.tripRequests.status, "cancelled"))
+    .orderBy(desc(schema.tripRequests.updatedAt));
+
+  const cancelledReqArchives: MasterArchiveRecord[] = cancelledReqsRaw
+    .filter(({ req }) => !archivedRequestIds.has(req.id))
+    .map(({ req, veh, drv }) => ({
+      id: -req.id,
+      tripTicketNumber: req.requestNumber,
+      travelOrderNo: req.travelOrderNo,
       travelOrderGroupId: req.travelOrderGroupId || null,
       requestNumber: req.requestNumber,
       requestingOffice: req.requestingOffice,
       requestType: req.requestType,
-      purpose: tt.purpose,
-      destination: tt.destination,
+      purpose: req.purpose,
+      destination: req.destination,
       plateNo: veh?.plateNo || req.borrowedPlateNo || "N/A",
-      vehicleModel: veh ? `${veh.brand} ${veh.model}` : req.borrowedModel || "Official Vehicle",
+      vehicleModel: veh
+        ? `${veh.brand} ${veh.model}`
+        : req.borrowedModel || "Official Vehicle",
       driverName: drv?.fullName || req.borrowedDriverName || "Assigned Driver",
-      travelDates: `${req.departureDate ? String(req.departureDate) : ""} – ${req.returnDate ? String(req.returnDate) : ""}`,
-      fuelReleased: ris ? `${ris.netIssuedLiters} L (${ris.risNumber})` : "0 L (Not Issued)",
-      fuelCost: liq?.fuelCost || null,
-      actualDistanceKm: liq?.totalDistanceKm || null,
-      excessFuelCredit: liq?.excessFuelCreditedLiters ? `+${liq.excessFuelCreditedLiters} L` : null,
-      finalStatus:
-        tt.status === "liquidated_closed"
-          ? "COA Audited & Closed"
-          : tt.status === "cancelled_pre_issuance"
-            ? "Cancelled Pre-Issuance"
-            : "Voided (RIS Surrendered)",
-      status: tt.status,
-      cancellationReason: tt.cancellationReason,
-      liquidatedAt: liq?.liquidatedAt ? new Date(liq.liquidatedAt).toISOString() : null,
-      liquidatedBy: liq?.liquidatedBy || null,
-      createdAt: tt.createdAt ? new Date(tt.createdAt).toISOString() : "",
-    })
-  );
+      travelDates: `${toISODateOnly(req.departureDate)} – ${toISODateOnly(req.returnDate)}`,
+      fuelReleased: "0 L (Not Issued)",
+      fuelCost: null,
+      actualDistanceKm: null,
+      excessFuelCredit: null,
+      finalStatus: req.deficiencyReason || "Cancelled Pre-Issuance",
+      status: "cancelled_pre_issuance",
+      cancellationReason: req.deficiencyRemarks || req.deficiencyReason || null,
+      liquidatedAt: null,
+      liquidatedBy: null,
+      createdAt: req.updatedAt
+        ? new Date(req.updatedAt).toISOString()
+        : req.createdAt
+          ? new Date(req.createdAt).toISOString()
+          : "",
+    }));
+
+  const masterArchives: MasterArchiveRecord[] = [
+    ...masterArchivesRaw.map(
+      ({ tt, req, veh, drv, ris, liq }): MasterArchiveRecord => ({
+        id: tt.id,
+        tripTicketNumber: tt.tripTicketNumber,
+        travelOrderNo: tt.travelOrderNo || req.travelOrderNo,
+        travelOrderGroupId: req.travelOrderGroupId || null,
+        requestNumber: req.requestNumber,
+        requestingOffice: req.requestingOffice,
+        requestType: req.requestType,
+        purpose: tt.purpose,
+        destination: tt.destination,
+        plateNo: veh?.plateNo || req.borrowedPlateNo || "N/A",
+        vehicleModel: veh ? `${veh.brand} ${veh.model}` : req.borrowedModel || "Official Vehicle",
+        driverName: drv?.fullName || req.borrowedDriverName || "Assigned Driver",
+        travelDates: `${req.departureDate ? String(req.departureDate) : ""} – ${req.returnDate ? String(req.returnDate) : ""}`,
+        fuelReleased: ris ? `${ris.netIssuedLiters} L (${ris.risNumber})` : "0 L (Not Issued)",
+        fuelCost: liq?.fuelCost || null,
+        actualDistanceKm: liq?.totalDistanceKm || null,
+        excessFuelCredit: liq?.excessFuelCreditedLiters ? `+${liq.excessFuelCreditedLiters} L` : null,
+        finalStatus:
+          tt.status === "liquidated_closed"
+            ? "COA Audited & Closed"
+            : tt.status === "cancelled_pre_issuance"
+              ? "Cancelled Pre-Issuance"
+              : "Voided (RIS Surrendered)",
+        status: tt.status,
+        cancellationReason: tt.cancellationReason,
+        liquidatedAt: liq?.liquidatedAt ? new Date(liq.liquidatedAt).toISOString() : null,
+        liquidatedBy: liq?.liquidatedBy || null,
+        createdAt: tt.createdAt ? new Date(tt.createdAt).toISOString() : "",
+      })
+    ),
+    ...cancelledReqArchives,
+  ].sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
 
   // 5. Available Vehicles (compliant_active, exempt_active)
   const availableVehiclesRaw = await db

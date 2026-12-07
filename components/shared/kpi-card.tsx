@@ -40,11 +40,13 @@ export function KpiCard({ item, className = "", isLoading = false }: KpiCardProp
 
   const Icon = item.icon || NavigationArrow;
 
-  const isClickable = Boolean(item.href);
+  const isClickable = Boolean(item.href || item.onClick);
 
   const cardContent = (
     <Card
       className={`border-border bg-card shadow-2xs transition-all duration-150 flex flex-col justify-start p-4 sm:p-6 h-full ${
+        item.active ? "border-primary/50 ring-1 ring-primary/15" : ""
+      } ${
         isClickable
           ? "hover:border-primary/40 hover:shadow-sm group cursor-pointer"
           : "hover:shadow-xs"
@@ -79,8 +81,8 @@ export function KpiCard({ item, className = "", isLoading = false }: KpiCardProp
         <div className="text-3xl font-bold tracking-tight text-foreground font-mono tabular-nums">
           {item.value}
         </div>
-        <div className="mt-1.5 flex items-center justify-between gap-2">
-          <CardDescription className="text-xs text-muted-foreground leading-relaxed">
+        <div className="mt-1.5 flex items-center justify-between gap-2 min-w-0">
+          <CardDescription className="text-xs text-muted-foreground leading-snug truncate">
             {item.description}
           </CardDescription>
           {isClickable && (
@@ -96,6 +98,18 @@ export function KpiCard({ item, className = "", isLoading = false }: KpiCardProp
       <Link href={item.href} className="block h-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-xl">
         {cardContent}
       </Link>
+    );
+  }
+
+  if (item.onClick) {
+    return (
+      <button
+        type="button"
+        onClick={item.onClick}
+        className="block w-full h-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-xl"
+      >
+        {cardContent}
+      </button>
     );
   }
 

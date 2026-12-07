@@ -12,6 +12,7 @@ import {
   CaretRight,
   Check,
   FileText,
+  WarningCircle,
 } from "@phosphor-icons/react/dist/ssr";
 import {
   Form,
@@ -26,17 +27,11 @@ import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { ConfirmationModal } from "@/components/shared/confirmation-modal";
 import { DocumentPreviewModal } from "@/components/shared/document-preview-modal";
-import { PassengerManifestCard } from "@/components/trip-tickets/details/passenger-manifest-card";
-import { FollowUpToCard } from "@/components/trip-tickets/shared/follow-up-to-card";
-import { WalkinFileUploadBox } from "@/components/trip-tickets/new/walkin-file-upload-box";
+import { LiquidationRevisionModal } from "@/components/trip-tickets/modals/liquidation-revision-modal";
+import { InteractiveTripTicketSheet } from "@/components/trip-tickets/shared/interactive-trip-ticket-sheet";
 import type { UploadedScanMeta } from "@/components/trip-tickets/new/walkin-wizard-types";
-import {
-  LiquidationMissionReference,
-  type LiquidationDocKey,
-} from "./liquidation-mission-reference";
-import { LiquidationItineraryEditor } from "./liquidation-itinerary-editor";
+import { type LiquidationDocKey } from "./liquidation-mission-reference";
 import { LiquidationFuelCard } from "./liquidation-fuel-card";
-import { LiquidationOdometerManifestCard } from "./liquidation-odometer-manifest-card";
 import { LiquidationRightRail } from "./liquidation-right-rail";
 import { InlineResetButton } from "./inline-reset-button";
 import {
@@ -45,7 +40,12 @@ import {
 } from "@/schemas/trip-ticket.schema";
 import { liquidateTripTicketAction } from "@/actions/trip-ticket.actions";
 import { formatDate } from "@/lib/format-date";
+import { getOfficeShortcut } from "@/lib/format-office";
 import { isSinglePassLiquidation } from "@/lib/trip-liquidation-mode";
+import {
+  isLiquidationRevisionReason,
+  parseLiquidationRevisionIssues,
+} from "@/lib/deficiency-issues";
 import { cn } from "@/lib/utils";
 import type { TripTicketDetailRecord } from "@/types/trip-ticket.types";
 
@@ -63,7 +63,14 @@ export function LiquidatePageView({
   fuelPriceGasoline = "66.20",
 }: LiquidatePageViewProps) {
   const router = useRouter();
+  const isClosed = record.ticketStatus === "liquidated_closed";
+  const isLiquidationReturned =
+    !isClosed && isLiquidationRevisionReason(record.deficiencyReason);
+  const returnedLiquidationAreas = parseLiquidationRevisionIssues(
+    record.deficiencyReason
+  );
   const isSinglePass = portalMode === "ttp" && isSinglePassLiquidation(record);
+  const [returnModalOpen, setReturnModalOpen] = useState(false);
   const [includeDriverRating, setIncludeDriverRating] = useState(false);
   const ticketKey = record.tripTicketNumber || record.businessIdentifier;
   const listHref =
@@ -80,20 +87,36 @@ export function LiquidatePageView({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [pendingLiquidationValues, setPendingLiquidationValues] =
     useState<LiquidateTripTicketInput | null>(null);
+  const [justSubmittedCurrent, setJustSubmittedCurrent] = useState(false);
+  const [pendingExitHref, setPendingExitHref] = useState<string | null>(null);
+  const isRoSubmitted =
+    portalMode === "ro" &&
+    !isLiquidationReturned &&
+    (Boolean(record.liquidation) || justSubmittedCurrent);
+  const isReadOnlyView = isClosed || isRoSubmitted;
   const [scanFocus, setScanFocus] = useState<LiquidationDocKey | null>(null);
   const [physicalTicketScan, setPhysicalTicketScan] =
-    useState<UploadedScanMeta | null>(
-      record.documents.physicalTicketFileId &&
-        record.documents.physicalTicketFileUrl
-        ? {
-            fileId: record.documents.physicalTicketFileId,
-            filename:
-              record.documents.physicalTicketFileName ||
-              "Signed Physical Trip Ticket",
-            url: record.documents.physicalTicketFileUrl,
-          }
-        : null
-    );
+    useState<UploadedScanMeta | null>(() => {
+      const fileId =
+        record.documents.physicalTicketFileId ||
+        record.documents.tripTicketFileId ||
+        null;
+      const url =
+        record.documents.physicalTicketFileUrl ||
+        record.documents.tripTicketFileUrl ||
+        null;
+      if (fileId && url) {
+        return {
+          fileId,
+          filename:
+            record.documents.physicalTicketFileName ||
+            record.documents.tripTicketFileName ||
+            "Signed Physical Trip Ticket",
+          url,
+        };
+      }
+      return null;
+    });
   const [fuelReceiptScan, setFuelReceiptScan] =
     useState<UploadedScanMeta | null>(
       record.driverFieldLog?.fuelReceiptFileId &&
@@ -154,14 +177,24 @@ export function LiquidatePageView({
     record.driverFieldLog?.departureOdometer ??
     record.vehicle?.odometerKm ??
     0;
-  const priorBalance = parseFloat(record.vehicle?.fuelBalanceLiters || "0") || 0;
+  const defaultPriorBalance = parseFloat(record.vehicle?.fuelBalanceLiters || "0") || 0;
+  const [priorBalanceOverride, setPriorBalanceOverride] = useState<string>(
+    defaultPriorBalance.toFixed(1)
+  );
+  const [tankBalanceNote, setTankBalanceNote] = useState<string>("");
+  const isTankBalanceEdited =
+    Math.abs((parseFloat(priorBalanceOverride) || 0) - defaultPriorBalance) > 0.01;
+  const priorBalance =
+    portalMode === "ttp"
+      ? parseFloat(priorBalanceOverride) || 0
+      : defaultPriorBalance;
   const risIssued =
     parseFloat(
       record.ris?.netIssuedLiters ||
         record.ris?.allocatedLiters ||
-        record.estimatedFuelLiters ||
         "0"
     ) || 0;
+  const hasFuelRis = Boolean(record.ris) && risIssued > 0;
   const totalInTank = priorBalance + risIssued;
   const fuelTypeLabel =
     record.ris?.fuelType ||
@@ -207,8 +240,9 @@ export function LiquidatePageView({
     /^\d+(\.\d{1,2})?$/.test(record.driverFieldLog.fuelConsumedLiters.trim())
       ? record.driverFieldLog.fuelConsumedLiters.trim()
       : "";
-  const initialFuelConsumed =
-    record.liquidation?.actualFuelConsumedLiters || driverLoggedFuel || "";
+  const initialFuelConsumed = !hasFuelRis
+    ? "0"
+    : record.liquidation?.actualFuelConsumedLiters || driverLoggedFuel || "";
   const rawSavedCost = (record.liquidation?.fuelCost || "").replace(/[₱,\s]/g, "").trim();
   const initialFuelCost = rawSavedCost
     ? (() => {
@@ -245,16 +279,31 @@ export function LiquidatePageView({
       : "");
   const rawSavedRemarks =
     record.liquidation?.remarks || record.driverFieldLog?.notes || "";
+  const savedStationMatch = rawSavedRemarks.match(/\[FUEL STATION:\s*([^\]]+)\]/);
+  const savedPoMatch = rawSavedRemarks.match(/\[PO NUMBER:\s*([^\]]+)\]/);
+  const savedLostReceiptMatch = rawSavedRemarks.match(
+    /\[LOST FUEL RECEIPT JUSTIFICATION:\s*([^\]]+)\]/
+  );
+  const initialPoNumber = savedPoMatch?.[1]?.trim() || "";
+  const initialFuelStationName =
+    savedStationMatch?.[1]?.trim() ||
+    (record.ris?.depotSource &&
+    record.ris.depotSource.toLowerCase() !== "partner gas station"
+      ? record.ris.depotSource
+      : "");
+  const initialHasLostFuelReceipt = Boolean(savedLostReceiptMatch);
+  const initialLostFuelReceiptRemarks = savedLostReceiptMatch?.[1]?.trim() || "";
   const initialRemarks = rawSavedRemarks
     .replace(
-      /^\[(ODOMETER DISCREPANCY REASON|RO OPTIONAL DUPLICATE HARDCOPY|PGSO AUDIT REASON):[^\]]*\]\s*/gm,
+      /^\[(ODOMETER DISCREPANCY REASON|RO OPTIONAL DUPLICATE HARDCOPY|PGSO AUDIT REASON|PO NUMBER|FUEL STATION|LOST FUEL RECEIPT JUSTIFICATION):[^\]]*\]\s*/gm,
       ""
     )
     .trim();
 
   const form = useForm<LiquidateTripTicketInput>({
     resolver: zodResolver(liquidateTripTicketSchema),
-    mode: "onTouched",
+    mode: "onSubmit",
+    reValidateMode: "onSubmit",
     shouldUnregister: false,
     defaultValues: {
       tripTicketId: record.id,
@@ -267,6 +316,10 @@ export function LiquidatePageView({
       actualReturnDate: initialReturnDate,
       fuelReceiptFileId: record.driverFieldLog?.fuelReceiptFileId || null,
       fuelReceiptNo: initialFuelReceiptNo,
+      fuelStationName: initialFuelStationName,
+      poNumber: initialPoNumber,
+      hasLostFuelReceipt: initialHasLostFuelReceipt,
+      lostFuelReceiptRemarks: initialLostFuelReceiptRemarks,
       destination: record.destination,
       purpose: record.purpose,
       auditEditReason: "",
@@ -275,10 +328,15 @@ export function LiquidatePageView({
       stops: initialStops,
       hasOdometerOverride: initialHasOdoOverride,
       odometerDiscrepancyRemarks: initialDiscrepancyRemarks,
-      physicalTicketFileId: record.documents.physicalTicketFileId || null,
-      signedCopyReceived: Boolean(
-        record.documents.physicalTicketFileId || record.signedCopyReceivedAt
-      ),
+  physicalTicketFileId:
+    record.documents.physicalTicketFileId ||
+    record.documents.tripTicketFileId ||
+    null,
+  signedCopyReceived: Boolean(
+    record.documents.physicalTicketFileId ||
+      record.documents.tripTicketFileId ||
+      record.signedCopyReceivedAt
+  ),
       sendingDuplicateCopyToPgso: false,
       driverRatingOverall: record.liquidation?.driverRatingOverall ?? 5,
       driverRatingPunctuality: record.liquidation?.driverRatingPunctuality ?? 5,
@@ -295,10 +353,19 @@ export function LiquidatePageView({
     name: "stops",
   });
 
+  const rawStops = form.watch("stops");
+  const watchedStops = useMemo(() => rawStops || [], [rawStops]);
+  const stopsTotalKm = watchedStops.reduce(
+    (sum, s) => sum + (Number(s.kmsTravelled) || 0),
+    0
+  );
+
   const hasOdometerOverride = form.watch("hasOdometerOverride") || false;
   const startingOdo = form.watch("startingOdometer") || 0;
   const endingOdo = form.watch("endingOdometer") || 0;
-  const totalDistance = Math.max(0, endingOdo - startingOdo);
+  const totalDistance = hasOdometerOverride
+    ? stopsTotalKm
+    : Math.max(0, endingOdo - startingOdo);
   const discrepancyRemarks = form.watch("odometerDiscrepancyRemarks") || "";
   const actualFuelRaw = form.watch("actualFuelConsumedLiters") || "";
   const actualConsumed = parseFloat(actualFuelRaw) || 0;
@@ -309,14 +376,30 @@ export function LiquidatePageView({
   const watchedFuelCostNum =
     parseFloat(watchedFuelCost.replace(/[₱,\s]/g, "")) || 0;
   const watchedFuelReceiptNo = (form.watch("fuelReceiptNo") || "").trim();
-  const hasPhysicalTicketAttachment = Boolean(physicalTicketScan?.fileId);
+  const watchedFuelStationName = (form.watch("fuelStationName") || "").trim();
+  const hasLostFuelReceipt = Boolean(form.watch("hasLostFuelReceipt"));
+  const watchedLostReceiptRemarks = (form.watch("lostFuelReceiptRemarks") || "").trim();
+  const hasPhysicalTicketAttachment = Boolean(
+    physicalTicketScan?.fileId ||
+      record.documents.tripTicketFileId ||
+      record.documents.physicalTicketFileId
+  );
   const hasFuelReceiptAttachment = Boolean(fuelReceiptScan?.fileId);
   const requiresFuelReceipt =
-    portalMode === "ro" &&
+    hasFuelRis &&
+    !hasLostFuelReceipt &&
     (risIssued > 0 || watchedFuelCostNum > 0 || Boolean(watchedFuelReceiptNo));
   const isSignedCopyReceived = Boolean(form.watch("signedCopyReceived"));
   const watchedRemarks = form.watch("remarks") ?? "";
   const isRemarksEdited = watchedRemarks !== initialRemarks;
+  const [fuelUnitPrice, setFuelUnitPrice] = useState<string>(() => {
+    const costNum = parseFloat(initialFuelCost) || 0;
+    const litersNum = parseFloat(initialFuelConsumed) || risIssued || 0;
+    if (costNum > 0 && litersNum > 0) {
+      return (costNum / litersNum).toFixed(2);
+    }
+    return activeFuelRate > 0 ? activeFuelRate.toFixed(2) : "";
+  });
 
   const baselineExpectedFuel =
     totalDistance > 0 ? totalDistance / 8 : risIssued;
@@ -330,12 +413,51 @@ export function LiquidatePageView({
   const isFuelVarianceExceeded =
     actualConsumed > 0 && Math.abs(fuelVariancePct) > 20;
 
-  const rawStops = form.watch("stops");
-  const watchedStops = useMemo(() => rawStops || [], [rawStops]);
-  const stopsTotalKm = watchedStops.reduce(
-    (sum, s) => sum + (Number(s.kmsTravelled) || 0),
-    0
-  );
+  type UndoSnapshot = {
+    startingOdometer: number;
+    endingOdometer: number;
+    actualFuelConsumedLiters: string;
+    fuelCost: string;
+    fuelUnitPrice: string;
+    remarks: string;
+    hasOdometerOverride: boolean;
+    odometerDiscrepancyRemarks: string;
+    stops: LiquidateTripTicketInput["stops"];
+  };
+  const [undoStack, setUndoStack] = useState<UndoSnapshot[]>([]);
+
+  const pushUndoSnapshot = () => {
+    const vals = form.getValues();
+    setUndoStack((prev) => [
+      ...prev.slice(-24),
+      {
+        startingOdometer: vals.startingOdometer,
+        endingOdometer: vals.endingOdometer,
+        actualFuelConsumedLiters: vals.actualFuelConsumedLiters || "",
+        fuelCost: vals.fuelCost || "",
+        fuelUnitPrice,
+        remarks: vals.remarks || "",
+        hasOdometerOverride: Boolean(vals.hasOdometerOverride),
+        odometerDiscrepancyRemarks: vals.odometerDiscrepancyRemarks || "",
+        stops: (vals.stops || []).map((s) => ({ ...s })),
+      },
+    ]);
+  };
+
+  const handleUndo = () => {
+    if (undoStack.length === 0) return;
+    const last = undoStack[undoStack.length - 1];
+    setUndoStack((prev) => prev.slice(0, -1));
+    form.setValue("startingOdometer", last.startingOdometer, { shouldValidate: true });
+    form.setValue("endingOdometer", last.endingOdometer, { shouldValidate: true });
+    form.setValue("actualFuelConsumedLiters", last.actualFuelConsumedLiters, { shouldValidate: true });
+    form.setValue("fuelCost", last.fuelCost, { shouldValidate: true });
+    setFuelUnitPrice(last.fuelUnitPrice);
+    form.setValue("remarks", last.remarks, { shouldValidate: true });
+    form.setValue("hasOdometerOverride", last.hasOdometerOverride, { shouldValidate: true });
+    form.setValue("odometerDiscrepancyRemarks", last.odometerDiscrepancyRemarks, { shouldValidate: true });
+    replace(last.stops || []);
+  };
 
   const isItineraryEdited = useMemo(() => {
     if (watchedStops.length !== initialStops.length) return true;
@@ -354,13 +476,17 @@ export function LiquidatePageView({
   }, [watchedStops, initialStops, defaultTripDate]);
 
   useEffect(() => {
-    if (!hasOdometerOverride && !record.liquidation && driverLoggedEndOdo === null) {
+    if (hasOdometerOverride) {
+      form.setValue("endingOdometer", startingOdo + stopsTotalKm, {
+        shouldValidate: true,
+      });
+    } else if (!record.liquidation && driverLoggedEndOdo === null) {
       form.setValue("startingOdometer", baselineOdo, { shouldValidate: true });
       form.setValue("endingOdometer", baselineOdo + stopsTotalKm, {
         shouldValidate: true,
       });
     }
-  }, [hasOdometerOverride, baselineOdo, stopsTotalKm, record.liquidation, driverLoggedEndOdo, form]);
+  }, [hasOdometerOverride, startingOdo, baselineOdo, stopsTotalKm, record.liquidation, driverLoggedEndOdo, form]);
 
   const stagedDiffs = useMemo(() => {
     if (portalMode !== "ttp" || isSinglePass) return [];
@@ -455,11 +581,21 @@ export function LiquidatePageView({
   const isOdometerValid =
     endingOdo >= startingOdo &&
     (!hasOdometerOverride || discrepancyRemarks.trim().length >= 5);
+  const areAllStopsComplete =
+    watchedStops.length > 0 &&
+    watchedStops.every(
+      (s) => Boolean((s.fromPlace || "").trim()) && Boolean((s.toPlace || "").trim())
+    );
   const isFuelValid =
     actualFuelRaw.trim().length > 0 &&
     /^\d+(\.\d{1,2})?$/.test(actualFuelRaw.trim()) &&
     actualConsumed >= 0 &&
-    actualConsumed <= 5000;
+    actualConsumed <= 5000 &&
+    (!hasFuelRis ||
+      (Boolean(watchedFuelStationName) &&
+        (hasLostFuelReceipt
+          ? watchedLostReceiptRemarks.length >= 5
+          : watchedFuelCostNum > 0 && Boolean(watchedFuelReceiptNo))));
 
   const isPaperChannel = record.approvalMode === "paper" || record.isWalkIn;
   const categoryLabels: Record<string, string> = {
@@ -474,6 +610,31 @@ export function LiquidatePageView({
     [record.convoyUnits]
   );
   const isConvoy = convoyUnits.length > 1;
+  const unsubmittedOtherConvoyUnits = useMemo(() => {
+    if (!isConvoy) return [];
+    return convoyUnits.filter((u) => {
+      if (u.isCurrent) return false;
+      if (portalMode === "ro") {
+        return !u.hasLiquidation && u.ticketStatus !== "liquidated_closed";
+      }
+      return u.ticketStatus !== "liquidated_closed";
+    });
+  }, [isConvoy, convoyUnits, portalMode]);
+
+  const handleNavigateOut = (
+    e: React.MouseEvent<HTMLAnchorElement>,
+    targetHref: string
+  ) => {
+    const isCurrentDone =
+      justSubmittedCurrent ||
+      (portalMode === "ro"
+        ? Boolean(record.liquidation) || record.ticketStatus === "liquidated_closed"
+        : record.ticketStatus === "liquidated_closed");
+    if (isCurrentDone && unsubmittedOtherConvoyUnits.length > 0) {
+      e.preventDefault();
+      setPendingExitHref(targetHref);
+    }
+  };
   const routingModeLabel = record.isWalkIn
     ? "Walk-In"
     : isPaperChannel
@@ -546,16 +707,20 @@ export function LiquidatePageView({
             },
           ]
         : []),
-      {
-        key: "ris" as const,
-        label: "Requisition & Issue Slip (RIS)",
-        filename: record.documents.risFileName,
-        url: record.documents.risFileUrl,
-        missingMessage: "No physical RIS receipt attached yet.",
-        printableHref: `/api/trip-tickets/${encodeURIComponent(ticketKey)}/document?doc=ris`,
-        isElectronicDigitalRecord: Boolean(record.ris?.risNumber),
-        digitalRef: record.ris?.risNumber || undefined,
-      },
+      ...(hasFuelRis
+        ? [
+            {
+              key: "ris" as const,
+              label: "Requisition & Issue Slip (RIS)",
+              filename: record.documents.risFileName,
+              url: record.documents.risFileUrl,
+              missingMessage: "No physical RIS receipt attached yet.",
+              printableHref: `/api/trip-tickets/${encodeURIComponent(ticketKey)}/document?doc=ris`,
+              isElectronicDigitalRecord: Boolean(record.ris?.risNumber),
+              digitalRef: record.ris?.risNumber || undefined,
+            },
+          ]
+        : []),
       ...(record.documents.goEndorsementMemoFileUrl
         ? [
             {
@@ -677,31 +842,6 @@ export function LiquidatePageView({
       return;
     }
 
-    const kmDiff = Math.abs(stopsTotalKm - initialStopsTotalKm);
-    const kmDiffPct =
-      initialStopsTotalKm > 0
-        ? Math.round((kmDiff / initialStopsTotalKm) * 100)
-        : stopsTotalKm > 0 && initialStopsTotalKm === 0
-          ? 100
-          : 0;
-    if (
-      portalMode === "ttp" &&
-      !isSinglePass &&
-      kmDiff > 2 &&
-      kmDiffPct > 20 &&
-      !values.auditVarianceConfirmed
-    ) {
-      form.setError("auditVarianceConfirmed", {
-        message:
-          "Confirm the kilometer variance notice above (>20% and >2 km change) before closing.",
-      });
-      toast.warning("Variance Confirmation Required", {
-        description:
-          "Tick the variance confirmation checkbox in Section 2 before finalizing audit.",
-      });
-      return;
-    }
-
     if (
       portalMode === "ttp" &&
       stagedDiffs.length > 0 &&
@@ -713,24 +853,75 @@ export function LiquidatePageView({
       });
       toast.warning("Audit Adjustment Reason Required", {
         description:
-          "Explain your PGSO adjustments in Section 2 before closing liquidation.",
+          "Explain your PGSO adjustments in PGSO Liquidation Notes before closing liquidation.",
       });
       return;
     }
 
-    if (portalMode === "ro" && requiresFuelReceipt && !fuelReceiptScan?.fileId) {
+    if (hasFuelRis && !watchedFuelStationName) {
+      form.setError("fuelStationName", {
+        message: "Enter the fuel station or supplier name.",
+      });
+      toast.warning("Fuel Station Required", {
+        description: "Enter the Fuel Station / Supplier in Fuel and Receipt.",
+      });
+      return;
+    }
+
+    if (requiresFuelReceipt && watchedFuelCostNum <= 0) {
+      form.setError("fuelCost", {
+        message:
+          "Enter the Total Fuel Amount Paid from the receipt in the Digital Trip Ticket, or check 'Fuel receipt lost or unavailable'.",
+      });
+      toast.warning("Fuel Amount Required", {
+        description:
+          "Enter the peso Amount from the gas station receipt in the Digital Trip Ticket above.",
+      });
+      return;
+    }
+
+    if (requiresFuelReceipt && !watchedFuelReceiptNo) {
+      form.setError("fuelReceiptNo", {
+        message:
+          "Enter the gas station Official Receipt (OR) number, or check 'Fuel receipt lost or unavailable'.",
+      });
+      toast.warning("Official Receipt (OR) Number Required", {
+        description:
+          "Enter the OR number in Fuel and Receipt, or mark the receipt as lost/unavailable with an explanation.",
+      });
+      return;
+    }
+
+    if (requiresFuelReceipt && !fuelReceiptScan?.fileId) {
       form.setError("fuelReceiptFileId", {
         message:
-          "Attach a photo or scan of the gas station fuel receipt before submitting liquidation to PGSO.",
+          "Attach a photo or scan of the gas station fuel receipt, or check 'Fuel receipt lost or unavailable'.",
       });
       toast.warning("Fuel Receipt Photo Required", {
         description:
-          "Requesting Office must attach the gas station fuel receipt in Section 4 before submitting.",
+          "Attach the gas station fuel receipt in Fuel and Receipt before submitting or closing.",
       });
       return;
     }
 
-    if (portalMode === "ro" && !physicalTicketScan?.fileId) {
+    if (hasFuelRis && hasLostFuelReceipt && watchedLostReceiptRemarks.length < 5) {
+      form.setError("lostFuelReceiptRemarks", {
+        message: "Provide a brief explanation for the missing fuel receipt (min 5 characters).",
+      });
+      toast.warning("Explanation Required", {
+        description: "Explain why the fuel receipt is unavailable before submitting.",
+      });
+      return;
+    }
+
+    const resolvedPhysicalTicketFileId =
+      values.physicalTicketFileId ||
+      physicalTicketScan?.fileId ||
+      record.documents.physicalTicketFileId ||
+      record.documents.tripTicketFileId ||
+      null;
+
+    if (portalMode === "ro" && !resolvedPhysicalTicketFileId) {
       form.setError("physicalTicketFileId", {
         message:
           "Attach a photo or scan of the signed physical Trip Ticket before submitting liquidation.",
@@ -738,22 +929,6 @@ export function LiquidatePageView({
       toast.warning("Signed Physical Trip Ticket Required", {
         description:
           "Requesting Office must attach the signed physical Trip Ticket scan before submitting.",
-      });
-      return;
-    }
-
-    if (
-      portalMode !== "ro" &&
-      values.signedCopyReceived &&
-      !physicalTicketScan?.fileId
-    ) {
-      form.setError("physicalTicketFileId", {
-        message:
-          "Attach the signed physical Trip Ticket photo or scan while Signed Physical Trip Ticket Copy Received is toggled on.",
-      });
-      toast.warning("Signed Physical Trip Ticket Required", {
-        description:
-          "Attach the signed Trip Ticket file in Section 6, or toggle off if not received.",
       });
       return;
     }
@@ -787,7 +962,11 @@ export function LiquidatePageView({
         fuelReceiptFileId: fuelReceiptScan?.fileId ?? null,
         physicalTicketFileId:
           portalMode === "ro" || values.signedCopyReceived
-            ? (physicalTicketScan?.fileId ?? null)
+            ? (values.physicalTicketFileId ||
+                physicalTicketScan?.fileId ||
+                record.documents.physicalTicketFileId ||
+                record.documents.tripTicketFileId ||
+                null)
             : null,
         signedCopyReceived: Boolean(values.signedCopyReceived),
         excessFuelCreditedLiters: calculatedCredit,
@@ -806,8 +985,14 @@ export function LiquidatePageView({
               res.message || "Post-trip liquidation processed cleanly.",
           }
         );
-        router.push(detailHref);
-        router.refresh();
+
+        if (unsubmittedOtherConvoyUnits.length > 0) {
+          setJustSubmittedCurrent(true);
+          router.refresh();
+        } else {
+          router.push(detailHref);
+          router.refresh();
+        }
       } else {
         toast.error("Liquidation Failed", {
           description: res.error || "Failed to process liquidation",
@@ -834,6 +1019,7 @@ export function LiquidatePageView({
       >
         <Link
           href={listHref}
+          onClick={(e) => handleNavigateOut(e, listHref)}
           className="font-bold text-primary hover:underline transition-colors"
         >
           {portalMode === "ro" ? "My Requests" : "Trip Tickets Queue"}
@@ -848,6 +1034,7 @@ export function LiquidatePageView({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <Link
           href={listHref}
+          onClick={(e) => handleNavigateOut(e, listHref)}
           className="inline-flex items-center gap-2 h-9 px-3.5 rounded-lg border border-border bg-card text-xs font-semibold text-foreground hover:bg-muted transition-colors shadow-2xs w-fit"
         >
           <ArrowLeft className="size-3.5 text-muted-foreground shrink-0" />
@@ -859,18 +1046,20 @@ export function LiquidatePageView({
         </Link>
 
         <div className="flex items-center gap-2.5 flex-wrap">
-          <span className="inline-flex items-center gap-2 px-3 py-1 rounded-lg text-xs font-medium bg-card border border-border text-muted-foreground">
-            <span>RIS Allocation:</span>
-            <strong className="font-mono text-foreground font-bold">
-              {record.ris?.risNumber ? `${record.ris.risNumber} • ` : ""}
-              {risIssued.toFixed(1)} L {fuelTypeLabel}
-            </strong>
-          </span>
+          {hasFuelRis && (
+            <span className="inline-flex items-center gap-2 px-3 py-1 rounded-lg text-xs font-medium bg-card border border-border text-muted-foreground">
+              <span>RIS Allocation:</span>
+              <strong className="font-mono text-foreground font-bold">
+                {record.ris?.risNumber ? `${record.ris.risNumber} • ` : ""}
+                {risIssued.toFixed(1)} L {fuelTypeLabel}
+              </strong>
+            </span>
+          )}
           <span
             className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border ${
               needsFollowUpTo
                 ? "bg-amber-500/10 text-amber-800 border-amber-500/30 dark:text-amber-300"
-                : record.liquidation && portalMode === "ttp"
+                : record.liquidation || justSubmittedCurrent
                   ? "bg-emerald-500/10 text-emerald-700 border-emerald-500/25 dark:text-emerald-300"
                   : "bg-primary/10 text-primary border-primary/25"
             }`}
@@ -879,19 +1068,23 @@ export function LiquidatePageView({
               className={`size-2 rounded-full ${
                 needsFollowUpTo
                   ? "bg-amber-500"
-                  : record.liquidation && portalMode === "ttp"
+                  : record.liquidation || justSubmittedCurrent
                     ? "bg-emerald-500"
                     : "bg-primary"
               }`}
             />
             <span>
-              {needsFollowUpTo
-                ? "Follow-Up TO Required"
-                : record.liquidation && portalMode === "ttp"
-                  ? "RO Submitted • Ready for PGSO Audit"
-                  : isSinglePass
-                    ? "PGSO Single-Pass Liquidation"
-                    : "Awaiting Liquidation Audit"}
+              {isClosed
+                ? "Liquidation Finalized • Read-Only"
+                : needsFollowUpTo
+                  ? "Follow-Up TO Required"
+                  : record.liquidation || justSubmittedCurrent
+                    ? portalMode === "ttp"
+                      ? "RO Submitted • Ready for PGSO Audit"
+                      : "Submitted to PGSO • Pending COA Audit"
+                    : isSinglePass
+                      ? "PGSO Single-Pass Liquidation"
+                      : "Awaiting Liquidation Audit"}
             </span>
           </span>
         </div>
@@ -939,7 +1132,7 @@ export function LiquidatePageView({
                   { step: 2, label: "2. Head & GO/PA Signed", done: true },
                   { step: 3, label: "3. PGSO Verify & RIS #", done: true },
                   { step: 4, label: "4. In Transit", done: true },
-                  { step: 5, label: "5. Post-Trip Audit", done: false },
+                  { step: 5, label: "5. Post-Trip Audit", done: isClosed },
                 ].map((s) => {
                   const isCurrent = !s.done;
                   return (
@@ -965,6 +1158,37 @@ export function LiquidatePageView({
               </div>
             </section>
 
+            {/* Liquidation Returned for Revision Notice */}
+            {isLiquidationReturned && (
+              <div className="p-4 rounded-xl border border-destructive/30 bg-destructive/5 flex items-start gap-3">
+                <WarningCircle className="size-5 text-destructive shrink-0 mt-0.5" />
+                <div className="space-y-1.5 text-xs min-w-0">
+                  <p className="font-bold text-destructive">
+                    {portalMode === "ro"
+                      ? "Liquidation Returned by PGSO for Revision"
+                      : "Liquidation Returned to Requesting Office"}
+                  </p>
+                  {returnedLiquidationAreas.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {returnedLiquidationAreas.map((area) => (
+                        <span
+                          key={area}
+                          className="px-2 py-0.5 rounded bg-card border border-destructive/25 text-[11px] font-semibold text-foreground"
+                        >
+                          {area}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                  {record.deficiencyRemarks && (
+                    <p className="text-foreground leading-relaxed">
+                      {record.deficiencyRemarks}
+                    </p>
+                  )}
+                </div>
+              </div>
+            )}
+
             {/* Grouped Convoy Units Bar */}
             {isConvoy && (
               <section className="rounded-xl border border-blue-200 dark:border-primary/30 bg-blue-50/40 dark:bg-primary/5 p-4 space-y-3">
@@ -986,6 +1210,18 @@ export function LiquidatePageView({
                       portalMode === "ro"
                         ? `/ro/liquidate/${encodeURIComponent(unit.tripTicketNumber || unit.identifier)}`
                         : `/trip-tickets/liquidate/${encodeURIComponent(unit.tripTicketNumber || unit.identifier)}`;
+                    const isUnitClosed = unit.ticketStatus === "liquidated_closed";
+                    const isUnitSubmitted = Boolean(unit.hasLiquidation) && !isUnitClosed;
+                    const unitStatusLabel = isUnitClosed
+                      ? "Closed"
+                      : isUnitSubmitted
+                        ? "Submitted"
+                        : "Not Submitted";
+                    const unitStatusCls = isUnitClosed
+                      ? "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30"
+                      : isUnitSubmitted
+                        ? "bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30"
+                        : "bg-muted text-muted-foreground border-border";
                     return (
                       <Link
                         key={unit.id}
@@ -1002,10 +1238,13 @@ export function LiquidatePageView({
                           </span>
                           <p className="text-[11px] text-muted-foreground mt-0.5 truncate">
                             {unit.vehicleLabel}
+                            {unit.risNumber ? ` • ${unit.risNumber}` : ""}
                           </p>
                         </div>
-                        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-semibold shrink-0 border bg-muted text-foreground border-border">
-                          {unit.risNumber || "Unit"}
+                        <span
+                          className={`px-2.5 py-0.5 rounded-full text-[10px] font-semibold shrink-0 border ${unitStatusCls}`}
+                        >
+                          {unitStatusLabel}
                         </span>
                       </Link>
                     );
@@ -1014,101 +1253,264 @@ export function LiquidatePageView({
               </section>
             )}
 
-            {/* Follow-Up Travel Order Gate for Emergency Dispatches */}
-            {needsFollowUpTo && (
-              <FollowUpToCard
-                tripRequestId={record.tripRequestId || record.id}
-                currentTravelOrderNo={record.travelOrderNo}
-                onSuccess={() => router.refresh()}
+            {/* DIGITAL DRIVER'S TRIP TICKET (MAIN LIQUIDATION FORM / FINAL PRINTABLE RECORD WHEN SUBMITTED OR CLOSED) */}
+            <div className="overflow-x-auto px-2 pt-1 pb-6">
+              <InteractiveTripTicketSheet
+                readOnly
+                liquidationEditable={!isReadOnlyView}
+                fuelEditable={hasFuelRis}
+                fuelConsumedEditable={hasFuelRis || totalInTank > 0}
+                officeName={record.requestingOffice}
+                officeShort={getOfficeShortcut(record.requestingOffice)}
+                officeLogoUrl={record.requestingOfficeLogoUrl}
+                tripTicketNo={record.tripTicketNumber || record.businessIdentifier}
+                issuanceDateLabel={formatDate(
+                  record.ris?.issuedAt || record.createdAt
+                )}
+                plateNo={
+                  record.vehicle?.plateNo ||
+                  record.borrowedDetails?.plateNo ||
+                  "TBD"
+                }
+                vehicleModel={
+                  record.vehicle
+                    ? `${record.vehicle.brand} ${record.vehicle.model}`
+                    : record.borrowedDetails?.model || ""
+                }
+                driverName={
+                  record.driver?.fullName ||
+                  record.borrowedDetails?.driverName ||
+                  "Assigned Driver"
+                }
+                relayDriverName={record.relayDriver?.fullName || null}
+                fuelType={fuelTypeLabel}
+                fuelLiters={risIssued > 0 ? risIssued.toFixed(1) : ""}
+                destination={record.destination}
+                purpose={record.purpose}
+                chargeTo={getOfficeShortcut(record.requestingOffice)}
+                poNumber={form.watch("poNumber") || ""}
+                onPoNumberChange={
+                  portalMode === "ttp" && !isReadOnlyView
+                    ? (val) => form.setValue("poNumber", val, { shouldValidate: false })
+                    : undefined
+                }
+                requestorName={record.requesterName}
+                passengers={(record.passengerNames || "")
+                  .split(/[;\n,]+/)
+                  .map((p) => p.trim())
+                  .filter(
+                    (p) =>
+                      Boolean(p) &&
+                      p.toLowerCase() !==
+                        (record.requesterName || "").trim().toLowerCase()
+                  )
+                  .map((name) => ({ name }))}
+                headSignatory={record.officeHeadSignerName || ""}
+                headSignatureUrl={
+                  record.approvalMode === "digital"
+                    ? record.officeHeadSignatureUrl
+                    : null
+                }
+                isHeadDigitallySigned={Boolean(
+                  record.approvalMode === "digital" && record.officeHeadApprovedAt
+                )}
+                headSignedAtLabel={
+                  record.approvalMode === "digital" && record.officeHeadApprovedAt
+                    ? `${formatDate(record.officeHeadApprovedAt)} • ${new Date(
+                        record.officeHeadApprovedAt
+                      ).toLocaleTimeString("en-US", {
+                        hour: "numeric",
+                        minute: "2-digit",
+                        hour12: true,
+                        timeZone: "Asia/Manila",
+                      })}`
+                    : null
+                }
+                watermarkText=""
+                fuelUnitPrice={fuelUnitPrice}
+                canUndo={undoStack.length > 0}
+                onUndo={handleUndo}
+                onFuelUnitPriceChange={(val) => {
+                  pushUndoSnapshot();
+                  setFuelUnitPrice(val);
+                  const unitNum = parseFloat(val);
+                  const litersBasis = actualConsumed > 0 ? actualConsumed : risIssued;
+                  if (!Number.isNaN(unitNum) && litersBasis > 0) {
+                    form.setValue("fuelCost", (unitNum * litersBasis).toFixed(2), {
+                      shouldValidate: true,
+                    });
+                  }
+                }}
+                fuelAmount={watchedFuelCost}
+                onFuelAmountChange={(val) => {
+                  pushUndoSnapshot();
+                  form.setValue("fuelCost", val, { shouldValidate: true });
+                  const amtNum = parseFloat(val);
+                  const litersBasis = actualConsumed > 0 ? actualConsumed : risIssued;
+                  if (!Number.isNaN(amtNum) && litersBasis > 0) {
+                    setFuelUnitPrice((amtNum / litersBasis).toFixed(2));
+                  }
+                }}
+                itineraryStops={watchedStops.map((s) => ({
+                  travelDateTime: [s.tripDate, s.departureTime]
+                    .filter(Boolean)
+                    .join(" "),
+                  origin: s.fromPlace,
+                  destination: s.toPlace,
+                  distanceKm: Number(s.kmsTravelled) || 0,
+                }))}
+                onItineraryStopChange={(idx, patch) => {
+                  pushUndoSnapshot();
+                  if (patch.origin !== undefined) {
+                    form.setValue(`stops.${idx}.fromPlace`, patch.origin, {
+                      shouldValidate: true,
+                    });
+                  }
+                  if (patch.destination !== undefined) {
+                    form.setValue(`stops.${idx}.toPlace`, patch.destination, {
+                      shouldValidate: true,
+                    });
+                  }
+                  if (patch.distanceKm !== undefined) {
+                    form.setValue(`stops.${idx}.kmsTravelled`, patch.distanceKm, {
+                      shouldValidate: true,
+                    });
+                  }
+                  if (patch.travelDateTime !== undefined) {
+                    const trimmed = patch.travelDateTime.trim();
+                    const dateMatch = trimmed.match(/^(\d{4}-\d{2}-\d{2})(?:\s+(.*))?$/);
+                    if (dateMatch) {
+                      form.setValue(`stops.${idx}.tripDate`, dateMatch[1], {
+                        shouldValidate: true,
+                      });
+                      form.setValue(
+                        `stops.${idx}.departureTime`,
+                        (dateMatch[2] || "").trim(),
+                        { shouldValidate: true }
+                      );
+                    } else {
+                      form.setValue(`stops.${idx}.departureTime`, trimmed, {
+                        shouldValidate: true,
+                      });
+                    }
+                  }
+                }}
+                onAddItineraryStop={() => {
+                  pushUndoSnapshot();
+                  handleAddWaypointLeg();
+                }}
+                onRemoveItineraryStop={promptRemoveLeg}
+                startOdometer={String(startingOdo)}
+                onStartOdometerChange={(val) => {
+                  pushUndoSnapshot();
+                  form.setValue("startingOdometer", Number(val) || 0, {
+                    shouldValidate: true,
+                  });
+                }}
+                endOdometer={String(endingOdo)}
+                onEndOdometerChange={(val) => {
+                  pushUndoSnapshot();
+                  form.setValue("endingOdometer", Number(val) || 0, {
+                    shouldValidate: true,
+                  });
+                }}
+                tankPriorBalance={
+                  portalMode === "ttp" && hasFuelRis
+                    ? priorBalanceOverride
+                    : `${priorBalance.toFixed(1)} L`
+                }
+                canEditTankBalance={portalMode === "ttp" && hasFuelRis}
+                showTankBalanceNote={isTankBalanceEdited}
+                onTankPriorBalanceChange={(val) => setPriorBalanceOverride(val)}
+                tankBalanceNote={tankBalanceNote}
+                onTankBalanceNoteChange={(val) => setTankBalanceNote(val)}
+                tankIssuedOnStock={`${risIssued.toFixed(1)} L`}
+                tankTotalFuel={`${totalInTank.toFixed(1)} L`}
+                actualFuelConsumed={
+                  isReadOnlyView
+                    ? hasFuelRis || actualConsumed > 0
+                      ? `${totalDistance} km / ${actualConsumed.toFixed(1)} L`
+                      : `${totalDistance} km`
+                    : actualFuelRaw
+                }
+                onActualFuelConsumedChange={(val) => {
+                  pushUndoSnapshot();
+                  form.setValue("actualFuelConsumedLiters", val, {
+                    shouldValidate: true,
+                  });
+                  const litersNum = parseFloat(val);
+                  const unitNum = parseFloat(fuelUnitPrice);
+                  if (!Number.isNaN(litersNum) && !Number.isNaN(unitNum)) {
+                    form.setValue("fuelCost", (litersNum * unitNum).toFixed(2), {
+                      shouldValidate: true,
+                    });
+                  }
+                }}
+                totalDistanceKm={totalDistance}
+                tankEndingBalance={`${endingTankBalance.toFixed(1)} L`}
+                hasBrokenOdometer={hasOdometerOverride}
+                onHasBrokenOdometerChange={(checked) => {
+                  pushUndoSnapshot();
+                  form.setValue("hasOdometerOverride", checked, {
+                    shouldValidate: true,
+                  });
+                }}
+                brokenOdometerRemarks={discrepancyRemarks}
+                onBrokenOdometerRemarksChange={(val) => {
+                  pushUndoSnapshot();
+                  form.setValue("odometerDiscrepancyRemarks", val, {
+                    shouldValidate: true,
+                  });
+                }}
+                isFuelOverTank={isOverTank}
+                remarks={watchedRemarks}
+                onRemarksChange={(val) => {
+                  pushUndoSnapshot();
+                  form.setValue("remarks", val, { shouldValidate: true });
+                }}
               />
+            </div>
+
+            {/* FUEL & RECEIPT (Visible in read-only mode when submitted/closed, inputs disabled) */}
+            {hasFuelRis && (
+                <LiquidationFuelCard
+                  form={form}
+                  record={record}
+                  portalMode={portalMode}
+                  isReadOnly={isReadOnlyView}
+                  priorBalance={priorBalance}
+                risIssued={risIssued}
+                totalInTank={totalInTank}
+                actualConsumed={actualConsumed}
+                endingTankBalance={endingTankBalance}
+                totalDistance={totalDistance}
+                fuelTypeLabel={fuelTypeLabel}
+                activeFuelRate={activeFuelRate}
+                fuelVariancePct={fuelVariancePct}
+                isFuelVarianceExceeded={isFuelVarianceExceeded}
+                initialFuelConsumed={initialFuelConsumed}
+                initialFuelCost={initialFuelCost}
+                initialFuelReceiptNo={initialFuelReceiptNo}
+                fuelReceiptScan={fuelReceiptScan}
+                onFuelReceiptUploaded={(meta) => {
+                  setFuelReceiptScan(meta);
+                  form.setValue("fuelReceiptFileId", meta.fileId, {
+                    shouldValidate: true,
+                  });
+                  form.clearErrors("fuelReceiptFileId");
+                }}
+                onFuelReceiptCleared={() => {
+                  setFuelReceiptScan(null);
+                  form.setValue("fuelReceiptFileId", null, {
+                    shouldValidate: true,
+                  });
+                }}
+                  onOpenDoc={(key) => setScanFocus(key)}
+                />
             )}
 
-            {/* 1. LOCKED PRE-TRIP & FUEL ISSUANCE BASELINE (View TO) */}
-            <LiquidationMissionReference
-              record={record}
-              onOpenDoc={(key) => setScanFocus(key)}
-            />
-
-            {/* 2. FIELD ITINERARY OF TRAVEL (View TT) */}
-            <LiquidationItineraryEditor
-              form={form}
-              record={record}
-              portalMode={portalMode}
-              fields={fields}
-              initialStops={initialStops}
-              stopsTotalKm={stopsTotalKm}
-              initialStopsTotalKm={initialStopsTotalKm}
-              isItineraryEdited={isItineraryEdited}
-              stagedDiffs={stagedDiffs}
-              onAddLeg={handleAddWaypointLeg}
-              onResetStops={handleResetStopsToSaved}
-              onPromptRemoveLeg={promptRemoveLeg}
-              onOpenDoc={(key) => setScanFocus(key)}
-            />
-
-            {/* 3. ODOMETER VERIFICATION */}
-            <LiquidationOdometerManifestCard
-              form={form}
-              record={record}
-              portalMode={portalMode}
-              baselineOdo={baselineOdo}
-              initialEndingOdo={initialEndingOdo}
-              initialDiscrepancyRemarks={initialDiscrepancyRemarks}
-              totalDistance={totalDistance}
-              stopsTotalKm={stopsTotalKm}
-              actualConsumed={actualConsumed}
-              onOpenDoc={(key) => setScanFocus(key)}
-            />
-
-            {/* 4. FUEL & TANK BALANCE (View RIS) */}
-            <LiquidationFuelCard
-              form={form}
-              record={record}
-              portalMode={portalMode}
-              priorBalance={priorBalance}
-              risIssued={risIssued}
-              totalInTank={totalInTank}
-              actualConsumed={actualConsumed}
-              endingTankBalance={endingTankBalance}
-              totalDistance={totalDistance}
-              fuelTypeLabel={fuelTypeLabel}
-              activeFuelRate={activeFuelRate}
-              fuelVariancePct={fuelVariancePct}
-              isFuelVarianceExceeded={isFuelVarianceExceeded}
-              initialFuelConsumed={initialFuelConsumed}
-              initialFuelCost={initialFuelCost}
-              initialFuelReceiptNo={initialFuelReceiptNo}
-              fuelReceiptScan={fuelReceiptScan}
-              onFuelReceiptUploaded={(meta) => {
-                setFuelReceiptScan(meta);
-                form.setValue("fuelReceiptFileId", meta.fileId, {
-                  shouldValidate: true,
-                });
-                form.clearErrors("fuelReceiptFileId");
-              }}
-              onFuelReceiptCleared={() => {
-                setFuelReceiptScan(null);
-                form.setValue("fuelReceiptFileId", null, {
-                  shouldValidate: true,
-                });
-              }}
-              onOpenDoc={(key) => setScanFocus(key)}
-            />
-
-            {/* 5. PASSENGER MANIFEST & SIGNATURES (Separate Card) */}
-            <PassengerManifestCard
-              requesterName={record.requesterName}
-              requestingOffice={record.requestingOffice}
-              passengerNames={record.passengerNames}
-              passengerCount={record.passengerCount}
-              driverFieldLog={record.driverFieldLog}
-              cardTitle="5. Passenger Manifest & Signatures"
-              editableBoarding
-              boardedPassengers={boardedPassengers}
-              onToggleBoarded={handleToggleBoarded}
-            />
-
-            {/* 6. OPTIONAL NOTES & OPTIONAL PHYSICAL TT ATTACHMENT */}
+            {/* DRIVER RATING & TRIP NOTES (Visible in read-only mode when submitted/closed, inputs disabled) */}
+            <fieldset disabled={isReadOnlyView} className="min-w-0">
             <section className="rounded-xl border border-border bg-card shadow-xs overflow-hidden">
               <div className="px-4 sm:px-6 pt-6 pb-4 border-b border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex items-start gap-3">
@@ -1117,21 +1519,59 @@ export function LiquidatePageView({
                   </div>
                   <div>
                     <h2 className="text-base font-bold text-foreground">
-                      6. Notes &amp; Signed Physical Trip Ticket{" "}
-                      {portalMode === "ro" || isSinglePass ? "& Driver Rating" : ""}
+                      {portalMode === "ro" || isSinglePass
+                        ? "Driver Rating & Trip Notes"
+                        : "PGSO Liquidation Notes"}
                     </h2>
                     <p className="text-xs text-muted-foreground mt-1">
                       {portalMode === "ro"
-                        ? "Attach the signed Trip Ticket scan, rate the driver, and submit to PGSO."
+                        ? "Rate the driver and add any post-trip remarks for PGSO."
                         : isSinglePass
-                          ? "Optional notes, signed Trip Ticket scan, and driver rating. Closes the trip in one step."
-                          : "Optional audit notes and optional signed physical Trip Ticket attachment."}
+                          ? "Optional trip notes, signed Trip Ticket verification, and driver rating."
+                          : "Optional audit notes and signed physical Trip Ticket verification."}
                     </p>
                   </div>
                 </div>
               </div>
 
               <div className="p-4 sm:p-6 space-y-5">
+                {portalMode === "ttp" && !isSinglePass && stagedDiffs.length > 0 && !isReadOnlyView && (
+                  <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-4 space-y-3">
+                    <div className="space-y-1">
+                      <p className="text-xs font-bold text-amber-900 dark:text-amber-300">
+                        PGSO Audit Adjustment Note Required
+                      </p>
+                      <p className="text-[11px] text-amber-800/90 dark:text-amber-200/80">
+                        You modified RO&apos;s submitted figures ({stagedDiffs.map((d) => `${d.label}: ${d.before} → ${d.after}`).join(" • ")}). Explain your adjustment below for COA audit logs.
+                      </p>
+                    </div>
+                    <FormField
+                      control={form.control}
+                      name="auditEditReason"
+                      render={({ field }) => (
+                        <FormItem className="space-y-1">
+                          <FormLabel className="text-xs font-semibold text-foreground">
+                            Audit Adjustment Reason <span className="text-destructive">*</span>
+                          </FormLabel>
+                          <FormControl>
+                            <Textarea
+                              rows={2}
+                              placeholder="Explain why itinerary legs, odometer, or fuel figures were adjusted..."
+                              className="text-xs bg-background"
+                              {...field}
+                              onChange={(e) => {
+                                field.onChange(e);
+                                form.clearErrors("auditEditReason");
+                              }}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                )}
+
                 <FormField
                   control={form.control}
                   name="remarks"
@@ -1140,7 +1580,7 @@ export function LiquidatePageView({
                       <div className="flex items-center justify-between gap-2">
                         <FormLabel className="text-xs font-semibold text-foreground">
                           {portalMode === "ro"
-                            ? "RO Submission Remarks (Optional)"
+                            ? "Trip Notes (Optional)"
                             : "PGSO Liquidation Notes (Optional)"}
                         </FormLabel>
                         <InlineResetButton
@@ -1165,139 +1605,6 @@ export function LiquidatePageView({
                     </FormItem>
                   )}
                 />
-
-                {portalMode === "ro" ? (
-                  <>
-                    <div className="space-y-1">
-                      <WalkinFileUploadBox
-                        label="Signed Physical Trip Ticket Scan / Photo"
-                        placeholder="Upload photo or PDF of the physical Trip Ticket signed by passenger & driver."
-                        required
-                        uploadButtonLabel="Attach"
-                        value={physicalTicketScan}
-                        onUploaded={(meta) => {
-                          setPhysicalTicketScan(meta);
-                          form.setValue("physicalTicketFileId", meta.fileId, {
-                            shouldValidate: true,
-                          });
-                          form.setValue("signedCopyReceived", true, {
-                            shouldValidate: true,
-                          });
-                          form.clearErrors([
-                            "physicalTicketFileId",
-                            "signedCopyReceived",
-                          ]);
-                        }}
-                        onClear={() => {
-                          setPhysicalTicketScan(null);
-                          form.setValue("physicalTicketFileId", null, {
-                            shouldValidate: true,
-                          });
-                        }}
-                      />
-                      {form.formState.errors.physicalTicketFileId?.message && (
-                        <p className="text-xs font-medium text-destructive">
-                          {form.formState.errors.physicalTicketFileId.message}
-                        </p>
-                      )}
-                    </div>
-
-                    <FormField
-                      control={form.control}
-                      name="sendingDuplicateCopyToPgso"
-                      render={({ field }) => (
-                        <FormItem className="flex items-center justify-between gap-3 rounded-lg border border-border bg-muted/20 px-4 py-3">
-                          <div className="space-y-0.5">
-                            <FormLabel className="text-xs font-semibold text-foreground cursor-pointer">
-                              Also Send Duplicate Physical Copy to PGSO (Optional)
-                            </FormLabel>
-                            <p className="text-[11px] text-muted-foreground">
-                              Optional: toggle on if your office is also sending a
-                              physical duplicate copy to the PGSO counter.
-                            </p>
-                          </div>
-                          <FormControl>
-                            <Switch
-                              checked={Boolean(field.value)}
-                              onCheckedChange={field.onChange}
-                            />
-                          </FormControl>
-                        </FormItem>
-                      )}
-                    />
-                  </>
-                ) : (
-                  <div className="space-y-3">
-                    <FormField
-                      control={form.control}
-                      name="signedCopyReceived"
-                      render={({ field }) => (
-                        <FormItem className="rounded-lg border border-border bg-muted/20 px-4 py-3 space-y-1">
-                          <div className="flex items-center justify-between gap-3">
-                            <div className="space-y-0.5">
-                              <FormLabel className="text-xs font-semibold text-foreground cursor-pointer">
-                                Signed Physical Trip Ticket Copy Received
-                              </FormLabel>
-                              <p className="text-[11px] text-muted-foreground">
-                                Toggle on when attaching or verifying a signed physical Trip Ticket copy (attachment required when toggled on).
-                              </p>
-                            </div>
-                            <FormControl>
-                              <Switch
-                                checked={Boolean(field.value)}
-                                onCheckedChange={(checked) => {
-                                  field.onChange(checked);
-                                  if (!checked) {
-                                    form.clearErrors([
-                                      "signedCopyReceived",
-                                      "physicalTicketFileId",
-                                    ]);
-                                  }
-                                }}
-                              />
-                            </FormControl>
-                          </div>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-
-                    {/* Hidden unless Signed Physical Trip Ticket Copy Received is toggled ON */}
-                    {isSignedCopyReceived && (
-                      <div className="space-y-2">
-                        <WalkinFileUploadBox
-                          label="Signed Physical Trip Ticket Scan / Photo"
-                          placeholder="Attach photo or PDF of the physical Trip Ticket signed by passenger & driver."
-                          required
-                          uploadButtonLabel="Attach"
-                          value={physicalTicketScan}
-                          onUploaded={(meta) => {
-                            setPhysicalTicketScan(meta);
-                            form.setValue("physicalTicketFileId", meta.fileId, {
-                              shouldValidate: true,
-                            });
-                            form.clearErrors([
-                              "physicalTicketFileId",
-                              "signedCopyReceived",
-                            ]);
-                          }}
-                          onClear={() => {
-                            setPhysicalTicketScan(null);
-                            form.setValue("physicalTicketFileId", null, {
-                              shouldValidate: true,
-                            });
-                          }}
-                        />
-
-                        {!physicalTicketScan && (
-                          <p className="text-xs text-destructive font-medium">
-                            Attach a signed physical Trip Ticket scan or photo above before liquidating, or turn off the toggle.
-                          </p>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                )}
 
                 {/* RO rates the driver; on PGSO single-pass trips TTP can add an optional rating */}
                 {(portalMode === "ro" || isSinglePass) && (
@@ -1399,6 +1706,7 @@ export function LiquidatePageView({
                 )}
               </div>
             </section>
+            </fieldset>
           </div>
 
           {/* RIGHT 4 COLUMNS (STICKY RAIL) */}
@@ -1416,14 +1724,39 @@ export function LiquidatePageView({
             isOverTank={isOverTank}
             stopsCount={fields.length}
             stopsTotalKm={stopsTotalKm}
+            areAllStopsComplete={areAllStopsComplete}
             isOdometerValid={isOdometerValid}
             isFuelValid={isFuelValid}
+            hasFuelAmount={watchedFuelCostNum > 0 || hasLostFuelReceipt}
             requiresFuelReceipt={requiresFuelReceipt}
             hasFuelReceiptAttachment={hasFuelReceiptAttachment}
             hasPhysicalTicketAttachment={hasPhysicalTicketAttachment}
             isSignedCopyReceived={isSignedCopyReceived}
             needsFollowUpTo={needsFollowUpTo}
+            isRoSubmitted={isRoSubmitted}
+            isLiquidationReturned={isLiquidationReturned}
             isSubmitting={isSubmitting}
+            onOpenDoc={(key) => setScanFocus(key)}
+            onNavigateOut={handleNavigateOut}
+            onOpenReturnModal={
+              portalMode === "ttp" && !isSinglePass && !isClosed && Boolean(record.liquidation)
+                ? () => setReturnModalOpen(true)
+                : undefined
+            }
+            onTtScanUploaded={(fileId) => {
+              setPhysicalTicketScan((prev) => ({
+                fileId,
+                filename: prev?.filename || "Signed Physical Trip Ticket",
+                url: prev?.url || record.documents.tripTicketFileUrl || "",
+              }));
+              form.setValue("physicalTicketFileId", fileId, {
+                shouldValidate: true,
+              });
+              form.setValue("signedCopyReceived", true, {
+                shouldValidate: true,
+              });
+              form.clearErrors(["physicalTicketFileId", "signedCopyReceived"]);
+            }}
           />
         </form>
       </Form>
@@ -1469,8 +1802,12 @@ export function LiquidatePageView({
         }
         description={
           portalMode === "ro"
-            ? `Submit liquidation for ${ticketKey} (${totalDistance.toLocaleString()} km logged, ${actualConsumed.toFixed(1)} L fuel consumed, ${endingTankBalance.toFixed(1)} L remaining tank balance) to PGSO for final audit?`
-            : `Finalize and close Trip Ticket ${ticketKey} (${totalDistance.toLocaleString()} km logged, ${actualConsumed.toFixed(1)} L fuel consumed, ${endingTankBalance.toFixed(1)} L remaining tank balance)? Once closed, vehicle odometer and fuel ledger balances update permanently.`
+            ? hasFuelRis
+              ? `Submit liquidation for ${ticketKey} (${totalDistance.toLocaleString()} km logged, ${actualConsumed.toFixed(1)} L fuel consumed, ${endingTankBalance.toFixed(1)} L remaining tank balance) to PGSO for final audit?`
+              : `Submit liquidation for ${ticketKey} (${totalDistance.toLocaleString()} km logged) to PGSO for final audit?`
+            : hasFuelRis
+              ? `Finalize and close Trip Ticket ${ticketKey} (${totalDistance.toLocaleString()} km logged, ${actualConsumed.toFixed(1)} L fuel consumed, ${endingTankBalance.toFixed(1)} L remaining tank balance)? Once closed, vehicle odometer and fuel ledger balances update permanently.`
+              : `Finalize and close Trip Ticket ${ticketKey} (${totalDistance.toLocaleString()} km logged)? Once closed, vehicle odometer records update permanently.`
         }
         confirmText={
           portalMode === "ro"
@@ -1480,6 +1817,60 @@ export function LiquidatePageView({
         variant="primary"
         isLoading={isSubmitting}
         onConfirm={executeConfirmedLiquidation}
+      />
+
+      <ConfirmationModal
+        isOpen={pendingExitHref !== null && unsubmittedOtherConvoyUnits.length > 0}
+        onOpenChange={(open) => {
+          if (!open) {
+            const target = pendingExitHref;
+            setPendingExitHref(null);
+            if (target) {
+              router.push(target);
+            }
+          }
+        }}
+        title={
+          portalMode === "ro"
+            ? "Remaining Convoy Unit Not Yet Submitted"
+            : "Remaining Convoy Unit Not Yet Closed"
+        }
+        description={
+          unsubmittedOtherConvoyUnits.length > 0
+            ? `${unsubmittedOtherConvoyUnits.length} other convoy unit${unsubmittedOtherConvoyUnits.length === 1 ? "" : "s"} (${unsubmittedOtherConvoyUnits.map((u) => u.identifier).join(", ")}) ${unsubmittedOtherConvoyUnits.length === 1 ? "is" : "are"} not yet ${portalMode === "ro" ? "submitted" : "closed"}. Proceed to ${unsubmittedOtherConvoyUnits[0].identifier} before leaving?`
+            : ""
+        }
+        confirmText={
+          unsubmittedOtherConvoyUnits.length > 0
+            ? `Proceed to ${unsubmittedOtherConvoyUnits[0].identifier}`
+            : "Proceed"
+        }
+        cancelText="Leave Anyway"
+        variant="warning"
+        onConfirm={() => {
+          const nextUnit = unsubmittedOtherConvoyUnits[0];
+          setPendingExitHref(null);
+          if (nextUnit) {
+            const nextHref =
+              portalMode === "ro"
+                ? `/ro/liquidate/${encodeURIComponent(nextUnit.tripTicketNumber || nextUnit.identifier)}`
+                : `/trip-tickets/liquidate/${encodeURIComponent(nextUnit.tripTicketNumber || nextUnit.identifier)}`;
+            router.push(nextHref);
+            router.refresh();
+          }
+        }}
+      />
+      <LiquidationRevisionModal
+        open={returnModalOpen}
+        onOpenChange={setReturnModalOpen}
+        tripTicketId={record.id}
+        tripTicketNumber={ticketKey}
+        requestingOffice={record.requestingOffice}
+        hasFuelRis={hasFuelRis}
+        onSuccess={() => {
+          router.push(detailHref);
+          router.refresh();
+        }}
       />
     </div>
   );

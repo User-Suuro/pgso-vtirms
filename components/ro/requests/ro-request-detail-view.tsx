@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import {
   ArrowLeft,
   CaretRight,
@@ -15,20 +16,33 @@ import {
   Lock,
   PencilSimple,
   Printer,
+  SteeringWheel,
+  UploadSimple,
   Warning,
   XCircle,
 } from "@phosphor-icons/react/dist/ssr";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ApprovalTimelineCard } from "@/components/shared/approval-timeline-card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { DocumentPreviewModal } from "@/components/shared/document-preview-modal";
-import { ReadinessPills } from "@/components/shared/readiness-pills";
 import { PassengerChips } from "@/components/shared/passenger-chips";
+import { InteractiveTripTicketSheet } from "@/components/trip-tickets/shared/interactive-trip-ticket-sheet";
+import { InteractiveRisSheet } from "@/components/trip-tickets/shared/interactive-ris-sheet";
 import {
   RoHeadApproveModal,
   RoHeadReturnModal,
 } from "@/components/ro/head/ro-head-decision-modals";
 import { RoCancelRequestModal } from "@/components/ro/requests/ro-cancel-request-modal";
 import { FollowUpToCard } from "@/components/trip-tickets/shared/follow-up-to-card";
+import { TripActivityTimelineCard } from "@/components/trip-tickets/shared/trip-activity-timeline-card";
+import { saveTripTicketDocumentAction } from "@/actions/trip-ticket.actions";
 import { markQueueIdsViewed } from "@/lib/user-preferences";
 import type { RoRequestDetailViewData } from "@/types/ro.types";
 
@@ -41,21 +55,84 @@ export function RoRequestDetailView({ data }: RoRequestDetailViewProps) {
   const [approveOpen, setApproveOpen] = useState(false);
   const [returnOpen, setReturnOpen] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
+  const [formPreviewTab, setFormPreviewTab] = useState<"tt" | "ris" | null>(null);
+  const [uploadingStage, setUploadingStage] = useState<"trip_ticket" | "ris" | null>(null);
+  const ttScanInputRef = useRef<HTMLInputElement | null>(null);
+  const risScanInputRef = useRef<HTMLInputElement | null>(null);
   const [previewDoc, setPreviewDoc] = useState<{
     title: string;
     url: string;
     subtitle?: string;
   } | null>(null);
 
+  const canModifyScans =
+    data.filterBucket !== "cancelled" && data.filterBucket !== "liquidated";
+
+  const handleUploadScan = async (
+    stage: "trip_ticket" | "ris",
+    file: File | null
+  ) => {
+    if (!file) return;
+    if (file.size > 15 * 1024 * 1024) {
+      toast.error("File Too Large", {
+        description: "Please upload an image or PDF scan smaller than 15 MB.",
+      });
+      return;
+    }
+
+    const label = stage === "trip_ticket" ? "Signed Trip Ticket" : "Signed RIS";
+    const toastId = toast.loading(`Uploading ${label} scan...`, {
+      description: file.name,
+    });
+    setUploadingStage(stage);
+
+    try {
+      const formData = new FormData();
+      formData.append(
+        "identifier",
+        data.tripTicketNumber || data.requestNumber || data.identifier
+      );
+      formData.append("stage", stage);
+      formData.append("documentFile", file);
+
+      const res = await saveTripTicketDocumentAction(formData);
+      toast.dismiss(toastId);
+
+      if (res.success) {
+        toast.success(`${label} Scan Attached`, {
+          description: `${file.name} is now linked to this record.`,
+        });
+        router.refresh();
+      } else {
+        toast.error("Upload Failed", {
+          description: res.error || `Could not attach ${label} scan.`,
+        });
+      }
+    } catch (err: unknown) {
+      toast.dismiss(toastId);
+      toast.error("Upload Error", {
+        description: err instanceof Error ? err.message : "Failed to upload scan.",
+      });
+    } finally {
+      setUploadingStage(null);
+      if (stage === "trip_ticket" && ttScanInputRef.current) {
+        ttScanInputRef.current.value = "";
+      }
+      if (stage === "ris" && risScanInputRef.current) {
+        risScanInputRef.current.value = "";
+      }
+    }
+  };
+
   useEffect(() => {
     if (data.requestId) {
       markQueueIdsViewed([`ro-head-${data.requestId}`], "ro_head");
       markQueueIdsViewed(
-        [`ro-${data.requestId}-${data.filterBucket}`],
+        [`ro-${data.requestId}-${data.requestStatus}-${data.ticketStatus || "none"}`],
         "ro_requests"
       );
     }
-  }, [data.requestId, data.filterBucket]);
+  }, [data.requestId, data.requestStatus, data.ticketStatus]);
 
   const canHeadDecide =
     data.isOfficeHead && data.requestStatus === "pending_office_head";
@@ -84,71 +161,75 @@ export function RoRequestDetailView({ data }: RoRequestDetailViewProps) {
 
   return (
     <div className="space-y-6">
-      {/* Breadcrumb */}
-      <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs sm:text-sm">
-        <Link
-          href={canHeadDecide ? "/ro/approvals" : "/ro/requests"}
-          className="font-bold text-primary hover:underline"
-        >
-          {canHeadDecide ? "For My Approval" : "My Requests"}
-        </Link>
-        <CaretRight className="size-4 text-muted-foreground shrink-0" />
-        <span className="font-bold text-foreground font-mono truncate">
-          {data.identifier}
-        </span>
-      </nav>
+      {/* Top Breadcrumb & Status Bar (aligned with TTP Request Review) */}
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-2 border-b border-border/70">
+        <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs sm:text-sm">
+          <Link
+            href={canHeadDecide ? "/ro/approvals" : "/ro/requests"}
+            className="font-bold text-primary hover:underline"
+          >
+            {canHeadDecide ? "For My Approval" : "My Requests"}
+          </Link>
+          <CaretRight className="size-4 text-muted-foreground shrink-0" />
+          <span className="font-bold text-foreground font-mono truncate">
+            {data.identifier}
+          </span>
+        </nav>
 
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2 flex-wrap">
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground font-mono">
-              {data.identifier}
-            </h1>
-            <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-primary/10 text-primary border border-primary/20">
-              {data.isEmergency
-                ? "Urgent / Emergency"
-                : data.approvalMode === "digital"
-                  ? "Digital Approval"
-                  : "Paper Routing"}
-            </span>
+        <div className="flex items-center gap-3">
+          <span
+            className={`inline-flex items-center gap-1.5 text-xs font-semibold ${
+              data.statusTone === "destructive"
+                ? "text-rose-600"
+                : data.statusTone === "amber"
+                  ? "text-amber-600"
+                  : data.statusTone === "emerald"
+                    ? "text-emerald-600"
+                    : "text-primary"
+            }`}
+          >
             <span
-              className={`inline-flex items-center gap-1.5 text-xs font-semibold ${
+              className={`size-2 rounded-full ${
                 data.statusTone === "destructive"
-                  ? "text-rose-600"
+                  ? "bg-rose-600"
                   : data.statusTone === "amber"
-                    ? "text-amber-600"
+                    ? "bg-amber-500"
                     : data.statusTone === "emerald"
-                      ? "text-emerald-600"
-                      : "text-primary"
+                      ? "bg-emerald-600"
+                      : "bg-primary"
               }`}
-            >
-              <span
-                className={`size-1.5 rounded-full ${
-                  data.statusTone === "destructive"
-                    ? "bg-rose-600"
-                    : data.statusTone === "amber"
-                      ? "bg-amber-600"
-                      : data.statusTone === "emerald"
-                        ? "bg-emerald-600"
-                        : "bg-primary"
-                }`}
-              />
-              <span>{data.statusLabel}</span>
-            </span>
-          </div>
-          <p className="text-xs sm:text-sm text-muted-foreground">
-            {data.officeName} &bull; {data.destination}
-          </p>
-        </div>
+            />
+            <span>{data.statusLabel}</span>
+          </span>
 
-        <Link
-          href={canHeadDecide ? "/ro/approvals" : "/ro/requests"}
-          className="h-9 px-3.5 rounded-lg border border-border bg-card hover:bg-muted text-xs font-semibold inline-flex items-center gap-1.5 w-fit"
-        >
-          <ArrowLeft className="size-4" />
-          <span>Back to Queue</span>
-        </Link>
+          <Link
+            href={canHeadDecide ? "/ro/approvals" : "/ro/requests"}
+            className="h-9 px-3 rounded-lg border border-border bg-card hover:bg-muted text-xs font-semibold inline-flex items-center gap-1.5"
+          >
+            <ArrowLeft className="size-4" />
+            <span>Back to Queue</span>
+          </Link>
+        </div>
+      </div>
+
+      {/* Request Title Header */}
+      <div className="pt-1">
+        <div className="flex items-center gap-2 flex-wrap">
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
+            Request Review:{" "}
+            <span className="font-mono text-primary">{data.identifier}</span>
+          </h1>
+          <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-primary/10 text-primary border border-primary/20">
+            {data.isEmergency
+              ? "Urgent / Emergency"
+              : data.approvalMode === "digital"
+                ? "Digital Approval"
+                : "Paper Routing"}
+          </span>
+        </div>
+        <p className="text-xs sm:text-sm text-muted-foreground mt-1">
+          {data.officeName} &bull; {data.destination}
+        </p>
       </div>
 
       {/* Deficiency / Return Banner */}
@@ -242,204 +323,519 @@ export function RoRequestDetailView({ data }: RoRequestDetailViewProps) {
             </div>
           </section>
 
-          {/* Trip Ticket & Travel Order Details */}
-          <section className="bg-card border border-border rounded-xl shadow-xs overflow-hidden">
-            <div className="px-4 sm:px-6 pt-8 sm:pt-10 pb-5 sm:pb-6 border-b border-border flex items-center justify-between gap-3">
-              <div>
-                <h2 className="text-base sm:text-lg font-bold text-foreground">
-                  Trip Ticket &amp; Travel Order Details
-                </h2>
-                <p className="text-xs text-muted-foreground mt-1">
-                  Submitted on {data.createdAtLabel} under {data.requestNumber}
-                </p>
+          {/* Grouped Convoy Units Switcher */}
+          {data.convoyUnits && data.convoyUnits.length > 1 && (
+            <section className="rounded-xl border border-blue-200 dark:border-primary/30 bg-blue-50/40 dark:bg-primary/5 p-4 space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-primary text-primary-foreground shrink-0">
+                    Convoy Units
+                  </span>
+                  <p className="text-xs font-semibold text-foreground">
+                    {data.convoyUnits.length} vehicles under this trip &mdash; switch tabs to view each unit.
+                  </p>
+                </div>
               </div>
-              <span className="font-mono text-xs font-bold text-foreground px-2.5 py-1 rounded-lg bg-muted/40 border border-border">
-                {data.travelOrderNo}
-              </span>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {data.convoyUnits.map((unit) => (
+                  <Link
+                    key={unit.id}
+                    href={unit.href}
+                    className={`p-3 rounded-xl border text-left transition-all flex items-center justify-between gap-3 ${
+                      unit.isCurrent
+                        ? "bg-card border-primary ring-2 ring-primary/20 shadow-2xs"
+                        : "bg-card/80 border-border hover:bg-card"
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-mono text-xs font-bold text-primary">
+                          {unit.identifier}
+                        </span>
+                        <span
+                          className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${
+                            unit.statusTone === "emerald"
+                              ? "bg-emerald-500/10 text-emerald-700"
+                              : unit.statusTone === "destructive"
+                                ? "bg-rose-500/10 text-rose-700"
+                                : unit.statusTone === "amber"
+                                  ? "bg-amber-500/15 text-amber-800"
+                                  : "bg-blue-50 text-primary"
+                          }`}
+                        >
+                          {unit.statusLabel}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-muted-foreground mt-0.5 truncate">
+                        {unit.vehicleLabel} &mdash; {unit.driverLabel}
+                      </p>
+                    </div>
+                    {unit.isCurrent && (
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-primary shrink-0">
+                        Viewing
+                      </span>
+                    )}
+                  </Link>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {/* SECTION 1: TRAVEL ORDER (TO) DETAILS */}
+          <section className="rounded-xl border border-border bg-card shadow-xs overflow-hidden">
+            <div className="p-5 sm:p-6 border-b border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="size-9 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center text-primary shrink-0 font-bold text-xs">
+                  TO
+                </div>
+                <div>
+                  <h2 className="text-base font-bold text-foreground">
+                    1. Travel Order (TO) Details
+                  </h2>
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    Submitted on {data.createdAtLabel} under {data.requestNumber}
+                  </p>
+                </div>
+              </div>
+              {data.travelOrderFileUrl && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() =>
+                    setPreviewDoc({
+                      title: "Official Travel Order (TO)",
+                      url: data.travelOrderFileUrl as string,
+                      subtitle: `${data.travelOrderNo} • ${data.identifier}`,
+                    })
+                  }
+                  className="h-9 px-3.5 text-xs font-semibold gap-1.5 cursor-pointer shrink-0"
+                >
+                  <Eye className="size-4 text-muted-foreground" />
+                  <span>View Uploaded TO</span>
+                </Button>
+              )}
             </div>
 
-            <div className="px-4 sm:px-6 pt-6 pb-6 grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-              <div className="space-y-1">
-                <p className="text-muted-foreground font-medium">Requesting Personnel</p>
-                <p className="font-semibold text-foreground">{data.requesterName}</p>
-              </div>
-              <div className="space-y-1">
-                <p className="text-muted-foreground font-medium">Travel Schedule</p>
-                <p className="font-semibold font-mono text-foreground">
-                  {data.returnDateIso && data.returnDateIso !== data.departureDateIso
-                    ? `${data.departureDateLabel} (${data.departureTimeRaw}) → ${data.returnDateLabel} (${data.returnTimeRaw})`
-                    : `${data.departureDateLabel} • ${data.departureTimeLabel}`}
-                </p>
-              </div>
-              <div className="space-y-1">
-                <p className="text-muted-foreground font-medium">Destination</p>
-                <p className="font-semibold text-foreground">{data.destination}</p>
-              </div>
-              <div className="space-y-2">
-                <p className="text-muted-foreground font-medium">Vehicle &amp; Assigned Driver</p>
-                <p className="font-semibold text-foreground">
-                  {data.vehicleLabel} ({data.driverLabel})
-                </p>
-                <ReadinessPills
-                  vehicleValidityLabel={data.vehicleValidityLabel}
-                  vehicleValidityTone={data.vehicleValidityTone}
-                  driverValidityLabel={data.driverValidityLabel}
-                  driverValidityTone={data.driverValidityTone}
-                />
-              </div>
-              <div className="space-y-1 sm:col-span-2">
-                <p className="text-muted-foreground font-medium">
-                  Purpose &amp; Authorized Passengers ({data.passengerCount})
-                </p>
-                <p className="text-foreground leading-relaxed">{cleanPurpose || data.purpose}</p>
-                <PassengerChips
-                  raw={data.passengerNames}
-                  fallbackName={data.requesterName}
-                />
-              </div>
-            </div>
-            {/* Official Approval & Sign-Off Chain */}
-            <div className="px-4 sm:px-6 py-5 border-t border-border bg-muted/15 space-y-3 text-xs">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-                Approval &amp; Sign-Off Chain
-              </p>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div className="p-3 rounded-lg border border-border bg-card space-y-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] text-muted-foreground font-medium">
-                      1. Department Endorsement
-                    </span>
-                    <span
-                      className={`size-2 rounded-full ${
-                        data.officeHeadApprovedAtLabel
-                          ? "bg-primary"
-                          : "bg-amber-500"
-                      }`}
-                    />
-                  </div>
-                  <p className="font-semibold text-foreground truncate">
-                    {data.officeHeadApproverName ||
-                      (data.approvalMode === "paper"
-                        ? "Paper Packet Routing"
-                        : "Pending Office Head / OIC")}
-                  </p>
-                  <p className="text-[11px] text-muted-foreground truncate">
-                    {data.officeHeadApprovedAtLabel
-                      ? `${data.officeHeadApproverRole || "Office Head"} • ${data.officeHeadApprovedAtLabel}`
-                      : "Awaiting endorsement"}
-                  </p>
+            <div className="p-5 sm:p-6 space-y-5">
+              <dl className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5">
+                <div>
+                  <dt className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    Requesting Office
+                  </dt>
+                  <dd className="mt-1 text-sm font-bold text-foreground">
+                    {data.officeShort}
+                  </dd>
+                  <dd className="mt-0.5 text-xs text-muted-foreground">
+                    {data.isEmergency
+                      ? "Emergency Trip (Scan to follow)"
+                      : data.travelOrderFileUrl
+                        ? "Requestor attached Scanned TO"
+                        : data.travelOrderNo}
+                  </dd>
                 </div>
 
-                <div className="p-3 rounded-lg border border-border bg-card space-y-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] text-muted-foreground font-medium">
-                      2. Executive Sign-Off
-                    </span>
-                    <span
-                      className={`size-2 rounded-full ${
-                        data.executiveApprovedAtLabel || Boolean(data.tripTicketNumber)
-                          ? "bg-primary"
-                          : "bg-amber-500"
-                      }`}
-                    />
-                  </div>
-                  <p className="font-semibold text-foreground truncate">
-                    {data.executiveApproverName ||
-                      data.approvingAuthorityTitle ||
-                      "Governor / Prov. Admin"}
-                  </p>
-                  <p className="text-[11px] text-muted-foreground truncate">
-                    {data.executiveApprovedAtLabel
-                      ? `Signed • ${data.executiveApprovedAtLabel}`
-                      : data.approvalMode === "paper" && data.tripTicketNumber
-                        ? "Verified on physical TO/RIS"
-                        : "Awaiting executive approval"}
-                  </p>
+                <div>
+                  <dt className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    Travel Schedule
+                  </dt>
+                  <dd className="mt-1 text-sm font-semibold text-foreground">
+                    {data.departureDateLabel}
+                    {data.returnDateIso && data.returnDateIso !== data.departureDateIso
+                      ? ` – ${data.returnDateLabel}`
+                      : ""}
+                  </dd>
+                  <dd className="mt-0.5 text-xs text-muted-foreground">
+                    {data.departureTimeLabel}
+                  </dd>
                 </div>
 
-                <div className="p-3 rounded-lg border border-border bg-card space-y-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] text-muted-foreground font-medium">
-                      3. PGSO Dispatch &amp; RIS
-                    </span>
-                    <span
-                      className={`size-2 rounded-full ${
-                        data.dispatchedAtLabel || Boolean(data.risNumber)
-                          ? "bg-primary"
-                          : "bg-muted-foreground/40"
-                      }`}
-                    />
-                  </div>
-                  <p className="font-semibold text-foreground truncate">
-                    {data.ttpDispatchedByName || "Pending PGSO TTP Officer"}
-                  </p>
-                  <p className="text-[11px] text-muted-foreground truncate">
-                    {data.dispatchedAtLabel
-                      ? `${data.risNumber || "RIS Issued"} • ${data.dispatchedAtLabel}`
-                      : "Awaiting RIS numbering"}
-                  </p>
+                <div>
+                  <dt className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    Requestor &amp; Passengers
+                  </dt>
+                  <dd className="mt-1 text-sm font-semibold text-foreground">
+                    {data.requesterName}
+                  </dd>
+                  <dd className="mt-0.5 text-xs text-muted-foreground">
+                    {data.passengerCount}{" "}
+                    {data.passengerCount === 1 ? "Passenger" : "Passengers"}
+                  </dd>
                 </div>
-              </div>
+              </dl>
+
+              <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5 pt-4 border-t border-border/60">
+                <div>
+                  <dt className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    Destination
+                  </dt>
+                  <dd className="mt-1 text-xs sm:text-sm font-medium text-foreground">
+                    {data.destination}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    Purpose
+                  </dt>
+                  <dd className="mt-1 text-xs sm:text-sm font-medium text-foreground leading-relaxed">
+                    {cleanPurpose || data.purpose}
+                  </dd>
+                </div>
+              </dl>
             </div>
           </section>
 
-          {/* Fuel & Compliance Summary */}
-          <section className="bg-card border border-border rounded-xl shadow-xs overflow-hidden">
-            <div className="px-4 sm:px-6 pt-8 sm:pt-10 pb-5 sm:pb-6 border-b border-border">
-              <h2 className="text-base sm:text-lg font-bold text-foreground">
-                Fuel Estimate &amp; Pre-Check Summary
-              </h2>
-            </div>
-            <div className="px-4 sm:px-6 pt-6 pb-6 grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
-              <div className="p-3.5 rounded-lg border border-border bg-muted/20 space-y-1">
-                <p className="text-muted-foreground">Requested Fuel (RIS)</p>
-                <p className="font-mono font-bold text-base text-foreground">
-                  {data.fuelLabel}
-                </p>
-                {data.risNetIssuedNote && (
-                  <p className="text-[11px] text-muted-foreground">
-                    {data.risNetIssuedNote}
+          {/* SECTION 2: TRIP TICKET DETAILS */}
+          <section className="rounded-xl border border-border bg-card shadow-xs overflow-hidden">
+            <div className="p-5 sm:p-6 border-b border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="size-9 rounded-lg bg-primary text-primary-foreground font-bold text-xs flex items-center justify-center shrink-0">
+                  TT
+                </div>
+                <div>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h2 className="text-base font-bold text-foreground">
+                      2. Trip Ticket Details
+                    </h2>
+                    <Badge variant="outline" className="text-[10px] font-semibold">
+                      {data.approvalMode === "paper" ? "Paper" : "Digital"}
+                    </Badge>
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    Vehicle, Driver &amp; Passenger Details
                   </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 flex-wrap shrink-0">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setFormPreviewTab("tt")}
+                  className="h-9 px-3 text-xs font-semibold gap-1.5 cursor-pointer"
+                >
+                  <FileText className="size-4 text-primary" />
+                  <span>Preview</span>
+                </Button>
+                {data.signedTtFileUrl && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() =>
+                      setPreviewDoc({
+                        title: "Signed Physical Trip Ticket",
+                        url: data.signedTtFileUrl as string,
+                        subtitle: data.identifier,
+                      })
+                    }
+                    className="h-9 px-3 text-xs font-semibold gap-1.5 cursor-pointer"
+                  >
+                    <Eye className="size-4 text-muted-foreground" />
+                    <span>View Uploaded TT</span>
+                  </Button>
+                )}
+                {canModifyScans && (
+                  <>
+                    <input
+                      ref={ttScanInputRef}
+                      type="file"
+                      accept="image/*,.pdf"
+                      className="hidden"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0] || null;
+                        void handleUploadScan("trip_ticket", file);
+                      }}
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={uploadingStage === "trip_ticket"}
+                      onClick={() => ttScanInputRef.current?.click()}
+                      className="h-9 px-3 text-xs font-semibold gap-1.5 cursor-pointer border-dashed"
+                    >
+                      <UploadSimple className="size-4 text-primary" />
+                      <span>
+                        {uploadingStage === "trip_ticket"
+                          ? "Uploading..."
+                          : data.signedTtFileUrl
+                            ? "Replace Scan"
+                            : "Attach Scan"}
+                      </span>
+                    </Button>
+                  </>
                 )}
               </div>
-              <div className="p-3.5 rounded-lg border border-border bg-muted/20 space-y-1">
-                <p className="text-muted-foreground">
-                  Est. Cost (Daet ₱{data.dieselRate.toFixed(2)}/L)
-                </p>
-                <p className="font-mono font-bold text-base text-primary">
-                  ₱
-                  {data.estimatedCostPeso.toLocaleString("en-US", {
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 2,
-                  })}
-                </p>
+            </div>
+
+            <div className="p-5 sm:p-6 space-y-5">
+              <div className="p-4 rounded-xl bg-muted/40 border border-border">
+                <div className="flex items-center justify-between gap-3 flex-wrap">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="size-10 rounded-lg bg-muted border border-border flex items-center justify-center shrink-0 text-muted-foreground">
+                      <SteeringWheel className="size-5" />
+                    </div>
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <strong className="text-sm font-bold text-foreground truncate">
+                          {data.vehiclePlateNo
+                            ? `${data.vehiclePlateNo}${data.vehicleBrandModel ? ` — ${data.vehicleBrandModel}` : ""}`
+                            : data.vehicleLabel}
+                        </strong>
+                        {data.vehiclePlateNo && (
+                          <>
+                            <span
+                              className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
+                                data.vehicleIsInsured
+                                  ? "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20"
+                                  : "bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-500/10 dark:text-rose-400 dark:border-rose-500/20"
+                              }`}
+                            >
+                              {data.vehicleIsInsured ? "Insured" : "Insurance Hold"}
+                            </span>
+                            <span
+                              className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
+                                data.vehicleIsRegistered
+                                  ? "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20"
+                                  : "bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-500/10 dark:text-rose-400 dark:border-rose-500/20"
+                              }`}
+                            >
+                              {data.vehicleIsRegistered ? "Registered" : "LTO Expired"}
+                            </span>
+                            {data.vehicleOfficeCode && (
+                              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold border border-border bg-card text-foreground">
+                                {data.vehicleOfficeCode}
+                              </span>
+                            )}
+                          </>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-2 flex-wrap text-xs text-muted-foreground">
+                        <span>{data.driverLabel}</span>
+                        {data.driverLicenseNo && (
+                          <span className="font-mono text-[11px]">
+                            • {data.driverLicenseNo}
+                          </span>
+                        )}
+                        <span
+                          className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
+                            data.driverValidityTone === "emerald"
+                              ? "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20"
+                              : data.driverValidityTone === "destructive"
+                                ? "bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-500/10 dark:text-rose-400 dark:border-rose-500/20"
+                                : "bg-muted text-muted-foreground border-border"
+                          }`}
+                        >
+                          {data.driverValidityTone === "emerald"
+                            ? "Valid"
+                            : data.driverValidityLabel}
+                        </span>
+                        {data.driverOfficeCode && (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold border border-border bg-card text-foreground">
+                            {data.driverOfficeCode}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  {(data.vehicleOdometerKm !== null ||
+                    data.vehicleTankBalanceLiters !== null) && (
+                    <div className="flex flex-col items-end gap-0.5 text-xs text-muted-foreground font-mono shrink-0 text-right">
+                      {data.vehicleOdometerKm !== null && (
+                        <span>
+                          {data.vehicleOdometerKm.toLocaleString("en-US")} km
+                        </span>
+                      )}
+                      {data.vehicleTankBalanceLiters !== null && (
+                        <span>{data.vehicleTankBalanceLiters} L</span>
+                      )}
+                    </div>
+                  )}
+                </div>
               </div>
-              <div className="p-3.5 rounded-lg border border-border bg-muted/20 space-y-1">
-                <p className="text-muted-foreground">Fleet Compliance</p>
-                <p className="font-semibold text-foreground">{data.vehicleLtoLabel}</p>
+
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  Passengers
+                </p>
+                <div className="mt-1.5">
+                  <PassengerChips
+                    raw={data.passengerNames}
+                    fallbackName={data.requesterName}
+                  />
+                </div>
               </div>
             </div>
           </section>
+
+          {/* SECTION 3: RIS & NUMBERING (Only shown when fuel > 0.0 L or RIS exists) */}
+          {(data.fuelLiters > 0 || Boolean(data.risNumber)) && (
+          <section className="rounded-xl border border-border bg-card shadow-xs overflow-hidden">
+            <div className="p-5 sm:p-6 border-b border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="size-9 rounded-lg bg-amber-500 text-white font-bold text-xs flex items-center justify-center shrink-0">
+                  RIS
+                </div>
+                <div>
+                  <h2 className="text-base font-bold text-foreground">
+                    3. RIS &amp; Numbering
+                  </h2>
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    Fuel quantity &amp; sequential RIS voucher status
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 flex-wrap shrink-0">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setFormPreviewTab("ris")}
+                  className="h-9 px-3 text-xs font-semibold gap-1.5 cursor-pointer"
+                >
+                  <FileText className="size-4 text-amber-600" />
+                  <span>Preview</span>
+                </Button>
+                {data.signedRisFileUrl && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() =>
+                      setPreviewDoc({
+                        title: "Signed Physical RIS Copy",
+                        url: data.signedRisFileUrl as string,
+                        subtitle: data.risNumber || data.identifier,
+                      })
+                    }
+                    className="h-9 px-3 text-xs font-semibold gap-1.5 cursor-pointer"
+                  >
+                    <Eye className="size-4 text-muted-foreground" />
+                    <span>View Uploaded RIS</span>
+                  </Button>
+                )}
+                {canModifyScans && (
+                  <>
+                    <input
+                      ref={risScanInputRef}
+                      type="file"
+                      accept="image/*,.pdf"
+                      className="hidden"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0] || null;
+                        void handleUploadScan("ris", file);
+                      }}
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={uploadingStage === "ris"}
+                      onClick={() => risScanInputRef.current?.click()}
+                      className="h-9 px-3 text-xs font-semibold gap-1.5 cursor-pointer border-dashed"
+                    >
+                      <UploadSimple className="size-4 text-amber-600" />
+                      <span>
+                        {uploadingStage === "ris"
+                          ? "Uploading..."
+                          : data.signedRisFileUrl
+                            ? "Replace Scan"
+                            : "Attach Scan"}
+                      </span>
+                    </Button>
+                  </>
+                )}
+              </div>
+            </div>
+
+            <div className="p-5 sm:p-6 space-y-5">
+              {data.risNumber ? (
+                <div className="p-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">
+                      Issued Sequential RIS Voucher
+                    </span>
+                    <Badge
+                      variant="outline"
+                      className="text-[10px] font-semibold border-emerald-500/40 text-emerald-700 bg-background"
+                    >
+                      Stamped
+                    </Badge>
+                  </div>
+                  <div className="text-lg font-bold font-mono text-foreground">
+                    {data.risNumber}
+                    {data.risSequenceNo ? ` (#${data.risSequenceNo})` : ""}
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Issued via{" "}
+                    {/motorpool.*depot/i.test(data.risDepotSource || "")
+                      ? "Partner Gas Station"
+                      : data.risDepotSource || "Partner Gas Station"}
+                    {data.risIssuedAtLabel ? ` on ${data.risIssuedAtLabel}` : ""}
+                  </p>
+                </div>
+              ) : (
+                <div className="p-4 rounded-xl border border-dashed border-amber-300 bg-amber-50/50 dark:bg-amber-950/20 space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300">
+                      Pending PGSO Sequential RIS #
+                    </span>
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-800">
+                      Unnumbered
+                    </span>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Waiting for PGSO Trip Ticket Officer to verify and issue the sequential RIS number.
+                  </p>
+                </div>
+              )}
+
+              <dl className="grid grid-cols-2 gap-4">
+                <div>
+                  <dt className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    Fuel Quantity
+                  </dt>
+                  <dd className="mt-1 text-sm font-bold font-mono text-foreground">
+                    {data.fuelLiters.toFixed(1)} Liters
+                  </dd>
+                  <dd className="text-xs text-muted-foreground">
+                    {data.fuelType === "gasoline" ? "Gasoline" : "Diesel"}
+                    {data.risNetIssuedNote ? ` • ${data.risNetIssuedNote}` : ""}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    Charge To
+                  </dt>
+                  <dd className="mt-1 text-sm font-bold text-foreground">
+                    {data.chargeTo || data.officeShort}
+                  </dd>
+                  <dd className="text-xs text-muted-foreground">
+                    Price filled at Gas Station
+                  </dd>
+                </div>
+              </dl>
+            </div>
+          </section>
+          )}
         </div>
 
         {/* Sticky Sidebar Actions */}
         <aside className="lg:col-span-4 space-y-5 lg:sticky lg:top-6">
           <div className="bg-card border border-border rounded-xl shadow-xs overflow-hidden">
-            <div className="px-4 sm:px-6 pt-8 pb-5 border-b border-border">
+            <div className="px-4 sm:px-6 pt-6 pb-4 border-b border-border">
               <h2 className="text-base font-bold text-foreground">
                 {canHeadDecide ? "Office Head Decision" : "Request Actions & Files"}
               </h2>
-              <p className="text-xs text-muted-foreground mt-1">
-                {canHeadDecide
-                  ? "Sign off TT & RIS or return for revision"
-                  : "Print slips, inspect attachments, or add another vehicle"}
-              </p>
             </div>
 
             <div className="p-4 sm:p-6 space-y-4 text-xs">
               {/* Primary Decision / Workflow CTA */}
               {(canHeadDecide ||
-                (data.needsLiquidation && Boolean(data.tripTicketNumber)) ||
+                (Boolean(data.tripTicketNumber) && data.filterBucket !== "cancelled") ||
                 (data.needsRevision && data.canEdit)) && (
                 <div className="space-y-2">
                   {canHeadDecide && (
@@ -464,13 +860,17 @@ export function RoRequestDetailView({ data }: RoRequestDetailViewProps) {
                     </>
                   )}
 
-                  {data.needsLiquidation && data.tripTicketNumber && (
+                  {data.tripTicketNumber && data.filterBucket !== "cancelled" && (
                     <Link
                       href={`/ro/liquidate/${encodeURIComponent(data.tripTicketNumber)}`}
                       className="w-full h-10 px-4 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 font-semibold text-xs inline-flex items-center justify-center gap-1.5"
                     >
                       <ClipboardText className="size-4" />
-                      <span>Submit Post-Trip Liquidation</span>
+                      <span>
+                        {data.filterBucket === "liquidated"
+                          ? "Open Post-Trip Liquidation Audit"
+                          : "Open Post-Trip Liquidation"}
+                      </span>
                     </Link>
                   )}
 
@@ -490,7 +890,7 @@ export function RoRequestDetailView({ data }: RoRequestDetailViewProps) {
               <div
                 className={`space-y-2 ${
                   canHeadDecide ||
-                  (data.needsLiquidation && Boolean(data.tripTicketNumber)) ||
+                  (Boolean(data.tripTicketNumber) && data.filterBucket !== "cancelled") ||
                   (data.needsRevision && data.canEdit)
                     ? "pt-3 border-t border-border"
                     : ""
@@ -634,10 +1034,14 @@ export function RoRequestDetailView({ data }: RoRequestDetailViewProps) {
             </div>
           </div>
 
-          <ApprovalTimelineCard
-            identifier={data.identifier}
-            timeline={data.timeline}
+          {/* Trip Activity Timeline (shared across RO & TTP/Admin) */}
+          <TripActivityTimelineCard
+            ticketKey={data.tripTicketNumber || data.identifier}
             activityLogs={data.activityLogs}
+            createdAtLabel={data.createdAtLabel}
+            requesterName={data.requesterName}
+            officeShort={data.officeShort}
+            isClosed={data.filterBucket === "liquidated"}
           />
         </aside>
       </div>
@@ -674,6 +1078,231 @@ export function RoRequestDetailView({ data }: RoRequestDetailViewProps) {
         subtitle={previewDoc?.subtitle}
         url={previewDoc?.url || null}
       />
+
+      {/* Official Document Format Preview Modal (matches TTP/Admin) */}
+      <Dialog
+        open={Boolean(formPreviewTab)}
+        onOpenChange={(open) => {
+          if (!open) setFormPreviewTab(null);
+        }}
+      >
+        <DialogContent className="sm:max-w-5xl max-h-[92vh] flex flex-col gap-4 p-0 overflow-hidden bg-card">
+          <DialogHeader className="px-5 pt-5 pb-3 border-b border-border flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pr-12">
+            <div>
+              <DialogTitle className="text-base font-bold text-foreground">
+                Official Document Format Preview
+              </DialogTitle>
+              <DialogDescription className="text-xs text-muted-foreground mt-0.5">
+                {Boolean(data.risNumber) || data.fuelLiters > 0
+                  ? "Standard PGSO Trip Ticket & COA Appendix 63 Fuel RIS layout for "
+                  : "Standard PGSO Driver's Trip Ticket layout for "}
+                <span className="font-mono font-semibold text-foreground">
+                  {data.tripTicketNumber || data.identifier}
+                </span>
+              </DialogDescription>
+            </div>
+            {(Boolean(data.risNumber) || data.fuelLiters > 0) && (
+              <div className="inline-flex items-center rounded-lg border border-border bg-muted p-1 self-start sm:self-auto">
+                <button
+                  type="button"
+                  onClick={() => setFormPreviewTab("tt")}
+                  className={`px-3 py-1 rounded-md text-xs font-semibold cursor-pointer transition-colors ${
+                    formPreviewTab === "tt"
+                      ? "bg-card text-foreground shadow-2xs"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  Driver&apos;s Trip Ticket
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFormPreviewTab("ris")}
+                  className={`px-3 py-1 rounded-md text-xs font-semibold cursor-pointer transition-colors ${
+                    formPreviewTab === "ris"
+                      ? "bg-card text-foreground shadow-2xs"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  Fuel RIS Voucher
+                </button>
+              </div>
+            )}
+          </DialogHeader>
+
+          <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-4 bg-muted/25">
+            <div className="max-w-[880px] mx-auto">
+              {formPreviewTab === "tt" && (() => {
+                const hasFuelRis = Boolean(data.risNumber) || data.fuelLiters > 0;
+                const priorBal = parseFloat(data.vehicleTankBalanceLiters || "0") || 0;
+                const issuedL = hasFuelRis ? data.fuelLiters : 0;
+                const totalTank = priorBal + issuedL;
+                const consumedL = parseFloat(
+                  data.liquidationPreview?.actualFuelConsumedLiters || "0"
+                ) || 0;
+                const endBal = Math.max(0, totalTank - consumedL);
+                const distKm = data.liquidationPreview?.totalDistanceKm ?? 0;
+                const cleanRemarks = (data.liquidationPreview?.remarks || "")
+                  .replace(/^\[(ODOMETER DISCREPANCY REASON|RO OPTIONAL DUPLICATE HARDCOPY|PGSO AUDIT REASON):[^\]]*\]\s*/gm, "")
+                  .trim();
+                return (
+                  <InteractiveTripTicketSheet
+                    readOnly
+                    fuelEditable={hasFuelRis}
+                    officeName={data.officeName}
+                    officeShort={data.officeShort}
+                    tripTicketNo={data.tripTicketNumber || undefined}
+                    issuanceDateLabel={data.dispatchedAtLabel || data.createdAtLabel}
+                    plateNo={data.vehiclePlateNo || "TBD"}
+                    vehicleModel={data.vehicleBrandModel || ""}
+                    driverName={data.driverLabel || "Assigned Driver"}
+                    fuelType={data.fuelType === "gasoline" ? "Gasoline" : "Diesel"}
+                    fuelLiters={hasFuelRis && data.fuelLiters > 0 ? String(data.fuelLiters) : ""}
+                    fuelAmount={hasFuelRis && data.liquidationPreview?.fuelCost ? `₱ ${data.liquidationPreview.fuelCost}` : ""}
+                    destination={data.destination}
+                    purpose={cleanPurpose || data.purpose}
+                    chargeTo={data.chargeTo || data.officeShort}
+                    requestorName={data.requesterName || ""}
+                    passengers={(data.passengerNames || "")
+                      .split(/[;\n,]+/)
+                      .map((p) => p.trim())
+                      .filter(
+                        (p) =>
+                          Boolean(p) &&
+                          p.toLowerCase() !==
+                            (data.requesterName || "").trim().toLowerCase()
+                      )
+                      .map((name) => ({ name }))}
+                    itineraryStops={
+                      data.liquidationPreview ||
+                      data.requestStatus === "completed" ||
+                      data.requestStatus === "liquidated"
+                        ? data.itineraryStops || []
+                        : []
+                    }
+                    startOdometer={
+                      data.liquidationPreview
+                        ? String(data.liquidationPreview.startingOdometer)
+                        : data.vehicleOdometerKm !== null
+                          ? String(data.vehicleOdometerKm)
+                          : ""
+                    }
+                    endOdometer={
+                      data.liquidationPreview
+                        ? String(data.liquidationPreview.endingOdometer)
+                        : ""
+                    }
+                    tankPriorBalance={priorBal > 0 ? `${priorBal.toFixed(1)} L` : ""}
+                    tankIssuedOnStock={issuedL > 0 ? `${issuedL.toFixed(1)} L` : ""}
+                    tankTotalFuel={totalTank > 0 ? `${totalTank.toFixed(1)} L` : ""}
+                    actualFuelConsumed={
+                      data.liquidationPreview
+                        ? hasFuelRis
+                          ? `${distKm} km / ${consumedL.toFixed(1)} L`
+                          : `${distKm} km`
+                        : ""
+                    }
+                    totalDistanceKm={distKm}
+                    tankEndingBalance={
+                      data.liquidationPreview && totalTank > 0
+                        ? `${endBal.toFixed(1)} L`
+                        : ""
+                    }
+                    remarks={cleanRemarks}
+                    headSignatory={data.officeHeadApproverName || ""}
+                    headSignatureUrl={
+                      data.approvalMode === "digital"
+                        ? data.officeHeadSignatureUrl
+                        : null
+                    }
+                    isHeadDigitallySigned={Boolean(
+                      data.officeHeadApprovedAtLabel && data.approvalMode === "digital"
+                    )}
+                    headSignedAtLabel={
+                      data.approvalMode === "digital"
+                        ? data.officeHeadApprovedAtLabel
+                        : null
+                    }
+                    watermarkText={data.tripTicketNumber ? "" : "PREVIEW"}
+                  />
+                );
+              })()}
+              {formPreviewTab === "ris" && (Boolean(data.risNumber) || data.fuelLiters > 0) && (
+                <InteractiveRisSheet
+                  readOnly
+                  officeName={data.officeName}
+                  officeCode={data.officeShort}
+                  dateLabel={data.risIssuedAtLabel || data.departureDateLabel}
+                  destination={data.destination}
+                  purpose={cleanPurpose || data.purpose}
+                  chargeTo={data.chargeTo || data.officeShort}
+                  watermarkText={data.risNumber ? "" : "PREVIEW"}
+                  requestedByName={data.officeHeadApproverName || null}
+                  requestedBySignatureUrl={
+                    data.approvalMode === "digital"
+                      ? data.officeHeadSignatureUrl
+                      : null
+                  }
+                  isRequestedByDigitallySigned={Boolean(
+                    data.approvalMode === "digital" && data.officeHeadApprovedAtLabel
+                  )}
+                  requestedBySignedAtLabel={
+                    data.approvalMode === "digital"
+                      ? data.officeHeadApprovedAtLabel
+                      : null
+                  }
+                  executiveSignatureUrl={
+                    data.approvalMode === "digital"
+                      ? data.executiveSignatureUrl
+                      : null
+                  }
+                  executiveApprovedByName={
+                    data.approvalMode === "digital" && data.executiveApprovedAtLabel
+                      ? data.executiveApproverName || data.approvingAuthorityTitle
+                      : null
+                  }
+                  executiveApprovedAtLabel={
+                    data.approvalMode === "digital"
+                      ? data.executiveApprovedAtLabel
+                      : null
+                  }
+                  isIssuedByDigitallySigned={Boolean(
+                    data.approvalMode === "digital" && data.risNumber
+                  )}
+                  issuedBySignedAtLabel={
+                    data.approvalMode === "digital" && data.risNumber
+                      ? data.risIssuedAtLabel
+                      : null
+                  }
+                  units={[
+                    {
+                      id: `ro-preview-ris-${data.requestId}`,
+                      risNoLabel: data.risNumber || "PENDING",
+                      plateNo: data.vehiclePlateNo || "TBD",
+                      vehicleModel: data.vehicleBrandModel || "",
+                      driverName: data.driverLabel || "Assigned Driver",
+                      fuelType: data.fuelType === "gasoline" ? "Gasoline" : "Diesel",
+                      fuelLiters:
+                        data.fuelLiters > 0 ? data.fuelLiters.toFixed(1) : "0.0",
+                    },
+                  ]}
+                />
+              )}
+            </div>
+          </div>
+
+          <DialogFooter className="px-5 py-3 border-t border-border bg-card flex items-center justify-between gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setFormPreviewTab(null)}
+              className="h-9 text-xs font-semibold cursor-pointer"
+            >
+              Close
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -24,6 +24,7 @@ export const roOwnUnitSchema = z.object({
   driverId: z.number().int().nonnegative(),
   relayDriverId: z.number().int().nullable().optional(),
   fuelLiters: z.string().trim(),
+  noFuelNeeded: z.boolean().optional(),
 });
 
 export const roPoolUnitSchema = z.object({
@@ -34,6 +35,7 @@ export const roPoolUnitSchema = z.object({
   driverId: z.number().int().nullable().optional(),
   relayDriverId: z.number().int().nullable().optional(),
   fuelLiters: z.string().trim(),
+  noFuelNeeded: z.boolean().optional(),
 });
 
 export const roBorrowedUnitSchema = z.object({
@@ -49,6 +51,7 @@ export const roBorrowedUnitSchema = z.object({
   orcrFileId: z.number().int().nullable().optional(),
   driverLicenseFileId: z.number().int().nullable().optional(),
   fuelLiters: z.string().trim(),
+  noFuelNeeded: z.boolean().optional(),
 });
 
 export const roNewRequestSchema = z
@@ -209,7 +212,7 @@ export const roNewRequestSchema = z
             message: "Select a driver",
           });
         }
-        if (!isPositiveFuelLiters(u.fuelLiters || "")) {
+        if (!u.noFuelNeeded && !isPositiveFuelLiters(u.fuelLiters || "")) {
           ctx.addIssue({
             code: "custom",
             path: ["ownUnits", idx, "fuelLiters"],
@@ -233,7 +236,7 @@ export const roNewRequestSchema = z
             message: "Select a PGSO driver",
           });
         }
-        if (!isPositiveFuelLiters(u.fuelLiters || "")) {
+        if (!u.noFuelNeeded && !isPositiveFuelLiters(u.fuelLiters || "")) {
           ctx.addIssue({
             code: "custom",
             path: ["poolUnits", idx, "fuelLiters"],
@@ -313,7 +316,7 @@ export const roNewRequestSchema = z
             message: "Attach external driver's professional license scan",
           });
         }
-        if (!isPositiveFuelLiters(u.fuelLiters || "")) {
+        if (!u.noFuelNeeded && !isPositiveFuelLiters(u.fuelLiters || "")) {
           ctx.addIssue({
             code: "custom",
             path: ["borrowedUnits", idx, "fuelLiters"],

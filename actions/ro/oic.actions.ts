@@ -76,6 +76,9 @@ export async function getRoOicPageDataAction(): Promise<RoOicPageData> {
       oicName: staff?.fullName || `Staff #${d.oicUserId}`,
       oicEmployeeId: staff?.employeeId || "OIC",
       oicPosition: staff?.position || "Officer-in-Charge",
+      oicSignatureImageUrl: staff?.signatureImageId
+        ? getEncryptedFileUrl(staff.signatureImageId, { scope: "trip_ticket_doc" })
+        : null,
       startDateIso: startIso,
       endDateIso: endIso,
       windowLabel: `${formatDate(d.startDate)} – ${formatDate(d.endDate)}`,

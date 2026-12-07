@@ -60,7 +60,8 @@ export function LoginForm({
 
   const form = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
-    mode: "onTouched",
+    mode: "onSubmit",
+    reValidateMode: "onChange",
     defaultValues: {
       username: initialRememberedUsername,
       password: "",

@@ -58,18 +58,16 @@ export default async function LiquidateTripTicketPage({
     notFound();
   }
 
-  // If already liquidated and closed, or not yet marked completed, redirect to detail record view
+  // If not yet marked completed, redirect to detail record view (closed trips open in read-only mode)
   if (
-    (record.ticketStatus === "liquidated_closed" && record.liquidation) ||
     record.ticketStatus === "scheduled" ||
     record.ticketStatus === "in_transit"
   ) {
     redirect(`/trip-tickets/${encodeURIComponent(record.tripTicketNumber || record.businessIdentifier)}`);
   }
 
-  // Other offices: PGSO audits only after the office's RO submits the initial liquidation
+  // Other offices: PGSO (TTP & Admin) audits only after the office's RO submits the initial liquidation
   if (
-    session.role === "ttp" &&
     !record.liquidation &&
     !isSinglePassLiquidation(record)
   ) {

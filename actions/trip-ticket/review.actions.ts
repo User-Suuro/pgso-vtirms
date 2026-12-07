@@ -1,12 +1,14 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
+import { z } from "zod";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { getSession } from "@/lib/auth";
 import { parseDeficiencyIssues } from "@/lib/deficiency-issues";
 import { logTripRequestActivity } from "@/lib/trip-request-activity";
+import { isRealTravelOrderNo } from "./trip-ticket.helpers";
 import {
   deficiencyNoticeSchema,
   rejectRequestSchema,
@@ -115,6 +117,114 @@ export async function rejectTripRequestAction(input: RejectRequestInput) {
   };
 }
 
+const cancelInvalidatedRequestSchema = z.object({
+  requestId: z.number().int().positive(),
+});
+
+/**
+ * Moves an invalidated (past travel date, never dispatched) request — and any
+ * sibling pending requests sharing the same Travel Order / convoy group —
+ * directly to Cancelled with a permanent PGSO accountability audit log.
+ */
+export async function cancelInvalidatedRequestAction(requestId: number): Promise<{
+  success: boolean;
+  count?: number;
+  message?: string;
+  error?: string;
+}> {
+  const session = await getSession();
+  if (!session || (session.role !== "ttp" && session.role !== "admin")) {
+    return { success: false, error: "Unauthorized." };
+  }
+
+  const parsed = cancelInvalidatedRequestSchema.safeParse({ requestId });
+  if (!parsed.success) {
+    return { success: false, error: "Invalid request ID." };
+  }
+
+  const [req] = await db
+    .select()
+    .from(schema.tripRequests)
+    .where(eq(schema.tripRequests.id, parsed.data.requestId));
+
+  if (!req) {
+    return { success: false, error: "Travel request not found." };
+  }
+  if (req.status === "cancelled") {
+    return { success: false, error: "This request is already cancelled." };
+  }
+
+  const cancellableStatuses = [
+    "pending_office_head",
+    "pending_executive",
+    "pending_dispatch",
+    "deficiency_flagged",
+    "approved",
+  ] as const;
+
+  const cleanGroup = (req.travelOrderGroupId || "").trim();
+  const cleanTo = (req.travelOrderNo || "").trim();
+  const hasRealTo = isRealTravelOrderNo(cleanTo);
+
+  let targetIds = [req.id];
+  if (cleanGroup || hasRealTo) {
+    const siblings = await db
+      .select({ id: schema.tripRequests.id })
+      .from(schema.tripRequests)
+      .where(
+        and(
+          cleanGroup
+            ? eq(schema.tripRequests.travelOrderGroupId, cleanGroup)
+            : eq(schema.tripRequests.travelOrderNo, cleanTo),
+          inArray(schema.tripRequests.status, [...cancellableStatuses])
+        )
+      );
+    if (siblings.length > 0) {
+      targetIds = Array.from(new Set([req.id, ...siblings.map((s) => s.id)]));
+    }
+  }
+
+  const actorLabel = session.fullName || "PGSO TTP";
+  const reasonNote = `Travel date passed without PGSO dispatch / RIS issuance. Moved to Cancelled by ${actorLabel}.`;
+
+  await db
+    .update(schema.tripRequests)
+    .set({
+      status: "cancelled",
+      deficiencyReason: "Invalidated — Past Travel Date",
+      deficiencyRemarks: reasonNote,
+    })
+    .where(inArray(schema.tripRequests.id, targetIds));
+
+  for (const id of targetIds) {
+    await logTripRequestActivity({
+      tripRequestId: id,
+      actionType: "cancelled",
+      actorName: actorLabel,
+      actorRole: session.role.toUpperCase(),
+      summary: "Invalidated (Past Travel Date) — Moved to Cancelled",
+      note:
+        targetIds.length > 1
+          ? `${reasonNote} (${targetIds.length} units under same Travel Order moved together)`
+          : reasonNote,
+    });
+  }
+
+  revalidatePath("/trip-tickets");
+  revalidatePath("/dashboard");
+  revalidatePath("/ro/requests");
+  revalidatePath("/ro/approvals");
+
+  return {
+    success: true,
+    count: targetIds.length,
+    message:
+      targetIds.length > 1
+        ? `Moved all ${targetIds.length} invalidated units under this Travel Order to Cancelled.`
+        : `Moved invalidated request ${req.requestNumber} to Cancelled.`,
+  };
+}
+
 /**
  * Updates details of an existing travel request (mission, destination, dates, passengers, etc.).
  */
@@ -182,25 +292,68 @@ export async function submitFollowUpTravelOrderAction(
 
   const data = parsed.data;
   const toLabel = (data.travelOrderNo || "").trim() || "Signed TO Attached";
+  const parsedIssuanceDate =
+    data.issuanceDate && /^\d{4}-\d{2}-\d{2}$/.test(data.issuanceDate)
+      ? new Date(`${data.issuanceDate}T00:00:00`)
+      : undefined;
+
+  const [targetReq] = await db
+    .select({
+      id: schema.tripRequests.id,
+      travelOrderGroupId: schema.tripRequests.travelOrderGroupId,
+    })
+    .from(schema.tripRequests)
+    .where(eq(schema.tripRequests.id, data.tripRequestId));
+
+  let targetRequestIds = [data.tripRequestId];
+  if (targetReq?.travelOrderGroupId) {
+    const siblings = await db
+      .select({ id: schema.tripRequests.id })
+      .from(schema.tripRequests)
+      .where(eq(schema.tripRequests.travelOrderGroupId, targetReq.travelOrderGroupId));
+    if (siblings.length > 0) {
+      targetRequestIds = siblings.map((s) => s.id);
+    }
+  }
 
   await db
     .update(schema.tripRequests)
     .set({
       travelOrderNo: toLabel,
       ...(data.travelOrderFileId ? { travelOrderFileId: data.travelOrderFileId } : {}),
+      ...(data.executiveApprovedByTitle
+        ? { executiveApprovedByTitle: data.executiveApprovedByTitle }
+        : {}),
+      ...(parsedIssuanceDate ? { issuanceDate: parsedIssuanceDate } : {}),
+      ...(data.allowanceBasis ? { allowanceBasis: data.allowanceBasis } : {}),
     })
-    .where(eq(schema.tripRequests.id, data.tripRequestId));
+    .where(inArray(schema.tripRequests.id, targetRequestIds));
 
   await db
     .update(schema.tripTickets)
     .set({ travelOrderNo: toLabel })
-    .where(eq(schema.tripTickets.tripRequestId, data.tripRequestId));
+    .where(inArray(schema.tripTickets.tripRequestId, targetRequestIds));
+
+  for (const reqId of targetRequestIds) {
+    await logTripRequestActivity({
+      tripRequestId: reqId,
+      actionType: "updated",
+      actorName: session.fullName || "User",
+      actorRole: session.role.toUpperCase(),
+      summary: "Follow-Up Travel Order Recorded",
+      note: `${toLabel}${data.executiveApprovedByTitle ? ` • ${data.executiveApprovedByTitle}` : ""}`,
+    });
+  }
 
   revalidatePath("/trip-tickets");
   revalidatePath("/dashboard");
+  revalidatePath("/ro/requests");
   return {
     success: true,
-    message: "Signed Follow-Up Travel Order recorded cleanly.",
+    message:
+      targetRequestIds.length > 1
+        ? `Signed Follow-Up Travel Order applied to all ${targetRequestIds.length} convoy units.`
+        : "Signed Follow-Up Travel Order recorded cleanly.",
   };
 }
 

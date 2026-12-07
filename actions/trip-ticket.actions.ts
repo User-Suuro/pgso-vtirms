@@ -16,12 +16,14 @@ export {
 export {
   returnRequestDeficiencyAction,
   rejectTripRequestAction,
+  cancelInvalidatedRequestAction,
   updateTripRequestAction,
   submitFollowUpTravelOrderAction,
   updateNecessaryDocumentsAction,
 } from "./trip-ticket/review.actions";
 export {
   liquidateTripTicketAction,
+  returnLiquidationRevisionAction,
   completeTripAction,
   cancelTripTicketAction,
 } from "./trip-ticket/liquidation.actions";

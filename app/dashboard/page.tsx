@@ -6,6 +6,7 @@ import { checkDatabaseConnection } from "@/lib/db-health";
 import { getDashboardStatsAction } from "@/actions/dashboard.actions";
 import { getSystemSettingsAction } from "@/actions/settings.actions";
 import { getVehiclesAction } from "@/actions/vehicle.actions";
+import { getIrpBorrowedVerificationQueueAction } from "@/actions/irp-borrowed.actions";
 import { getTripTicketsAction } from "@/actions/trip-ticket.actions";
 import { getRoDashboardDataAction } from "@/actions/ro.actions";
 import { getGoDashboardDataAction } from "@/actions/go.actions";
@@ -46,8 +47,16 @@ export default async function DashboardPage() {
   }
 
   if (session.role === "irp") {
-    const vehicles = await getVehiclesAction();
-    return <InsuranceDashboardView vehicles={vehicles} />;
+    const [vehicles, borrowedChecks] = await Promise.all([
+      getVehiclesAction(),
+      getIrpBorrowedVerificationQueueAction(),
+    ]);
+    return (
+      <InsuranceDashboardView
+        vehicles={vehicles}
+        borrowedChecks={borrowedChecks}
+      />
+    );
   }
 
   if (session.role === "ttp") {

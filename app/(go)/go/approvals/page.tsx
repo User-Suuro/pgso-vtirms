@@ -16,7 +16,7 @@ export const instant = false;
 export default async function GoApprovalsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ filter?: string }>;
+  searchParams: Promise<{ filter?: string; tab?: string }>;
 }) {
   await connection();
   const session = await getSession();
@@ -36,11 +36,17 @@ export default async function GoApprovalsPage({
       ? params.filter
       : "all";
 
+  const initialBucket =
+    params.tab === "signed" || params.tab === "returned"
+      ? params.tab
+      : "pending";
+
   return (
     <GoApprovalsView
-      key={initialCategory}
+      key={`${initialCategory}-${initialBucket}`}
       data={data}
       initialCategory={initialCategory}
+      initialBucket={initialBucket}
     />
   );
 }

@@ -153,6 +153,7 @@ export interface VehicleWithDetails {
   operationalStatus?: VehicleOperationalStatus;
   odometerKm: number;
   fuelBalanceLiters: string;
+  tankCapacityLiters?: string;
   imageUrl: string | null;
   imageId?: number | null;
   frontImageUrl?: string | null;

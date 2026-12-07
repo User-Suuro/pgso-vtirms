@@ -38,6 +38,7 @@ import { VehicleComboboxField } from "@/components/trip-tickets/new/vehicle-comb
 import { DriverComboboxField } from "@/components/trip-tickets/new/driver-combobox-field";
 import { LiquidationAuditCard } from "@/components/trip-tickets/shared/liquidation-audit-card";
 import { FollowUpToCard } from "@/components/trip-tickets/shared/follow-up-to-card";
+import { TripActivityTimelineCard } from "@/components/trip-tickets/shared/trip-activity-timeline-card";
 import { PassengerChips } from "@/components/shared/passenger-chips";
 import { DeficiencyNoticeModal } from "@/components/trip-tickets/modals/deficiency-notice-modal";
 import { RejectRequestModal } from "@/components/trip-tickets/modals/reject-request-modal";
@@ -49,6 +50,7 @@ import { InteractiveRisSheet } from "@/components/trip-tickets/shared/interactiv
 import {
   completeTripAction,
   cancelTripTicketAction,
+  cancelInvalidatedRequestAction,
   dispatchTripTicketAction,
   rescheduleTripTicketAction,
   saveTripTicketDocumentAction,
@@ -179,8 +181,14 @@ export function TtpRequestReviewView({
   );
 
   // Interactive PGSO verification checklist toggles (Paper channel requires manual physical check)
-  const requiresManualToVerify =
-    isPaperChannel && (!record.isEmergency || Boolean(record.travelOrderNo));
+  const hasFollowUpToMissing = Boolean(
+    record.isEmergency &&
+      (!record.travelOrderNo ||
+        record.travelOrderNo === "EMERGENCY-DISPATCH-PENDING" ||
+        record.travelOrderNo === "FOLLOW-UP TO DUE" ||
+        !record.documents.travelOrderFileUrl)
+  );
+  const requiresManualToVerify = isPaperChannel && !hasFollowUpToMissing;
   const [verifiedTo, setVerifiedTo] = useState(false);
   const [verifiedTt, setVerifiedTt] = useState(false);
   const [verifiedRis, setVerifiedRis] = useState(false);
@@ -194,6 +202,7 @@ export function TtpRequestReviewView({
   const [isDeficiencyOpen, setIsDeficiencyOpen] = useState(false);
   const [isRejectPoolOpen, setIsRejectPoolOpen] = useState(false);
   const [isCancelConfirmOpen, setIsCancelConfirmOpen] = useState(false);
+  const [isCancelInvalidatedOpen, setIsCancelInvalidatedOpen] = useState(false);
   const [isRescheduleOpen, setIsRescheduleOpen] = useState(false);
   const [rescheduleDepDate, setRescheduleDepDate] = useState(record.departureDate);
   const [rescheduleDepTime, setRescheduleDepTime] = useState(
@@ -334,8 +343,13 @@ export function TtpRequestReviewView({
     record.borrowedDetails?.driverName || record.driver || selectedDriver
   );
 
+  const isIrpBorrowedCleared =
+    !isExternalBorrowed ||
+    Boolean(record.isEmergency) ||
+    record.irpVerification?.status === "cleared";
+
   const isVehicleCompliant = useMemo(() => {
-    if (isExternalBorrowed) return true;
+    if (isExternalBorrowed) return isIrpBorrowedCleared;
     const vStatus = record.vehicle?.status || selectedVehicle?.status;
     if (!vStatus) return false;
     return (
@@ -343,7 +357,7 @@ export function TtpRequestReviewView({
       vStatus === "exempt_active" ||
       vStatus === "expiring_soon"
     );
-  }, [isExternalBorrowed, record.vehicle, selectedVehicle]);
+  }, [isExternalBorrowed, isIrpBorrowedCleared, record.vehicle, selectedVehicle]);
 
   // Read-only RO Fuel Requisition numbers
   const allocatedLitersStr =
@@ -389,8 +403,9 @@ export function TtpRequestReviewView({
     return 3;
   }, [isLiquidatedOrClosed, record.ticketStatus, isPendingDispatch, isEarlyPreview]);
 
+  const hasFuelRis = displayFuelLiters > 0;
   const manualVerifyCount = isPaperChannel
-    ? (requiresManualToVerify ? 1 : 0) + 2
+    ? (requiresManualToVerify ? 1 : 0) + (hasFuelRis ? 2 : 1)
     : 0;
   const digitalAutoStampCount = !isPaperChannel ? 2 : 0;
 
@@ -407,14 +422,14 @@ export function TtpRequestReviewView({
     (needsPoolVehicle ? (selectedVehicle ? 1 : 0) : 0) +
     (needsPoolDriver ? (selectedDriver ? 1 : 0) : 0) +
     (isPaperChannel
-      ? (requiresManualToVerify && verifiedTo ? 1 : 0) +
-      (verifiedTt ? 1 : 0) +
-      (verifiedRis ? 1 : 0)
+      ? (requiresManualToVerify && (!isPendingDispatch || verifiedTo) ? 1 : 0) +
+        (!isPendingDispatch || verifiedTt ? 1 : 0) +
+        (hasFuelRis && (!isPendingDispatch || verifiedRis) ? 1 : 0)
       : 0);
 
   const paperVerificationsComplete =
     !isPaperChannel ||
-    ((!requiresManualToVerify || verifiedTo) && verifiedTt && verifiedRis);
+    ((!requiresManualToVerify || verifiedTo) && verifiedTt && (!hasFuelRis || verifiedRis));
 
   const canGenerateRis =
     isEditablePendingDispatch &&
@@ -893,13 +908,6 @@ export function TtpRequestReviewView({
                 </p>
               </div>
             </div>
-          ) : isEarlyPreview ? (
-            <div className="p-4 rounded-xl border border-amber-500/20 bg-amber-500/10 text-amber-800 dark:text-amber-300 flex items-center gap-3">
-              <WarningCircle className="size-5 text-amber-600 shrink-0" />
-              <p className="text-xs font-bold">
-                Early Preview Only &mdash; Not Editable Until Governor / Prov. Admin Signs
-              </p>
-            </div>
           ) : record.isEmergency &&
             (!record.travelOrderNo ||
               record.travelOrderNo === "EMERGENCY-DISPATCH-PENDING") ? (
@@ -909,7 +917,9 @@ export function TtpRequestReviewView({
               urgentReason={extractedUrgentReason}
               onSuccess={() => router.refresh()}
             />
-          ) : record.isEmergency ? (
+          ) : record.isEmergency &&
+            record.ticketStatus !== "liquidated_closed" &&
+            record.requestStatus !== "liquidated" ? (
             <div className="p-4 rounded-xl border border-amber-500/20 bg-amber-500/10 text-amber-800 dark:text-amber-300 flex items-start gap-3">
               <WarningCircle className="size-5 text-amber-600 shrink-0 mt-0.5" />
               <div className="text-xs">
@@ -959,14 +969,16 @@ export function TtpRequestReviewView({
                         {unit.vehicleLabel}
                       </p>
                     </div>
-                    <span
-                      className={`px-2.5 py-0.5 rounded-full text-[10px] font-semibold shrink-0 border ${unit.risNumber
-                        ? "bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30"
-                        : "bg-amber-50 text-amber-800 border-amber-300 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30"
-                        }`}
-                    >
-                      {unit.risNumber ? unit.risNumber : "Needs RIS"}
-                    </span>
+                    {(unit.risNumber || !unit.tripTicketNumber) && (
+                      <span
+                        className={`px-2.5 py-0.5 rounded-full text-[10px] font-semibold shrink-0 border ${unit.risNumber
+                          ? "bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30"
+                          : "bg-amber-50 text-amber-800 border-amber-300 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30"
+                          }`}
+                      >
+                        {unit.risNumber ? unit.risNumber : "Needs RIS"}
+                      </span>
+                    )}
                   </Link>
                 ))}
               </div>
@@ -985,7 +997,7 @@ export function TtpRequestReviewView({
                     1. Travel Order (TO) Details
                   </h2>
                   <p className="text-xs text-muted-foreground mt-0.5">
-                    Encoded by Requesting Office (Read-only for PGSO verification)
+                    Submitted Travel Order details
                   </p>
                 </div>
               </div>
@@ -1143,7 +1155,7 @@ export function TtpRequestReviewView({
                     <span>View Uploaded TT</span>
                   </Button>
                 )}
-                {isPaperChannel && !isCancelledOrVoided && (
+                {!isCancelledOrVoided && !isLiquidatedOrClosed && (
                   <>
                     <input
                       ref={ttScanInputRef}
@@ -1217,7 +1229,17 @@ export function TtpRequestReviewView({
                             >
                               {isVehicleCompliant ? "Registered" : "LTO Hold"}
                             </span>
+                            {activeVehicle?.assignedOffice && (
+                              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold border border-border bg-card text-foreground">
+                                {getOfficeShortcut(activeVehicle.assignedOffice)}
+                              </span>
+                            )}
                           </>
+                        )}
+                        {isExternalBorrowed && (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold border border-border bg-card text-foreground">
+                            Borrowed
+                          </span>
                         )}
                       </div>
                       <div className="flex items-center gap-1.5 flex-wrap">
@@ -1237,12 +1259,19 @@ export function TtpRequestReviewView({
                             Valid
                           </span>
                         )}
+                        {(record.driver?.capitolOffice || record.borrowedDetails?.driverName) && (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold border border-border bg-card text-foreground">
+                            {record.driver?.capitolOffice
+                              ? getOfficeShortcut(record.driver.capitolOffice)
+                              : "External"}
+                          </span>
+                        )}
                       </div>
                     </div>
                   </div>
 
                   {activeVehicle && (
-                    <div className="flex items-center gap-3 text-xs font-mono text-muted-foreground shrink-0">
+                    <div className="flex flex-col items-end gap-0.5 text-xs font-mono text-muted-foreground shrink-0 text-right">
                       <span className="inline-flex items-center gap-1">
                         <Speedometer className="size-3.5" />
                         {(activeVehicle.odometerKm || 0).toLocaleString()} km
@@ -1403,13 +1432,18 @@ export function TtpRequestReviewView({
                   <PassengerChips
                     raw={record.passengerNames}
                     fallbackName={record.requesterName}
+                    passengerSignoffs={record.driverFieldLog?.passengerSignoffs ?? []}
+                    signedPassengerNames={(record.driverFieldLog?.passengerSignoffs ?? [])
+                      .filter((s) => Boolean(s.signatureDataUrl || s.signedAt))
+                      .map((s) => s.name)}
                   />
                 </div>
               </div>
             </div>
           </section>
 
-          {/* SECTION 3: RIS & NUMBERING */}
+          {/* SECTION 3: RIS & NUMBERING (Only shown when fuel > 0.0 L) */}
+          {hasFuelRis && (
           <section className="rounded-xl border border-border bg-card shadow-xs overflow-hidden">
             <div className="p-5 sm:p-6 border-b border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-3">
@@ -1448,7 +1482,7 @@ export function TtpRequestReviewView({
                     <span>View Uploaded RIS</span>
                   </Button>
                 )}
-                {isPaperChannel && !isCancelledOrVoided && (
+                {!isCancelledOrVoided && !isLiquidatedOrClosed && (
                   <>
                     <input
                       ref={risScanInputRef}
@@ -1559,11 +1593,14 @@ export function TtpRequestReviewView({
               </dl>
             </div>
           </section>
+          )}
 
           {record.liquidation && (
             <LiquidationAuditCard
               liquidation={record.liquidation}
               itineraryStops={record.itineraryStops}
+              hasFuelRis={hasFuelRis}
+              liquidationHref={`/trip-tickets/liquidate/${encodeURIComponent(tripTicketNumber)}`}
             />
           )}
         </div>
@@ -1616,13 +1653,21 @@ export function TtpRequestReviewView({
                     <div>
                       <p className="font-bold text-foreground">
                         {isExternalBorrowed
-                          ? "Borrowed Vehicle Agreement"
+                          ? "IRP Borrowed Vehicle Clearance"
                           : "Vehicle Registered & Insured"}
                       </p>
                       <p className="text-[11px] text-muted-foreground mt-0.5">
-                        {activeVehicle?.plateNo ||
-                          record.borrowedDetails?.plateNo ||
-                          "Assign pool vehicle on the left to auto-check"}
+                        {isExternalBorrowed
+                          ? record.irpVerification?.status === "cleared"
+                            ? `${record.borrowedDetails?.plateNo} • Cleared by ${record.irpVerification.verifiedByName || "IRP"}`
+                            : record.irpVerification?.status === "rejected"
+                              ? `${record.borrowedDetails?.plateNo} • Rejected by IRP: ${record.irpVerification.remarks || "Failed compliance"}`
+                              : record.isEmergency
+                                ? `${record.borrowedDetails?.plateNo} • Emergency bypass (IRP check pending)`
+                                : `${record.borrowedDetails?.plateNo} • Awaiting IRP OR/CR & license check`
+                          : activeVehicle?.plateNo ||
+                            record.borrowedDetails?.plateNo ||
+                            "Assign pool vehicle on the left to auto-check"}
                       </p>
                     </div>
                   </div>
@@ -1631,10 +1676,20 @@ export function TtpRequestReviewView({
                       ? "text-muted-foreground"
                       : isVehicleCompliant
                         ? "text-emerald-700 dark:text-emerald-400"
-                        : "text-destructive"
+                        : isExternalBorrowed && record.irpVerification?.status !== "rejected"
+                          ? "text-amber-700 dark:text-amber-400"
+                          : "text-destructive"
                       }`}
                   >
-                    AUTO
+                    {isExternalBorrowed
+                      ? record.irpVerification?.status === "cleared"
+                        ? "CLEARED"
+                        : record.irpVerification?.status === "rejected"
+                          ? "REJECTED"
+                          : record.isEmergency
+                            ? "EMERGENCY"
+                            : "PENDING IRP"
+                      : "AUTO"}
                   </span>
                 </div>
 
@@ -1783,52 +1838,80 @@ export function TtpRequestReviewView({
                 {/* Paper / Counter Interactive Wet-Ink Verification Checkboxes: Grey when unchecked, Blue when checked */}
                 {isPaperChannel &&
                   [
-                    ...(requiresManualToVerify
+                    ...(hasFollowUpToMissing
                       ? [
                         {
                           id: "chk-to",
-                          checked: verifiedTo,
-                          onToggle: () => setVerifiedTo((v) => !v),
-                          title: "Travel Order signed",
-                          sub: `Matches ${formatDate(record.departureDate)} schedule`,
+                          checked: false,
+                          disabled: true,
+                          onToggle: () => {},
+                          title: "Follow-Up Travel Order",
+                          sub: "Pending Follow-Up TO upload (due within 1 working day)",
+                          pendingLabel: "PENDING",
                         },
                       ]
-                      : []),
+                      : requiresManualToVerify
+                        ? [
+                          {
+                            id: "chk-to",
+                            checked: verifiedTo,
+                            disabled: false,
+                            onToggle: () => setVerifiedTo((v) => !v),
+                            title: "Travel Order signed",
+                            sub: `Matches ${formatDate(record.departureDate)} schedule`,
+                            pendingLabel: undefined,
+                          },
+                        ]
+                        : []),
                     {
                       id: "chk-tt",
                       checked: verifiedTt,
+                      disabled: false,
                       onToggle: () => setVerifiedTt((v) => !v),
                       title: "Trip Ticket signed",
                       sub: `${record.driver?.fullName || record.borrowedDetails?.driverName || selectedDriver?.fullName || "Driver TBD"} • ${record.passengerCount} ${record.passengerCount === 1 ? "Passenger" : "Passengers"}`,
+                      pendingLabel: undefined,
                     },
-                    {
-                      id: "chk-ris",
-                      checked: verifiedRis,
-                      onToggle: () => setVerifiedRis((v) => !v),
-                      title: "RIS signed",
-                      sub: `${netIssuedLiters.toFixed(1)} L ${fuelTypeLabel}`,
-                    },
-                  ].map((chk) => (
+                    ...(hasFuelRis
+                      ? [
+                        {
+                          id: "chk-ris",
+                          checked: verifiedRis,
+                          disabled: false,
+                          onToggle: () => setVerifiedRis((v) => !v),
+                          title: "RIS signed",
+                          sub: `${netIssuedLiters.toFixed(1)} L ${fuelTypeLabel}`,
+                          pendingLabel: undefined,
+                        },
+                      ]
+                      : []),
+                  ].map((chk) => {
+                    const isChecked =
+                      chk.disabled
+                        ? false
+                        : !isEditablePendingDispatch || chk.checked;
+                    const isLocked = !isEditablePendingDispatch || chk.disabled;
+                    return (
                     <button
                       key={chk.id}
                       type="button"
-                      disabled={!isEditablePendingDispatch}
+                      disabled={isLocked}
                       onClick={chk.onToggle}
-                      className={`w-full text-left p-3 rounded-lg border transition-colors flex items-start justify-between gap-2 ${!isEditablePendingDispatch
+                      className={`w-full text-left p-3 rounded-lg border transition-colors flex items-start justify-between gap-2 ${isLocked
                         ? "border-border bg-muted/20 opacity-80 cursor-default"
-                        : chk.checked
+                        : isChecked
                           ? "border-primary/40 bg-primary/5 cursor-pointer"
                           : "border-border bg-card hover:bg-muted/30 cursor-pointer"
                         }`}
                     >
                       <div className="flex items-start gap-2.5">
                         <span
-                          className={`size-4 rounded border flex items-center justify-center shrink-0 mt-0.5 ${!isEditablePendingDispatch || chk.checked
+                          className={`size-4 rounded border flex items-center justify-center shrink-0 mt-0.5 ${isChecked
                             ? "bg-primary border-primary text-primary-foreground"
                             : "border-input bg-background"
                             }`}
                         >
-                          {(!isEditablePendingDispatch || chk.checked) && (
+                          {isChecked && (
                             <Check className="size-3" />
                           )}
                         </span>
@@ -1840,82 +1923,113 @@ export function TtpRequestReviewView({
                         </div>
                       </div>
                       <span
-                        className={`text-[10px] font-mono font-bold shrink-0 ${!isEditablePendingDispatch || chk.checked
+                        className={`text-[10px] font-mono font-bold shrink-0 ${isChecked
                           ? "text-primary"
-                          : "text-muted-foreground"
+                          : chk.pendingLabel
+                            ? "text-amber-600"
+                            : "text-muted-foreground"
                           }`}
                       >
-                        {!isEditablePendingDispatch || chk.checked
+                        {isChecked
                           ? "VERIFIED"
-                          : "VERIFY"}
+                          : chk.pendingLabel || "VERIFY"}
                       </span>
                     </button>
-                  ))}
+                    );
+                  })}
               </div>
 
               {/* Action Buttons */}
               <div className="pt-4 border-t border-border space-y-2.5">
                 {isPendingDispatch ? (
                   <>
-                    <Button
-                      type="button"
-                      disabled={isSubmitting || !canGenerateRis}
-                      onClick={() => {
-                        setIsPaperStampConfirmed(false);
-                        setIsDispatchConfirmOpen(true);
-                      }}
-                      className="w-full h-10 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-xs gap-2 cursor-pointer shadow-xs"
-                    >
-                      <CheckCircle className="size-4" />
-                      <span>
-                        {isInvalidatedPastDue
-                          ? "Invalidated (Travel Date Passed)"
-                          : isSubmitting
-                            ? "Generating RIS & Dispatching..."
-                            : `Generate RIS #${nextRisCounter} & Approve`}
-                      </span>
-                    </Button>
-                    {!canGenerateRis && (
-                      <p className="text-[11px] text-center text-muted-foreground">
-                        {isInvalidatedPastDue
-                          ? "Invalidated past-due request cannot be dispatched or issued an RIS."
-                          : isEarlyPreview
-                            ? "Locked in Early Preview until Governor or Provincial Administrator digitally signs."
-                            : isDeficiencyLocked
-                              ? "Locked until the Requesting Office fixes and resubmits the returned items."
-                              : "Check all required items above before generating RIS #."}
-                      </p>
+                    {isInvalidatedPastDue ? (
+                      <>
+                        <Button
+                          type="button"
+                          variant="destructive"
+                          disabled={isSubmitting}
+                          onClick={() => setIsCancelInvalidatedOpen(true)}
+                          className="w-full h-10 font-semibold text-xs gap-2 cursor-pointer shadow-xs"
+                        >
+                          <XCircle className="size-4" />
+                          <span>
+                            {isSubmitting
+                              ? "Moving to Cancelled..."
+                              : isConvoy
+                                ? `Move All ${convoyUnits.length} Units to Cancelled`
+                                : "Move to Cancelled"}
+                          </span>
+                        </Button>
+                        <p className="text-[11px] text-center text-muted-foreground">
+                          {isConvoy
+                            ? `Travel date passed without dispatch. Moving this to Cancelled will cancel all ${convoyUnits.length} units under this Travel Order.`
+                            : "Travel date passed without dispatch. Move this invalidated request to Cancelled."}
+                        </p>
+                      </>
+                    ) : (
+                      <>
+                        <Button
+                          type="button"
+                          disabled={isSubmitting || !canGenerateRis}
+                          onClick={() => {
+                            setIsPaperStampConfirmed(false);
+                            setIsDispatchConfirmOpen(true);
+                          }}
+                          className="w-full h-10 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-xs gap-2 cursor-pointer shadow-xs"
+                        >
+                          <CheckCircle className="size-4" />
+                          <span>
+                            {isSubmitting
+                              ? hasFuelRis
+                                ? "Generating RIS & Dispatching..."
+                                : "Approving Dispatch..."
+                              : hasFuelRis
+                                ? `Generate RIS #${nextRisCounter} & Approve`
+                                : "Approve Dispatch"}
+                          </span>
+                        </Button>
+                        {!canGenerateRis && (
+                          <p className="text-[11px] text-center text-muted-foreground">
+                            {isEarlyPreview
+                              ? "Waiting for Governor / PA digital signature."
+                              : isDeficiencyLocked
+                                ? "Locked until the Requesting Office fixes and resubmits the returned items."
+                                : "Check all required items above before generating RIS #."}
+                          </p>
+                        )}
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            disabled={isEarlyPreview}
+                            onClick={() => setIsDeficiencyOpen(true)}
+                            className="h-9 text-xs font-semibold border-amber-300 bg-amber-50/70 hover:bg-amber-100 text-amber-900 gap-1.5 cursor-pointer disabled:opacity-50"
+                          >
+                            <ArrowCounterClockwise className="size-3.5 text-amber-600" />
+                            <span>Return to RO</span>
+                          </Button>
+
+                          <Button
+                            type="button"
+                            variant="outline"
+                            disabled={isEarlyPreview}
+                            onClick={() => {
+                              if (isPoolRequest) {
+                                setIsRejectPoolOpen(true);
+                              } else {
+                                setIsCancelConfirmOpen(true);
+                              }
+                            }}
+                            className="h-9 text-xs font-semibold border-rose-300 bg-rose-50/70 hover:bg-rose-100 text-rose-800 gap-1.5 cursor-pointer disabled:opacity-50"
+                          >
+                            <XCircle className="size-3.5 text-rose-600" />
+                            <span>Reject Request</span>
+                          </Button>
+                        </div>
+                      </>
                     )}
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        disabled={isEarlyPreview}
-                        onClick={() => setIsDeficiencyOpen(true)}
-                        className="h-9 text-xs font-semibold border-amber-300 bg-amber-50/70 hover:bg-amber-100 text-amber-900 gap-1.5 cursor-pointer disabled:opacity-50"
-                      >
-                        <ArrowCounterClockwise className="size-3.5 text-amber-600" />
-                        <span>Return to RO</span>
-                      </Button>
-
-                      <Button
-                        type="button"
-                        variant="outline"
-                        disabled={isEarlyPreview}
-                        onClick={() => {
-                          if (isPoolRequest) {
-                            setIsRejectPoolOpen(true);
-                          } else {
-                            setIsCancelConfirmOpen(true);
-                          }
-                        }}
-                        className="h-9 text-xs font-semibold border-rose-300 bg-rose-50/70 hover:bg-rose-100 text-rose-800 gap-1.5 cursor-pointer disabled:opacity-50"
-                      >
-                        <XCircle className="size-3.5 text-rose-600" />
-                        <span>Reject Request</span>
-                      </Button>
-                    </div>
                   </>
                 ) : (
                   <>
@@ -1979,146 +2093,23 @@ export function TtpRequestReviewView({
                         </Link>
                       )
                     ) : null}
-
-                    <p className="text-[11px] text-center text-muted-foreground">
-                      Pre-dispatch Return and Reject actions are locked once RIS is
-                      issued or closed.
-                    </p>
                   </>
                 )}
               </div>
             </div>
           </section>
 
-          {/* STICKY CARD 2: REQUEST ACTIVITY TIMELINE */}
-          <section className="rounded-xl border border-border bg-card p-5 shadow-2xs space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-border">
-              <h3 className="text-sm font-bold text-foreground">
-                Request Activity Timeline
-              </h3>
-              <span className="text-[11px] font-mono text-muted-foreground">
-                {record.tripTicketNumber || record.businessIdentifier}
-              </span>
-            </div>
-
-            <div className="space-y-3.5 text-xs max-h-80 overflow-y-auto minimal-scrollbar pr-1">
-              {(!record.activityLogs ||
-                !record.activityLogs.some((l) => l.actionType === "submitted")) && (
-                  <div className="flex gap-2.5">
-                    <span className="size-2 rounded-full bg-primary mt-1.5 shrink-0" />
-                    <div>
-                      <p className="font-semibold text-foreground">Request Recorded</p>
-                      <p className="text-[11px] text-muted-foreground">
-                        {formatDate(record.createdAt)} &bull; {record.requesterName} (
-                        {officeShort})
-                      </p>
-                    </div>
-                  </div>
-                )}
-
-              {(record.activityLogs || []).map((log) => {
-                const dotColor =
-                  log.actionType === "returned" || log.actionType === "cancelled"
-                    ? "bg-rose-500"
-                    : log.actionType === "resubmitted" || log.actionType === "updated"
-                      ? "bg-blue-600"
-                      : log.actionType === "dispatched" ||
-                        log.actionType === "liquidated" ||
-                        log.actionType === "endorsed" ||
-                        log.actionType === "executive_approved" ||
-                        log.actionType === "completed"
-                        ? "bg-emerald-500"
-                        : "bg-primary";
-
-                return (
-                  <div key={log.id} className="flex gap-2.5">
-                    <span className={`size-2 rounded-full ${dotColor} mt-1.5 shrink-0`} />
-                    <div className="min-w-0 flex-1 space-y-1">
-                      <p className="font-semibold text-foreground">{log.summary}</p>
-                      <p className="text-[11px] text-muted-foreground">
-                        {log.createdAt ? formatDate(log.createdAt) : "Recorded"} &bull;{" "}
-                        {log.actorName} ({log.actorRole})
-                      </p>
-
-                      {log.flaggedItems && log.flaggedItems.length > 0 && (
-                        <div className="flex flex-wrap gap-1 pt-0.5">
-                          {log.flaggedItems.map((tag) => (
-                            <span
-                              key={`${log.id}-${tag}`}
-                              className="inline-flex items-center px-1.5 py-0.5 rounded bg-rose-500/10 text-rose-700 dark:text-rose-300 border border-rose-500/25 text-[10px] font-semibold"
-                            >
-                              {tag}
-                            </span>
-                          ))}
-                        </div>
-                      )}
-
-                      {log.note && (
-                        <p className="text-[11px] text-foreground/85 leading-relaxed">
-                          {log.note}
-                        </p>
-                      )}
-
-                      {log.changes && log.changes.length > 0 && (
-                        <div className="mt-1 rounded-lg border border-border bg-muted/40 p-2 space-y-1">
-                          {log.changes.map((chg, idx) => (
-                            <div
-                              key={`${log.id}-${chg.field}-${idx}`}
-                              className="text-[11px] leading-snug wrap-break-word"
-                            >
-                              <span className="font-semibold text-foreground">
-                                {chg.field}:{" "}
-                              </span>
-                              <span className="line-through text-muted-foreground">
-                                {chg.before}
-                              </span>
-                              <span className="mx-1 text-muted-foreground">&rarr;</span>
-                              <span className="font-medium text-emerald-700 dark:text-emerald-300">
-                                {chg.after}
-                              </span>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-
-              {record.ris &&
-                !(record.activityLogs || []).some((l) => l.actionType === "dispatched") && (
-                  <div className="flex gap-2.5">
-                    <span className="size-2 rounded-full bg-emerald-500 mt-1.5 shrink-0" />
-                    <div>
-                      <p className="font-semibold text-foreground">
-                        Sequential RIS &amp; Trip Ticket Issued ({record.ris.risNumber})
-                      </p>
-                      <p className="text-[11px] text-muted-foreground">
-                        {formatDate(record.ris.issuedAt)} &bull;{" "}
-                        {record.ris.netIssuedLiters} L {record.ris.fuelType}
-                      </p>
-                    </div>
-                  </div>
-                )}
-
-              {record.liquidation &&
-                !(record.activityLogs || []).some((l) => l.actionType === "liquidated") && (
-                  <div className="flex gap-2.5">
-                    <span className="size-2 rounded-full bg-emerald-600 mt-1.5 shrink-0" />
-                    <div>
-                      <p className="font-semibold text-foreground">
-                        COA Liquidation Audit Closed
-                      </p>
-                      <p className="text-[11px] text-muted-foreground">
-                        {formatDate(record.liquidation.liquidatedAt)} &bull;{" "}
-                        {record.liquidation.totalDistanceKm} km &bull; Audited by{" "}
-                        {record.liquidation.liquidatedBy || "PGSO"}
-                      </p>
-                    </div>
-                  </div>
-                )}
-            </div>
-          </section>
+          {/* STICKY CARD 2: TRIP ACTIVITY TIMELINE */}
+          <TripActivityTimelineCard
+            ticketKey={record.tripTicketNumber || record.businessIdentifier}
+            activityLogs={record.activityLogs}
+            createdAt={record.createdAt}
+            requesterName={record.requesterName}
+            officeShort={officeShort}
+            ris={record.ris}
+            isClosed={record.ticketStatus === "liquidated_closed"}
+            liquidation={record.liquidation}
+          />
         </aside>
       </div>
 
@@ -2135,20 +2126,60 @@ export function TtpRequestReviewView({
         onSelectKey={(k) => setScanFocus(k as DocFocusType)}
       />
 
+      <ConfirmationModal
+        isOpen={isCancelInvalidatedOpen}
+        onOpenChange={setIsCancelInvalidatedOpen}
+        title={
+          isConvoy
+            ? `Move All ${convoyUnits.length} Invalidated Units to Cancelled?`
+            : "Move Invalidated Request to Cancelled?"
+        }
+        description={
+          isConvoy
+            ? `The travel date (${formatDate(record.departureDate)}) passed without dispatch. Confirming will move all ${convoyUnits.length} pending convoy units under this Travel Order to the Cancelled tab and record an accountability audit log.`
+            : `The travel date (${formatDate(record.departureDate)}) for ${record.requestNumber} passed without dispatch. Confirming will move it to the Cancelled tab and record an accountability audit log.`
+        }
+        confirmText="Move to Cancelled"
+        variant="destructive"
+        isLoading={isSubmitting}
+        onConfirm={async () => {
+          try {
+            setIsSubmitting(true);
+            const res = await cancelInvalidatedRequestAction(
+              record.tripRequestId || record.id
+            );
+            if (res.success) {
+              toast.success("Moved to Cancelled", {
+                description: res.message,
+              });
+              setIsCancelInvalidatedOpen(false);
+              router.push("/trip-tickets?tab=cancelled");
+              router.refresh();
+            } else {
+              toast.error("Action Failed", {
+                description: res.error || "Could not move request to Cancelled.",
+              });
+            }
+          } finally {
+            setIsSubmitting(false);
+          }
+        }}
+      />
+
       {/* Reschedule Dispatch Window Modal */}
       <Dialog open={isRescheduleOpen} onOpenChange={setIsRescheduleOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="text-base font-bold flex items-center gap-2">
               <CalendarBlank className="size-5 text-primary" />
-              <span>Reschedule Dispatch Window</span>
+              <span>Reschedule Trip Date &amp; Time</span>
             </DialogTitle>
             <DialogDescription className="text-xs">
-              Update the authorized departure and return schedule for{" "}
+              Change the travel dates and times for{" "}
               <span className="font-mono font-bold text-foreground">
                 {record.tripTicketNumber || record.businessIdentifier}
               </span>{" "}
-              (unlocks driver start when a prior date lapsed past 5:00 PM).
+              (use this if the previous schedule has already passed).
             </DialogDescription>
           </DialogHeader>
 
@@ -2285,86 +2316,195 @@ export function TtpRequestReviewView({
                 Official Document Format Preview
               </DialogTitle>
               <DialogDescription className="text-xs text-muted-foreground mt-0.5">
-                Standard PGSO Trip Ticket &amp; COA Appendix 63 Fuel RIS layout for{" "}
+                {Boolean(previewRecord.ris?.risNumber) || displayFuelLiters > 0
+                  ? "Standard PGSO Trip Ticket & COA Appendix 63 Fuel RIS layout for "
+                  : "Standard PGSO Driver's Trip Ticket layout for "}
                 <span className="font-mono font-semibold text-foreground">
                   {tripTicketNumber}
                 </span>
               </DialogDescription>
             </div>
-            <div className="inline-flex items-center rounded-lg border border-border bg-muted p-1 self-start sm:self-auto">
-              <button
-                type="button"
-                onClick={() => setFormPreviewTab("tt")}
-                className={`px-3 py-1 rounded-md text-xs font-semibold cursor-pointer transition-colors ${
-                  formPreviewTab === "tt"
-                    ? "bg-card text-foreground shadow-2xs"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                Driver&apos;s Trip Ticket
-              </button>
-              <button
-                type="button"
-                onClick={() => setFormPreviewTab("ris")}
-                className={`px-3 py-1 rounded-md text-xs font-semibold cursor-pointer transition-colors ${
-                  formPreviewTab === "ris"
-                    ? "bg-card text-foreground shadow-2xs"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                Fuel RIS Voucher
-              </button>
-            </div>
+            {(Boolean(previewRecord.ris?.risNumber) || displayFuelLiters > 0) && (
+              <div className="inline-flex items-center rounded-lg border border-border bg-muted p-1 self-start sm:self-auto">
+                <button
+                  type="button"
+                  onClick={() => setFormPreviewTab("tt")}
+                  className={`px-3 py-1 rounded-md text-xs font-semibold cursor-pointer transition-colors ${
+                    formPreviewTab === "tt"
+                      ? "bg-card text-foreground shadow-2xs"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  Driver&apos;s Trip Ticket
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFormPreviewTab("ris")}
+                  className={`px-3 py-1 rounded-md text-xs font-semibold cursor-pointer transition-colors ${
+                    formPreviewTab === "ris"
+                      ? "bg-card text-foreground shadow-2xs"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  Fuel RIS Voucher
+                </button>
+              </div>
+            )}
           </DialogHeader>
 
           <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-4 bg-muted/25">
             <div className="max-w-[880px] mx-auto">
-              {formPreviewTab === "tt" && (
-                <InteractiveTripTicketSheet
-                  readOnly
-                  officeName={previewRecord.requestingOffice}
-                  officeShort={officeShort}
-                  officeLogoUrl={previewRecord.requestingOfficeLogoUrl}
-                  tripTicketNo={previewRecord.tripTicketNumber || undefined}
-                  issuanceDateLabel={formatDate(
-                    previewRecord.ris?.issuedAt || previewRecord.createdAt
-                  )}
-                  plateNo={
-                    previewRecord.vehicle?.plateNo ||
-                    previewRecord.borrowedDetails?.plateNo ||
-                    "TBD"
-                  }
-                  vehicleModel={
-                    previewRecord.vehicle
-                      ? `${previewRecord.vehicle.brand} ${previewRecord.vehicle.model}`
-                      : previewRecord.borrowedDetails?.model || ""
-                  }
-                  driverName={
-                    previewRecord.driver?.fullName ||
-                    previewRecord.borrowedDetails?.driverName ||
-                    "Assigned Driver"
-                  }
-                  fuelType={fuelTypeLabel}
-                  fuelLiters={displayFuelLiters > 0 ? String(displayFuelLiters) : ""}
-                  destination={previewRecord.destination}
-                  purpose={previewRecord.purpose}
-                  chargeTo={officeShort}
-                  requestorName={previewRecord.requesterName || ""}
-                  passengers={(previewRecord.passengerNames || "")
-                    .split(/[;\n,]+/)
-                    .map((p) => p.trim())
-                    .filter(
-                      (p) =>
-                        Boolean(p) &&
-                        p.toLowerCase() !==
-                          (previewRecord.requesterName || "").trim().toLowerCase()
-                    )
-                    .map((name) => ({ name }))}
-                  headSignatory={previewRecord.officeHeadSignerName || ""}
-                  watermarkText={isPendingDispatch ? "PREVIEW" : ""}
-                />
-              )}
-              {formPreviewTab === "ris" && (
+              {formPreviewTab === "tt" && (() => {
+                const hasFuelRis =
+                  Boolean(previewRecord.ris?.risNumber) || displayFuelLiters > 0;
+                const priorBal =
+                  parseFloat(previewRecord.vehicle?.fuelBalanceLiters || "0") || 0;
+                const issuedL = hasFuelRis ? displayFuelLiters : 0;
+                const totalTank = priorBal + issuedL;
+                const consumedL =
+                  parseFloat(
+                    previewRecord.liquidation?.actualFuelConsumedLiters || "0"
+                  ) || 0;
+                const endBal = Math.max(0, totalTank - consumedL);
+                const startOdoVal =
+                  previewRecord.liquidation?.startingOdometer ??
+                  previewRecord.vehicle?.odometerKm;
+                const endOdoVal =
+                  previewRecord.liquidation?.endingOdometer ??
+                  previewRecord.driverFieldLog?.arrivalOdometer ??
+                  null;
+                const distKm =
+                  previewRecord.liquidation
+                    ? Math.max(
+                        0,
+                        previewRecord.liquidation.endingOdometer -
+                          previewRecord.liquidation.startingOdometer
+                      )
+                    : 0;
+                const cleanRemarks = (previewRecord.liquidation?.remarks || "")
+                  .replace(
+                    /^\[(ODOMETER DISCREPANCY REASON|RO OPTIONAL DUPLICATE HARDCOPY|PGSO AUDIT REASON):[^\]]*\]\s*/gm,
+                    ""
+                  )
+                  .trim();
+                return (
+                  <InteractiveTripTicketSheet
+                    readOnly
+                    fuelEditable={hasFuelRis}
+                    officeName={previewRecord.requestingOffice}
+                    officeShort={officeShort}
+                    officeLogoUrl={previewRecord.requestingOfficeLogoUrl}
+                    tripTicketNo={previewRecord.tripTicketNumber || undefined}
+                    issuanceDateLabel={formatDate(
+                      previewRecord.ris?.issuedAt || previewRecord.createdAt
+                    )}
+                    plateNo={
+                      previewRecord.vehicle?.plateNo ||
+                      previewRecord.borrowedDetails?.plateNo ||
+                      "TBD"
+                    }
+                    vehicleModel={
+                      previewRecord.vehicle
+                        ? `${previewRecord.vehicle.brand} ${previewRecord.vehicle.model}`
+                        : previewRecord.borrowedDetails?.model || ""
+                    }
+                    driverName={
+                      previewRecord.driver?.fullName ||
+                      previewRecord.borrowedDetails?.driverName ||
+                      "Assigned Driver"
+                    }
+                    fuelType={fuelTypeLabel}
+                    fuelLiters={hasFuelRis && displayFuelLiters > 0 ? String(displayFuelLiters) : ""}
+                    fuelAmount={
+                      hasFuelRis && previewRecord.liquidation?.fuelCost
+                        ? `₱ ${previewRecord.liquidation.fuelCost}`
+                        : ""
+                    }
+                    destination={previewRecord.destination}
+                    purpose={previewRecord.purpose}
+                    chargeTo={officeShort}
+                    requestorName={previewRecord.requesterName || ""}
+                    passengers={(previewRecord.passengerNames || "")
+                      .split(/[;\n,]+/)
+                      .map((p) => p.trim())
+                      .filter(
+                        (p) =>
+                          Boolean(p) &&
+                          p.toLowerCase() !==
+                            (previewRecord.requesterName || "").trim().toLowerCase()
+                      )
+                      .map((name) => ({ name }))}
+                    itineraryStops={
+                      previewRecord.liquidation || previewRecord.driverFieldLog
+                        ? (previewRecord.itineraryStops || []).map((s) => ({
+                            travelDateTime: [
+                              s.tripDate ? String(s.tripDate).slice(0, 10) : "",
+                              (s.departureTime || "").trim(),
+                            ]
+                              .filter(Boolean)
+                              .join(" "),
+                            origin: (s.fromPlace || "").trim(),
+                            destination: (s.toPlace || "").trim(),
+                            distanceKm: Number(s.kmsTravelled || 0),
+                          }))
+                        : []
+                    }
+                    startOdometer={
+                      startOdoVal !== undefined && startOdoVal !== null
+                        ? String(startOdoVal)
+                        : ""
+                    }
+                    endOdometer={
+                      endOdoVal !== undefined && endOdoVal !== null
+                        ? String(endOdoVal)
+                        : ""
+                    }
+                    tankPriorBalance={priorBal > 0 ? `${priorBal.toFixed(1)} L` : ""}
+                    tankIssuedOnStock={issuedL > 0 ? `${issuedL.toFixed(1)} L` : ""}
+                    tankTotalFuel={totalTank > 0 ? `${totalTank.toFixed(1)} L` : ""}
+                    actualFuelConsumed={
+                      previewRecord.liquidation
+                        ? hasFuelRis
+                          ? `${distKm} km / ${consumedL.toFixed(1)} L`
+                          : `${distKm} km`
+                        : ""
+                    }
+                    totalDistanceKm={distKm}
+                    tankEndingBalance={
+                      previewRecord.liquidation && totalTank > 0
+                        ? `${endBal.toFixed(1)} L`
+                        : ""
+                    }
+                    remarks={cleanRemarks}
+                    headSignatory={previewRecord.officeHeadSignerName || ""}
+                    headSignatureUrl={
+                      previewRecord.approvalMode === "digital"
+                        ? previewRecord.officeHeadSignatureUrl
+                        : null
+                    }
+                    isHeadDigitallySigned={Boolean(
+                      previewRecord.officeHeadApprovedAt &&
+                        previewRecord.approvalMode === "digital"
+                    )}
+                    headSignedAtLabel={
+                      previewRecord.approvalMode === "digital" &&
+                      previewRecord.officeHeadApprovedAt
+                        ? `${formatDate(previewRecord.officeHeadApprovedAt)} • ${new Date(
+                            previewRecord.officeHeadApprovedAt
+                          ).toLocaleTimeString("en-US", {
+                            hour: "numeric",
+                            minute: "2-digit",
+                            hour12: true,
+                            timeZone: "Asia/Manila",
+                          })}`
+                        : null
+                    }
+                    watermarkText={isPendingDispatch ? "PREVIEW" : ""}
+                  />
+                );
+              })()}
+              {formPreviewTab === "ris" &&
+                (Boolean(previewRecord.ris?.risNumber) || displayFuelLiters > 0) && (
                 <InteractiveRisSheet
                   readOnly
                   officeName={previewRecord.requestingOffice}
@@ -2376,6 +2516,77 @@ export function TtpRequestReviewView({
                   purpose={previewRecord.purpose}
                   chargeTo={officeShort}
                   watermarkText={isPendingDispatch ? "PREVIEW" : ""}
+                  requestedByName={previewRecord.officeHeadSignerName || null}
+                  requestedBySignatureUrl={
+                    previewRecord.approvalMode === "digital"
+                      ? previewRecord.officeHeadSignatureUrl
+                      : null
+                  }
+                  isRequestedByDigitallySigned={Boolean(
+                    previewRecord.approvalMode === "digital" &&
+                      previewRecord.officeHeadApprovedAt
+                  )}
+                  requestedBySignedAtLabel={
+                    previewRecord.approvalMode === "digital" &&
+                    previewRecord.officeHeadApprovedAt
+                      ? `${formatDate(previewRecord.officeHeadApprovedAt)} • ${new Date(
+                          previewRecord.officeHeadApprovedAt
+                        ).toLocaleTimeString("en-US", {
+                          hour: "numeric",
+                          minute: "2-digit",
+                          hour12: true,
+                          timeZone: "Asia/Manila",
+                        })}`
+                      : null
+                  }
+                  executiveSignatureUrl={
+                    previewRecord.approvalMode === "digital"
+                      ? previewRecord.executiveSignatureUrl
+                      : null
+                  }
+                  executiveApprovedByName={
+                    previewRecord.approvalMode === "digital" &&
+                    previewRecord.executiveApprovedAt
+                      ? previewRecord.executiveApprovedByTitle || "Governor / PA"
+                      : null
+                  }
+                  executiveApprovedAtLabel={
+                    previewRecord.approvalMode === "digital" &&
+                    previewRecord.executiveApprovedAt
+                      ? `${formatDate(previewRecord.executiveApprovedAt)} • ${new Date(
+                          previewRecord.executiveApprovedAt
+                        ).toLocaleTimeString("en-US", {
+                          hour: "numeric",
+                          minute: "2-digit",
+                          hour12: true,
+                          timeZone: "Asia/Manila",
+                        })}`
+                      : null
+                  }
+                  issuedBySignatureUrl={
+                    previewRecord.approvalMode === "digital" &&
+                    previewRecord.ris?.risNumber
+                      ? previewRecord.ris.issuedBySignatureUrl
+                      : null
+                  }
+                  isIssuedByDigitallySigned={Boolean(
+                    previewRecord.approvalMode === "digital" &&
+                      previewRecord.ris?.risNumber
+                  )}
+                  issuedBySignedAtLabel={
+                    previewRecord.approvalMode === "digital" &&
+                    previewRecord.ris?.risNumber &&
+                    previewRecord.ris.issuedAt
+                      ? `${formatDate(previewRecord.ris.issuedAt)} • ${new Date(
+                          previewRecord.ris.issuedAt
+                        ).toLocaleTimeString("en-US", {
+                          hour: "numeric",
+                          minute: "2-digit",
+                          hour12: true,
+                          timeZone: "Asia/Manila",
+                        })}`
+                      : null
+                  }
                   units={[
                     {
                       id: `ttp-preview-ris-${previewRecord.id}`,
@@ -2431,7 +2642,7 @@ export function TtpRequestReviewView({
             }
           }}
         >
-          <DialogContent className="sm:max-w-md p-0 overflow-hidden bg-card border-border gap-0">
+          <DialogContent className="sm:max-w-lg p-0 overflow-hidden bg-card border-border gap-0">
             <DialogHeader className="p-5 sm:p-6 border-b border-border bg-amber-500/10">
               <div className="flex items-start gap-3">
                 <div className="size-10 rounded-xl bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/30 flex items-center justify-center shrink-0">
@@ -2442,7 +2653,7 @@ export function TtpRequestReviewView({
                     Verify Physical RIS Stamp (Paper Mode)
                   </DialogTitle>
                   <DialogDescription className="text-xs text-muted-foreground mt-0.5">
-                    Before releasing this dispatch, stamp the sequential RIS number below onto the physical paper RIS form.
+                    Stamp this RIS number on the printed RIS form before releasing.
                   </DialogDescription>
                 </div>
               </div>
@@ -2474,21 +2685,34 @@ export function TtpRequestReviewView({
                 </div>
               </div>
 
-              <label className="flex items-start gap-3 p-3.5 rounded-xl border border-border bg-card hover:bg-muted/30 cursor-pointer select-none transition-colors">
-                <input
-                  type="checkbox"
-                  checked={isPaperStampConfirmed}
-                  onChange={(e) => setIsPaperStampConfirmed(e.target.checked)}
-                  className="mt-0.5 size-4 rounded border-input accent-primary cursor-pointer shrink-0"
-                />
+              <button
+                type="button"
+                role="checkbox"
+                aria-checked={isPaperStampConfirmed}
+                onClick={() => setIsPaperStampConfirmed((prev) => !prev)}
+                className={`w-full flex items-center gap-3 p-3.5 rounded-xl border text-left select-none transition-colors cursor-pointer ${
+                  isPaperStampConfirmed
+                    ? "border-primary/40 bg-primary/5"
+                    : "border-border bg-card hover:bg-muted/30"
+                }`}
+              >
+                <span
+                  className={`size-4 rounded-[5px] border flex items-center justify-center shrink-0 transition-colors ${
+                    isPaperStampConfirmed
+                      ? "bg-primary border-primary text-primary-foreground"
+                      : "border-muted-foreground/40 bg-background"
+                  }`}
+                >
+                  {isPaperStampConfirmed && <Check className="size-3" weight="bold" />}
+                </span>
                 <span className="text-xs font-semibold text-foreground leading-snug">
-                  I verify that I have physically stamped{" "}
+                  I have stamped{" "}
                   <span className="font-mono text-primary font-bold">
                     RIS #{nextRisCounter}
                   </span>{" "}
-                  onto the hardcopy Requisition &amp; Issue Slip (RIS) form.
+                  on the printed RIS form.
                 </span>
-              </label>
+              </button>
             </div>
 
             <DialogFooter className="p-4 sm:px-6 border-t border-border bg-muted/15 flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
@@ -2517,8 +2741,12 @@ export function TtpRequestReviewView({
                 <CheckCircle className="size-4" />
                 <span>
                   {isSubmitting
-                    ? "Issuing..."
-                    : `Confirm Stamped & Issue RIS #${nextRisCounter}`}
+                    ? hasFuelRis
+                      ? "Issuing..."
+                      : "Approving..."
+                    : hasFuelRis
+                      ? `Confirm Stamped & Issue RIS #${nextRisCounter}`
+                      : "Approve Dispatch"}
                 </span>
               </Button>
             </DialogFooter>
@@ -2530,9 +2758,21 @@ export function TtpRequestReviewView({
           onOpenChange={(open) => {
             if (!open && !isSubmitting) setIsDispatchConfirmOpen(false);
           }}
-          title={`Generate RIS #${nextRisCounter} & Approve Dispatch?`}
-          description={`Issue central sequential RIS #${nextRisCounter} (${netIssuedLiters.toFixed(1)} L ${fuelTypeLabel}) and approve Trip Ticket ${tripTicketNumber} for ${record.requestingOffice}?`}
-          confirmText={`Confirm & Issue RIS #${nextRisCounter}`}
+          title={
+            hasFuelRis
+              ? `Generate RIS #${nextRisCounter} & Approve Dispatch?`
+              : "Approve Dispatch?"
+          }
+          description={
+            hasFuelRis
+              ? `Issue central sequential RIS #${nextRisCounter} (${netIssuedLiters.toFixed(1)} L ${fuelTypeLabel}) and approve Trip Ticket ${tripTicketNumber} for ${record.requestingOffice}?`
+              : `Approve Trip Ticket ${tripTicketNumber} for ${record.requestingOffice} (no fuel RIS requested)?`
+          }
+          confirmText={
+            hasFuelRis
+              ? `Confirm & Issue RIS #${nextRisCounter}`
+              : "Approve Dispatch"
+          }
           variant="primary"
           isLoading={isSubmitting}
           onConfirm={async () => {

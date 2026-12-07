@@ -135,9 +135,26 @@ export function doManilaTimeWindowsOverlap(
   return aStartMs < safeBEnd && safeAEnd > bStartMs;
 }
 
+const PLACEHOLDER_TRAVEL_ORDER_LABELS = new Set([
+  "emergency-dispatch-pending",
+  "follow-up to due",
+  "signed to attached",
+  "to attached",
+  "attached",
+  "n/a",
+  "none",
+  "pending",
+]);
+
+export function isRealTravelOrderNo(val: string | null | undefined): boolean {
+  const clean = (val || "").trim();
+  if (!clean) return false;
+  return !PLACEHOLDER_TRAVEL_ORDER_LABELS.has(clean.toLowerCase());
+}
+
 /**
  * Retrieves sibling convoy units sharing the same hidden travelOrderGroupId
- * (falling back to travelOrderNo for legacy records).
+ * (falling back to travelOrderNo for legacy records with a real TO number).
  */
 export async function getConvoyUnitsForTravelOrder(
   travelOrderNo: string | null | undefined,
@@ -146,10 +163,7 @@ export async function getConvoyUnitsForTravelOrder(
 ): Promise<ConvoyUnitSummary[]> {
   const cleanGroup = (travelOrderGroupId || "").trim();
   const cleanTo = (travelOrderNo || "").trim();
-  const hasValidTo =
-    Boolean(cleanTo) &&
-    cleanTo !== "EMERGENCY-DISPATCH-PENDING" &&
-    cleanTo.toLowerCase() !== "follow-up to due";
+  const hasValidTo = isRealTravelOrderNo(cleanTo);
 
   if (!cleanGroup && !hasValidTo) return [];
 
@@ -176,10 +190,12 @@ export async function getConvoyUnitsForTravelOrder(
       tt: schema.tripTickets,
       veh: schema.vehicles,
       ris: schema.risIssuances,
+      liq: schema.tripLiquidations,
     })
     .from(schema.tripTickets)
     .leftJoin(schema.vehicles, eq(schema.tripTickets.vehicleId, schema.vehicles.id))
     .leftJoin(schema.risIssuances, eq(schema.risIssuances.tripTicketId, schema.tripTickets.id))
+    .leftJoin(schema.tripLiquidations, eq(schema.tripLiquidations.tripTicketId, schema.tripTickets.id))
     .where(inArray(schema.tripTickets.tripRequestId, reqIds));
 
   return siblings.map(({ req, veh }) => {
@@ -201,6 +217,8 @@ export async function getConvoyUnitsForTravelOrder(
       isWalkIn: Boolean(req.isWalkIn),
       vehicleLabel,
       risNumber: matched?.ris?.risNumber || null,
+      ticketStatus: matched?.tt.status || null,
+      hasLiquidation: Boolean(matched?.liq?.id),
       href: matched?.tt.tripTicketNumber
         ? `/trip-tickets/${encodeURIComponent(matched.tt.tripTicketNumber)}`
         : `/trip-tickets/dispatch/${encodeURIComponent(req.requestNumber)}`,

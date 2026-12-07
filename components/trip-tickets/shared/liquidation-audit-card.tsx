@@ -1,8 +1,8 @@
 "use client";
 
-import { Speedometer, GasPump, Money, WarningCircle } from "@phosphor-icons/react/dist/ssr";
+import Link from "next/link";
+import { CheckCircle, Eye, Speedometer } from "@phosphor-icons/react/dist/ssr";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { cn } from "cn";
 import { formatDate } from "@/lib/format-date";
 import { PesoAmount } from "@/components/shared/peso-amount";
@@ -30,18 +30,22 @@ interface LiquidationAuditCardProps {
     kmsTravelled?: number | null;
     purpose?: string | null;
   }>;
+  hasFuelRis?: boolean;
+  liquidationHref?: string;
   className?: string;
 }
 
 export function LiquidationAuditCard({
   liquidation,
   itineraryStops = [],
+  hasFuelRis = true,
+  liquidationHref,
   className,
 }: LiquidationAuditCardProps) {
   if (!liquidation) {
     return (
       <Card className={cn("border-border bg-card shadow-xs", className)}>
-        <CardHeader className="pb-3 border-b border-border">
+        <CardHeader className="px-6 pt-6 pb-4 border-b border-border">
           <CardTitle className="text-base font-bold text-foreground flex items-center gap-2">
             <Speedometer className="size-5 text-muted-foreground" />
             <span>Post-Trip Liquidation Audit</span>
@@ -50,7 +54,7 @@ export function LiquidationAuditCard({
             Mission reconciliation pending vehicle return and odometer verification.
           </CardDescription>
         </CardHeader>
-        <CardContent className="pt-4 text-center py-8">
+        <CardContent className="px-6 py-8 text-center">
           <p className="text-xs text-muted-foreground">
             No liquidation audit has been recorded yet. Audit is performed upon mission return.
           </p>
@@ -59,128 +63,152 @@ export function LiquidationAuditCard({
     );
   }
 
+  const showFuelDetails =
+    hasFuelRis ||
+    (parseFloat(liquidation.actualFuelConsumedLiters || "0") || 0) > 0 ||
+    Boolean((liquidation.fuelCost || "").trim());
+
+  const hasOdoOverride = Boolean(
+    liquidation.hasOdometerOverride ||
+      liquidation.odometerDiscrepancyRemarks ||
+      (liquidation.remarks && liquidation.remarks.includes("[ODOMETER DISCREPANCY REASON:"))
+  );
+
+  const overrideNote =
+    liquidation.odometerDiscrepancyRemarks ||
+    (liquidation.remarks?.includes("[ODOMETER DISCREPANCY REASON:")
+      ? liquidation.remarks.split("[ODOMETER DISCREPANCY REASON:")[1]?.split("]")[0]?.trim()
+      : "Physical odometer reading was overridden due to mechanical defect.");
+
+  const cleanRemarks = (liquidation.remarks || "")
+    .replace(
+      /^\[(ODOMETER DISCREPANCY REASON|RO OPTIONAL DUPLICATE HARDCOPY|PGSO AUDIT REASON|PO NUMBER|FUEL STATION|LOST FUEL RECEIPT JUSTIFICATION):[^\]]*\]\s*/gm,
+      ""
+    )
+    .trim();
+
   return (
-    <Card className={cn("border-border bg-card shadow-xs border-emerald-500/30", className)}>
-      <CardHeader className="pb-3 border-b border-border bg-emerald-500/5">
-        <div className="flex items-center justify-between gap-2">
+    <Card className={cn("border-border bg-card shadow-xs overflow-hidden", className)}>
+      <CardHeader className="px-6 pt-6 pb-4 border-b border-border">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <CardTitle className="text-base font-bold text-foreground flex items-center gap-2">
-              <Speedometer className="size-5 text-emerald-600" />
-              <span>Post-Trip Liquidation Audit &amp; Ledger</span>
+              <CheckCircle className="size-5 text-emerald-600 shrink-0" weight="fill" />
+              <span>Post-Trip Liquidation Summary</span>
             </CardTitle>
-            <CardDescription className="text-xs text-muted-foreground mt-0.5">
-              Verified odometer readings, actual fuel reconciliation, and COA travel audit.
+            <CardDescription className="text-xs text-muted-foreground mt-1">
+              COA audit finalized{liquidation.liquidatedAt ? ` on ${formatDate(liquidation.liquidatedAt)}` : ""}
+              {liquidation.liquidatedBy ? ` by ${liquidation.liquidatedBy}` : ""}
             </CardDescription>
           </div>
-          <Badge className="bg-emerald-500/10 text-emerald-600 border-emerald-500/20 text-xs font-bold px-2.5 py-1">
-            ✓ COA Audit Finalized
-          </Badge>
+
+          {liquidationHref && (
+            <Link
+              href={liquidationHref}
+              className="inline-flex items-center justify-center gap-2 h-9 px-4 rounded-lg border border-border bg-card hover:bg-muted text-foreground text-xs font-semibold transition-colors shrink-0"
+            >
+              <Eye className="size-4 text-muted-foreground shrink-0" />
+              <span>View Final Liquidation</span>
+            </Link>
+          )}
         </div>
       </CardHeader>
 
-      <CardContent className="pt-4 space-y-4">
-        {/* Metric Cards (Odometer, Distance, Fuel) */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div className="p-3 rounded-lg bg-muted/30 border border-border">
-            <p className="text-[10px] text-muted-foreground font-semibold uppercase tracking-wider">
-              Starting Odometer
-            </p>
-            <p className="text-sm font-mono font-bold text-foreground mt-0.5">
-              {liquidation.startingOdometer.toLocaleString()} km
-            </p>
+      <CardContent className="p-0 divide-y divide-border">
+        {/* Clean Key-Value Metrics Row (No nested colorful cards) */}
+        <dl
+          className={cn(
+            "grid grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-border",
+            showFuelDetails ? "sm:grid-cols-4" : "sm:grid-cols-3"
+          )}
+        >
+          <div className="px-6 py-4">
+            <dt className="text-[11px] font-medium text-muted-foreground">Starting Odometer</dt>
+            <dd className="text-sm font-mono font-semibold text-foreground mt-1">
+              {hasOdoOverride ? "—" : `${liquidation.startingOdometer.toLocaleString()} km`}
+            </dd>
           </div>
 
-          <div className="p-3 rounded-lg bg-muted/30 border border-border">
-            <p className="text-[10px] text-muted-foreground font-semibold uppercase tracking-wider">
-              Ending Odometer
-            </p>
-            <p className="text-sm font-mono font-bold text-foreground mt-0.5">
-              {liquidation.endingOdometer.toLocaleString()} km
-            </p>
+          <div className="px-6 py-4">
+            <dt className="text-[11px] font-medium text-muted-foreground">Ending Odometer</dt>
+            <dd className="text-sm font-mono font-semibold text-foreground mt-1">
+              {hasOdoOverride ? "—" : `${liquidation.endingOdometer.toLocaleString()} km`}
+            </dd>
           </div>
 
-          <div className="p-3 rounded-lg bg-primary/10 border border-primary/20">
-            <p className="text-[10px] text-primary font-semibold uppercase tracking-wider">
-              Total Distance
-            </p>
-            <p className="text-sm font-mono font-bold text-primary mt-0.5">
-              {liquidation.totalDistanceKm} km
-            </p>
+          <div className="px-6 py-4">
+            <dt className="text-[11px] font-medium text-muted-foreground">Total Distance</dt>
+            <dd className="text-sm font-mono font-bold text-foreground mt-1">
+              {liquidation.totalDistanceKm.toLocaleString()} km
+            </dd>
           </div>
 
-          <div className="p-3 rounded-lg bg-muted/30 border border-border">
-            <p className="text-[10px] text-muted-foreground font-semibold uppercase tracking-wider">
-              Actual Fuel Used
-            </p>
-            <p className="text-sm font-mono font-bold text-foreground mt-0.5">
-              {liquidation.actualFuelConsumedLiters} L
-            </p>
-          </div>
-        </div>
-
-        {/* Financial & Tank Credits */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-          <div className="p-3 rounded-lg bg-muted/20 border border-border flex items-center justify-between">
-            <div>
-              <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider block">
-                Total Fuel Cost
-              </span>
-              <span className="text-base font-bold font-mono text-foreground mt-0.5 block">
-                <PesoAmount amount={liquidation.fuelCost} fallback="Chargeable to Provincial Fund" iconClassName="size-4 shrink-0" />
-              </span>
+          {showFuelDetails && (
+            <div className="px-6 py-4">
+              <dt className="text-[11px] font-medium text-muted-foreground">Fuel Consumed</dt>
+              <dd className="text-sm font-mono font-semibold text-foreground mt-1">
+                {liquidation.actualFuelConsumedLiters} L
+              </dd>
             </div>
-            <Money className="size-6 text-muted-foreground/60" />
-          </div>
+          )}
+        </dl>
 
-          <div className="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/25 flex items-center justify-between">
-            <div>
-              <span className="text-[10px] font-semibold text-emerald-700 uppercase tracking-wider block">
-                Excess Fuel Credited to Tank
-              </span>
-              <span className="text-base font-bold font-mono text-emerald-600 mt-0.5 block">
-                +{liquidation.excessFuelCreditedLiters || "0.0"} Liters
-              </span>
+        {/* Fuel Cost & Tank Credit (Only when RIS / Fuel applies) */}
+        {showFuelDetails && (
+          <dl className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-border">
+            <div className="px-6 py-4">
+              <dt className="text-[11px] font-medium text-muted-foreground">Total Fuel Cost</dt>
+              <dd className="text-sm font-mono font-semibold text-foreground mt-1">
+                <PesoAmount
+                  amount={liquidation.fuelCost}
+                  fallback="Chargeable to Provincial Fund"
+                  iconClassName="size-3.5 shrink-0"
+                />
+              </dd>
             </div>
-            <GasPump className="size-6 text-emerald-600" />
-          </div>
-        </div>
+            <div className="px-6 py-4">
+              <dt className="text-[11px] font-medium text-muted-foreground">Excess Fuel Credited</dt>
+              <dd className="text-sm font-mono font-semibold text-foreground mt-1">
+                +{liquidation.excessFuelCreditedLiters || "0.0"} L
+              </dd>
+            </div>
+          </dl>
+        )}
 
         {/* Itemized Itinerary Stops */}
         {itineraryStops && itineraryStops.length > 0 && (
-          <div className="pt-2 border-t border-border space-y-2">
+          <div className="px-6 py-4 space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-foreground">
-                Itemized Itinerary Waypoints &amp; Distances
+              <span className="text-xs font-semibold text-foreground">
+                Itinerary Waypoints
               </span>
-              <span className="text-[10px] text-muted-foreground">
-                {itineraryStops.length} waypoint{itineraryStops.length > 1 ? "s" : ""}
+              <span className="text-xs text-muted-foreground">
+                {itineraryStops.length} leg{itineraryStops.length > 1 ? "s" : ""}
               </span>
             </div>
 
-            <div className="divide-y divide-border rounded-lg border border-border text-xs overflow-hidden">
+            <div className="divide-y divide-border border-t border-border text-xs">
               {itineraryStops.map((stop, i) => (
-                <div key={i} className="p-2.5 bg-card flex items-center justify-between gap-3">
-                  <div className="min-w-0 flex items-center gap-2">
-                    <span className="size-5 rounded-full bg-primary/10 text-primary flex items-center justify-center text-[10px] font-bold shrink-0">
-                      {i + 1}
-                    </span>
-                    <div className="min-w-0">
-                      <p className="font-semibold text-foreground truncate">
-                        {stop.fromPlace} → {stop.toPlace}
+                <div key={i} className="py-3 flex items-center justify-between gap-4">
+                  <div className="min-w-0">
+                    <p className="font-medium text-foreground truncate">
+                      {stop.fromPlace} → {stop.toPlace}
+                    </p>
+                    {stop.purpose && (
+                      <p className="text-[11px] text-muted-foreground truncate mt-0.5">
+                        {stop.purpose}
                       </p>
-                      {stop.purpose && (
-                        <p className="text-[10px] text-muted-foreground truncate">{stop.purpose}</p>
-                      )}
-                    </div>
+                    )}
                   </div>
-
                   <div className="text-right shrink-0">
-                    <span className="font-mono font-bold text-foreground block">
+                    <span className="font-mono font-semibold text-foreground block">
                       {stop.kmsTravelled || 0} km
                     </span>
-                    <span className="text-[10px] text-muted-foreground font-mono">
-                      {stop.departureTime || "—"} - {stop.arrivalTime || "—"}
-                    </span>
+                    {stop.departureTime && (
+                      <span className="text-[11px] text-muted-foreground font-mono">
+                        {stop.departureTime}
+                      </span>
+                    )}
                   </div>
                 </div>
               ))}
@@ -188,51 +216,25 @@ export function LiquidationAuditCard({
           </div>
         )}
 
-        {/* Odometer Discrepancy & Override Record */}
-        {(liquidation.hasOdometerOverride ||
-          liquidation.odometerDiscrepancyRemarks ||
-          (liquidation.remarks && liquidation.remarks.includes("[ODOMETER DISCREPANCY REASON:"))) && (
-          <div className="p-3 rounded-lg border border-amber-500/30 bg-amber-500/10 text-xs space-y-1">
-            <div className="flex items-center justify-between">
-              <span className="font-bold text-amber-700 dark:text-amber-400 flex items-center gap-1.5">
-                <WarningCircle className="size-4 shrink-0" />
-                <span>Odometer Discrepancy / Mechanical Defect Justification</span>
-              </span>
-              <Badge variant="outline" className="text-[10px] font-semibold border-amber-500/40 text-amber-700 bg-amber-500/15">
-                COA Override Documented
-              </Badge>
-            </div>
-            <p className="text-foreground">
-              {liquidation.odometerDiscrepancyRemarks ||
-                (liquidation.remarks?.includes("[ODOMETER DISCREPANCY REASON:")
-                  ? liquidation.remarks.split("[ODOMETER DISCREPANCY REASON:")[1]?.split("]")[0]?.trim()
-                  : "Physical odometer reading was manually adjusted due to vehicle odometer discrepancy/defect.")}
-            </p>
-          </div>
-        )}
-
-        {/* Remarks and Auditor Sign-off */}
-        {(() => {
-          const cleanRemarks = liquidation.remarks?.includes("[ODOMETER DISCREPANCY REASON:")
-            ? liquidation.remarks.replace(/\[ODOMETER DISCREPANCY REASON:[\s\S]*?\]/, "").trim()
-            : liquidation.remarks;
-          if (!cleanRemarks) return null;
-          return (
-            <div className="p-2.5 rounded-lg bg-muted/20 border border-border text-xs">
-              <span className="font-semibold text-muted-foreground block text-[10px] uppercase tracking-wider">
-                Auditor Remarks
-              </span>
-              <p className="text-foreground mt-0.5">{cleanRemarks}</p>
-            </div>
-          );
-        })()}
-
-        {liquidation.liquidatedAt && (
-          <div className="flex items-center justify-between text-[11px] text-muted-foreground pt-2 border-t border-border/60">
-            <span>
-              Audited by: <strong className="text-foreground">{liquidation.liquidatedBy || "Internal Audit / COA"}</strong>
-            </span>
-            <span>Finalized: {formatDate(liquidation.liquidatedAt)}</span>
+        {/* Odometer Override & Remarks (Restrained neutral rows) */}
+        {(hasOdoOverride || cleanRemarks) && (
+          <div className="px-6 py-4 space-y-3 text-xs">
+            {hasOdoOverride && (
+              <div>
+                <p className="text-[11px] font-semibold text-muted-foreground">
+                  Odometer Override Note
+                </p>
+                <p className="text-foreground mt-0.5">{overrideNote}</p>
+              </div>
+            )}
+            {cleanRemarks && (
+              <div>
+                <p className="text-[11px] font-semibold text-muted-foreground">
+                  Auditor Remarks
+                </p>
+                <p className="text-foreground mt-0.5">{cleanRemarks}</p>
+              </div>
+            )}
           </div>
         )}
       </CardContent>

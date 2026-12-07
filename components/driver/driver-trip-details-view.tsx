@@ -497,7 +497,7 @@ export function DriverTripDetailsView({
             )
           ) : (
             <Link
-              href={`/driver/trips/${encodeURIComponent(trip.tripTicketNumber)}/log`}
+              href={`/driver/trips/${encodeURIComponent(trip.tripTicketNumber)}/log?from=details`}
               className="w-full h-11 px-4 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-2 shadow-xs transition-colors"
             >
               <ClipboardText className="size-4" />

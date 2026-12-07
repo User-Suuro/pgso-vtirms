@@ -277,13 +277,12 @@ export function RoHeadApprovalsView({ data }: RoHeadApprovalsViewProps) {
       },
     ];
 
-    if (item.canEdit) {
+    if (item.canEdit && item.needsRevision) {
       actions.push({
         id: "edit-resubmit",
-        label: item.needsRevision ? "Edit & Resubmit Request" : "Edit Request Details",
-        description: item.needsRevision
-          ? "Jump directly to the flagged section on the request form to fix and resubmit"
-          : "Update trip details before PGSO issues the Trip Ticket",
+        label: "Edit & Resubmit Request",
+        description:
+          "Jump directly to the flagged section on the request form to fix and resubmit",
         icon: PencilSimple,
         onClick: (row) => {
           router.push(`/ro/requests/new?edit=${encodeURIComponent(row.requestNumber)}`);

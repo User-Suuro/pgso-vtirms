@@ -65,6 +65,7 @@ function extractVehicleFormInput(formData: FormData) {
     ownershipType: String(formData.get("ownershipType") || "pgcn_owned").trim(),
     odometerKm: odometerStr,
     fuelBalanceLiters: String(formData.get("fuelBalanceLiters") || "0.0").trim(),
+    tankCapacityLiters: String(formData.get("tankCapacityLiters") || "60.0").trim(),
     seatingCapacity: formData.get("seatingCapacity") ? Number(formData.get("seatingCapacity")) : 5,
     dateAcquired: String(formData.get("dateAcquired") || "").trim(),
 
@@ -424,6 +425,7 @@ export async function createVehicleAction(
       status: initialVehicleStatus,
       odometerKm: Number(validated.odometerKm),
       fuelBalanceLiters: validated.fuelBalanceLiters,
+      tankCapacityLiters: validated.tankCapacityLiters || "60.0",
       seatingCapacity: Number(validated.seatingCapacity) || 5,
       imageId: frontRes?.id ?? null,
       imageUrl: frontRes?.url ?? null,
@@ -711,6 +713,7 @@ export async function updateVehicleAction(
         status: nextVehicleStatus,
         odometerKm: Number(validated.odometerKm),
         fuelBalanceLiters: validated.fuelBalanceLiters,
+        tankCapacityLiters: validated.tankCapacityLiters || "60.0",
         imageId: nextFrontId,
         imageUrl: nextFrontUrl,
         frontImageId: nextFrontId,

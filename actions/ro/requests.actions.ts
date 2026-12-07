@@ -177,10 +177,7 @@ export async function getRoRequestsPageDataAction(): Promise<RoMyRequestsPageDat
           : null),
       filterBucket,
       canCancel: isPreClosed && !isInTransit,
-      canEdit:
-        req.status === "pending_office_head" ||
-        req.status === "deficiency_flagged" ||
-        (req.approvalMode === "paper" && req.status === "pending_dispatch"),
+      canEdit: req.status === "deficiency_flagged",
       convoyPeersCount: req.travelOrderNo
         ? Math.max(0, (toSiblingCounts.get(req.travelOrderNo) || 1) - 1)
         : 0,
@@ -246,13 +243,15 @@ export async function cancelRoRequestAction(input: CancelRoRequestInput) {
   }
 
   const targets =
-    parsed.data.scope === "convoy" && targetReq.travelOrderNo
+    parsed.data.scope === "convoy" && (targetReq.travelOrderGroupId || targetReq.travelOrderNo)
       ? await db
           .select()
           .from(schema.tripRequests)
           .where(
             and(
-              eq(schema.tripRequests.travelOrderNo, targetReq.travelOrderNo),
+              targetReq.travelOrderGroupId
+                ? eq(schema.tripRequests.travelOrderGroupId, targetReq.travelOrderGroupId)
+                : eq(schema.tripRequests.travelOrderNo, targetReq.travelOrderNo!),
               eq(schema.tripRequests.requestingOffice, targetReq.requestingOffice)
             )
           )
@@ -300,7 +299,18 @@ export async function cancelRoRequestAction(input: CancelRoRequestInput) {
     };
   }
 
+  const savedReason =
+    hasIssuedFuel && parsed.data.signedLetterFileId
+      ? `${parsed.data.reason} [Signed Cancellation Letter Attached #${parsed.data.signedLetterFileId}]`
+      : parsed.data.reason;
+
+  const issuedRisByReqId = new Map<number, boolean>();
+  for (const row of linkedTts) {
+    if (row.ris) issuedRisByReqId.set(row.tt.tripRequestId, true);
+  }
+
   for (const id of targetIds) {
+    const reqHasRis = Boolean(issuedRisByReqId.get(id));
     await db
       .update(schema.tripRequests)
       .set({ status: "cancelled" })
@@ -311,8 +321,10 @@ export async function cancelRoRequestAction(input: CancelRoRequestInput) {
       actionType: "cancelled",
       actorName: session.fullName,
       actorRole: "Requesting Office",
-      summary: "Request Cancelled by Office",
-      note: parsed.data.reason,
+      summary: reqHasRis
+        ? "Trip & RIS Voided (Post-Issuance)"
+        : "Request Cancelled by Office (Pre-Issuance)",
+      note: savedReason,
     });
   }
 
@@ -320,8 +332,8 @@ export async function cancelRoRequestAction(input: CancelRoRequestInput) {
     await db
       .update(schema.tripTickets)
       .set({
-        status: "cancelled_pre_issuance",
-        cancellationReason: parsed.data.reason,
+        status: row.ris ? "voided_post_issuance" : "cancelled_pre_issuance",
+        cancellationReason: savedReason,
         cancelledAt: new Date(),
       })
       .where(eq(schema.tripTickets.id, row.tt.id));

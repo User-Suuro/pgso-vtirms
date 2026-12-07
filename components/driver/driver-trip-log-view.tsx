@@ -1,17 +1,19 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   CaretRight,
   CheckCircle,
+  DotsSixVertical,
   FloppyDisk,
   GasPump,
   Gauge,
   Lock,
   MapPin,
+  PencilSimple,
   PenNib,
   Play,
   Plus,
@@ -52,6 +54,7 @@ interface DriverTripLogViewProps {
   trip: DriverPortalTrip;
   portalData: DriverPortalData;
   userId: number;
+  backTo?: "dashboard" | "details";
 }
 
 interface LocalTripLogDraft {
@@ -82,6 +85,7 @@ export function DriverTripLogView({
   trip,
   portalData,
   userId,
+  backTo = "dashboard",
 }: DriverTripLogViewProps) {
   const router = useRouter();
   const isOnline = useNetworkOnlineStatus();
@@ -98,35 +102,110 @@ export function DriverTripLogView({
   const canLogFieldTrip =
     !isTripFinished && (trip.status !== "scheduled" || isStartedOffline);
 
-  const initialDraft = useMemo<LocalTripLogDraft>(() => {
+  const [departureOdometer, setDepartureOdometer] = useState(trip.fieldLog.departureOdometer);
+  const [arrivalOdometer, setArrivalOdometer] = useState(
+    trip.fieldLog.arrivalOdometer !== null ? String(trip.fieldLog.arrivalOdometer) : ""
+  );
+  const [odometerDamaged, setOdometerDamaged] = useState(trip.fieldLog.odometerDamaged);
+  const [estimatedDistanceKm, setEstimatedDistanceKm] = useState(
+    trip.fieldLog.estimatedDistanceKm !== null ? String(trip.fieldLog.estimatedDistanceKm) : ""
+  );
+  const [odometerPhotoFileId, setOdometerPhotoFileId] = useState<number | null>(
+    trip.fieldLog.odometerPhotoFileId
+  );
+  const [odometerPhotoUrl, setOdometerPhotoUrl] = useState<string | null>(
+    trip.fieldLog.odometerPhotoUrl
+  );
+  const [odometerPhotoName, setOdometerPhotoName] = useState<string | null>(
+    trip.fieldLog.odometerPhotoName
+  );
+  const [offlineOdometerDataUrl, setOfflineOdometerDataUrl] = useState<string | null>(null);
+
+  const [fuelConsumedLiters, setFuelConsumedLiters] = useState(trip.fieldLog.fuelConsumedLiters);
+  const [fuelReceiptNo, setFuelReceiptNo] = useState(trip.fieldLog.fuelReceiptNo);
+  const [fuelReceiptFileId, setFuelReceiptFileId] = useState<number | null>(
+    trip.fieldLog.fuelReceiptFileId
+  );
+  const [fuelReceiptUrl, setFuelReceiptUrl] = useState<string | null>(trip.fieldLog.fuelReceiptUrl);
+  const [fuelReceiptName, setFuelReceiptName] = useState<string | null>(
+    trip.fieldLog.fuelReceiptName
+  );
+  const [offlineFuelReceiptDataUrl, setOfflineFuelReceiptDataUrl] = useState<string | null>(null);
+
+  const [stops, setStops] = useState<DriverStopRecord[]>(trip.stops);
+  const [passengerSignoffs, setPassengerSignoffs] = useState<DriverPassengerSignoff[]>(
+    trip.fieldLog.passengerSignoffs
+  );
+  const [notes, setNotes] = useState(trip.fieldLog.notes);
+
+  const [stopModalOpen, setStopModalOpen] = useState(false);
+  const [editingStopIndex, setEditingStopIndex] = useState<number | null>(null);
+  const [insertBetweenIndex, setInsertBetweenIndex] = useState<number | null>(null);
+  const [sigTargetName, setSigTargetName] = useState<string | null>(null);
+  const [sigModalOpen, setSigModalOpen] = useState(false);
+  const [newPassengerName, setNewPassengerName] = useState("");
+  const [showAddPassenger, setShowAddPassenger] = useState(false);
+  const [isConfirmCompleteOpen, setIsConfirmCompleteOpen] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const hasHydratedDraftRef = useRef(false);
+
+  // Restore local draft / queued offline submission AFTER hydration to avoid SSR mismatch
+  useEffect(() => {
     const saved = loadTripDraftLocally<LocalTripLogDraft>(userId, trip.tripTicketId);
-    if (saved) return saved;
+    if (saved) {
+      const hasPhoto = Boolean(saved.odometerPhotoUrl || saved.offlineOdometerDataUrl);
+      setDepartureOdometer(saved.departureOdometer);
+      setArrivalOdometer(saved.arrivalOdometer);
+      setOdometerDamaged(hasPhoto ? false : saved.odometerDamaged);
+      setEstimatedDistanceKm(saved.estimatedDistanceKm);
+      setOdometerPhotoFileId(saved.odometerPhotoFileId);
+      setOdometerPhotoUrl(saved.odometerPhotoUrl);
+      setOdometerPhotoName(saved.odometerPhotoName);
+      setOfflineOdometerDataUrl(saved.offlineOdometerDataUrl);
+      setFuelConsumedLiters(saved.fuelConsumedLiters);
+      setFuelReceiptNo(saved.fuelReceiptNo);
+      setFuelReceiptFileId(saved.fuelReceiptFileId);
+      setFuelReceiptUrl(saved.fuelReceiptUrl);
+      setFuelReceiptName(saved.fuelReceiptName);
+      setOfflineFuelReceiptDataUrl(saved.offlineFuelReceiptDataUrl);
+      setStops(saved.stops);
+      setPassengerSignoffs(saved.passengerSignoffs);
+      setNotes(saved.notes);
+      hasHydratedDraftRef.current = true;
+      return;
+    }
 
     const queuedSubmission = getOfflineDriverQueue(userId).find(
       (q) => q.type === "submit_field_log" && q.tripTicketId === trip.tripTicketId
     );
     if (queuedSubmission && queuedSubmission.type === "submit_field_log") {
       const p = queuedSubmission.payload;
-      return {
-        departureOdometer: p.departureOdometer,
-        arrivalOdometer: p.arrivalOdometer !== null ? String(p.arrivalOdometer) : "",
-        odometerDamaged: p.odometerDamaged,
-        estimatedDistanceKm:
-          p.estimatedDistanceKm !== null ? String(p.estimatedDistanceKm) : "",
-        odometerPhotoFileId: p.odometerPhotoFileId,
-        odometerPhotoUrl: trip.fieldLog.odometerPhotoUrl,
-        odometerPhotoName:
-          queuedSubmission.offlineOdometerFilename || trip.fieldLog.odometerPhotoName,
-        offlineOdometerDataUrl: queuedSubmission.offlineOdometerDataUrl || null,
-        fuelConsumedLiters: p.fuelConsumedLiters || "",
-        fuelReceiptNo: p.fuelReceiptNo || "",
-        fuelReceiptFileId: p.fuelReceiptFileId,
-        fuelReceiptUrl: trip.fieldLog.fuelReceiptUrl,
-        fuelReceiptName:
-          queuedSubmission.offlineFuelReceiptFilename || trip.fieldLog.fuelReceiptName,
-        offlineFuelReceiptDataUrl:
-          queuedSubmission.offlineFuelReceiptDataUrl || null,
-        stops: p.stops.map((s) => ({
+      const hasPhoto = Boolean(
+        trip.fieldLog.odometerPhotoUrl || queuedSubmission.offlineOdometerDataUrl
+      );
+      setDepartureOdometer(p.departureOdometer);
+      setArrivalOdometer(p.arrivalOdometer !== null ? String(p.arrivalOdometer) : "");
+      setOdometerDamaged(hasPhoto ? false : p.odometerDamaged);
+      setEstimatedDistanceKm(
+        p.estimatedDistanceKm !== null ? String(p.estimatedDistanceKm) : ""
+      );
+      setOdometerPhotoFileId(p.odometerPhotoFileId);
+      setOdometerPhotoUrl(trip.fieldLog.odometerPhotoUrl);
+      setOdometerPhotoName(
+        queuedSubmission.offlineOdometerFilename || trip.fieldLog.odometerPhotoName
+      );
+      setOfflineOdometerDataUrl(queuedSubmission.offlineOdometerDataUrl || null);
+      setFuelConsumedLiters(p.fuelConsumedLiters || "");
+      setFuelReceiptNo(p.fuelReceiptNo || "");
+      setFuelReceiptFileId(p.fuelReceiptFileId);
+      setFuelReceiptUrl(trip.fieldLog.fuelReceiptUrl);
+      setFuelReceiptName(
+        queuedSubmission.offlineFuelReceiptFilename || trip.fieldLog.fuelReceiptName
+      );
+      setOfflineFuelReceiptDataUrl(queuedSubmission.offlineFuelReceiptDataUrl || null);
+      setStops(
+        p.stops.map((s) => ({
           orderIndex: s.orderIndex,
           stopCategory: s.stopCategory,
           fromPlace: s.fromPlace,
@@ -135,88 +214,18 @@ export function DriverTripLogView({
           arrivalTime: s.arrivalTime || "",
           kmsTravelled: s.kmsTravelled,
           purpose: s.purpose || "",
-        })),
-        passengerSignoffs: p.passengerSignoffs,
-        notes: p.notes || "",
-      };
+        }))
+      );
+      setPassengerSignoffs(p.passengerSignoffs);
+      setNotes(p.notes || "");
     }
 
-    return {
-      departureOdometer: trip.fieldLog.departureOdometer,
-      arrivalOdometer:
-        trip.fieldLog.arrivalOdometer !== null
-          ? String(trip.fieldLog.arrivalOdometer)
-          : "",
-      odometerDamaged: trip.fieldLog.odometerDamaged,
-      estimatedDistanceKm:
-        trip.fieldLog.estimatedDistanceKm !== null
-          ? String(trip.fieldLog.estimatedDistanceKm)
-          : "",
-      odometerPhotoFileId: trip.fieldLog.odometerPhotoFileId,
-      odometerPhotoUrl: trip.fieldLog.odometerPhotoUrl,
-      odometerPhotoName: trip.fieldLog.odometerPhotoName,
-      offlineOdometerDataUrl: null,
-      fuelConsumedLiters: trip.fieldLog.fuelConsumedLiters,
-      fuelReceiptNo: trip.fieldLog.fuelReceiptNo,
-      fuelReceiptFileId: trip.fieldLog.fuelReceiptFileId,
-      fuelReceiptUrl: trip.fieldLog.fuelReceiptUrl,
-      fuelReceiptName: trip.fieldLog.fuelReceiptName,
-      offlineFuelReceiptDataUrl: null,
-      stops: trip.stops,
-      passengerSignoffs: trip.fieldLog.passengerSignoffs,
-      notes: trip.fieldLog.notes,
-    };
-  }, [trip, userId]);
-
-  const [departureOdometer, setDepartureOdometer] = useState(initialDraft.departureOdometer);
-  const [arrivalOdometer, setArrivalOdometer] = useState(initialDraft.arrivalOdometer);
-  const [odometerDamaged, setOdometerDamaged] = useState(initialDraft.odometerDamaged);
-  const [estimatedDistanceKm, setEstimatedDistanceKm] = useState(initialDraft.estimatedDistanceKm);
-  const [odometerPhotoFileId, setOdometerPhotoFileId] = useState<number | null>(
-    initialDraft.odometerPhotoFileId
-  );
-  const [odometerPhotoUrl, setOdometerPhotoUrl] = useState<string | null>(
-    initialDraft.odometerPhotoUrl
-  );
-  const [odometerPhotoName, setOdometerPhotoName] = useState<string | null>(
-    initialDraft.odometerPhotoName
-  );
-  const [offlineOdometerDataUrl, setOfflineOdometerDataUrl] = useState<string | null>(
-    initialDraft.offlineOdometerDataUrl
-  );
-
-  const [fuelConsumedLiters, setFuelConsumedLiters] = useState(initialDraft.fuelConsumedLiters);
-  const [fuelReceiptNo, setFuelReceiptNo] = useState(initialDraft.fuelReceiptNo);
-  const [fuelReceiptFileId, setFuelReceiptFileId] = useState<number | null>(
-    initialDraft.fuelReceiptFileId
-  );
-  const [fuelReceiptUrl, setFuelReceiptUrl] = useState<string | null>(
-    initialDraft.fuelReceiptUrl
-  );
-  const [fuelReceiptName, setFuelReceiptName] = useState<string | null>(
-    initialDraft.fuelReceiptName
-  );
-  const [offlineFuelReceiptDataUrl, setOfflineFuelReceiptDataUrl] = useState<string | null>(
-    initialDraft.offlineFuelReceiptDataUrl
-  );
-
-  const [stops, setStops] = useState<DriverStopRecord[]>(initialDraft.stops);
-  const [passengerSignoffs, setPassengerSignoffs] = useState<DriverPassengerSignoff[]>(
-    initialDraft.passengerSignoffs
-  );
-  const [notes, setNotes] = useState(initialDraft.notes);
-
-  const [stopModalOpen, setStopModalOpen] = useState(false);
-  const [sigTargetName, setSigTargetName] = useState<string | null>(null);
-  const [sigModalOpen, setSigModalOpen] = useState(false);
-  const [newPassengerName, setNewPassengerName] = useState("");
-  const [newPassengerRole, setNewPassengerRole] = useState("");
-  const [showAddPassenger, setShowAddPassenger] = useState(false);
-  const [isConfirmCompleteOpen, setIsConfirmCompleteOpen] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+    hasHydratedDraftRef.current = true;
+  }, [userId, trip.tripTicketId, trip.fieldLog.odometerPhotoUrl, trip.fieldLog.odometerPhotoName, trip.fieldLog.fuelReceiptUrl, trip.fieldLog.fuelReceiptName]);
 
   // Auto-persist local working draft on device
   useEffect(() => {
+    if (!hasHydratedDraftRef.current) return;
     saveTripDraftLocally(userId, trip.tripTicketId, {
       departureOdometer,
       arrivalOdometer,
@@ -258,13 +267,142 @@ export function DriverTripLogView({
     notes,
   ]);
 
+  const hasOdometerPhoto = Boolean(odometerPhotoUrl || offlineOdometerDataUrl);
+  const stopsTotalKm = stops.reduce((sum, s) => sum + (Number(s.kmsTravelled) || 0), 0);
   const arrivalNum = arrivalOdometer.trim() ? parseInt(arrivalOdometer, 10) : null;
-  const estKmNum = estimatedDistanceKm.trim() ? parseInt(estimatedDistanceKm, 10) : null;
+  const estKmNum = estimatedDistanceKm.trim() ? parseFloat(estimatedDistanceKm) : null;
   const netDistanceKm = odometerDamaged
-    ? Math.max(0, estKmNum || 0)
+    ? stopsTotalKm > 0
+      ? stopsTotalKm
+      : Math.max(0, estKmNum || 0)
     : arrivalNum !== null && !Number.isNaN(arrivalNum)
       ? Math.max(0, arrivalNum - departureOdometer)
       : 0;
+
+  const [draggingStopIndex, setDraggingStopIndex] = useState<number | null>(null);
+  const draggingStopIndexRef = useRef<number | null>(null);
+  const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const dragStartYRef = useRef<number>(0);
+  const stopRowRefs = useRef<(HTMLDivElement | null)[]>([]);
+
+  const clearLongPressTimer = () => {
+    if (longPressTimerRef.current) {
+      clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+  };
+
+  const activateDragStop = (idx: number) => {
+    draggingStopIndexRef.current = idx;
+    setDraggingStopIndex(idx);
+    if (typeof navigator !== "undefined" && "vibrate" in navigator) {
+      try {
+        navigator.vibrate(15);
+      } catch {
+        // ignore unsupported vibrate
+      }
+    }
+  };
+
+  const handleStopPointerDown = (
+    e: React.PointerEvent,
+    idx: number,
+    immediate: boolean
+  ) => {
+    if (stops.length <= 1) return;
+    if (!immediate && (e.target as HTMLElement).closest("button, a, input")) return;
+
+    dragStartYRef.current = e.clientY;
+    clearLongPressTimer();
+
+    if (immediate) {
+      e.preventDefault();
+      activateDragStop(idx);
+    } else {
+      longPressTimerRef.current = setTimeout(() => {
+        longPressTimerRef.current = null;
+        activateDragStop(idx);
+      }, 260);
+    }
+  };
+
+  useEffect(() => {
+    const handlePointerMove = (e: PointerEvent) => {
+      const activeIdx = draggingStopIndexRef.current;
+      if (activeIdx === null) {
+        if (longPressTimerRef.current && Math.abs(e.clientY - dragStartYRef.current) > 8) {
+          clearLongPressTimer();
+        }
+        return;
+      }
+
+      if (activeIdx > 0) {
+        const prevEl = stopRowRefs.current[activeIdx - 1];
+        if (prevEl) {
+          const rect = prevEl.getBoundingClientRect();
+          if (e.clientY < rect.top + rect.height / 2) {
+            const targetIdx = activeIdx - 1;
+            draggingStopIndexRef.current = targetIdx;
+            setDraggingStopIndex(targetIdx);
+            setStops((prev) => {
+              const next = [...prev];
+              const [moved] = next.splice(activeIdx, 1);
+              next.splice(targetIdx, 0, moved);
+              return next.map((item, i) => ({ ...item, orderIndex: i + 1 }));
+            });
+            return;
+          }
+        }
+      }
+
+      if (activeIdx < stopRowRefs.current.length - 1) {
+        const nextEl = stopRowRefs.current[activeIdx + 1];
+        if (nextEl) {
+          const rect = nextEl.getBoundingClientRect();
+          if (e.clientY > rect.top + rect.height / 2) {
+            const targetIdx = activeIdx + 1;
+            draggingStopIndexRef.current = targetIdx;
+            setDraggingStopIndex(targetIdx);
+            setStops((prev) => {
+              const next = [...prev];
+              const [moved] = next.splice(activeIdx, 1);
+              next.splice(targetIdx, 0, moved);
+              return next.map((item, i) => ({ ...item, orderIndex: i + 1 }));
+            });
+          }
+        }
+      }
+    };
+
+    const handlePointerEnd = () => {
+      clearLongPressTimer();
+      if (draggingStopIndexRef.current !== null) {
+        draggingStopIndexRef.current = null;
+        setDraggingStopIndex(null);
+      }
+    };
+
+    window.addEventListener("pointermove", handlePointerMove);
+    window.addEventListener("pointerup", handlePointerEnd);
+    window.addEventListener("pointercancel", handlePointerEnd);
+    return () => {
+      clearLongPressTimer();
+      window.removeEventListener("pointermove", handlePointerMove);
+      window.removeEventListener("pointerup", handlePointerEnd);
+      window.removeEventListener("pointercancel", handlePointerEnd);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (draggingStopIndex === null) return;
+    const preventTouchScroll = (e: TouchEvent) => {
+      e.preventDefault();
+    };
+    window.addEventListener("touchmove", preventTouchScroll, { passive: false });
+    return () => {
+      window.removeEventListener("touchmove", preventTouchScroll);
+    };
+  }, [draggingStopIndex]);
 
   const handleAddPassenger = () => {
     const cleanName = newPassengerName.trim();
@@ -282,14 +420,13 @@ export function DriverTripLogView({
       ...prev,
       {
         name: cleanName,
-        role: newPassengerRole.trim() || "Authorized Field Passenger",
+        role: "",
         isExtra: true,
         signedAt: null,
         signatureDataUrl: null,
       },
     ]);
     setNewPassengerName("");
-    setNewPassengerRole("");
     setShowAddPassenger(false);
   };
 
@@ -308,7 +445,7 @@ export function DriverTripLogView({
       departureOdometer,
       arrivalOdometer: odometerDamaged ? null : arrivalNum,
       odometerDamaged,
-      estimatedDistanceKm: odometerDamaged ? estKmNum || 0 : null,
+      estimatedDistanceKm: odometerDamaged ? (stopsTotalKm > 0 ? stopsTotalKm : estKmNum || 0) : null,
       odometerPhotoFileId,
       fuelConsumedLiters: fuelConsumedLiters.trim(),
       fuelReceiptNo: fuelReceiptNo.trim(),
@@ -513,30 +650,181 @@ export function DriverTripLogView({
           </p>
         </div>
         <Link
-          href={`/driver/trips/${encodeURIComponent(trip.tripTicketNumber)}`}
+          href={
+            backTo === "details"
+              ? `/driver/trips/${encodeURIComponent(trip.tripTicketNumber)}`
+              : "/driver"
+          }
           className="h-9 px-3 rounded-lg border border-border bg-card hover:bg-muted text-xs font-semibold inline-flex items-center gap-1.5 shrink-0"
         >
           <ArrowLeft className="size-3.5" />
-          <span>Details</span>
+          <span>{backTo === "details" ? "Details" : "Dashboard"}</span>
         </Link>
       </div>
 
-      {/* 1. Return Odometer & Photo */}
+      {/* 1. Field Itinerary Stops Traveled */}
+      <section className="rounded-xl border border-border bg-card shadow-xs overflow-hidden">
+        <div className="px-4 sm:px-6 py-4 border-b border-border flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <MapPin className="size-4 text-primary" />
+            <h2 className="text-sm font-bold text-foreground">
+              1. Field Itinerary Stops ({stops.length})
+            </h2>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              setEditingStopIndex(null);
+              setInsertBetweenIndex(null);
+              setStopModalOpen(true);
+            }}
+            className="h-9 px-3 text-xs font-semibold gap-1.5 cursor-pointer"
+          >
+            <Plus className="size-3.5 text-primary" />
+            <span>Add Stop</span>
+          </Button>
+        </div>
+
+        {stops.length === 0 ? (
+          <div className="p-5 text-center text-xs text-muted-foreground space-y-2">
+            <p>No itinerary stops logged yet.</p>
+            <p>Tap <strong>Add Stop</strong> to record each leg of your trip in order.</p>
+          </div>
+        ) : (
+          <div className="divide-y divide-border text-xs">
+            {stops.map((stop, idx) => {
+              const isDragging = draggingStopIndex === idx;
+              return (
+                <div
+                  key={`${stop.toPlace}-${idx}`}
+                  ref={(el) => {
+                    stopRowRefs.current[idx] = el;
+                  }}
+                  onPointerDown={(e) => handleStopPointerDown(e, idx, false)}
+                  onContextMenu={(e) => {
+                    if (stops.length > 1) e.preventDefault();
+                  }}
+                  className={`px-4 sm:px-6 py-4 flex items-start justify-between gap-3 select-none transition-all ${
+                    isDragging
+                      ? "bg-primary/5 ring-2 ring-primary/30 shadow-md relative z-10 scale-[1.01] touch-none"
+                      : "bg-card"
+                  }`}
+                >
+                  {stops.length > 1 && (
+                    <div
+                      role="button"
+                      tabIndex={-1}
+                      aria-label={`Drag to reorder leg ${idx + 1}`}
+                      title="Hold and drag to reorder"
+                      onPointerDown={(e) => {
+                        e.stopPropagation();
+                        handleStopPointerDown(e, idx, true);
+                      }}
+                      className="mt-0.5 -ml-1 size-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted inline-flex items-center justify-center shrink-0 cursor-grab active:cursor-grabbing touch-none"
+                    >
+                      <DotsSixVertical className="size-5" />
+                    </div>
+                  )}
+
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="font-bold text-primary">Leg {idx + 1}</span>
+                    </div>
+                    <p className="font-semibold text-foreground">
+                      {stop.fromPlace} &rarr; {stop.toPlace}
+                    </p>
+                    <p className="text-[11px] text-muted-foreground">
+                      {stop.departureTime || "—"} to {stop.arrivalTime || "—"} &bull;{" "}
+                      {stop.kmsTravelled} km{stop.purpose ? ` • ${stop.purpose}` : ""}
+                    </p>
+                    <div className="pt-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingStopIndex(null);
+                          setInsertBetweenIndex(idx);
+                          setStopModalOpen(true);
+                        }}
+                        className="h-10 px-3 rounded-lg border border-border bg-muted/30 hover:bg-muted hover:border-primary/40 text-xs font-semibold text-foreground inline-flex items-center gap-2 cursor-pointer transition-colors"
+                      >
+                        <Plus className="size-4 text-primary shrink-0" />
+                        <span>Insert stop in between</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      aria-label={`Edit leg ${idx + 1}`}
+                      title="Edit leg"
+                      onClick={() => {
+                        setInsertBetweenIndex(null);
+                        setEditingStopIndex(idx);
+                        setStopModalOpen(true);
+                      }}
+                      className="size-10 rounded-lg text-muted-foreground hover:text-primary hover:bg-primary/10 inline-flex items-center justify-center cursor-pointer"
+                    >
+                      <PencilSimple className="size-4" />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Remove leg ${idx + 1}`}
+                      title="Remove leg"
+                      onClick={() =>
+                        setStops((prev) =>
+                          prev
+                            .filter((_, itemIdx) => itemIdx !== idx)
+                            .map((item, i) => ({ ...item, orderIndex: i + 1 }))
+                        )
+                      }
+                      className="size-10 rounded-lg text-muted-foreground hover:text-rose-600 hover:bg-rose-500/10 inline-flex items-center justify-center cursor-pointer"
+                    >
+                      <Trash className="size-4" />
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+            {stops.length > 1 && (
+              <div className="px-4 sm:px-6 py-2.5 bg-muted/20 text-[11px] text-muted-foreground">
+                Hold any leg or drag the handle to reorder stops.
+              </div>
+            )}
+          </div>
+        )}
+      </section>
+
+      {/* 2. Return Odometer & Photo */}
       <section className="rounded-xl border border-border bg-card shadow-xs overflow-hidden">
         <div className="px-4 sm:px-6 py-4 border-b border-border flex items-center gap-2">
           <Gauge className="size-4 text-primary" />
           <h2 className="text-sm font-bold text-foreground">
-            1. Return Odometer &amp; Distance
+            2. Return Odometer &amp; Distance
           </h2>
         </div>
 
         <div className="p-4 sm:p-6 space-y-4 text-xs">
-          <div className="flex items-center justify-between gap-3 p-3 rounded-lg border border-border bg-muted/20">
-            <p className="font-semibold text-foreground">
-              Odometer Damaged / Not Working
-            </p>
+          <div
+            className={`flex items-center justify-between gap-3 p-3 rounded-lg border border-border bg-muted/20 transition-opacity ${
+              hasOdometerPhoto ? "opacity-60" : ""
+            }`}
+          >
+            <div className="space-y-0.5">
+              <p className="font-semibold text-foreground">
+                Odometer Damaged / Not Working
+              </p>
+              {hasOdometerPhoto && (
+                <p className="text-[11px] text-muted-foreground">
+                  Clear the odometer photo below to enable this option.
+                </p>
+              )}
+            </div>
             <Switch
               checked={odometerDamaged}
+              disabled={hasOdometerPhoto}
               onCheckedChange={setOdometerDamaged}
               aria-label="Odometer damaged"
             />
@@ -574,6 +862,11 @@ export function DriverTripLogView({
                 />
               </div>
             </div>
+          ) : stopsTotalKm > 0 ? (
+            <div className="p-3 rounded-lg border border-border bg-muted/20 text-xs text-muted-foreground">
+              Using total distance from your itinerary stops above:{" "}
+              <strong className="font-mono text-foreground">{stopsTotalKm} km</strong>.
+            </div>
           ) : (
             <div className="space-y-1.5">
               <label htmlFor="est-km" className="block text-xs font-bold text-foreground">
@@ -585,7 +878,7 @@ export function DriverTripLogView({
                 min={0}
                 value={estimatedDistanceKm}
                 onChange={(e) => setEstimatedDistanceKm(e.target.value)}
-                placeholder="Estimated km from itinerary"
+                placeholder="Enter estimated km or log stops above"
                 className="h-10 text-xs font-mono"
               />
             </div>
@@ -612,12 +905,14 @@ export function DriverTripLogView({
               setOdometerPhotoUrl(meta.url);
               setOdometerPhotoName(meta.filename);
               setOfflineOdometerDataUrl(null);
+              setOdometerDamaged(false);
             }}
             onOfflineCaptured={(meta) => {
               setOfflineOdometerDataUrl(meta.dataUrl);
               setOdometerPhotoName(meta.filename);
               setOdometerPhotoFileId(null);
               setOdometerPhotoUrl(null);
+              setOdometerDamaged(false);
             }}
             onClear={() => {
               setOdometerPhotoFileId(null);
@@ -627,73 +922,6 @@ export function DriverTripLogView({
             }}
           />
         </div>
-      </section>
-
-      {/* 2. Field Itinerary Stops Traveled */}
-      <section className="rounded-xl border border-border bg-card shadow-xs overflow-hidden">
-        <div className="px-4 sm:px-6 py-4 border-b border-border flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <MapPin className="size-4 text-primary" />
-            <h2 className="text-sm font-bold text-foreground">
-              2. Field Itinerary Stops ({stops.length})
-            </h2>
-          </div>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => setStopModalOpen(true)}
-            className="h-9 px-3 text-xs font-semibold gap-1.5 cursor-pointer"
-          >
-            <Plus className="size-3.5 text-primary" />
-            <span>Add Stop</span>
-          </Button>
-        </div>
-
-        {stops.length === 0 ? (
-          <div className="p-5 text-center text-xs text-muted-foreground space-y-2">
-            <p>No itinerary stops logged yet.</p>
-            <p>Tap <strong>Add Stop</strong> to record departure, arrival, and field stops.</p>
-          </div>
-        ) : (
-          <div className="divide-y divide-border text-xs">
-            {stops.map((stop, idx) => (
-              <div
-                key={`${stop.toPlace}-${idx}`}
-                className="px-4 sm:px-6 py-3 flex items-start justify-between gap-3"
-              >
-                <div className="min-w-0 flex-1 space-y-0.5">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-bold text-primary">Leg {idx + 1}</span>
-                    {stop.stopCategory && (
-                      <span className="px-2 py-0.5 rounded-full bg-muted text-muted-foreground text-[10px] font-semibold">
-                        {stop.stopCategory}
-                      </span>
-                    )}
-                  </div>
-                  <p className="font-semibold text-foreground">
-                    {stop.fromPlace} &rarr; {stop.toPlace}
-                  </p>
-                  <p className="text-[11px] text-muted-foreground">
-                    {stop.departureTime || "—"} to {stop.arrivalTime || "—"} &bull;{" "}
-                    {stop.kmsTravelled} km{stop.purpose ? ` • ${stop.purpose}` : ""}
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  aria-label={`Remove leg ${idx + 1}`}
-                  onClick={() =>
-                    setStops((prev) => prev.filter((_, itemIdx) => itemIdx !== idx))
-                  }
-                  className="size-8 rounded-lg text-muted-foreground hover:text-rose-600 hover:bg-rose-500/10 inline-flex items-center justify-center shrink-0 cursor-pointer"
-                >
-                  <Trash className="size-4" />
-                </button>
-              </div>
-            ))}
-          </div>
-        )}
       </section>
 
       {/* 3. Fuel and Receipt */}
@@ -800,20 +1028,13 @@ export function DriverTripLogView({
         <div className="divide-y divide-border text-xs">
           {showAddPassenger && (
             <div className="p-4 bg-muted/20 space-y-3">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
                 <Input
                   value={newPassengerName}
                   maxLength={120}
                   onChange={(e) => setNewPassengerName(e.target.value)}
                   placeholder="Passenger full name *"
-                  className="h-10 text-xs bg-card"
-                />
-                <Input
-                  value={newPassengerRole}
-                  maxLength={80}
-                  onChange={(e) => setNewPassengerRole(e.target.value)}
-                  placeholder="Office / Role (optional)"
-                  className="h-10 text-xs bg-card"
+                  className="h-10 text-xs bg-card w-full"
                 />
               </div>
               <div className="flex justify-end gap-2">
@@ -900,7 +1121,7 @@ export function DriverTripLogView({
           maxLength={500}
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
-          placeholder="Record traffic delays, road conditions, or vehicle notes..."
+          placeholder="Add optional trip notes..."
           className="text-xs"
         />
 
@@ -943,12 +1164,52 @@ export function DriverTripLogView({
 
       <DriverStopModal
         open={stopModalOpen}
-        onOpenChange={setStopModalOpen}
+        onOpenChange={(open) => {
+          setStopModalOpen(open);
+          if (!open) {
+            setEditingStopIndex(null);
+            setInsertBetweenIndex(null);
+          }
+        }}
         defaultFromPlace={
           stops[stops.length - 1]?.toPlace || "Provincial Capitol Motorpool, Daet"
         }
         nextOrderIndex={stops.length + 1}
-        onAddStop={(stop) => setStops((prev) => [...prev, stop])}
+        editingStop={editingStopIndex !== null ? stops[editingStopIndex] ?? null : null}
+        insertBetweenStop={
+          insertBetweenIndex !== null ? stops[insertBetweenIndex] ?? null : null
+        }
+        onSaveStop={(stop) => {
+          if (editingStopIndex !== null) {
+            setStops((prev) =>
+              prev.map((item, i) =>
+                i === editingStopIndex ? { ...stop, orderIndex: i + 1 } : item
+              )
+            );
+          } else if (insertBetweenIndex !== null) {
+            setStops((prev) => {
+              const target = prev[insertBetweenIndex];
+              if (!target) return [...prev, { ...stop, orderIndex: prev.length + 1 }];
+              const remainingKm = Math.max(
+                0,
+                Number(((target.kmsTravelled || 0) - (stop.kmsTravelled || 0)).toFixed(1))
+              );
+              const continuationLeg: DriverStopRecord = {
+                ...target,
+                fromPlace: stop.toPlace,
+                departureTime: stop.arrivalTime || target.departureTime,
+                kmsTravelled: remainingKm,
+              };
+              const next = [...prev];
+              next.splice(insertBetweenIndex, 1, stop, continuationLeg);
+              return next.map((item, i) => ({ ...item, orderIndex: i + 1 }));
+            });
+          } else {
+            setStops((prev) => [...prev, { ...stop, orderIndex: prev.length + 1 }]);
+          }
+          setEditingStopIndex(null);
+          setInsertBetweenIndex(null);
+        }}
       />
 
       <DriverSignatureModal

@@ -1,6 +1,7 @@
 import {
   mysqlTable,
   int,
+  double,
   varchar,
   text,
   timestamp,
@@ -81,6 +82,14 @@ export const tripRequests = mysqlTable("trip_requests", {
   borrowedAgreementFileId: int("borrowed_agreement_file_id").references(() => files.id, { onDelete: "set null" }),
   borrowedOrcrFileId: int("borrowed_orcr_file_id").references(() => files.id, { onDelete: "set null" }),
   borrowedDriverLicenseFileId: int("borrowed_driver_license_file_id").references(() => files.id, { onDelete: "set null" }),
+  irpVerificationStatus: mysqlEnum("irp_verification_status", [
+    "pending",
+    "cleared",
+    "rejected",
+  ]),
+  irpVerifiedById: int("irp_verified_by_id").references(() => users.id, { onDelete: "set null" }),
+  irpVerifiedAt: timestamp("irp_verified_at"),
+  irpVerificationRemarks: text("irp_verification_remarks"),
   estimatedFuelLiters: varchar("estimated_fuel_liters", { length: 20 }).default("0.0"),
   fuelType: varchar("fuel_type", { length: 50 }).default("Diesel"),
   isWalkIn: boolean("is_walk_in").notNull().default(false),
@@ -226,7 +235,7 @@ export const itineraryStops = mysqlTable("itinerary_stops", {
   toPlace: varchar("to_place", { length: 255 }).notNull(),
   departureTime: varchar("departure_time", { length: 20 }),
   arrivalTime: varchar("arrival_time", { length: 20 }),
-  kmsTravelled: int("kms_travelled").notNull().default(0),
+  kmsTravelled: double("kms_travelled").notNull().default(0),
   purpose: text("purpose"),
 });
 

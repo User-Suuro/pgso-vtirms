@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { eq, and, or, inArray, sql } from "drizzle-orm";
+import { eq, and, or, ne, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { getSession } from "@/lib/auth";
@@ -16,6 +16,8 @@ import {
 } from "@/schemas/trip-ticket.schema";
 import {
   allocateNextRisSequence,
+  buildManilaDateTimeMs,
+  doManilaTimeWindowsOverlap,
   parseTripDateTime,
   toISODateOnly,
 } from "./trip-ticket.helpers";
@@ -112,6 +114,20 @@ export async function dispatchTripTicketAction(input: DispatchTripTicketInput) {
 
   const isExternalBorrowed =
     request.requestType === "borrowed_unit" && Boolean(request.borrowedPlateNo);
+
+  if (
+    request.requestType === "borrowed_unit" &&
+    !request.isEmergency &&
+    request.irpVerificationStatus !== "cleared"
+  ) {
+    return {
+      success: false,
+      error:
+        request.irpVerificationStatus === "rejected"
+          ? "Rejected by IRP: This borrowed vehicle failed IRP compliance verification and cannot be dispatched."
+          : "IRP Compliance Clearance Required: Borrowed vehicle OR/CR and documents must be verified and cleared by IRP before dispatch.",
+    };
+  }
 
   let selectedVehicleId: number | null =
     data.vehicleId && data.vehicleId > 0 ? data.vehicleId : null;
@@ -425,12 +441,13 @@ export async function dispatchTripTicketAction(input: DispatchTripTicketInput) {
     }
   }
 
-  // Calculate net fuel from RO's approved request estimate (read-only for PGSO)
-  const allocatedStr = request.estimatedFuelLiters || data.allocatedLiters || "0.0";
-  const deductionStr = data.tankDeductionLiters || "0.0";
+  // RO inputs the fuel amount on the request; Sir Victor only numbers and issues the RIS
+  const roFuel = (request.estimatedFuelLiters || "").trim();
+  const allocatedStr =
+    (roFuel && parseFloat(roFuel) > 0 ? roFuel : data.allocatedLiters) || "0.0";
+  const deductionStr = "0.0";
   const allocated = parseFloat(allocatedStr) || 0;
-  const deduction = parseFloat(deductionStr) || 0;
-  const netLiters = Math.max(0, allocated - deduction).toFixed(1);
+  const netLiters = Math.max(0, allocated).toFixed(1);
   const initialTicketStatus = request.isEmergency ? "in_transit" : "scheduled";
   const normalizedTicketNo = data.tripTicketNumber.trim().toUpperCase();
 
@@ -484,22 +501,26 @@ export async function dispatchTripTicketAction(input: DispatchTripTicketInput) {
     ttId = (ttResult as unknown as { insertId: number }).insertId;
   }
 
-  // Allocate unique sequential PGSO RIS control number (RIS-YYYY-0001)
-  const nextSeq = await allocateNextRisSequence();
-  const risYear = new Date().getFullYear();
-  const risNumber = `RIS-${risYear}-${String(nextSeq).padStart(4, "0")}`;
-  await db.insert(schema.risIssuances).values({
-    risSequenceNo: nextSeq,
-    risNumber,
-    tripTicketId: ttId,
-    issuedByUserId: session.id,
-    fuelType: request.fuelType || data.fuelType,
-    allocatedLiters: allocatedStr,
-    depotSource: data.depotSource,
-    tankDeductionLiters: deductionStr,
-    netIssuedLiters: netLiters,
-    remarks: data.remarks || null,
-  });
+  // Allocate unique sequential PGSO RIS control number only when fuel > 0 L is requested
+  const isNoRisTrip = allocated <= 0;
+  let risNumber = "";
+  if (!isNoRisTrip) {
+    const nextSeq = await allocateNextRisSequence();
+    const risYear = new Date().getFullYear();
+    risNumber = `RIS-${risYear}-${String(nextSeq).padStart(4, "0")}`;
+    await db.insert(schema.risIssuances).values({
+      risSequenceNo: nextSeq,
+      risNumber,
+      tripTicketId: ttId,
+      issuedByUserId: session.id,
+      fuelType: request.fuelType || data.fuelType,
+      allocatedLiters: allocatedStr,
+      depotSource: data.depotSource,
+      tankDeductionLiters: deductionStr,
+      netIssuedLiters: netLiters,
+      remarks: data.remarks || null,
+    });
+  }
 
   // Link any initial itinerary stops for this request to the new trip ticket ID
   await db
@@ -559,8 +580,10 @@ export async function dispatchTripTicketAction(input: DispatchTripTicketInput) {
     actionType: "dispatched",
     actorName: session.fullName,
     actorRole: "PGSO TTP",
-    summary: "Trip Ticket & RIS Issued",
-    note: `${data.tripTicketNumber} • ${risNumber} (${netLiters} L ${data.fuelType})`,
+    summary: isNoRisTrip ? "Trip Ticket Issued (No RIS)" : "Trip Ticket & RIS Issued",
+    note: isNoRisTrip
+      ? `${data.tripTicketNumber} • Trip Ticket Only (uses tank balance)`
+      : `${data.tripTicketNumber} • ${risNumber} (${netLiters} L ${data.fuelType})`,
   });
 
   revalidatePath("/trip-tickets");
@@ -577,7 +600,9 @@ export async function dispatchTripTicketAction(input: DispatchTripTicketInput) {
     success: true,
     tripTicketNumber: data.tripTicketNumber,
     risNumber,
-    message: `Trip Ticket ${data.tripTicketNumber} issued with ${netLiters} L ${data.fuelType} (${risNumber}).`,
+    message: isNoRisTrip
+      ? `Trip Ticket ${data.tripTicketNumber} issued (No RIS needed — uses tank balance).`
+      : `Trip Ticket ${data.tripTicketNumber} issued with ${netLiters} L ${data.fuelType} (${risNumber}).`,
   };
 }
 
@@ -726,6 +751,79 @@ export async function rescheduleTripTicketAction(input: RescheduleTripTicketInpu
       success: false as const,
       error: "Only scheduled or active Trip Tickets can be rescheduled.",
     };
+  }
+
+  // Overlap check: prevent double-booking the assigned vehicle or driver(s) on the new schedule
+  const newStartMs = buildManilaDateTimeMs(data.departureDate, data.departureTime, "08:00");
+  const newEndMs = buildManilaDateTimeMs(data.returnDate, data.returnTime, "17:00");
+  if (newStartMs !== null && newEndMs !== null && newEndMs < newStartMs) {
+    return {
+      success: false as const,
+      error: "Return date/time must be after the departure date/time.",
+    };
+  }
+
+  const targetDriverIds = new Set(
+    [tt.driverId, tt.relayDriverId].filter((id): id is number => typeof id === "number" && id > 0)
+  );
+
+  if (tt.vehicleId || targetDriverIds.size > 0) {
+    const otherActive = await db
+      .select({
+        otherTt: schema.tripTickets,
+        otherReq: schema.tripRequests,
+      })
+      .from(schema.tripTickets)
+      .leftJoin(
+        schema.tripRequests,
+        eq(schema.tripTickets.tripRequestId, schema.tripRequests.id)
+      )
+      .where(
+        and(
+          ne(schema.tripTickets.id, tt.id),
+          inArray(schema.tripTickets.status, ["scheduled", "in_transit"])
+        )
+      );
+
+    for (const { otherTt, otherReq } of otherActive) {
+      const otherDepDate = otherTt.departureDateTime
+        ? toISODateOnly(otherTt.departureDateTime)
+        : toISODateOnly(otherReq?.departureDate);
+      const otherRetDate = otherTt.returnDateTime
+        ? toISODateOnly(otherTt.returnDateTime)
+        : toISODateOnly(otherReq?.returnDate) || otherDepDate;
+      const otherStartMs = otherTt.departureDateTime
+        ? new Date(otherTt.departureDateTime).getTime()
+        : buildManilaDateTimeMs(otherDepDate, otherReq?.departureTime, "08:00");
+      const otherEndMs = otherTt.returnDateTime
+        ? new Date(otherTt.returnDateTime).getTime()
+        : buildManilaDateTimeMs(otherRetDate, otherReq?.returnTime, "17:00");
+
+      const overlaps = doManilaTimeWindowsOverlap(
+        newStartMs,
+        newEndMs,
+        otherStartMs,
+        otherEndMs
+      );
+      if (!overlaps) continue;
+
+      if (tt.vehicleId && otherTt.vehicleId === tt.vehicleId) {
+        return {
+          success: false as const,
+          error: `Schedule conflict: this vehicle is already assigned to ${otherTt.tripTicketNumber} (${formatDate(otherDepDate)}). Pick a non-overlapping schedule.`,
+        };
+      }
+
+      const otherDrivers = [otherTt.driverId, otherTt.relayDriverId].filter(
+        (id): id is number => typeof id === "number" && id > 0
+      );
+      if (otherDrivers.some((id) => targetDriverIds.has(id))) {
+        return {
+          success: false as const,
+          error: `Schedule conflict: the assigned driver is already scheduled on ${otherTt.tripTicketNumber} (${formatDate(otherDepDate)}). Pick a non-overlapping schedule.`,
+        };
+      }
+    }
   }
 
   await db

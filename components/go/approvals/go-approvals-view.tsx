@@ -45,6 +45,7 @@ import type {
 interface GoApprovalsViewProps {
   data: GoApprovalsPageData;
   initialCategory?: "all" | GoRequestCategory;
+  initialBucket?: GoBucket;
 }
 
 type GoSortOption = "newest" | "oldest" | "travel_soonest" | "destination_az";
@@ -59,9 +60,10 @@ const GO_SORT_ITEMS: { value: GoSortOption; label: string }[] = [
 export function GoApprovalsView({
   data,
   initialCategory = "all",
+  initialBucket = "pending",
 }: GoApprovalsViewProps) {
   const router = useRouter();
-  const [activeBucket, setActiveBucket] = useState<GoBucket>("pending");
+  const [activeBucket, setActiveBucket] = useState<GoBucket>(initialBucket);
   const [categoryFilter, setCategoryFilter] = useState<"all" | GoRequestCategory>(
     initialCategory
   );
@@ -184,7 +186,7 @@ export function GoApprovalsView({
     },
     {
       id: "requestingOffice",
-      header: "Office / Civilian Applicant",
+      header: "Requesting Office",
       accessorKey: "requestingOffice",
       sortable: true,
       cell: (item) => (
@@ -280,10 +282,10 @@ export function GoApprovalsView({
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="space-y-1 min-w-0 max-w-2xl">
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
-            Executive Sign-Off &amp; Civilian Memos
+            Executive Sign-Off
           </h1>
           <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-            Review Digital RIS approvals and verify Governor&apos;s Office endorsement memos for Civilian Lending requests.
+            Review and digitally sign travel requests and fuel vouchers (RIS).
           </p>
         </div>
 
@@ -335,9 +337,7 @@ export function GoApprovalsView({
             {[
               { key: "all" as const, label: "All Types" },
               { key: "ris" as const, label: "Digital RIS" },
-              { key: "civilian" as const, label: "Civilian Memos" },
               { key: "paper" as const, label: "Paper Routing" },
-              { key: "out_of_province" as const, label: "Out-of-Province" },
             ].map((cat) => (
               <button
                 key={cat.key}
@@ -413,7 +413,7 @@ export function GoApprovalsView({
           rowActionTitle={(item) => item.identifier}
           rowActionSubtitle={(item) => `${item.requestingOffice} • ${item.departureDateLabel}`}
           emptyMessage="No executive items match this filter"
-          emptySubMessage="Switch tabs or category chips above to inspect signed history or civilian memos."
+          emptySubMessage="Switch tabs or category chips above to inspect signed or returned requests."
         />
       </div>
 

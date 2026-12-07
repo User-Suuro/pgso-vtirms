@@ -101,6 +101,9 @@ export function Step1TravelOrder({
   const borrowedArray = useFieldArray({ control, name: "borrowedUnits" });
 
   const documentType = watch("documentType") || "travel_order";
+  const [selectedDocTypes, setSelectedDocTypes] = useState<
+    ("travel_order" | "project_proposal" | "request_letter")[]
+  >([documentType]);
   const isEmergency = watch("isEmergency");
   const departureDate = watch("departureDate");
   const returnTimeUponCompletion = watch("returnTimeUponCompletion");
@@ -216,22 +219,33 @@ export function Step1TravelOrder({
           </div>
         )}
 
-        {/* Document Type Radio Buttons */}
+        {/* Document Type Multi-Select Checkboxes */}
         <div className="space-y-2">
           <FormLabel className="text-xs font-semibold text-foreground">
-            Supporting Document Type <span className="text-destructive">*</span>
+            Supporting Document Type(s) <span className="text-destructive">*</span>
           </FormLabel>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             {DOCUMENT_TYPES.map((dt) => {
-              const active = documentType === dt.value;
+              const active = selectedDocTypes.includes(dt.value);
               return (
                 <button
                   key={dt.value}
                   type="button"
-                  role="radio"
+                  role="checkbox"
                   aria-checked={active}
                   disabled={isSameToLocked}
-                  onClick={() => setValue("documentType", dt.value)}
+                  onClick={() => {
+                    const next = active
+                      ? selectedDocTypes.length > 1
+                        ? selectedDocTypes.filter((v) => v !== dt.value)
+                        : selectedDocTypes
+                      : [...selectedDocTypes, dt.value];
+                    setSelectedDocTypes(next);
+                    const primary = next.includes("travel_order")
+                      ? "travel_order"
+                      : next[0];
+                    setValue("documentType", primary);
+                  }}
                   className={`py-3.5 px-3.5 rounded-lg text-xs font-semibold border transition-all flex items-center gap-2.5 cursor-pointer text-left ${
                     active
                       ? "border-primary bg-primary/10 text-primary"
@@ -239,13 +253,13 @@ export function Step1TravelOrder({
                   } ${isSameToLocked ? "opacity-60 pointer-events-none" : ""}`}
                 >
                   <span
-                    className={`size-4 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors ${
+                    className={`size-4 rounded border-2 flex items-center justify-center shrink-0 transition-colors ${
                       active
-                        ? "border-primary bg-primary"
+                        ? "border-primary bg-primary text-white"
                         : "border-muted-foreground/40 bg-background"
                     }`}
                   >
-                    {active && <span className="size-1.5 rounded-full bg-white" />}
+                    {active && <span className="text-[10px] font-bold leading-none">✓</span>}
                   </span>
                   <span>{dt.label}</span>
                 </button>

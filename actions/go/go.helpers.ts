@@ -188,7 +188,14 @@ export function buildGoQueueRecords(
       requestStatus: req.status,
       ticketStatus: linked?.tt.status || null,
       executiveApprovedAtLabel: req.executiveApprovedAt
-        ? formatDate(req.executiveApprovedAt)
+        ? `${formatDate(req.executiveApprovedAt)} | ${new Date(
+            req.executiveApprovedAt
+          ).toLocaleTimeString("en-US", {
+            hour: "numeric",
+            minute: "2-digit",
+            hour12: true,
+            timeZone: "Asia/Manila",
+          })}`
         : null,
       executiveApprovedByTitle: req.executiveApprovedByTitle || null,
       deficiencyRemarks: req.deficiencyRemarks || null,

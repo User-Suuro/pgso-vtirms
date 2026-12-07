@@ -1,17 +1,27 @@
 "use client";
 
+import { useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import {
+  ArrowUUpLeft,
   Check,
   CheckCircle,
   Eye,
+  FileText,
   Printer,
   ShieldCheck,
   Car,
   User,
+  UploadSimple,
 } from "@phosphor-icons/react/dist/ssr";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { PassengerChips } from "@/components/shared/passenger-chips";
+import { FollowUpToCard } from "@/components/trip-tickets/shared/follow-up-to-card";
+import { TripActivityTimelineCard } from "@/components/trip-tickets/shared/trip-activity-timeline-card";
+import { saveTripTicketDocumentAction } from "@/actions/trip-ticket.actions";
 import { formatDate } from "@/lib/format-date";
 import { getOfficeShortcut } from "@/lib/format-office";
 import type { TripTicketDetailRecord } from "@/types/trip-ticket.types";
@@ -30,14 +40,22 @@ interface LiquidationRightRailProps {
   isOverTank?: boolean;
   stopsCount: number;
   stopsTotalKm: number;
+  areAllStopsComplete?: boolean;
   isOdometerValid: boolean;
   isFuelValid: boolean;
+  hasFuelAmount?: boolean;
   requiresFuelReceipt?: boolean;
   hasFuelReceiptAttachment?: boolean;
   hasPhysicalTicketAttachment: boolean;
   isSignedCopyReceived: boolean;
   needsFollowUpTo: boolean;
+  isRoSubmitted?: boolean;
+  isLiquidationReturned?: boolean;
   isSubmitting: boolean;
+  onOpenDoc: (docKey: "to" | "tt" | "ris" | "odo_photo") => void;
+  onNavigateOut?: (e: React.MouseEvent<HTMLAnchorElement>, targetHref: string) => void;
+  onOpenReturnModal?: () => void;
+  onTtScanUploaded?: (fileId: number) => void;
 }
 
 /**
@@ -57,17 +75,135 @@ export function LiquidationRightRail({
   isOverTank = false,
   stopsCount,
   stopsTotalKm,
+  areAllStopsComplete = true,
   isOdometerValid,
   isFuelValid,
+  hasFuelAmount = true,
   requiresFuelReceipt = false,
   hasFuelReceiptAttachment = false,
   hasPhysicalTicketAttachment,
   isSignedCopyReceived,
   needsFollowUpTo,
+  isRoSubmitted = false,
+  isLiquidationReturned = false,
   isSubmitting,
+  onOpenDoc,
+  onNavigateOut,
+  onOpenReturnModal,
+  onTtScanUploaded,
 }: LiquidationRightRailProps) {
+  const router = useRouter();
+  const ttInputRef = useRef<HTMLInputElement | null>(null);
+  const risInputRef = useRef<HTMLInputElement | null>(null);
+  const [uploadingDoc, setUploadingDoc] = useState<"trip_ticket" | "ris" | null>(null);
   const officeShort = getOfficeShortcut(record.requestingOffice);
   const ticketKey = record.tripTicketNumber || record.businessIdentifier;
+  const hasTtScan =
+    hasPhysicalTicketAttachment ||
+    Boolean(record.documents.tripTicketFileUrl || record.documents.physicalTicketFileUrl);
+  const hasRisScan = Boolean(record.documents.risFileUrl);
+  const hasFuelRis =
+    Boolean(record.ris) &&
+    (parseFloat(record.ris?.netIssuedLiters || record.ris?.allocatedLiters || "0") || 0) > 0;
+
+  const handleUploadScan = async (
+    stage: "trip_ticket" | "ris",
+    file: File | null
+  ) => {
+    if (!file) return;
+    if (file.size > 15 * 1024 * 1024) {
+      toast.error("File Too Large", {
+        description: "Please upload an image or PDF scan smaller than 15 MB.",
+      });
+      return;
+    }
+    const label = stage === "trip_ticket" ? "Signed Trip Ticket" : "Signed RIS";
+    const toastId = toast.loading(`Uploading ${label} scan...`, {
+      description: file.name,
+    });
+    setUploadingDoc(stage);
+    try {
+      const formData = new FormData();
+      formData.append("identifier", ticketKey);
+      formData.append("stage", stage);
+      formData.append("documentFile", file);
+      const res = await saveTripTicketDocumentAction(formData);
+      toast.dismiss(toastId);
+      if (res.success) {
+        if (stage === "trip_ticket" && res.fileId) {
+          onTtScanUploaded?.(res.fileId);
+        }
+        toast.success(`${label} Scan Attached`, {
+          description: `${file.name} is now linked to this trip.`,
+        });
+        router.refresh();
+      } else {
+        toast.error("Upload Failed", {
+          description: res.error || `Could not attach ${label} scan.`,
+        });
+      }
+    } catch (err: unknown) {
+      toast.dismiss(toastId);
+      toast.error("Upload Error", {
+        description: err instanceof Error ? err.message : `Failed to upload ${label} scan.`,
+      });
+    } finally {
+      setUploadingDoc(null);
+      if (stage === "trip_ticket" && ttInputRef.current) ttInputRef.current.value = "";
+      if (stage === "ris" && risInputRef.current) risInputRef.current.value = "";
+    }
+  };
+
+  const scrollAndHighlight = (containerId: string) => {
+    const el = document.getElementById(containerId);
+    if (!el) return;
+    el.scrollIntoView({ behavior: "smooth", block: "center" });
+    el.classList.add("ring-2", "ring-primary", "ring-offset-2", "transition-shadow");
+    setTimeout(() => {
+      el.classList.remove("ring-2", "ring-primary", "ring-offset-2");
+    }, 1200);
+
+    if (containerId === "tt-itinerary-section") {
+      const addLegBtn = document.getElementById("tt-add-leg-btn") as HTMLButtonElement | null;
+      if (addLegBtn) {
+        const applyHoverLook = () => {
+          addLegBtn.style.backgroundColor = "#f1f5f9";
+          addLegBtn.style.borderColor = "#cbd5e1";
+          addLegBtn.style.color = "#0f172a";
+        };
+        const clearHoverLook = () => {
+          addLegBtn.style.backgroundColor = "";
+          addLegBtn.style.borderColor = "";
+          addLegBtn.style.color = "";
+        };
+        // Flash twice with the exact hover color right after the section highlight ends (1200ms)
+        setTimeout(() => {
+          applyHoverLook();
+          setTimeout(() => {
+            clearHoverLook();
+            setTimeout(() => {
+              applyHoverLook();
+              setTimeout(() => {
+                clearHoverLook();
+              }, 350);
+            }, 220);
+          }, 350);
+        }, 1250);
+      }
+    }
+  };
+
+  const handleToCrossCheckClick = () => {
+    if (record.documents.travelOrderFileUrl && !needsFollowUpTo) {
+      onOpenDoc("to");
+      return;
+    }
+    if (needsFollowUpTo) {
+      scrollAndHighlight("follow-up-to-card");
+      return;
+    }
+    onOpenDoc("to");
+  };
 
   const checklistItems = [
     ...(record.isEmergency
@@ -75,23 +211,40 @@ export function LiquidationRightRail({
           {
             id: "chk-follow-to",
             done: !needsFollowUpTo,
-            title: "Follow-Up Travel Order Recorded",
+            title: "Follow-Up Travel Order",
             sub: needsFollowUpTo
-              ? "Record signed Follow-Up TO above before closing"
+              ? portalMode === "ro"
+                ? "Due within 1 working day (PGSO needs this to close)"
+                : "Record signed Follow-Up TO below before closing"
               : `${record.travelOrderNo} verified`,
-            badge: needsFollowUpTo ? "REQUIRED" : "VERIFIED",
+            badge: needsFollowUpTo
+              ? portalMode === "ro"
+                ? "PENDING"
+                : "REQUIRED"
+              : "VERIFIED",
+            targetId: "follow-up-to-card",
+            focusId: "followup-to-issuance-date",
           },
         ]
       : []),
     {
       id: "chk-stops",
-      done: stopsCount > 0,
+      done: stopsCount > 0 && areAllStopsComplete,
       title: "Itinerary Waypoint Legs",
       sub:
-        stopsCount > 0
-          ? `${stopsCount} leg${stopsCount === 1 ? "" : "s"} • ${stopsTotalKm} km total`
-          : "Add at least 1 waypoint leg in Section 2",
-      badge: stopsCount > 0 ? "LOGGED" : "OPTIONAL",
+        stopsCount === 0
+          ? "Add at least 1 waypoint leg in Digital TT"
+          : !areAllStopsComplete
+            ? "Fill in both From and To locations for every leg"
+            : `${stopsCount} leg${stopsCount === 1 ? "" : "s"} • ${stopsTotalKm} km total`,
+      badge:
+        stopsCount === 0
+          ? "REQUIRED"
+          : !areAllStopsComplete
+            ? "INCOMPLETE"
+            : "LOGGED",
+      targetId: "tt-itinerary-section",
+      focusId: "tt-itinerary-first-input",
     },
     {
       id: "chk-odo",
@@ -99,56 +252,82 @@ export function LiquidationRightRail({
       title: "Odometer & Distance Validated",
       sub: isOdometerValid
         ? `${totalDistance.toLocaleString()} km logged`
-        : "Check odometer readings or discrepancy remarks in Section 3",
+        : "Check odometer readings or enter broken odometer remarks in Digital TT",
       badge: isOdometerValid ? "READY" : "CHECK",
+      targetId: "tt-odometer-section",
+      focusId: "tt-ending-odometer-input",
     },
-    {
-      id: "chk-fuel",
-      done: isFuelValid && !isOverTank && (!requiresFuelReceipt || hasFuelReceiptAttachment),
-      title: "Actual Fuel & Receipt Encoded",
-      sub: isOverTank
-        ? "Consumed liters exceed available fuel in tank"
-        : requiresFuelReceipt && !hasFuelReceiptAttachment
-          ? "Attach Fuel Receipt Photo in Section 4"
-          : isFuelValid
-            ? `${actualConsumed.toFixed(1)} L used • ${(typeof endingTankBalance === "number" ? endingTankBalance : Math.max(0, Number(calculatedCredit))).toFixed(1)} L tank bal.`
-            : "Enter actual liters consumed in Section 4",
-      badge: isOverTank
-        ? "OVER TANK"
-        : requiresFuelReceipt && !hasFuelReceiptAttachment
-          ? "RECEIPT REQ."
-          : isFuelValid
-            ? "READY"
-            : "REQUIRED",
-    },
+    ...(hasFuelRis
+      ? [
+          {
+            id: "chk-fuel",
+            done: isFuelValid && !isOverTank && (!requiresFuelReceipt || hasFuelReceiptAttachment),
+            title: "Actual Fuel & Receipt Encoded",
+            sub: isOverTank
+              ? "Consumed liters exceed available fuel in tank — edit in Digital TT"
+              : requiresFuelReceipt && !hasFuelAmount
+                ? "Enter Fuel Amount Paid in Digital TT above (from receipt)"
+                : requiresFuelReceipt && !hasFuelReceiptAttachment
+                  ? "Attach Fuel Receipt Photo in Fuel and Receipt"
+                  : !isFuelValid
+                    ? "Enter Fuel Consumed, Station & OR # (or mark receipt lost)"
+                    : `${actualConsumed.toFixed(1)} L used • ${(typeof endingTankBalance === "number" ? endingTankBalance : Math.max(0, Number(calculatedCredit))).toFixed(1)} L tank bal.`,
+            badge: isOverTank
+              ? "OVER TANK"
+              : requiresFuelReceipt && !hasFuelAmount
+                ? "AMOUNT REQ."
+                : requiresFuelReceipt && !hasFuelReceiptAttachment
+                  ? "RECEIPT REQ."
+                  : isFuelValid
+                    ? "READY"
+                    : "REQUIRED",
+            targetId: "fuel-receipt-section",
+            focusId: undefined,
+          },
+        ]
+      : []),
     {
       id: "chk-physical",
-      done:
-        portalMode === "ro"
-          ? hasPhysicalTicketAttachment
-          : !isSignedCopyReceived || hasPhysicalTicketAttachment,
+      done: portalMode === "ro" ? hasTtScan : !isSignedCopyReceived || hasTtScan,
       title: "Signed Physical Trip Ticket",
       sub:
         portalMode === "ro"
-          ? hasPhysicalTicketAttachment
+          ? hasTtScan
             ? "Scan attached — PGSO receives copy automatically"
-            : "Attach photo/scan of signed TT in Section 6"
+            : "Attach photo/scan of signed TT above"
           : isSignedCopyReceived
-            ? hasPhysicalTicketAttachment
+            ? hasTtScan
               ? "Signed scan attached and verified"
-              : "Attach signed TT scan in Section 6 (required when toggled on)"
-            : "Optional (toggle on in Section 6 to attach scan)",
+              : "Attach signed TT scan above"
+            : "Optional",
       badge:
         portalMode === "ro"
-          ? hasPhysicalTicketAttachment
+          ? hasTtScan
             ? "ATTACHED"
             : "REQUIRED"
           : isSignedCopyReceived
-            ? hasPhysicalTicketAttachment
+            ? hasTtScan
               ? "ATTACHED"
               : "REQUIRED"
             : "OPTIONAL",
+      targetId: "cross-check-tt-scan",
+      focusId: undefined,
     },
+    ...(portalMode === "ro" && hasFuelRis
+      ? [
+          {
+            id: "chk-ris-scan",
+            done: hasRisScan,
+            title: "Signed Physical RIS",
+            sub: hasRisScan
+              ? "RIS scan attached for PGSO verification"
+              : "Attach photo/scan of signed RIS above",
+            badge: hasRisScan ? "ATTACHED" : "REQUIRED",
+            targetId: "cross-check-ris-scan",
+            focusId: undefined,
+          },
+        ]
+      : []),
   ];
 
   const completedChecklist = checklistItems.filter((item) => item.done).length;
@@ -171,9 +350,13 @@ export function LiquidationRightRail({
             </h2>
             <p className="text-xs text-muted-foreground mt-0.5">
               {portalMode === "ro"
-                ? "Record arrival, fuel consumed & driver rating"
+                ? hasFuelRis
+                  ? "Record arrival, fuel consumed & driver rating"
+                  : "Record arrival, odometer & driver rating"
                 : isSinglePass
-                  ? "Mark returned, reconcile fuel & close record"
+                  ? hasFuelRis
+                    ? "Mark returned, reconcile fuel & close record"
+                    : "Mark returned, verify odometer & close record"
                   : "Verify reconciliation requirements & close record"}
             </p>
           </div>
@@ -189,42 +372,150 @@ export function LiquidationRightRail({
         </div>
 
         <div className="p-5 sm:p-6 space-y-4">
-          {/* Compact Totals Strip */}
-          <div className="grid grid-cols-3 gap-2 text-center">
-            <div className="p-2 rounded-lg border border-border bg-muted/20">
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground block">
-                Distance
-              </span>
-              <span className="text-xs font-mono font-bold text-foreground">
-                {totalDistance.toLocaleString()} km
-              </span>
+          {/* Physical Documents Cross-Check (TO, TT, RIS) */}
+          <div className="space-y-2">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+              Physical Documents Cross-Check
+            </p>
+            <div className={`grid gap-2 ${hasFuelRis ? "grid-cols-3" : "grid-cols-2"}`}>
+              <button
+                type="button"
+                onClick={handleToCrossCheckClick}
+                className="p-2 rounded-lg border border-border bg-muted/20 hover:bg-muted/40 text-left transition-colors cursor-pointer"
+              >
+                <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground block">
+                  TO Scan
+                </span>
+                <span className="text-xs font-semibold text-primary inline-flex items-center gap-1 mt-0.5">
+                  <Eye className="size-3.5 shrink-0" />
+                  <span>
+                    {record.documents.travelOrderFileUrl
+                      ? "View"
+                      : needsFollowUpTo
+                        ? "Add"
+                        : "None"}
+                  </span>
+                </span>
+              </button>
+
+              <div
+                id="cross-check-tt-scan"
+                className="p-2 rounded-lg border border-border bg-muted/20 text-left transition-shadow"
+              >
+                <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground block">
+                  TT Scan
+                </span>
+                <div className="flex items-center justify-between gap-1 mt-0.5">
+                  <button
+                    type="button"
+                    onClick={() => onOpenDoc("tt")}
+                    className="text-xs font-semibold text-primary inline-flex items-center gap-1 cursor-pointer hover:underline"
+                  >
+                    <Eye className="size-3.5 shrink-0" />
+                    <span>{hasTtScan ? "View" : "None"}</span>
+                  </button>
+                  <input
+                    ref={ttInputRef}
+                    type="file"
+                    accept="image/*,.pdf"
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0] || null;
+                      void handleUploadScan("trip_ticket", file);
+                    }}
+                  />
+                  {record.ticketStatus !== "liquidated_closed" && !isRoSubmitted && (
+                    <button
+                      type="button"
+                      disabled={uploadingDoc === "trip_ticket"}
+                      onClick={() => ttInputRef.current?.click()}
+                      title={hasTtScan ? "Replace TT scan" : "Attach TT scan"}
+                      className="text-[10px] font-semibold text-amber-700 hover:underline cursor-pointer inline-flex items-center gap-0.5"
+                    >
+                      <UploadSimple className="size-3" />
+                      <span>
+                        {uploadingDoc === "trip_ticket"
+                          ? "..."
+                          : hasTtScan
+                            ? "Edit"
+                            : "Add"}
+                      </span>
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {hasFuelRis && (
+                <div
+                  id="cross-check-ris-scan"
+                  className="p-2 rounded-lg border border-border bg-muted/20 text-left transition-shadow"
+                >
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground block">
+                    RIS Scan
+                  </span>
+                  <div className="flex items-center justify-between gap-1 mt-0.5">
+                    <button
+                      type="button"
+                      onClick={() => onOpenDoc("ris")}
+                      className="text-xs font-semibold text-primary inline-flex items-center gap-1 cursor-pointer hover:underline"
+                    >
+                      <Eye className="size-3.5 shrink-0" />
+                      <span>{hasRisScan ? "View" : "None"}</span>
+                    </button>
+                    <input
+                      ref={risInputRef}
+                      type="file"
+                      accept="image/*,.pdf"
+                      className="hidden"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0] || null;
+                        void handleUploadScan("ris", file);
+                      }}
+                    />
+                    {record.ticketStatus !== "liquidated_closed" && !isRoSubmitted && (
+                      <button
+                        type="button"
+                        disabled={uploadingDoc === "ris"}
+                        onClick={() => risInputRef.current?.click()}
+                        title={hasRisScan ? "Replace RIS scan" : "Attach RIS scan"}
+                        className="text-[10px] font-semibold text-amber-700 hover:underline cursor-pointer inline-flex items-center gap-0.5"
+                      >
+                        <UploadSimple className="size-3" />
+                        <span>
+                          {uploadingDoc === "ris" ? "..." : hasRisScan ? "Edit" : "Add"}
+                        </span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
-            <div className="p-2 rounded-lg border border-border bg-muted/20">
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground block">
-                Fuel Used
-              </span>
-              <span className="text-xs font-mono font-bold text-foreground">
-                {actualConsumed > 0 ? `${actualConsumed.toFixed(1)} L` : "—"}
-              </span>
-            </div>
-            <div className="p-2 rounded-lg border border-emerald-500/25 bg-emerald-500/10">
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-300 block">
-                {typeof endingTankBalance === "number" ? "Tank Bal." : "Tank Credit"}
-              </span>
-              <span className="text-xs font-mono font-bold text-emerald-700 dark:text-emerald-300">
-                {typeof endingTankBalance === "number"
-                  ? `${endingTankBalance.toFixed(1)} L`
-                  : `+${calculatedCredit} L`}
-              </span>
-            </div>
+
+            {record.driverFieldLog?.odometerPhotoUrl && (
+              <button
+                type="button"
+                onClick={() => onOpenDoc("odo_photo")}
+                className="w-full p-2.5 rounded-lg border border-border bg-muted/20 hover:bg-muted/40 flex items-center justify-between gap-2 text-left transition-colors cursor-pointer"
+              >
+                <span className="text-[11px] font-semibold text-foreground">
+                  Driver Return Odometer Photo
+                </span>
+                <span className="text-xs font-semibold text-primary inline-flex items-center gap-1 shrink-0">
+                  <Eye className="size-3.5" />
+                  <span>View Photo</span>
+                </span>
+              </button>
+            )}
           </div>
 
-          {/* Live Checklist Rows */}
+          {/* Live Checklist Rows (clickable to jump & highlight) */}
           <div className="space-y-2 text-xs">
             {checklistItems.map((chk) => (
-              <div
+              <button
                 key={chk.id}
-                className={`p-2.5 rounded-lg border flex items-start justify-between gap-2 ${
+                type="button"
+                onClick={() => scrollAndHighlight(chk.targetId)}
+                className={`w-full text-left p-2.5 rounded-lg border flex items-start justify-between gap-2 cursor-pointer transition-colors hover:border-primary/50 ${
                   chk.done
                     ? "border-emerald-500/30 bg-emerald-500/10"
                     : "border-border bg-muted/20"
@@ -256,56 +547,91 @@ export function LiquidationRightRail({
                 >
                   {chk.badge}
                 </span>
-              </div>
+              </button>
             ))}
           </div>
 
           {/* Primary & Utility Action Buttons */}
           <div className="pt-4 border-t border-border space-y-2.5">
-            <Button
-              type="submit"
-              disabled={
-                isSubmitting ||
-                needsFollowUpTo ||
-                isOverTank ||
-                (requiresFuelReceipt && !hasFuelReceiptAttachment) ||
-                (portalMode !== "ro" &&
-                  isSignedCopyReceived &&
-                  !hasPhysicalTicketAttachment)
-              }
-              className="w-full h-10 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-xs gap-2 cursor-pointer shadow-xs disabled:opacity-50"
-            >
-              <CheckCircle className="size-4" />
-              <span>
-                {needsFollowUpTo
-                  ? "Follow-Up Travel Order Required"
-                  : isOverTank
-                    ? "Consumed Exceeds Total in Tank"
-                    : requiresFuelReceipt && !hasFuelReceiptAttachment
-                      ? "Attach Fuel Receipt Required"
-                      : portalMode !== "ro" &&
-                          isSignedCopyReceived &&
-                          !hasPhysicalTicketAttachment
-                        ? "Attach Signed TT Scan Required"
-                        : isSubmitting
-                          ? portalMode === "ro"
-                            ? "Submitting to PGSO..."
-                            : isSinglePass
-                              ? "Closing Trip..."
-                              : "Finalizing Audit..."
-                          : portalMode === "ro"
-                            ? record.ticketStatus === "in_transit" ||
-                              record.ticketStatus === "scheduled"
-                              ? "Mark Returned & Submit to PGSO"
-                              : "Submit Liquidation & Rating to PGSO"
-                            : isSinglePass
-                              ? record.ticketStatus === "in_transit" ||
-                                record.ticketStatus === "scheduled"
-                                ? "Mark Returned & Close Trip"
-                                : "Save Liquidation & Close Trip"
-                              : "Approve Liquidation & Close Audit"}
-              </span>
-            </Button>
+            {record.ticketStatus === "liquidated_closed" ? (
+              <div className="w-full h-10 px-3 rounded-lg bg-card border border-border text-foreground font-semibold text-xs flex items-center justify-center gap-2">
+                <CheckCircle className="size-4 shrink-0 text-emerald-600" weight="fill" />
+                <span>Liquidation Closed &amp; Archived</span>
+              </div>
+            ) : isRoSubmitted ? (
+              <div className="w-full h-10 px-3 rounded-lg bg-card border border-border text-foreground font-semibold text-xs flex items-center justify-center gap-2">
+                <CheckCircle className="size-4 shrink-0 text-emerald-600" weight="fill" />
+                <span>Submitted to PGSO — Pending COA Audit</span>
+              </div>
+            ) : portalMode === "ttp" && isLiquidationReturned ? (
+              <div className="w-full h-10 px-3 rounded-lg bg-card border border-amber-500/30 text-foreground font-semibold text-xs flex items-center justify-center gap-2">
+                <ArrowUUpLeft className="size-4 shrink-0 text-amber-600" />
+                <span>Returned to RO — Awaiting Resubmission</span>
+              </div>
+            ) : (
+              <>
+                <Button
+                  type="submit"
+                  disabled={
+                    isSubmitting ||
+                    (portalMode !== "ro" && needsFollowUpTo) ||
+                    isOverTank ||
+                    (requiresFuelReceipt && !hasFuelReceiptAttachment) ||
+                    (portalMode === "ro" && (!hasTtScan || (hasFuelRis && !hasRisScan)))
+                  }
+                  className="w-full h-10 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-xs gap-2 cursor-pointer shadow-xs disabled:opacity-50"
+                >
+                  <CheckCircle className="size-4" />
+                  <span>
+                    {portalMode !== "ro" && needsFollowUpTo
+                      ? "Follow-Up Travel Order Required"
+                      : isOverTank
+                        ? "Consumed Exceeds Total in Tank"
+                        : requiresFuelReceipt && !hasFuelReceiptAttachment
+                          ? "Attach Fuel Receipt Required"
+                          : portalMode === "ro" && !hasTtScan
+                            ? "Attach Signed TT Scan Required"
+                            : portalMode === "ro" && hasFuelRis && !hasRisScan
+                              ? "Attach Signed RIS Scan Required"
+                            : isSubmitting
+                              ? portalMode === "ro"
+                                ? "Submitting to PGSO..."
+                                : isSinglePass
+                                  ? "Closing Trip..."
+                                  : "Finalizing Audit..."
+                              : portalMode === "ro"
+                                ? isLiquidationReturned
+                                  ? "Resubmit Revised Liquidation to PGSO"
+                                  : record.ticketStatus === "in_transit" ||
+                                      record.ticketStatus === "scheduled"
+                                    ? "Mark Returned & Submit to PGSO"
+                                    : "Submit Liquidation & Rating to PGSO"
+                                : isSinglePass
+                                  ? record.ticketStatus === "in_transit" ||
+                                    record.ticketStatus === "scheduled"
+                                    ? "Mark Returned & Close Trip"
+                                    : "Save Liquidation & Close Trip"
+                                  : "Approve Liquidation & Close Audit"}
+                  </span>
+                </Button>
+
+                {portalMode === "ttp" &&
+                  !isSinglePass &&
+                  Boolean(record.liquidation) &&
+                  onOpenReturnModal && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={isSubmitting}
+                      onClick={onOpenReturnModal}
+                      className="w-full h-9 text-xs font-semibold text-destructive border-destructive/30 hover:bg-destructive/10 hover:text-destructive gap-2 cursor-pointer"
+                    >
+                      <ArrowUUpLeft className="size-4 shrink-0" />
+                      <span>Return to RO for Revision</span>
+                    </Button>
+                  )}
+              </>
+            )}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <Link
@@ -313,10 +639,11 @@ export function LiquidationRightRail({
                 className="h-9 px-3 rounded-lg border border-border bg-card hover:bg-muted text-foreground font-semibold text-xs inline-flex items-center justify-center gap-1.5 transition-colors"
               >
                 <Printer className="size-3.5 text-primary shrink-0" />
-                <span>Print TT &amp; RIS</span>
+                <span>{hasFuelRis ? "Print TT & RIS" : "Print Trip Ticket"}</span>
               </Link>
               <Link
                 href={detailHref}
+                onClick={(e) => onNavigateOut?.(e, detailHref)}
                 className="h-9 px-3 rounded-lg border border-border bg-card hover:bg-muted text-foreground font-semibold text-xs inline-flex items-center justify-center gap-1.5 transition-colors"
               >
                 <Eye className="size-3.5 text-muted-foreground shrink-0" />
@@ -326,6 +653,7 @@ export function LiquidationRightRail({
 
             <Link
               href={listHref}
+              onClick={(e) => onNavigateOut?.(e, listHref)}
               className="block text-center text-xs text-muted-foreground hover:text-foreground transition-colors pt-1"
             >
               Cancel and Return to {portalMode === "ro" ? "My Requests" : "Trip Tickets Queue"}
@@ -334,16 +662,68 @@ export function LiquidationRightRail({
         </div>
       </section>
 
-      {/* STICKY CARD 2: ASSIGNED UNIT, CHAUFFEUR & AUDIT CONTROL */}
+      {/* Follow-Up Travel Order Card (near Travel Details below checklist) */}
+      {needsFollowUpTo && (
+        <FollowUpToCard
+          compact
+          tripRequestId={record.tripRequestId || record.id}
+          currentTravelOrderNo={record.travelOrderNo}
+          onSuccess={() => router.refresh()}
+        />
+      )}
+
+      {/* Combined Travel & Assigned Unit Details */}
       <section className="rounded-xl border border-border bg-card p-5 shadow-2xs space-y-4">
         <div className="flex items-center justify-between pb-3 border-b border-border">
-          <h3 className="text-sm font-bold text-foreground">
-            Assigned Unit &amp; Control
+          <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
+            <FileText className="size-4 text-primary shrink-0" />
+            <span>Travel &amp; Assigned Unit</span>
           </h3>
           <span className="text-[11px] font-mono text-muted-foreground">
             {ticketKey}
           </span>
         </div>
+
+        <dl className="space-y-2 text-xs">
+          <div className="flex justify-between gap-2 py-1 border-b border-border/60">
+            <dt className="text-muted-foreground">Office</dt>
+            <dd className="font-semibold text-foreground text-right">{officeShort}</dd>
+          </div>
+          <div className="flex justify-between gap-2 py-1 border-b border-border/60">
+            <dt className="text-muted-foreground">Schedule</dt>
+            <dd className="font-semibold text-foreground text-right">
+              {formatDate(record.departureDate)}
+              {record.returnDate && record.returnDate !== record.departureDate
+                ? ` – ${formatDate(record.returnDate)}`
+                : ""}
+            </dd>
+          </div>
+          <div className="py-1 border-b border-border/60 space-y-0.5">
+            <dt className="text-muted-foreground">Destination</dt>
+            <dd className="font-medium text-foreground">{record.destination}</dd>
+          </div>
+          <div className="py-1 border-b border-border/60 space-y-0.5">
+            <dt className="text-muted-foreground">Purpose</dt>
+            <dd className="font-medium text-foreground leading-relaxed">
+              {record.purpose}
+            </dd>
+          </div>
+          <div className="pt-1 space-y-1.5">
+            <dt className="text-muted-foreground font-medium">
+              Passenger Manifest ({record.passengerCount})
+            </dt>
+            <dd>
+              <PassengerChips
+                raw={record.passengerNames}
+                fallbackName={record.requesterName}
+                passengerSignoffs={record.driverFieldLog?.passengerSignoffs ?? []}
+                signedPassengerNames={(record.driverFieldLog?.passengerSignoffs ?? [])
+                  .filter((s) => Boolean(s.signatureDataUrl || s.signedAt))
+                  .map((s) => s.name)}
+              />
+            </dd>
+          </div>
+        </dl>
 
         {/* Vehicle Summary */}
         <div className="p-3 rounded-lg bg-muted/30 border border-border flex items-start gap-2.5">
@@ -445,81 +825,17 @@ export function LiquidationRightRail({
         </dl>
       </section>
 
-      {/* STICKY CARD 3: REQUEST ACTIVITY TIMELINE (Matches TtpRequestReviewView) */}
-      <section className="rounded-xl border border-border bg-card p-5 shadow-2xs space-y-4">
-        <div className="flex items-center justify-between pb-3 border-b border-border">
-          <h3 className="text-sm font-bold text-foreground">
-            Request Activity Timeline
-          </h3>
-          <span className="text-[11px] font-mono text-muted-foreground">
-            {ticketKey}
-          </span>
-        </div>
-
-        <div className="space-y-3.5 text-xs max-h-72 overflow-y-auto minimal-scrollbar pr-1">
-          {(!record.activityLogs ||
-            !record.activityLogs.some((l) => l.actionType === "submitted")) && (
-            <div className="flex gap-2.5">
-              <span className="size-2 rounded-full bg-primary mt-1.5 shrink-0" />
-              <div>
-                <p className="font-semibold text-foreground">Request Recorded</p>
-                <p className="text-[11px] text-muted-foreground">
-                  {formatDate(record.createdAt)} &bull; {record.requesterName} ({officeShort})
-                </p>
-              </div>
-            </div>
-          )}
-
-          {(record.activityLogs || []).map((log) => {
-            const dotColor =
-              log.actionType === "returned" || log.actionType === "cancelled"
-                ? "bg-rose-500"
-                : log.actionType === "resubmitted" || log.actionType === "updated"
-                  ? "bg-blue-600"
-                  : log.actionType === "dispatched" ||
-                      log.actionType === "liquidated" ||
-                      log.actionType === "endorsed" ||
-                      log.actionType === "executive_approved" ||
-                      log.actionType === "completed"
-                    ? "bg-emerald-500"
-                    : "bg-primary";
-
-            return (
-              <div key={log.id} className="flex gap-2.5">
-                <span className={`size-2 rounded-full ${dotColor} mt-1.5 shrink-0`} />
-                <div className="min-w-0 flex-1 space-y-1">
-                  <p className="font-semibold text-foreground">{log.summary}</p>
-                  <p className="text-[11px] text-muted-foreground">
-                    {log.createdAt ? formatDate(log.createdAt) : "Recorded"} &bull;{" "}
-                    {log.actorName} ({log.actorRole})
-                  </p>
-                  {log.note && (
-                    <p className="text-[11px] text-foreground/85 leading-relaxed">
-                      {log.note}
-                    </p>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-
-          {record.ris &&
-            !(record.activityLogs || []).some((l) => l.actionType === "dispatched") && (
-              <div className="flex gap-2.5">
-                <span className="size-2 rounded-full bg-emerald-500 mt-1.5 shrink-0" />
-                <div>
-                  <p className="font-semibold text-foreground">
-                    Sequential RIS &amp; Trip Ticket Issued ({record.ris.risNumber})
-                  </p>
-                  <p className="text-[11px] text-muted-foreground">
-                    {formatDate(record.ris.issuedAt)} &bull; {record.ris.netIssuedLiters} L{" "}
-                    {record.ris.fuelType}
-                  </p>
-                </div>
-              </div>
-            )}
-        </div>
-      </section>
+      {/* STICKY CARD 3: TRIP ACTIVITY TIMELINE */}
+      <TripActivityTimelineCard
+        ticketKey={ticketKey}
+        activityLogs={record.activityLogs}
+        createdAt={record.createdAt}
+        requesterName={record.requesterName}
+        officeShort={officeShort}
+        ris={record.ris}
+        isClosed={record.ticketStatus === "liquidated_closed"}
+        liquidation={record.liquidation}
+      />
     </aside>
   );
 }

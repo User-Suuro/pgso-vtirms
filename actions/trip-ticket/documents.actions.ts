@@ -7,6 +7,7 @@ import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { getSession } from "@/lib/auth";
 import { saveFile } from "@/lib/file-storage";
+import { logTripRequestActivity } from "@/lib/trip-request-activity";
 import {
   updateItinerarySchema,
   type UpdateItineraryInput,
@@ -33,9 +34,12 @@ export async function saveTripTicketDocumentAction(formData: FormData): Promise<
   success: boolean;
   message?: string;
   error?: string;
+  fileId?: number;
 }> {
   const session = await getSession();
-  if (!session || (session.role !== "ttp" && session.role !== "admin")) {
+  const isTtpOrAdmin = session?.role === "ttp" || session?.role === "admin";
+  const isRo = session?.role === "ro";
+  if (!session || (!isTtpOrAdmin && !isRo)) {
     return { success: false, error: "Unauthorized." };
   }
 
@@ -112,9 +116,38 @@ export async function saveTripTicketDocumentAction(formData: FormData): Promise<
     return { success: false, error: "Trip ticket or travel request record not found." };
   }
 
+  if (isRo) {
+    if (stage !== "trip_ticket" && stage !== "ris") {
+      return {
+        success: false,
+        error: "Requesting Office can only attach Trip Ticket or RIS scans here.",
+      };
+    }
+    const [dbUser] = await db
+      .select({ officeId: schema.users.officeId })
+      .from(schema.users)
+      .where(eq(schema.users.id, session.id));
+    if (!req || !dbUser?.officeId || req.officeId !== dbUser.officeId) {
+      return { success: false, error: "Unauthorized for this office request." };
+    }
+  }
+
+  if (tt?.status === "liquidated_closed" || req?.status === "cancelled" || req?.status === "liquidated") {
+    return {
+      success: false,
+      error: "Cannot attach or replace scans after liquidation is closed or request is cancelled.",
+    };
+  }
+
+  const hadPreviousTtScan = Boolean(tt?.tripTicketFileId || req?.tripTicketFileId);
+  const hadPreviousRisScan = Boolean(tt?.risFileId || req?.risFileId);
+  const hadPreviousToScan = Boolean(req?.travelOrderFileId);
+
   let uploadedFileId: number | null = null;
+  let uploadedFileName: string | null = null;
   if (fileItem && typeof fileItem === "object" && "size" in fileItem && (fileItem as File).size > 0) {
     const file = fileItem as File;
+    uploadedFileName = file.name;
     const buffer = Buffer.from(await file.arrayBuffer());
     const storedFile = await saveFile({
       buffer,
@@ -259,13 +292,43 @@ export async function saveTripTicketDocumentAction(formData: FormData): Promise<
     }
   }
 
+  if (uploadedFileId && req) {
+    const stageLabels: Record<string, { label: string; replaced: boolean }> = {
+      trip_ticket: { label: "Signed Trip Ticket Scan", replaced: hadPreviousTtScan },
+      ris: { label: "Signed RIS Scan", replaced: hadPreviousRisScan },
+      travel_order: { label: "Signed Travel Order Scan", replaced: hadPreviousToScan },
+    };
+    const info = stageLabels[stage];
+    if (info) {
+      const actionVerb = info.replaced ? "Replaced" : "Attached";
+      await logTripRequestActivity({
+        tripRequestId: req.id,
+        actionType: "updated",
+        actorName: session.fullName || "User",
+        actorRole: session.role.toUpperCase(),
+        summary: `${info.label} ${actionVerb}`,
+        note: `${actionVerb} by ${session.fullName || session.role.toUpperCase()}${uploadedFileName ? ` (${uploadedFileName})` : ""}`,
+      });
+    }
+  }
+
   revalidatePath("/trip-tickets");
   revalidatePath(`/trip-tickets/${encodeURIComponent(identifier)}`);
   revalidatePath(`/trip-tickets/dispatch/${encodeURIComponent(identifier)}`);
+  revalidatePath("/ro/requests");
+  revalidatePath(`/ro/requests/${encodeURIComponent(identifier)}`);
+  if (req?.requestNumber && req.requestNumber !== identifier) {
+    revalidatePath(`/ro/requests/${encodeURIComponent(req.requestNumber)}`);
+  }
+  if (tt?.tripTicketNumber && tt.tripTicketNumber !== identifier) {
+    revalidatePath(`/ro/requests/${encodeURIComponent(tt.tripTicketNumber)}`);
+    revalidatePath(`/trip-tickets/${encodeURIComponent(tt.tripTicketNumber)}`);
+  }
 
   return {
     success: true,
     message: "Document updated and attached to trip ticket record successfully.",
+    fileId: uploadedFileId ?? undefined,
   };
 }
 

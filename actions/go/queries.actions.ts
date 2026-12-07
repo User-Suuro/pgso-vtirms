@@ -199,12 +199,14 @@ export async function getGoRequestReviewAction(
     },
   ];
 
-  const groupKey = getGroupableTravelOrderKey(match.travelOrderNo);
+  const groupKey = getGroupableTravelOrderKey(
+    match.travelOrderGroupId || match.travelOrderNo
+  );
   const convoySiblings = groupKey
     ? ctx.items.filter(
         (item) =>
-          getGroupableTravelOrderKey(item.travelOrderNo) === groupKey &&
-          item.officeShort === match.officeShort
+          getGroupableTravelOrderKey(item.travelOrderGroupId || item.travelOrderNo) ===
+            groupKey && item.officeShort === match.officeShort
       )
     : [];
   const convoyUnits: GoRequestReviewData["convoyUnits"] =

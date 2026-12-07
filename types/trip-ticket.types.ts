@@ -85,6 +85,7 @@ export interface ActiveDispatchRecord {
   requestNumber: string;
   requestingOffice: string;
   isCivilianLending?: boolean;
+  isPgsoPoolAsset?: boolean;
   purpose: string;
   destination: string;
   
@@ -245,6 +246,8 @@ export interface ConvoyUnitSummary {
   isWalkIn: boolean;
   vehicleLabel: string;
   risNumber: string | null;
+  ticketStatus?: string | null;
+  hasLiquidation?: boolean;
   href: string;
   isCurrent: boolean;
 }
@@ -315,6 +318,12 @@ export interface TripTicketDetailRecord {
     model?: string | null;
     driverName?: string | null;
   } | null;
+  irpVerification?: {
+    status: "pending" | "cleared" | "rejected";
+    verifiedByName: string | null;
+    verifiedAt: string | null;
+    remarks: string | null;
+  } | null;
   
   // Driver Details
   driver?: {
@@ -324,6 +333,7 @@ export interface TripTicketDetailRecord {
     contactNumber?: string | null;
     licenseNo?: string | null;
     licenseType?: string | null;
+    capitolOffice?: string | null;
     dutyStatus?: string | null;
   } | null;
   relayDriver?: {

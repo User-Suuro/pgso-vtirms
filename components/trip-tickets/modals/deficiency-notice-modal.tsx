@@ -62,6 +62,16 @@ export function DeficiencyNoticeModal({
 
   if (!request) return null;
 
+  const isBorrowedRequest =
+    request.requestType === "borrowed_unit" ||
+    Boolean(request.borrowedPlateNo || request.borrowedLendingOffice);
+  const hasFuelRequest = parseFloat(request.estimatedFuelLiters || "0") > 0;
+  const visibleIssueOptions = DEFICIENCY_ISSUE_OPTIONS.filter((opt) => {
+    if (opt.requiresBorrowed && !isBorrowedRequest) return false;
+    if (opt.requiresFuelRis && !hasFuelRequest) return false;
+    return true;
+  });
+
   const toggleIssue = (label: string) => {
     const exists = selectedIssues.includes(label);
     const next = exists
@@ -148,7 +158,7 @@ export function DeficiencyNoticeModal({
                 <span className="font-mono font-semibold text-foreground">
                   {request.requestNumber}
                 </span>{" "}
-                &bull; {request.requestingOffice}
+                &bull; {request.requestingOffice.replace(/\s*\([^)]+\)\s*$/, "")}
               </DialogDescription>
             </div>
           </div>
@@ -167,7 +177,7 @@ export function DeficiencyNoticeModal({
                   </FormLabel>
                   <FormControl>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      {DEFICIENCY_ISSUE_OPTIONS.map((opt) => {
+                      {visibleIssueOptions.map((opt) => {
                         const checked = selectedIssues.includes(opt.label);
                         return (
                           <button
@@ -197,9 +207,11 @@ export function DeficiencyNoticeModal({
                                 {opt.label}
                               </span>
                             </div>
-                            <span className="text-[10px] font-mono text-muted-foreground shrink-0">
-                              Step {opt.step}
-                            </span>
+                            {opt.step !== null && (
+                              <span className="text-[10px] font-mono text-muted-foreground shrink-0">
+                                Step {opt.step}
+                              </span>
+                            )}
                           </button>
                         );
                       })}
@@ -221,7 +233,7 @@ export function DeficiencyNoticeModal({
                   </FormLabel>
                   <FormControl>
                     <Textarea
-                      placeholder="e.g., Missing Governor signature on Travel Order page 2, and reduce requested Diesel from 45 L to 35 L."
+                      placeholder="Explain what needs to be fixed..."
                       className="text-xs resize-none"
                       rows={4}
                       {...field}

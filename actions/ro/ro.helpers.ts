@@ -572,7 +572,10 @@ export function resolveRoRequestUnitFields(
     driverText = selectedDrv
       ? selectedDrv.fullName
       : "PGSO Pool Driver (Pending PGSO Confirmation)";
-    if (data.poolReason?.trim()) {
+    if (
+      data.poolReason?.trim() &&
+      data.poolReason.trim().toLowerCase() !== data.purpose.trim().toLowerCase()
+    ) {
       purposeExtra = ` [PGSO Pool • ${data.poolReason.trim()}]`;
     }
   } else {

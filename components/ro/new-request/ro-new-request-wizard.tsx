@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { FormProvider, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { scrollToInvalidField, useSingleFormError } from "@/hooks/use-single-form-error";
-import { CaretRight, Check, ListBullets, Warning } from "@phosphor-icons/react/dist/ssr";
+import { CaretRight, Check, CheckCircle, ListBullets, PaperPlaneTilt, Warning } from "@phosphor-icons/react/dist/ssr";
 import { toast } from "@/lib/toast";
 import {
   AlertDialog,
@@ -93,6 +93,7 @@ export function RoNewRequestWizard({
   const [discardDialogOpen, setDiscardDialogOpen] = useState(false);
   const [busyVehicleIds, setBusyVehicleIds] = useState<number[]>([]);
   const [busyDriverIds, setBusyDriverIds] = useState<number[]>([]);
+  const [editedSteps, setEditedSteps] = useState<number[]>([]);
   const activeDraftToRef = useRef<string>("");
   const activeDraftReqNosRef = useRef<string[]>([]);
   const submittedSummaryRef = useRef<RoSubmittedBatchSummary | null>(null);
@@ -254,7 +255,10 @@ export function RoNewRequestWizard({
             clearedAny = true;
           }
           if (u.driverId && busyDrvSet.has(u.driverId)) {
-            const firstAvail = options.officeDrivers.find(
+            const candidatePool = options.poolDrivers?.length
+              ? options.poolDrivers
+              : options.officeDrivers;
+            const firstAvail = candidatePool.find(
               (d) => !busyDrvSet.has(d.id) && !d.isLicenseExpired
             );
             form.setValue(`poolUnits.${idx}.driverId`, firstAvail?.id ?? null);
@@ -443,11 +447,16 @@ export function RoNewRequestWizard({
     };
   }, []);
 
+  const markStepEdited = useCallback((stepNum: number) => {
+    setEditedSteps((prev) => (prev.includes(stepNum) ? prev : [...prev, stepNum]));
+  }, []);
+
   const handleBorrowedFileChange = (idx: number, patch: Partial<BorrowedFileMap>) => {
     setBorrowedFiles((prev) => ({
       ...prev,
       [idx]: { ...(prev[idx] || {}), ...patch },
     }));
+    markStepEdited(1);
   };
 
   const focusAndShowSingleError = (
@@ -642,8 +651,7 @@ export function RoNewRequestWizard({
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  const handleFormSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
+  const triggerSubmitValidation = () => {
     form.clearErrors();
     const values = form.getValues();
     const parsed = roNewRequestSchema.safeParse(values);
@@ -663,6 +671,12 @@ export function RoNewRequestWizard({
     }
 
     setPendingSubmitValues(parsed.data);
+  };
+
+  const handleFormSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (currentStep !== 4) return;
+    triggerSubmitValidation();
   };
 
   const executeConfirmedRoSubmit = async () => {
@@ -776,7 +790,7 @@ export function RoNewRequestWizard({
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  const handleBackToMyRequests = async () => {
+  const finalizeAndNavigate = async (targetPath: string) => {
     try {
       setIsFinalizing(true);
       allowLeaveRef.current = true;
@@ -787,15 +801,28 @@ export function RoNewRequestWizard({
       );
       resetWizardToFresh({ skipUrlSync: true, skipScroll: true });
       if (res.success && (res.releasedCount || 0) > 0) {
-        toast.success("Submitted to PGSO Queue", {
-          description: `${res.releasedCount} request(s) under ${travelOrderLabel} sent together.`,
+        toast.success("Submitted to Approval Queue", {
+          description: travelOrderLabel
+            ? `${res.releasedCount} request(s) under ${travelOrderLabel} forwarded.`
+            : `${res.releasedCount} request(s) forwarded.`,
         });
       }
-      router.push("/ro/requests");
+      router.push(targetPath);
       router.refresh();
     } finally {
       setIsFinalizing(false);
     }
+  };
+
+  const handleBackToMyRequests = async () => {
+    await finalizeAndNavigate("/ro/requests");
+  };
+
+  const handleViewSubmittedDetails = async () => {
+    if (!submittedSummary) return;
+    await finalizeAndNavigate(
+      `/ro/requests/${encodeURIComponent(submittedSummary.primaryIdentifier)}`
+    );
   };
 
   if (submittedSummary) {
@@ -804,8 +831,10 @@ export function RoNewRequestWizard({
         summary={submittedSummary}
         batchCount={batchRequestNumbers.length}
         maxConvoyUnitsCap={options.maxConvoyUnitsCap ?? 5}
+        isOfficeHead={options.isOfficeHead}
         isFinalizing={isFinalizing}
         onRequestWithSameTo={handleRequestWithSameTo}
+        onViewRequestDetails={handleViewSubmittedDetails}
         onBackToMyRequests={handleBackToMyRequests}
       />
     );
@@ -875,6 +904,9 @@ export function RoNewRequestWizard({
             const isCompleted = step.id < currentStep;
             const isActive = step.id === currentStep;
             const isFlagged = Boolean(editPayload?.flaggedSteps.includes(step.id));
+            const isFlaggedFixed = isFlagged && editedSteps.includes(step.id);
+            const displayTitle =
+              step.id === 4 && editPayload ? "4. Preview & Resubmit" : step.title;
             return (
               <button
                 key={step.id}
@@ -891,37 +923,43 @@ export function RoNewRequestWizard({
               >
                 <div className="relative rounded-full bg-card">
                   <div
-                    className={`size-10 rounded-full font-bold text-sm flex items-center justify-center transition-all ${isActive && isFlagged
-                      ? "bg-rose-600 text-white shadow-xs ring-4 ring-rose-500/25"
-                      : isFlagged
-                        ? "bg-rose-50 dark:bg-rose-950 border-2 border-rose-600 text-rose-700 dark:text-rose-200"
-                        : isActive
-                          ? "bg-primary text-primary-foreground shadow-xs ring-4 ring-primary/20"
-                          : isCompleted
-                            ? "bg-primary text-primary-foreground shadow-xs"
-                            : "bg-card border-2 border-border text-muted-foreground"
-                      }`}
+                    className={`size-10 rounded-full font-bold text-sm flex items-center justify-center transition-all ${
+                      isFlaggedFixed
+                        ? isActive
+                          ? "bg-emerald-600 text-white shadow-xs ring-4 ring-emerald-500/20"
+                          : "bg-emerald-50 dark:bg-emerald-950 border-2 border-emerald-600 text-emerald-700 dark:text-emerald-200"
+                        : isActive && isFlagged
+                          ? "bg-rose-600 text-white shadow-xs ring-4 ring-rose-500/25"
+                          : isFlagged
+                            ? "bg-rose-50 dark:bg-rose-950 border-2 border-rose-600 text-rose-700 dark:text-rose-200"
+                            : isActive
+                              ? "bg-primary text-primary-foreground shadow-xs ring-4 ring-primary/20"
+                              : isCompleted
+                                ? "bg-primary text-primary-foreground shadow-xs"
+                                : "bg-card border-2 border-border text-muted-foreground"
+                    }`}
                   >
-                    {isCompleted && !isFlagged ? <Check className="size-4" /> : step.id}
+                    {isFlaggedFixed || (isCompleted && !isFlagged) ? (
+                      <Check className="size-4" />
+                    ) : (
+                      step.id
+                    )}
                   </div>
-                  {isFlagged && (
-                    <span
-                      className="absolute -top-0.5 -right-0.5 size-3 rounded-full bg-rose-600 border-2 border-card"
-                      aria-hidden="true"
-                    />
-                  )}
                 </div>
                 <span
-                  className={`text-xs transition-colors hidden sm:inline ${isFlagged
-                    ? "font-bold text-rose-600"
-                    : isActive
-                      ? "font-bold text-primary"
-                      : isCompleted
-                        ? "font-semibold text-primary"
-                        : "font-medium text-muted-foreground"
-                    }`}
+                  className={`text-xs transition-colors hidden sm:inline ${
+                    isFlaggedFixed
+                      ? "font-bold text-emerald-700 dark:text-emerald-400"
+                      : isFlagged
+                        ? "font-bold text-rose-600"
+                        : isActive
+                          ? "font-bold text-primary"
+                          : isCompleted
+                            ? "font-semibold text-primary"
+                            : "font-medium text-muted-foreground"
+                  }`}
                 >
-                  {step.title}
+                  {displayTitle}
                 </span>
               </button>
             );
@@ -930,69 +968,136 @@ export function RoNewRequestWizard({
       </div>
 
       {/* Persistent Return / Deficiency Card across all 4 steps */}
-      {editPayload && (editPayload.deficiencyReason || editPayload.deficiencyRemarks) && (
-        <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 sm:p-5 text-xs space-y-3 shadow-2xs">
-          <div className="flex items-start gap-2.5">
-            <Warning className="size-5 text-rose-600 shrink-0 mt-0.5" />
-            <div className="space-y-2 flex-1 min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="font-bold text-rose-900 dark:text-rose-200">
-                  Returned for Revision
-                </span>
-                {editPayload.flaggedItems.length > 0 && (
-                  <span className="text-[11px] text-rose-800/80 dark:text-rose-300">
-                    Click an issue badge to jump directly to that step:
-                  </span>
-                )}
+      {editPayload && (editPayload.deficiencyReason || editPayload.deficiencyRemarks) && (() => {
+        const allFlaggedUpdated =
+          editPayload.flaggedSteps.length > 0 &&
+          editPayload.flaggedSteps.every((s) => editedSteps.includes(s));
+        return (
+          <div
+            className={`rounded-xl border px-4 py-3.5 sm:px-5 sm:py-4 text-xs transition-colors ${
+              allFlaggedUpdated
+                ? "border-emerald-200 bg-emerald-50/40 dark:border-emerald-500/30 dark:bg-emerald-500/10"
+                : "border-rose-200 bg-rose-50/40 dark:border-rose-500/30 dark:bg-rose-500/10"
+            }`}
+          >
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-start gap-3 flex-1 min-w-0">
+                <div
+                  className={`size-8 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${
+                    allFlaggedUpdated
+                      ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300"
+                      : "bg-rose-100 text-rose-600 dark:bg-rose-500/20 dark:text-rose-300"
+                  }`}
+                >
+                  {allFlaggedUpdated ? (
+                    <CheckCircle className="size-4" />
+                  ) : (
+                    <Warning className="size-4" />
+                  )}
+                </div>
+
+                <div className="space-y-1.5 flex-1 min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span
+                      className={`text-sm font-bold ${
+                        allFlaggedUpdated
+                          ? "text-emerald-800 dark:text-emerald-200"
+                          : "text-rose-800 dark:text-rose-200"
+                      }`}
+                    >
+                      {allFlaggedUpdated
+                        ? "Ready to Resubmit"
+                        : "Returned for Revision"}
+                    </span>
+
+                    {editPayload.flaggedItems.map((item) => {
+                      const isFixed = item.step !== null && editedSteps.includes(item.step);
+                      if (item.step === null) {
+                        return (
+                          <span
+                            key={item.label}
+                            className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold border bg-background border-rose-200 text-rose-700 dark:border-rose-500/30 dark:text-rose-300"
+                          >
+                            {item.label}
+                          </span>
+                        );
+                      }
+                      const targetStep = item.step;
+                      return (
+                        <button
+                          key={item.label}
+                          type="button"
+                          onClick={() => setCurrentStep(targetStep)}
+                          title={`Jump to Step ${targetStep}`}
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold border transition-colors cursor-pointer ${
+                            isFixed
+                              ? "bg-background border-emerald-300 text-emerald-700 hover:bg-emerald-50 dark:border-emerald-500/40 dark:text-emerald-300"
+                              : "bg-background border-rose-200 text-rose-700 hover:border-rose-400 hover:bg-rose-50 dark:border-rose-500/40 dark:text-rose-300"
+                          }`}
+                        >
+                          {isFixed && <Check className="size-3 text-emerald-600" />}
+                          <span>{item.label}</span>
+                          <span className="font-mono text-[10px] opacity-70">
+                            &bull; {isFixed ? "Updated" : `Step ${targetStep}`}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {editPayload.deficiencyRemarks && (
+                    <p className="text-xs text-foreground/80 leading-relaxed">
+                      <span className="font-semibold text-foreground">PGSO Note:</span>{" "}
+                      {editPayload.deficiencyRemarks}
+                    </p>
+                  )}
+                </div>
               </div>
 
-              {editPayload.flaggedItems.length > 0 && (
-                <div className="flex flex-wrap items-center gap-2">
-                  {editPayload.flaggedItems.map((item) => {
-                    const isHere = currentStep === item.step;
-                    return (
-                      <button
-                        key={item.label}
-                        type="button"
-                        onClick={() => setCurrentStep(item.step)}
-                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold border transition-colors cursor-pointer ${isHere
-                          ? "bg-rose-600 border-rose-600 text-white shadow-2xs"
-                          : "bg-background border-rose-500/40 text-rose-700 hover:bg-rose-500/15"
-                          }`}
-                      >
-                        <span>{item.label}</span>
-                        <span
-                          className={`font-mono text-[10px] ${isHere ? "text-rose-100" : "text-rose-600"
-                            }`}
-                        >
-                          &bull; Step {item.step}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-
-              {editPayload.deficiencyRemarks && (
-                <p className="text-rose-900/90 dark:text-rose-200 leading-relaxed">
-                  {editPayload.deficiencyRemarks}
-                </p>
+              {currentStep < 4 && (
+                <Button
+                  type="button"
+                  variant={allFlaggedUpdated ? "default" : "outline"}
+                  size="sm"
+                  disabled={isSubmitting}
+                  onClick={triggerSubmitValidation}
+                  className={`h-9 px-3.5 text-xs font-semibold gap-1.5 shrink-0 self-start sm:self-center cursor-pointer ${
+                    allFlaggedUpdated
+                      ? "bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-600"
+                      : "bg-background hover:bg-muted text-foreground border-border"
+                  }`}
+                >
+                  <PaperPlaneTilt className="size-3.5" />
+                  <span>{isSubmitting ? "Submitting..." : "Save & Resubmit"}</span>
+                </Button>
               )}
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* Form Content */}
       <FormProvider {...form}>
         <Form {...form}>
           <form
             onSubmit={handleFormSubmit}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && currentStep < 4) {
+                const target = e.target as HTMLElement | null;
+                if (target && target.tagName === "INPUT") {
+                  e.preventDefault();
+                  target.blur();
+                }
+              }
+            }}
             onChangeCapture={(e) => {
               const target = e.target as HTMLElement | null;
               const fieldName = target?.getAttribute("name");
               if (fieldName) {
                 form.clearErrors(fieldName as keyof RoNewRequestInput);
+              }
+              if (editPayload) {
+                markStepEdited(currentStep);
               }
             }}
             className="space-y-6"
@@ -1001,7 +1106,10 @@ export function RoNewRequestWizard({
               <Step1TravelOrder
                 options={effectiveOptions}
                 toScan={toScan}
-                onToScanChange={setToScan}
+                onToScanChange={(scan) => {
+                  setToScan(scan);
+                  if (editPayload) markStepEdited(1);
+                }}
                 borrowedFiles={borrowedFiles}
                 onBorrowedFileChange={handleBorrowedFileChange}
                 busyVehicleIds={busyVehicleIds}

@@ -7,17 +7,21 @@ import { Car, ShieldCheck, Clock, WarningOctagon } from "@phosphor-icons/react/d
 import { InsuranceDashboardHeader } from "./insurance-dashboard-header";
 import { KpiGrid, type KpiItem } from "@/components/shared/kpi-grid";
 import { ComplianceActionTable } from "./compliance-action-table";
+import { IrpBorrowedVerificationCard } from "./irp-borrowed-verification-card";
 import { LtoMonthlyScheduleCard } from "./lto-monthly-schedule-card";
 import { GsisQuickOverviewCard } from "./gsis-quick-overview-card";
 import type { VehicleWithDetails } from "@/types/vehicle.types";
+import type { IrpBorrowedVerificationItem } from "@/actions/irp-borrowed.actions";
 
 interface InsuranceDashboardViewProps {
   vehicles: VehicleWithDetails[];
+  borrowedChecks?: IrpBorrowedVerificationItem[];
   isLoading?: boolean;
 }
 
 export function InsuranceDashboardView({
   vehicles,
+  borrowedChecks = [],
   isLoading = false,
 }: InsuranceDashboardViewProps) {
   const router = useRouter();
@@ -212,6 +216,9 @@ export function InsuranceDashboardView({
 
       {/* 2. 4-card KPI Metric Grid matching Admin KpiGrid */}
       <KpiGrid items={kpis} isLoading={isLoading} />
+
+      {/* 2b. Borrowed Vehicle Compliance Verification Queue */}
+      <IrpBorrowedVerificationCard items={borrowedChecks} />
 
       {/* 3. Primary Compliance Table (Full Width, matching DispatchesTable) */}
       <ComplianceActionTable

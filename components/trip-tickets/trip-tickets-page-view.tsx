@@ -14,6 +14,7 @@ import {
   Flag,
   Calendar,
   ArrowCounterClockwise,
+  XCircle,
 } from "@phosphor-icons/react/dist/ssr";
 import { toast } from "@/lib/toast";
 import {
@@ -32,6 +33,7 @@ import {
 } from "@/components/shared/data-grid";
 import { TripTicketsHeader } from "@/components/trip-tickets/trip-tickets-header";
 import { DeficiencyNoticeModal } from "@/components/trip-tickets/modals/deficiency-notice-modal";
+import { ConfirmationModal } from "@/components/shared/confirmation-modal";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { DatePicker } from "@/components/ui/date-picker";
@@ -42,7 +44,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { markTripPaperReturnedAction } from "@/actions/trip-ticket.actions";
+import {
+  markTripPaperReturnedAction,
+  cancelInvalidatedRequestAction,
+} from "@/actions/trip-ticket.actions";
 import { startRouteProgress } from "@/components/layout/progressive-loading-bar";
 import { formatDate, formatTime } from "@/lib/format-date";
 import { getOfficeShortcut } from "@/lib/format-office";
@@ -114,6 +119,8 @@ interface UnifiedQueueRow {
   requestType: string;
   isWalkIn: boolean;
   isEmergency: boolean;
+  isNoRis?: boolean;
+  isPastDueUndispatched?: boolean;
   hasTripTicket: boolean;
   actionLabel: string;
   primaryHref: string;
@@ -144,12 +151,19 @@ const CATEGORY_LABELS: Record<string, string> = {
 
 function getGroupableToKey(toRef: string): string {
   const val = (toRef || "").trim();
+  const lower = val.toLowerCase();
   if (
     !val ||
-    val === "No TO Ref" ||
-    val === "TO Pending" ||
-    val === "TO Attached" ||
-    val === "Closed Ref"
+    lower === "no to ref" ||
+    lower === "to pending" ||
+    lower === "to attached" ||
+    lower === "signed to attached" ||
+    lower === "attached" ||
+    lower === "closed ref" ||
+    lower === "emergency-dispatch-pending" ||
+    lower === "follow-up to due" ||
+    lower === "n/a" ||
+    lower === "none"
   ) {
     return "";
   }
@@ -183,6 +197,30 @@ function mapQueryTab(tabParam: string | null): QueueStatusTab {
   }
 }
 
+function toManilaISODate(val: string | null | undefined): string {
+  if (!val) return "";
+  const trimmed = val.trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return trimmed;
+  if (trimmed.includes("T") || trimmed.endsWith("Z")) {
+    const dt = new Date(trimmed);
+    if (!Number.isNaN(dt.getTime())) {
+      const parts = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Asia/Manila",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+      }).formatToParts(dt);
+      const map: Record<string, string> = {};
+      for (const p of parts) map[p.type] = p.value;
+      if (map.year && map.month && map.day) {
+        return `${map.year}-${map.month}-${map.day}`;
+      }
+    }
+  }
+  const match = trimmed.match(/\d{4}-\d{2}-\d{2}/);
+  return match ? match[0] : "";
+}
+
 export function TripTicketsPageView({
   initialData,
   viewerKey = "ttp",
@@ -198,6 +236,8 @@ export function TripTicketsPageView({
   const [sortOption, setSortOption] = useState<QueueSortOption>("newest");
   const [travelDateFilter, setTravelDateFilter] = useState("");
   const [deficiencyRequest, setDeficiencyRequest] = useState<TripRequestWithDetails | null>(null);
+  const [cancelInvalidRow, setCancelInvalidRow] = useState<TripRequestWithDetails | null>(null);
+  const [isCancellingInvalid, setIsCancellingInvalid] = useState(false);
   const [viewDeficiencyRow, setViewDeficiencyRow] = useState<TripRequestWithDetails | null>(null);
   const [viewedQueueIds, markQueueViewed] = useViewedQueueIds(viewerKey);
   const viewedSet = useMemo(() => new Set(viewedQueueIds), [viewedQueueIds]);
@@ -216,6 +256,7 @@ export function TripTicketsPageView({
 
   // Build unified queue list across incoming requests, active dispatches, liquidations, and archive
   const allRows: UnifiedQueueRow[] = useMemo(() => {
+    const todayManilaIso = toManilaISODate(new Date().toISOString());
     const reqRows: UnifiedQueueRow[] = [
       ...initialData.walkInRequests,
       ...initialData.pendingRequests,
@@ -269,7 +310,10 @@ export function TripTicketsPageView({
         travelDateLabel: formatDate(req.departureDate),
         travelTimeLabel: reqTimeLabel,
         createdAtMs: new Date(req.createdAt || req.updatedAt || req.departureDate || 0).getTime() || 0,
-        fuelLabel: req.estimatedFuelLiters ? `${req.estimatedFuelLiters} L • ${officeShort}` : `TBD • ${officeShort}`,
+        fuelLabel:
+          req.estimatedFuelLiters && parseFloat(req.estimatedFuelLiters) > 0
+            ? `${req.estimatedFuelLiters} L • ${officeShort}`
+            : `No Fuel • ${officeShort}`,
         statusTab: isReturned
           ? "returned"
           : isMissingUrgentTo || req.isEmergency
@@ -283,7 +327,9 @@ export function TripTicketsPageView({
               ? "Pending Docs / Urgent"
               : isUrgentOrDocs
                 ? "Emergency Hold"
-                : "Ready for RIS",
+                : !req.estimatedFuelLiters || parseFloat(req.estimatedFuelLiters) <= 0
+                  ? "Ready to Dispatch"
+                  : "Ready for RIS",
         statusSubtext: isReturned
           ? req.deficiencyReason || "Missing compliance documents"
           : isEarlyPreview
@@ -295,6 +341,10 @@ export function TripTicketsPageView({
         requestType: req.requestType,
         isWalkIn: Boolean(req.isWalkIn),
         isEmergency: Boolean(req.isEmergency),
+        isNoRis: !req.estimatedFuelLiters || parseFloat(req.estimatedFuelLiters) <= 0,
+        isPastDueUndispatched: Boolean(
+          req.departureDate && req.departureDate < todayManilaIso && !isReturned
+        ),
         hasTripTicket: false,
         actionLabel: "Assign & RIS",
         primaryHref: `/trip-tickets/dispatch/${encodeURIComponent(req.requestNumber)}`,
@@ -326,7 +376,7 @@ export function TripTicketsPageView({
         plateOrNeed: d.plateNo,
         vehicleSubtext: d.vehicleModel,
         driverAndCategory: `PGSO Pool • ${d.driverName}`,
-        travelDateRaw: d.departureDateTime ? d.departureDateTime.split("T")[0] : "",
+        travelDateRaw: toManilaISODate(d.departureDateTime),
         travelDateLabel: formatDate(d.departureDateTime),
         travelTimeLabel: depTimeStr
           ? `${depTimeStr}${retTimeStr ? ` – ${retTimeStr}` : ""}`
@@ -342,6 +392,9 @@ export function TripTicketsPageView({
         requestType: "pgso_pool",
         isWalkIn: false,
         isEmergency: false,
+        isNoRis:
+          !d.risNumber &&
+          (!d.fuelReleasedLiters || parseFloat(d.fuelReleasedLiters) <= 0),
         hasTripTicket: true,
         actionLabel: "View Trip",
         primaryHref: `/trip-tickets/${encodeURIComponent(d.tripTicketNumber)}`,
@@ -372,7 +425,7 @@ export function TripTicketsPageView({
         plateOrNeed: l.plateNo,
         vehicleSubtext: l.vehicleModel,
         driverAndCategory: `PGSO Pool • ${l.driverName}`,
-        travelDateRaw: l.departureDateTime ? l.departureDateTime.split("T")[0] : "",
+        travelDateRaw: toManilaISODate(l.departureDateTime),
         travelDateLabel: formatDate(l.departureDateTime || l.travelDates.split("–")[0]?.trim()),
         travelTimeLabel: depTimeStr
           ? `${depTimeStr}${retTimeStr ? ` – ${retTimeStr}` : ""}`
@@ -386,6 +439,9 @@ export function TripTicketsPageView({
         requestType: "pgso_pool",
         isWalkIn: false,
         isEmergency: false,
+        isNoRis:
+          !l.risNumber &&
+          (!l.allocatedFuelLiters || parseFloat(l.allocatedFuelLiters) <= 0),
         hasTripTicket: true,
         actionLabel: "Audit & Close",
         primaryHref: `/trip-tickets/liquidate/${encodeURIComponent(l.tripTicketNumber)}`,
@@ -435,6 +491,7 @@ export function TripTicketsPageView({
         requestType: a.requestType,
         isWalkIn: false,
         isEmergency: false,
+        isNoRis: !a.fuelReleased || a.fuelReleased.startsWith("0 L"),
         hasTripTicket: true,
         actionLabel: "View & Print",
         primaryHref: `/trip-tickets/${encodeURIComponent(a.tripTicketNumber)}`,
@@ -669,13 +726,19 @@ export function TripTicketsPageView({
               <div className="min-w-0 space-y-1">
                 <div className={isConnected ? "pl-3.5 min-w-0 space-y-1" : "min-w-0 space-y-1"}>
                   <div className="flex items-center gap-1.5 min-w-0">
-                    {isRowUnread(r) && (
+                    {r.isPastDueUndispatched ? (
+                      <span
+                        className="size-2 rounded-full bg-rose-600 shrink-0 animate-pulse"
+                        title="Past travel date — RIS / Dispatch not yet approved"
+                        aria-label="Past travel date — not yet dispatched"
+                      />
+                    ) : isRowUnread(r) ? (
                       <span
                         className="size-2 rounded-full bg-primary shrink-0 animate-pulse"
                         title="New / Untouched Request"
                         aria-label="New unread request"
                       />
-                    )}
+                    ) : null}
                     <button
                       type="button"
                       onClick={(e) => {
@@ -724,7 +787,7 @@ export function TripTicketsPageView({
         cell: (r) => (
           <div className="min-w-0 space-y-0.5">
             <p className="font-semibold italic text-xs text-foreground truncate">
-              {r.risNumber || "Pending RIS"}
+              {r.risNumber || (r.isNoRis ? "No RIS" : "Pending RIS")}
             </p>
             <p className="text-[11px] text-muted-foreground truncate" title={r.fuelLabel}>
               {r.fuelLabel}
@@ -790,13 +853,25 @@ export function TripTicketsPageView({
             muted: "bg-muted-foreground",
           }[r.tone];
 
+          const effectivePillCls = r.isPastDueUndispatched
+            ? "bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-500/10 dark:text-rose-400 dark:border-rose-500/20"
+            : pillCls;
+
           return (
             <div className="min-w-0">
               <span
-                className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border whitespace-nowrap ${pillCls}`}
+                className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border whitespace-nowrap ${effectivePillCls}`}
               >
-                <span className={`size-1.5 rounded-full shrink-0 ${dotCls}`} />
-                <span className="truncate">{r.statusLabel}</span>
+                <span
+                  className={`size-1.5 rounded-full shrink-0 ${
+                    r.isPastDueUndispatched
+                      ? "bg-rose-600 animate-pulse"
+                      : dotCls
+                  }`}
+                />
+                <span className="truncate">
+                  {r.isPastDueUndispatched ? "Invalid" : r.statusLabel}
+                </span>
               </span>
             </div>
           );
@@ -810,19 +885,31 @@ export function TripTicketsPageView({
         className: "w-[12%] text-right",
         cell: (r) => (
           <div className="flex justify-end w-full" onClick={(e) => e.stopPropagation()}>
-            <Button
-              type="button"
-              size="sm"
-              variant={r.statusTab === "for_review" || r.statusTab === "pending_docs" || r.statusTab === "liquidation" ? "default" : "outline"}
-              onClick={() => {
-                markQueueViewed([r.id]);
-                startRouteProgress();
-                router.push(r.primaryHref);
-              }}
-              className="w-full h-9 px-3 text-xs font-semibold cursor-pointer whitespace-nowrap"
-            >
-              {r.actionLabel}
-            </Button>
+            {r.isPastDueUndispatched && r.rawRequest ? (
+              <Button
+                type="button"
+                size="sm"
+                variant="destructive"
+                onClick={() => setCancelInvalidRow(r.rawRequest!)}
+                className="w-full h-9 px-3 text-xs font-semibold cursor-pointer whitespace-nowrap"
+              >
+                Cancel
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                size="sm"
+                variant={r.statusTab === "for_review" || r.statusTab === "pending_docs" || r.statusTab === "liquidation" ? "default" : "outline"}
+                onClick={() => {
+                  markQueueViewed([r.id]);
+                  startRouteProgress();
+                  router.push(r.primaryHref);
+                }}
+                className="w-full h-9 px-3 text-xs font-semibold cursor-pointer whitespace-nowrap"
+              >
+                {r.actionLabel}
+              </Button>
+            )}
           </div>
         ),
       },
@@ -886,7 +973,7 @@ export function TripTicketsPageView({
         label: "Mark Returned (Paper Received)",
         description: "Immediately free vehicle & driver for new trips and move to liquidation",
         icon: CheckCircle,
-        hidden: (r) => !r.rawActiveDispatch,
+        hidden: (r) => !r.rawActiveDispatch || !r.rawActiveDispatch.isPgsoPoolAsset,
         onClick: (r) => {
           if (r.rawActiveDispatch) {
             void handleCompleteTrip(r.rawActiveDispatch);
@@ -906,12 +993,25 @@ export function TripTicketsPageView({
         },
       },
       {
+        id: "move-invalid-cancelled",
+        label: "Move to Cancelled",
+        description: "Archive this expired past-due request (and any convoy units under the same TO) to Cancelled",
+        icon: XCircle,
+        variant: "destructive",
+        hidden: (r) => !r.rawRequest || !r.isPastDueUndispatched,
+        onClick: (r) => {
+          if (r.rawRequest) {
+            setCancelInvalidRow(r.rawRequest);
+          }
+        },
+      },
+      {
         id: "flag-deficiency",
         label: "Return with Deficiency Notice",
         description: "Flag missing Travel Order, signature, or borrowed unit agreement",
         icon: Flag,
         variant: "destructive",
-        hidden: (r) => !r.rawRequest,
+        hidden: (r) => !r.rawRequest || Boolean(r.isPastDueUndispatched),
         onClick: (r) => {
           if (r.rawRequest) {
             setDeficiencyRequest(r.rawRequest);
@@ -1158,6 +1258,40 @@ export function TripTicketsPageView({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <ConfirmationModal
+        isOpen={cancelInvalidRow !== null}
+        onOpenChange={(open) => {
+          if (!open && !isCancellingInvalid) setCancelInvalidRow(null);
+        }}
+        title="Move Invalidated Request to Cancelled?"
+        description={
+          cancelInvalidRow
+            ? `The travel date (${formatDate(cancelInvalidRow.departureDate)}) for ${cancelInvalidRow.requestNumber} passed without dispatch. Confirming will move it — and any other pending convoy units under the same Travel Order — to Cancelled with a permanent audit log.`
+            : ""
+        }
+        confirmText="Move to Cancelled"
+        variant="destructive"
+        isLoading={isCancellingInvalid}
+        onConfirm={async () => {
+          if (!cancelInvalidRow) return;
+          try {
+            setIsCancellingInvalid(true);
+            const res = await cancelInvalidatedRequestAction(cancelInvalidRow.id);
+            if (res.success) {
+              toast.success("Moved to Cancelled", { description: res.message });
+              setCancelInvalidRow(null);
+              router.refresh();
+            } else {
+              toast.error("Action Failed", {
+                description: res.error || "Could not move invalidated request to Cancelled.",
+              });
+            }
+          } finally {
+            setIsCancellingInvalid(false);
+          }
+        }}
+      />
     </div>
   );
 }

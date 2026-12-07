@@ -329,7 +329,7 @@ export function DriverDashboardView({
 
               {(activeIsStarted || activeIsQueuedCompleted) && (
                 <Link
-                  href={`/driver/trips/${encodeURIComponent(activeTrip.tripTicketNumber)}/log`}
+                  href={`/driver/trips/${encodeURIComponent(activeTrip.tripTicketNumber)}/log?from=dashboard`}
                   className="w-full h-11 px-4 rounded-lg font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-2 transition-colors bg-primary text-primary-foreground hover:bg-primary/90 shadow-xs"
                 >
                   <ClipboardText className="size-4" />

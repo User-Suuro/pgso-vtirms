@@ -55,6 +55,7 @@ export interface RoFleetUnit {
   odometerKm: number;
   seatingCapacity?: number;
   fuelBalanceLiters: string;
+  tankCapacityLiters?: string;
 }
 
 export interface RoFuelSummary {
@@ -112,6 +113,7 @@ export interface RoVehicleOption {
   odometerKm: number;
   seatingCapacity?: number;
   fuelBalanceLiters: string;
+  tankCapacityLiters?: string;
   ltoExpiryLabel: string;
 }
 
@@ -262,6 +264,7 @@ export interface RoFleetVehicleRecord {
   odometerKm: number;
   seatingCapacity?: number;
   fuelBalanceLiters: string;
+  tankCapacityLiters?: string;
   chassisNo: string;
   engineNo: string;
   yearModel: string | null;
@@ -359,6 +362,7 @@ export interface RoOicDelegationLogItem {
   oicName: string;
   oicEmployeeId: string;
   oicPosition: string;
+  oicSignatureImageUrl?: string | null;
   startDateIso: string;
   endDateIso: string;
   windowLabel: string;
@@ -395,7 +399,9 @@ export interface RoRequestDetailViewData extends RoRequestRecord {
   approvingAuthorityTitle: string | null;
   officeHeadApproverName?: string | null;
   officeHeadApproverRole?: string | null;
+  officeHeadSignatureUrl?: string | null;
   executiveApproverName?: string | null;
+  executiveSignatureUrl?: string | null;
   ttpDispatchedByName?: string | null;
   officeHeadApprovedAtLabel: string | null;
   executiveApprovedAtLabel: string | null;
@@ -408,6 +414,22 @@ export interface RoRequestDetailViewData extends RoRequestRecord {
   driverValidityLabel: string;
   driverValidityTone: "emerald" | "amber" | "destructive" | "muted";
   travelOrderFileUrl: string | null;
+  signedTtFileUrl: string | null;
+  signedRisFileUrl: string | null;
+  vehiclePlateNo: string | null;
+  vehicleBrandModel: string | null;
+  vehicleIsInsured: boolean;
+  vehicleIsRegistered: boolean;
+  vehicleOdometerKm: number | null;
+  vehicleTankBalanceLiters: string | null;
+  vehicleOfficeCode: string | null;
+  driverLicenseNo: string | null;
+  driverOfficeCode: string | null;
+  fuelType: string;
+  risSequenceNo: number | null;
+  risDepotSource: string | null;
+  risIssuedAtLabel: string | null;
+  chargeTo: string | null;
   attachments: {
     label: string;
     url: string;
@@ -418,6 +440,30 @@ export interface RoRequestDetailViewData extends RoRequestRecord {
     tone: "done" | "active" | "error" | "pending";
   }[];
   activityLogs: TripRequestActivityItem[];
+  itineraryStops?: {
+    travelDateTime?: string;
+    origin: string;
+    destination: string;
+    distanceKm: number;
+  }[];
+  liquidationPreview?: {
+    startingOdometer: number;
+    endingOdometer: number;
+    totalDistanceKm: number;
+    actualFuelConsumedLiters: string;
+    fuelCost: string | null;
+    remarks: string | null;
+  } | null;
+  convoyUnits?: {
+    id: string;
+    identifier: string;
+    vehicleLabel: string;
+    driverLabel: string;
+    statusLabel: string;
+    statusTone: "primary" | "emerald" | "amber" | "destructive" | "muted";
+    isCurrent: boolean;
+    href: string;
+  }[];
 }
 
 export interface RoRequestEditFileMeta {
@@ -432,7 +478,7 @@ export interface RoRequestEditPayload {
   status: string;
   deficiencyReason: string | null;
   deficiencyRemarks: string | null;
-  flaggedItems: { label: string; step: number }[];
+  flaggedItems: { label: string; step: number | null }[];
   flaggedSteps: number[];
   initialStep: number;
   values: RoNewRequestInput;

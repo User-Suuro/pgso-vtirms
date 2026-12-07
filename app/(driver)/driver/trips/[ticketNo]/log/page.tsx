@@ -22,12 +22,15 @@ export const instant = false;
 
 export default async function DriverTripLogPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ ticketNo: string }>;
+  searchParams: Promise<{ from?: string }>;
 }) {
   await connection();
-  const [{ ticketNo }, session, data] = await Promise.all([
+  const [{ ticketNo }, { from }, session, data] = await Promise.all([
     params,
+    searchParams,
     getSession(),
     getDriverPortalDataAction(),
   ]);
@@ -45,5 +48,14 @@ export default async function DriverTripLogPage({
 
   if (!trip) notFound();
 
-  return <DriverTripLogView trip={trip} portalData={data} userId={session.id} />;
+  const backTo = from === "details" ? "details" : "dashboard";
+
+  return (
+    <DriverTripLogView
+      trip={trip}
+      portalData={data}
+      userId={session.id}
+      backTo={backTo}
+    />
+  );
 }

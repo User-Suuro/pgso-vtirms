@@ -115,6 +115,7 @@ export async function getRoNewRequestOptionsAction(): Promise<RoNewRequestOption
     odometerKm: v.odometerKm || 0,
     seatingCapacity: v.seatingCapacity || 5,
     fuelBalanceLiters: v.fuelBalanceLiters || "0.0",
+    tankCapacityLiters: v.tankCapacityLiters || "60.0",
     ltoExpiryLabel:
       v.status === "exempt_active"
         ? "LTO Exempt"
@@ -282,6 +283,7 @@ export async function getRoNewRequestOptionsAction(): Promise<RoNewRequestOption
     odometerKm: v.odometerKm || 0,
     seatingCapacity: v.seatingCapacity || 5,
     fuelBalanceLiters: v.fuelBalanceLiters || "0.0",
+    tankCapacityLiters: v.tankCapacityLiters || "60.0",
     ltoExpiryLabel:
       v.status === "exempt_active"
         ? "LTO Exempt"
@@ -412,6 +414,7 @@ export async function submitRoRequestAction(input: RoNewRequestInput): Promise<{
         ? data.poolUnits
         : data.borrowedUnits;
 
+  const unitLitersList: number[] = [];
   for (let idx = 0; idx < activeUnits.length; idx++) {
     const seqStr = String(baseSeq + idx).padStart(4, "0");
     const uniqueSuffix = Date.now().toString().slice(-3);
@@ -439,7 +442,9 @@ export async function submitRoRequestAction(input: RoNewRequestInput): Promise<{
     vehicleSummary.push(unitResolved.vehicleText);
     driverSummary.push(unitResolved.driverText);
     primaryFuelType = unitResolved.unitFuelType;
-    totalLiters += parseFloat(unitResolved.unitFuelLiters) || 0;
+    const parsedUnitLiters = parseFloat(unitResolved.unitFuelLiters) || 0;
+    unitLitersList.push(parsedUnitLiters);
+    totalLiters += parsedUnitLiters;
 
     const [insertedReq] = await db
       .insert(schema.tripRequests)
@@ -483,6 +488,8 @@ export async function submitRoRequestAction(input: RoNewRequestInput): Promise<{
         borrowedAgreementFileId: unitResolved.agreementFileId,
         borrowedOrcrFileId: unitResolved.orcrFileId,
         borrowedDriverLicenseFileId: unitResolved.driverLicenseFileId,
+        irpVerificationStatus:
+          unitResolved.mappedType === "borrowed_unit" ? "pending" : null,
         estimatedFuelLiters: (parseFloat(unitResolved.unitFuelLiters) || 0).toFixed(1),
         fuelType: unitResolved.unitFuelType,
         isWalkIn: false,
@@ -528,7 +535,10 @@ export async function submitRoRequestAction(input: RoNewRequestInput): Promise<{
       vehicleSummary,
       driverSummary,
       totalLiters,
-      fuelLabel: `${totalLiters.toFixed(1)} L ${primaryFuelType}`,
+      fuelLabel:
+        unitLitersList.length > 1
+          ? `${unitLitersList.map((n) => `${Number(n.toFixed(1))} L`).join(" + ")} = ${Number(totalLiters.toFixed(1))} L ${primaryFuelType}`
+          : `${Number(totalLiters.toFixed(1))} L ${primaryFuelType}`,
     },
   };
 }

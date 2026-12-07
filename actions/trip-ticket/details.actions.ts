@@ -1,6 +1,6 @@
 "use server";
 
-import { eq, or } from "drizzle-orm";
+import { eq, like, or } from "drizzle-orm";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { checkDatabaseConnection } from "@/lib/db-health";
@@ -173,6 +173,7 @@ export async function getTripTicketByNumberAction(
       headSigner,
       execSigner,
       issuerSigner,
+      irpVerifier,
       flogFuelReceiptFile,
       requestingOfficeMeta,
     ] = await Promise.all([
@@ -213,14 +214,32 @@ export async function getTripTicketByNumberAction(
           .where(eq(schema.users.id, req.executiveApprovedById))
           .then((r) => r[0] || null)
         : Promise.resolve(null),
-      ris?.issuedByUserId
+      ris
         ? db
           .select({
             fullName: schema.users.fullName,
             signatureImageId: schema.users.signatureImageId,
           })
           .from(schema.users)
-          .where(eq(schema.users.id, ris.issuedByUserId))
+          .where(like(schema.users.fullName, "%Basqui%"))
+          .then(async (rows) => {
+            if (rows[0]) return rows[0];
+            if (!ris.issuedByUserId) return null;
+            return db
+              .select({
+                fullName: schema.users.fullName,
+                signatureImageId: schema.users.signatureImageId,
+              })
+              .from(schema.users)
+              .where(eq(schema.users.id, ris.issuedByUserId))
+              .then((r) => r[0] || null);
+          })
+        : Promise.resolve(null),
+      req.irpVerifiedById
+        ? db
+          .select({ fullName: schema.users.fullName })
+          .from(schema.users)
+          .where(eq(schema.users.id, req.irpVerifiedById))
           .then((r) => r[0] || null)
         : Promise.resolve(null),
       getFileMeta(flog?.fuelReceiptFileId),
@@ -258,14 +277,16 @@ export async function getTripTicketByNumberAction(
           ? headSigner.fullName
           : `${headSigner.fullName} (Acting Head)`
         : null,
-      officeHeadSignatureUrl: headSigner?.signatureImageId
-        ? getEncryptedFileUrl(headSigner.signatureImageId, { scope: "trip_ticket_doc" })
-        : null,
+      officeHeadSignatureUrl:
+        req.approvalMode === "digital" && headSigner?.signatureImageId
+          ? getEncryptedFileUrl(headSigner.signatureImageId, { scope: "trip_ticket_doc" })
+          : null,
       executiveApprovedAt: req.executiveApprovedAt ? new Date(req.executiveApprovedAt).toISOString() : null,
       executiveApprovedByTitle: req.executiveApprovedByTitle || null,
-      executiveSignatureUrl: execSigner?.signatureImageId
-        ? getEncryptedFileUrl(execSigner.signatureImageId, { scope: "trip_ticket_doc" })
-        : null,
+      executiveSignatureUrl:
+        req.approvalMode === "digital" && execSigner?.signatureImageId
+          ? getEncryptedFileUrl(execSigner.signatureImageId, { scope: "trip_ticket_doc" })
+          : null,
       isWalkIn: Boolean(req.isWalkIn),
       isEmergency: Boolean(req.isEmergency),
       travelOrderNo: tt.travelOrderNo || req.travelOrderNo,
@@ -301,6 +322,22 @@ export async function getTripTicketByNumberAction(
             driverName: req.borrowedDriverName,
           }
           : null,
+      irpVerification:
+        req.requestType === "borrowed_unit"
+          ? {
+            status:
+              req.irpVerificationStatus === "cleared"
+                ? "cleared"
+                : req.irpVerificationStatus === "rejected"
+                  ? "rejected"
+                  : "pending",
+            verifiedByName: irpVerifier?.fullName || null,
+            verifiedAt: req.irpVerifiedAt
+              ? new Date(req.irpVerifiedAt).toISOString()
+              : null,
+            remarks: req.irpVerificationRemarks || null,
+          }
+          : null,
       driver: drv
         ? {
           id: drv.id,
@@ -310,6 +347,7 @@ export async function getTripTicketByNumberAction(
           licenseNo: drv.licenseNo,
           licenseType: drv.licenseType,
           dutyStatus: drv.dutyStatus,
+        capitolOffice: drv.capitolOffice,
         }
         : null,
       relayDriver,
@@ -324,10 +362,11 @@ export async function getTripTicketByNumberAction(
           tankDeductionLiters: ris.tankDeductionLiters || "0.0",
           netIssuedLiters: ris.netIssuedLiters,
           issuedAt: ris.issuedAt ? new Date(ris.issuedAt).toISOString() : "",
-          issuedByName: issuerSigner?.fullName || null,
-          issuedBySignatureUrl: issuerSigner?.signatureImageId
-            ? getEncryptedFileUrl(issuerSigner.signatureImageId, { scope: "trip_ticket_doc" })
-            : null,
+          issuedByName: issuerSigner?.fullName || "Maricel G. Basquiñas",
+          issuedBySignatureUrl:
+            req.approvalMode === "digital" && issuerSigner?.signatureImageId
+              ? getEncryptedFileUrl(issuerSigner.signatureImageId, { scope: "trip_ticket_doc" })
+              : null,
           remarks: ris.remarks,
         }
         : null,
@@ -536,6 +575,7 @@ export async function getTripTicketByNumberAction(
       activityLogs,
       headSigner,
       execSigner,
+      irpVerifier,
       requestingOfficeMeta,
     ] = await Promise.all([
       getFileMeta(req.travelOrderFileId),
@@ -575,6 +615,13 @@ export async function getTripTicketByNumberAction(
           .where(eq(schema.users.id, req.executiveApprovedById))
           .then((r) => r[0] || null)
         : Promise.resolve(null),
+      req.irpVerifiedById
+        ? db
+          .select({ fullName: schema.users.fullName })
+          .from(schema.users)
+          .where(eq(schema.users.id, req.irpVerifiedById))
+          .then((r) => r[0] || null)
+        : Promise.resolve(null),
       resolveRequestingOfficeMeta(req.officeId, req.requestingOffice),
     ]);
 
@@ -609,14 +656,16 @@ export async function getTripTicketByNumberAction(
           ? headSigner.fullName
           : `${headSigner.fullName} (Acting Head)`
         : null,
-      officeHeadSignatureUrl: headSigner?.signatureImageId
-        ? getEncryptedFileUrl(headSigner.signatureImageId, { scope: "trip_ticket_doc" })
-        : null,
+      officeHeadSignatureUrl:
+        req.approvalMode === "digital" && headSigner?.signatureImageId
+          ? getEncryptedFileUrl(headSigner.signatureImageId, { scope: "trip_ticket_doc" })
+          : null,
       executiveApprovedAt: req.executiveApprovedAt ? new Date(req.executiveApprovedAt).toISOString() : null,
       executiveApprovedByTitle: req.executiveApprovedByTitle || null,
-      executiveSignatureUrl: execSigner?.signatureImageId
-        ? getEncryptedFileUrl(execSigner.signatureImageId, { scope: "trip_ticket_doc" })
-        : null,
+      executiveSignatureUrl:
+        req.approvalMode === "digital" && execSigner?.signatureImageId
+          ? getEncryptedFileUrl(execSigner.signatureImageId, { scope: "trip_ticket_doc" })
+          : null,
       isWalkIn: Boolean(req.isWalkIn),
       isEmergency: Boolean(req.isEmergency),
       travelOrderNo: req.travelOrderNo || associatedTt?.travelOrderNo,
@@ -653,6 +702,22 @@ export async function getTripTicketByNumberAction(
             driverName: req.borrowedDriverName,
           }
           : null,
+      irpVerification:
+        req.requestType === "borrowed_unit"
+          ? {
+            status:
+              req.irpVerificationStatus === "cleared"
+                ? "cleared"
+                : req.irpVerificationStatus === "rejected"
+                  ? "rejected"
+                  : "pending",
+            verifiedByName: irpVerifier?.fullName || null,
+            verifiedAt: req.irpVerifiedAt
+              ? new Date(req.irpVerifiedAt).toISOString()
+              : null,
+            remarks: req.irpVerificationRemarks || null,
+          }
+          : null,
       driver: drv
         ? {
           id: drv.id,
@@ -662,6 +727,7 @@ export async function getTripTicketByNumberAction(
           licenseNo: drv.licenseNo,
           licenseType: drv.licenseType,
           dutyStatus: drv.dutyStatus,
+        capitolOffice: drv.capitolOffice,
         }
         : null,
       relayDriver: null,
