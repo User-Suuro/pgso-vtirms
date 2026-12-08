@@ -1,4 +1,4 @@
-const CACHE_NAME = "pgso-vtirms-driver-v9";
+const CACHE_NAME = "pgso-vtirms-driver-v10";
 const PRECACHE_URLS = [
   "/driver",
   "/driver/history",

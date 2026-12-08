@@ -376,6 +376,20 @@ export async function getRoRequestDetailByIdentifierAction(
     driverValidityLabel,
     driverValidityTone,
     travelOrderFileUrl: toUrl,
+    additionalTravelOrder: req.additionalTravelOrderNo
+      ? {
+          travelOrderNo: req.additionalTravelOrderNo,
+          fileId: req.additionalTravelOrderFileId ?? null,
+          fileName: `Additional_TO_${req.additionalTravelOrderNo}`,
+          fileUrl: req.additionalTravelOrderFileId
+            ? getEncryptedFileUrl(req.additionalTravelOrderFileId, { scope: "trip_ticket_doc" })
+            : null,
+          reason: req.additionalTravelOrderReason || null,
+          addedAt: req.additionalTravelOrderAddedAt
+            ? formatDate(req.additionalTravelOrderAddedAt)
+            : null,
+        }
+      : null,
     signedTtFileUrl: getEncryptedFileUrl(
       req.tripTicketFileId ||
         linkedTt?.tt.tripTicketFileId ||

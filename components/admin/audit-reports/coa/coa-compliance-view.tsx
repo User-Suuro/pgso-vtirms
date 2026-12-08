@@ -4,6 +4,8 @@ import { useMemo, useState } from "react";
 import {
   MagnifyingGlass,
   Eye,
+  Car,
+  FileXls,
   GasPump,
   ShieldWarning,
   Buildings,
@@ -39,6 +41,7 @@ import type {
   CoaOfficeFrequencyRow,
   CoaReportData,
   CoaReportTab,
+  CoaTripDetailEntry,
 } from "@/types/coa-report.types";
 
 interface CoaComplianceViewProps {
@@ -53,9 +56,10 @@ function formatPeso(amount: number): string {
 }
 
 export function CoaComplianceView({ data }: CoaComplianceViewProps) {
-  const [activeTab, setActiveTab] = useState<CoaReportTab>("fuel");
+  const [activeTab, setActiveTab] = useState<CoaReportTab>("vehicle_travels");
   const [selectedMonth, setSelectedMonth] = useState<string>("all");
   const [selectedOffice, setSelectedOffice] = useState<string>("all");
+  const [selectedVehiclePlate, setSelectedVehiclePlate] = useState<string>("all");
   const [startDate, setStartDate] = useState<string>("");
   const [endDate, setEndDate] = useState<string>("");
   const [searchQuery, setSearchQuery] = useState<string>("");
@@ -73,6 +77,68 @@ export function CoaComplianceView({ data }: CoaComplianceViewProps) {
       return true;
     });
   }, [data.tripEntries, selectedMonth, startDate, endDate]);
+
+  // Appendix F: Filtered individual vehicle trip rows
+  const vehicleTravelRows = useMemo(() => {
+    return dateFilteredEntries
+      .filter((entry) => {
+        if (selectedOffice !== "all" && entry.officeCode !== selectedOffice) return false;
+        if (selectedVehiclePlate !== "all" && entry.plateNo !== selectedVehiclePlate) return false;
+        if (
+          normalizedQuery &&
+          !`${entry.plateNo} ${entry.vehicleLabel} ${entry.tripTicketRef} ${entry.risRef} ${entry.driverNames.join(" ")} ${entry.officeName}`
+            .toLowerCase()
+            .includes(normalizedQuery)
+        ) {
+          return false;
+        }
+        return true;
+      })
+      .sort((a, b) => a.plateNo.localeCompare(b.plateNo) || a.dateIso.localeCompare(b.dateIso));
+  }, [dateFilteredEntries, selectedOffice, selectedVehiclePlate, normalizedQuery]);
+
+  const availablePlatesInPeriod = useMemo(() => {
+    const map = new Map<string, { plateNo: string; vehicleLabel: string; count: number }>();
+    for (const e of dateFilteredEntries) {
+      if (selectedOffice !== "all" && e.officeCode !== selectedOffice) continue;
+      const existing = map.get(e.plateNo);
+      if (existing) {
+        existing.count += 1;
+      } else {
+        map.set(e.plateNo, {
+          plateNo: e.plateNo,
+          vehicleLabel: e.vehicleLabel,
+          count: 1,
+        });
+      }
+    }
+    return Array.from(map.values()).sort((a, b) => a.plateNo.localeCompare(b.plateNo));
+  }, [dateFilteredEntries, selectedOffice]);
+
+  const handleExportExcel = (reportType: "appendix_f" | "appendix_g", plateOverride?: string) => {
+    const params = new URLSearchParams();
+    params.set("report", reportType);
+    if (selectedMonth !== "all") params.set("month", selectedMonth);
+    if (selectedOffice !== "all") params.set("office", selectedOffice);
+    if (startDate) params.set("startDate", startDate);
+    if (endDate) params.set("endDate", endDate);
+    if (plateOverride) {
+      params.set("plate", plateOverride);
+    } else if (reportType === "appendix_f" && selectedVehiclePlate !== "all") {
+      params.set("plate", selectedVehiclePlate);
+    }
+    const url = `/api/reports/coa-excel?${params.toString()}`;
+    window.location.href = url;
+    toast.success(
+      reportType === "appendix_f"
+        ? "Downloading Monthly Vehicle Travels (.xlsx)"
+        : "Downloading Fuel Consumption Report (.xlsx)",
+      {
+        description:
+          "Your editable Excel file with COA formulas and signature lines is downloading.",
+      }
+    );
+  };
 
   const filteredFuel = useMemo(() => {
     // If custom Start/End date range is active, re-aggregate from granular trip entries for 100% accuracy
@@ -100,6 +166,7 @@ export function CoaComplianceView({ data }: CoaComplianceViewProps) {
                 id: `FUEL-${key}`,
                 plateNo: e.plateNo,
                 vehicleLabel: e.vehicleLabel,
+                vehicleType: e.vehicleType,
                 fuelType: e.fuelType,
                 officeCode: e.officeCode,
                 officeName: e.officeName,
@@ -109,9 +176,17 @@ export function CoaComplianceView({ data }: CoaComplianceViewProps) {
                 monthLabel: e.monthLabel,
                 earliestDateIso: e.dateIso,
                 latestDateIso: e.dateIso,
+                beginningOdometer: e.startingOdometer,
+                endingOdometer: e.endingOdometer,
+                odometerDamaged: e.hasOdometerOverride,
+                normalKmPerLiter:
+                  data.fuelLedger.find((f) => f.plateNo === e.plateNo)?.normalKmPerLiter || 8,
                 litersConsumed: e.litersConsumed,
                 distanceKm: e.distanceKm,
+                tripCount: 1,
+                driverNames: [...e.driverNames],
                 routeNote: e.routeNote,
+                remarks: e.remarks,
               });
             }
           }
@@ -538,37 +613,77 @@ export function CoaComplianceView({ data }: CoaComplianceViewProps) {
     }
   }
 
-  // Columns: Tab 1 (COA Monthly Fuel & Distance)
-  const fuelColumns: DataGridColumn<CoaFuelLedgerRow>[] = [
+  // Columns: Tab 1 (COA Appendix F — Monthly Vehicle Travels)
+  const vehicleTravelColumns: DataGridColumn<CoaTripDetailEntry>[] = [
+    {
+      id: "dateIso",
+      header: "Date",
+      accessorKey: "dateIso",
+      sortable: true,
+      className: "w-[16%] font-mono text-xs text-foreground",
+      cell: (row) => (
+        <span>
+          {row.dateIso}
+          {row.returnDateIso && row.returnDateIso !== row.dateIso
+            ? ` – ${row.returnDateIso.slice(5)}`
+            : ""}
+        </span>
+      ),
+    },
     {
       id: "plateNo",
-      header: "Vehicle Plate & Model",
+      header: "Vehicle & Plate No.",
       accessorKey: "plateNo",
       sortable: true,
-      className: "w-[24%]",
+      className: "w-[22%]",
       cell: (row) => (
         <div className="min-w-0">
-          <p className="font-mono font-semibold text-foreground text-xs sm:text-sm truncate">
+          <p className="font-mono font-semibold text-foreground text-xs truncate">
             {row.plateNo}
           </p>
-          <p className="text-[11px] text-muted-foreground truncate">{row.vehicleLabel}</p>
+          <p className="text-[11px] text-muted-foreground truncate">
+            {row.vehicleLabel} • {row.officeCode}
+          </p>
         </div>
       ),
     },
     {
-      id: "officeName",
-      header: "Station & RIS / Trip Ticket",
-      accessorKey: "officeName",
+      id: "tripTicketRef",
+      header: "Trip Ticket / RIS No.",
+      accessorKey: "tripTicketRef",
       sortable: true,
-      className: "w-[32%]",
+      className: "w-[22%]",
       cell: (row) => (
         <div className="min-w-0">
-          <p className="font-semibold text-foreground text-xs truncate">{row.officeName}</p>
+          <p className="font-mono font-semibold text-foreground text-xs truncate">
+            {row.tripTicketRef}
+          </p>
           <p className="text-[11px] font-mono text-muted-foreground truncate">
-            {row.risRef} • {row.tripTicketRef}
+            {row.risRef}
           </p>
         </div>
       ),
+    },
+    {
+      id: "driverNames",
+      header: "Driver(s)",
+      className: "w-[18%] hidden md:table-cell",
+      headerClassName: "hidden md:table-cell w-[18%]",
+      cell: (row) => (
+        <span className="text-xs text-foreground truncate block">
+          {row.driverNames.length > 0 ? row.driverNames.join(", ") : "—"}
+        </span>
+      ),
+    },
+    {
+      id: "distanceKm",
+      header: "Distance (km)",
+      align: "right",
+      sortable: true,
+      sortValue: (row) => row.distanceKm,
+      headerClassName: "text-right w-[11%]",
+      className: "text-right w-[11%] font-mono font-semibold text-xs text-foreground",
+      cell: (row) => `${row.distanceKm.toLocaleString()} km`,
     },
     {
       id: "litersConsumed",
@@ -576,43 +691,122 @@ export function CoaComplianceView({ data }: CoaComplianceViewProps) {
       align: "right",
       sortable: true,
       sortValue: (row) => row.litersConsumed,
-      headerClassName: "text-right w-[12%]",
-      className: "text-right w-[12%] font-mono font-semibold text-foreground text-xs",
+      headerClassName: "text-right w-[11%]",
+      className: "text-right w-[11%] font-mono font-semibold text-xs text-foreground",
       cell: (row) => `${row.litersConsumed.toFixed(1)} L`,
     },
+  ];
+
+  // Columns: Tab 2 (COA Appendix G — Monthly Fuel Consumption matching spreadsheet)
+  const fuelColumns: DataGridColumn<CoaFuelLedgerRow>[] = [
     {
-      id: "outlay",
-      header: "Daet Outlay",
+      id: "plateNo",
+      header: "Vehicle & Plate No.",
+      accessorKey: "plateNo",
+      sortable: true,
+      className: "w-[22%]",
+      cell: (row) => (
+        <div className="min-w-0">
+          <p className="font-mono font-semibold text-foreground text-xs sm:text-sm truncate">
+            {row.plateNo}
+          </p>
+          <p className="text-[11px] text-muted-foreground truncate">
+            {row.vehicleLabel} • {row.officeCode}
+          </p>
+        </div>
+      ),
+    },
+    {
+      id: "odometer",
+      header: "Odometer (Beg – End)",
+      headerClassName: "hidden md:table-cell w-[20%]",
+      className: "hidden md:table-cell w-[20%]",
+      cell: (row) => (
+        <div className="min-w-0 font-mono text-xs">
+          {row.odometerDamaged ? (
+            <span className="text-amber-700 dark:text-amber-400 font-semibold">
+              damage
+            </span>
+          ) : row.beginningOdometer !== null || row.endingOdometer !== null ? (
+            <span className="text-foreground">
+              {row.beginningOdometer?.toLocaleString() ?? "—"} &rarr;{" "}
+              {row.endingOdometer?.toLocaleString() ?? "—"}
+            </span>
+          ) : (
+            <span className="text-muted-foreground">—</span>
+          )}
+        </div>
+      ),
+    },
+    {
+      id: "distanceAndFuel",
+      header: "Distance (A) / Fuel (B)",
       align: "right",
-      headerClassName: "text-right hidden md:table-cell w-[14%]",
-      className: "text-right hidden md:table-cell w-[14%] font-mono font-semibold text-foreground text-xs",
+      sortable: true,
+      sortValue: (row) => row.litersConsumed,
+      headerClassName: "text-right w-[18%]",
+      className: "text-right w-[18%]",
+      cell: (row) => (
+        <div className="text-right font-mono">
+          <p className="font-semibold text-foreground text-xs">
+            {row.distanceKm.toLocaleString()} km
+          </p>
+          <p className="text-[11px] text-muted-foreground">
+            {row.litersConsumed.toFixed(1)} L ({row.fuelType})
+          </p>
+        </div>
+      ),
+    },
+    {
+      id: "kmPerLiter",
+      header: "Km/L (C) / Normal (D)",
+      align: "right",
+      headerClassName: "text-right hidden sm:table-cell w-[18%]",
+      className: "text-right hidden sm:table-cell w-[18%]",
       cell: (row) => {
-        const rate = row.fuelType.toLowerCase().includes("gas")
-          ? data.gasolineRate
-          : data.dieselRate;
-        return formatPeso(row.litersConsumed * rate);
+        const eff = row.litersConsumed > 0 ? row.distanceKm / row.litersConsumed : 0;
+        return (
+          <div className="text-right font-mono">
+            <p className="font-semibold text-foreground text-xs">
+              {eff.toFixed(2)} km/L
+            </p>
+            <p className="text-[11px] text-muted-foreground">
+              Normal: {row.normalKmPerLiter} km/L
+            </p>
+          </div>
+        );
       },
     },
     {
-      id: "distanceKm",
-      header: "Distance / Avg",
+      id: "allowanceAndExcess",
+      header: "10% Allow (E) / Excess",
       align: "right",
       sortable: true,
-      sortValue: (row) => row.distanceKm,
-      headerClassName: "text-right w-[18%]",
-      className: "text-right w-[18%]",
+      sortValue: (row) => {
+        const allow = row.normalKmPerLiter > 0 ? (row.distanceKm / row.normalKmPerLiter) * 1.1 : 0;
+        return row.litersConsumed - allow;
+      },
+      headerClassName: "text-right w-[22%]",
+      className: "text-right w-[22%]",
       cell: (row) => {
-        const eff = row.litersConsumed > 0 ? (row.distanceKm / row.litersConsumed).toFixed(2) : "0.00";
-        const effCls =
-          Number(eff) >= 4.5
-            ? "text-emerald-700 dark:text-emerald-400"
-            : "text-amber-700 dark:text-amber-400";
+        const allow =
+          row.normalKmPerLiter > 0 ? (row.distanceKm / row.normalKmPerLiter) * 1.1 : 0;
+        const excess = row.litersConsumed - allow;
+        const isOver = excess > 0.01;
         return (
-          <div className="text-right">
-            <p className="font-mono font-semibold text-foreground text-xs">
-              {row.distanceKm.toLocaleString()} km
+          <div className="text-right font-mono">
+            <p className="text-xs text-muted-foreground">
+              Allow: {allow.toFixed(2)} L
             </p>
-            <p className={`text-[11px] font-mono font-semibold ${effCls}`}>{eff} km/L</p>
+            <p
+              className={`text-xs font-bold ${
+                isOver
+                  ? "text-rose-600 dark:text-rose-400"
+                  : "text-emerald-700 dark:text-emerald-400"
+              }`}
+            >
+              {excess >= 0 ? `+${excess.toFixed(2)}` : excess.toFixed(2)} L
+            </p>
           </div>
         );
       },
@@ -791,10 +985,42 @@ export function CoaComplianceView({ data }: CoaComplianceViewProps) {
   ];
 
   const tabs: Array<{ id: CoaReportTab; label: string; icon: typeof GasPump }> = [
-    { id: "fuel", label: "COA Monthly Fuel & Distance", icon: GasPump },
+    { id: "vehicle_travels", label: "Vehicle Travels (Appendix F)", icon: Car },
+    { id: "fuel", label: "Fuel Summary (Appendix G)", icon: GasPump },
     { id: "expiry", label: "LTO & GSIS Expiry Forecast", icon: ShieldWarning },
-    { id: "office", label: "Capitol Office Travel Frequency", icon: Buildings },
+    { id: "office", label: "Office Travel Frequency", icon: Buildings },
     { id: "driver", label: "Driver Duty & Shift Log", icon: Users },
+  ];
+
+  const vehicleTravelActions: DataGridRowAction<CoaTripDetailEntry>[] = [
+    {
+      id: "export-vehicle-xlsx",
+      label: "Export This Vehicle (Appendix F .xlsx)",
+      description: "Download an editable Excel sheet for this vehicle with all its monthly trips and driver signatures.",
+      icon: FileXls,
+      onClick: (row) => handleExportExcel("appendix_f", row.plateNo),
+    },
+    {
+      id: "inspect-trip-entry",
+      label: "Inspect Trip Details",
+      description: "View Trip Ticket, RIS reference, odometer readings, and driver details.",
+      icon: Eye,
+      onClick: (row) => {
+        setInspectedItem({
+          title: `${row.plateNo} — ${row.tripTicketRef}`,
+          subtitle: `${row.officeName} • ${row.dateIso}`,
+          metric1Label: "Distance Travelled",
+          metric1Value: `${row.distanceKm.toLocaleString()} km`,
+          metric2Label: "Fuel Consumed",
+          metric2Value: `${row.litersConsumed.toFixed(1)} L (${row.fuelType})`,
+          metric3Label: "Driver(s)",
+          metric3Value: row.driverNames.length > 0 ? row.driverNames.join(", ") : "—",
+          statusLabel: row.hasOdometerOverride ? "● Odometer Damaged" : "● Logged Trip",
+          notes: row.remarks || row.routeNote,
+          refCode: row.risRef,
+        });
+      },
+    },
   ];
 
   const fuelActions: DataGridRowAction<CoaFuelLedgerRow>[] = [
@@ -1008,7 +1234,7 @@ export function CoaComplianceView({ data }: CoaComplianceViewProps) {
               />
             </div>
 
-            {(startDate || endDate || selectedMonth !== "all" || selectedOffice !== "all" || searchQuery) && (
+            {(startDate || endDate || selectedMonth !== "all" || selectedOffice !== "all" || selectedVehiclePlate !== "all" || searchQuery) && (
               <Button
                 type="button"
                 variant="ghost"
@@ -1018,6 +1244,7 @@ export function CoaComplianceView({ data }: CoaComplianceViewProps) {
                   setEndDate("");
                   setSelectedMonth("all");
                   setSelectedOffice("all");
+                  setSelectedVehiclePlate("all");
                   setSearchQuery("");
                 }}
                 className="h-9 px-2.5 text-xs font-semibold text-primary cursor-pointer"
@@ -1027,14 +1254,35 @@ export function CoaComplianceView({ data }: CoaComplianceViewProps) {
             )}
           </div>
 
-          <Button
-            type="button"
-            onClick={handleExportCsv}
-            className="h-9 px-4 text-xs font-semibold gap-2 cursor-pointer self-start sm:self-auto shrink-0"
-          >
-            <Download className="size-4" />
-            <span>Export Report</span>
-          </Button>
+          <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto shrink-0">
+            {(activeTab === "vehicle_travels" || activeTab === "fuel") && (
+              <Button
+                type="button"
+                onClick={() =>
+                  handleExportExcel(
+                    activeTab === "vehicle_travels" ? "appendix_f" : "appendix_g"
+                  )
+                }
+                className="h-9 px-4 text-xs font-semibold gap-2 cursor-pointer"
+              >
+                <FileXls className="size-4" />
+                <span>
+                  {activeTab === "vehicle_travels"
+                    ? "Export Appendix F (.xlsx)"
+                    : "Export Appendix G (.xlsx)"}
+                </span>
+              </Button>
+            )}
+            <Button
+              type="button"
+              variant={activeTab === "vehicle_travels" || activeTab === "fuel" ? "outline" : "default"}
+              onClick={handleExportCsv}
+              className="h-9 px-4 text-xs font-semibold gap-2 cursor-pointer"
+            >
+              <Download className="size-4" />
+              <span>Print / CSV</span>
+            </Button>
+          </div>
         </div>
       </div>
 
@@ -1064,11 +1312,62 @@ export function CoaComplianceView({ data }: CoaComplianceViewProps) {
       </div>
 
       {/* Tab Content Cards */}
+      {activeTab === "vehicle_travels" && (
+        <Card className="bg-card border-border shadow-2xs overflow-hidden">
+          <div className="px-4 sm:px-6 py-3 border-b border-border bg-muted/15 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <p className="text-xs text-muted-foreground">
+              COA Appendix F — Monthly Report of Official Travels per vehicle. Exported Excel creates one ready-to-print sheet per vehicle with all drivers and signature lines.
+            </p>
+            {availablePlatesInPeriod.length > 0 && (
+              <div className="w-52 shrink-0">
+                <Select
+                  value={selectedVehiclePlate}
+                  onValueChange={(val) => val && setSelectedVehiclePlate(val)}
+                >
+                  <SelectTrigger size="sm" className="h-8 text-xs bg-background">
+                    <SelectValue placeholder="All Vehicles">
+                      {selectedVehiclePlate === "all"
+                        ? "All Vehicles"
+                        : selectedVehiclePlate}
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all" className="text-xs">
+                      All Vehicles ({availablePlatesInPeriod.length})
+                    </SelectItem>
+                    {availablePlatesInPeriod.map((v) => (
+                      <SelectItem key={v.plateNo} value={v.plateNo} className="text-xs">
+                        {v.plateNo} ({v.count} {v.count === 1 ? "trip" : "trips"})
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+          </div>
+          <CardContent className="p-0">
+            <DataGrid<CoaTripDetailEntry>
+              data={vehicleTravelRows}
+              columns={vehicleTravelColumns}
+              pageSize={15}
+              borderless
+              hideToolbar
+              preferenceKey="coa_vehicle_travels_f"
+              rowActions={vehicleTravelActions}
+              rowActionTitle={(r) => `${r.plateNo} — ${r.tripTicketRef}`}
+              rowActionSubtitle={(r) => `${r.dateIso} • ${r.officeName}`}
+              emptyMessage="No vehicle trips match your filter"
+              emptySubMessage="Try switching the month, office, or vehicle filter."
+            />
+          </CardContent>
+        </Card>
+      )}
+
       {activeTab === "fuel" && (
         <Card className="bg-card border-border shadow-2xs overflow-hidden">
           <div className="px-4 sm:px-6 py-3 border-b border-border bg-muted/15">
             <p className="text-xs text-muted-foreground">
-              Per-vehicle fuel usage and distance logged. Click any row to view details.
+              COA Appendix G — Report of Fuel Consumption ({activeOfficeLabel}). Use the Office filter above to view a single office or All Capitol Offices, then click Export Appendix G (.xlsx) for an editable Excel file with formulas.
             </p>
           </div>
           <CardContent className="p-0">

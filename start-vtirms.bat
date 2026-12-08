@@ -501,6 +501,13 @@ if "%PROJECT_UPDATED%"=="1" set "DO_BUILD=1"
 if "%FORCE_REBUILD%"=="1" set "DO_BUILD=1"
 if not exist ".next\BUILD_ID" set "DO_BUILD=1"
 
+:: Always rebuild if current Git commit differs from the last built commit
+set "CUR_HEAD_SHA="
+set "BUILT_SHA="
+for /f "delims=" %%H in ('git rev-parse HEAD 2^>nul') do set "CUR_HEAD_SHA=%%H"
+if exist ".next\BUILD_SHA" set /p BUILT_SHA=<".next\BUILD_SHA"
+if not "%CUR_HEAD_SHA%"=="" if /I not "%CUR_HEAD_SHA%"=="%BUILT_SHA%" set "DO_BUILD=1"
+
 if "%DO_BUILD%"=="1" (
   echo [5/6] Build ....... Building production bundle...
   bun run build
@@ -509,6 +516,7 @@ if "%DO_BUILD%"=="1" (
     pause
     exit /b 1
   )
+  if not "%CUR_HEAD_SHA%"=="" >".next\BUILD_SHA" echo %CUR_HEAD_SHA%
   echo [5/6] Build ....... Complete
 ) else (
   echo [5/6] Build ....... Ready ^(.next\BUILD_ID^)

@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import bcrypt from "bcryptjs";
 import { eq, and, inArray, or } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
@@ -1014,5 +1015,256 @@ export async function returnLiquidationRevisionAction(
   return {
     success: true,
     message: `Liquidation for ${tt.tripTicketNumber} returned to ${req.requestingOffice} for revision.`,
+  };
+}
+
+const adminPasswordSchema = z.object({
+  adminPassword: z
+    .string()
+    .min(1, { message: "Enter administrator password to unlock editing." }),
+});
+
+/**
+ * Verifies an active PGSO Administrator password before unlocking a closed liquidation
+ * for its single allowed post-closure amendment.
+ */
+export async function verifyAdminPasswordForLiquidationEditAction(
+  adminPassword: string
+): Promise<{ success: boolean; adminName?: string; error?: string }> {
+  const session = await getSession();
+  if (!session || (session.role !== "ttp" && session.role !== "admin")) {
+    return { success: false, error: "Unauthorized." };
+  }
+
+  const parsed = adminPasswordSchema.safeParse({ adminPassword });
+  if (!parsed.success) {
+    return {
+      success: false,
+      error: parsed.error.issues[0]?.message || "Enter administrator password.",
+    };
+  }
+
+  const admins = await db
+    .select({
+      id: schema.users.id,
+      fullName: schema.users.fullName,
+      passwordHash: schema.users.passwordHash,
+    })
+    .from(schema.users)
+    .where(and(eq(schema.users.role, "admin"), eq(schema.users.isActive, true)));
+
+  for (const admin of admins) {
+    if (!admin.passwordHash) continue;
+    const match = await bcrypt.compare(parsed.data.adminPassword, admin.passwordHash);
+    if (match) {
+      return { success: true, adminName: admin.fullName };
+    }
+  }
+
+  return { success: false, error: "Incorrect administrator password." };
+}
+
+/**
+ * Saves one final amended liquidation for an already-closed trip ticket.
+ * Preserves the exact original closed liquidation snapshot in `original_snapshot_json`
+ * and permanently locks further edits once amended.
+ */
+export async function amendClosedLiquidationAction(
+  input: LiquidateTripTicketInput & {
+    adminPassword: string;
+    amendmentNote: string;
+  }
+): Promise<{ success: boolean; message?: string; error?: string }> {
+  const session = await getSession();
+  if (!session || (session.role !== "ttp" && session.role !== "admin")) {
+    return { success: false, error: "Unauthorized." };
+  }
+
+  const noteTrimmed = (input.amendmentNote || "").trim();
+  if (noteTrimmed.length < 5) {
+    return {
+      success: false,
+      error: "Enter a clear adjustment note explaining why this closed liquidation is being amended.",
+    };
+  }
+
+  const authCheck = await verifyAdminPasswordForLiquidationEditAction(
+    input.adminPassword || ""
+  );
+  if (!authCheck.success) {
+    return { success: false, error: authCheck.error || "Administrator authentication failed." };
+  }
+
+  const parsed = liquidateTripTicketSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      success: false,
+      error: parsed.error.issues[0]?.message || "Invalid amended liquidation inputs.",
+    };
+  }
+  const data = parsed.data;
+
+  const [tt] = await db
+    .select()
+    .from(schema.tripTickets)
+    .where(eq(schema.tripTickets.id, data.tripTicketId));
+  if (!tt || tt.status !== "liquidated_closed") {
+    return {
+      success: false,
+      error: "Only closed liquidations can be amended through this action.",
+    };
+  }
+
+  const [existingLiq] = await db
+    .select()
+    .from(schema.tripLiquidations)
+    .where(eq(schema.tripLiquidations.tripTicketId, tt.id));
+  if (!existingLiq) {
+    return { success: false, error: "Original liquidation record not found." };
+  }
+  if (existingLiq.amendedAt || existingLiq.originalSnapshotJson) {
+    return {
+      success: false,
+      error: "This liquidation has already been amended once and is now permanently locked for audit.",
+    };
+  }
+
+  const existingStops = await db
+    .select()
+    .from(schema.itineraryStops)
+    .where(eq(schema.itineraryStops.tripTicketId, tt.id));
+
+  const originalSnapshot = {
+    startingOdometer: existingLiq.startingOdometer,
+    endingOdometer: existingLiq.endingOdometer,
+    totalDistanceKm: existingLiq.totalDistanceKm,
+    actualFuelConsumedLiters: existingLiq.actualFuelConsumedLiters,
+    fuelCost: existingLiq.fuelCost || null,
+    excessFuelCreditedLiters: existingLiq.excessFuelCreditedLiters || "0.0",
+    actualReturnDate: existingLiq.actualReturnDate
+      ? String(existingLiq.actualReturnDate)
+      : null,
+    remarks: existingLiq.remarks || null,
+    liquidatedBy: existingLiq.liquidatedBy || null,
+    liquidatedAt: existingLiq.liquidatedAt
+      ? new Date(existingLiq.liquidatedAt).toISOString()
+      : "",
+    itineraryStops: existingStops.map((s) => ({
+      id: s.id,
+      tripTicketId: s.tripTicketId || tt.id,
+      tripRequestId: s.tripRequestId || tt.tripRequestId || undefined,
+      orderIndex: s.orderIndex,
+      tripDate: s.tripDate || null,
+      fromPlace: s.fromPlace,
+      toPlace: s.toPlace,
+      departureTime: s.departureTime || null,
+      arrivalTime: s.arrivalTime || null,
+      kmsTravelled: Number(s.kmsTravelled || 0),
+      purpose: s.purpose || null,
+    })),
+  };
+
+  const validStops = (data.stops || []).filter(
+    (s) => s.fromPlace.trim() && s.toPlace.trim()
+  );
+  const stopsDistKm = validStops.reduce((sum, s) => sum + (Number(s.kmsTravelled) || 0), 0);
+  const totalDistanceKm = data.hasOdometerOverride
+    ? Math.max(0, Math.round(stopsDistKm))
+    : Math.max(0, data.endingOdometer - data.startingOdometer);
+
+  const prevConsumed = parseFloat(existingLiq.actualFuelConsumedLiters || "0") || 0;
+  const nextConsumed = parseFloat(data.actualFuelConsumedLiters || "0") || 0;
+  const fuelDelta = prevConsumed - nextConsumed;
+
+  const amendedByLabel =
+    authCheck.adminName && authCheck.adminName !== session.fullName
+      ? `${session.fullName} (Auth: ${authCheck.adminName})`
+      : session.fullName;
+
+  await db
+    .update(schema.tripLiquidations)
+    .set({
+      startingOdometer: data.startingOdometer,
+      endingOdometer: data.endingOdometer,
+      totalDistanceKm,
+      actualFuelConsumedLiters: nextConsumed.toFixed(1),
+      fuelCost: data.fuelCost?.trim() || null,
+      actualReturnDate: data.actualReturnDate
+        ? new Date(`${data.actualReturnDate.slice(0, 10)}T12:00:00`)
+        : existingLiq.actualReturnDate,
+      remarks: data.remarks?.trim() || null,
+      hasOdometerOverride: Boolean(data.hasOdometerOverride),
+      odometerDiscrepancyRemarks: data.odometerDiscrepancyRemarks?.trim() || null,
+      originalSnapshotJson: JSON.stringify(originalSnapshot),
+      amendmentNote: noteTrimmed,
+      amendedBy: amendedByLabel,
+      amendedAt: new Date(),
+    })
+    .where(eq(schema.tripLiquidations.id, existingLiq.id));
+
+  if (validStops.length > 0) {
+    await db
+      .delete(schema.itineraryStops)
+      .where(eq(schema.itineraryStops.tripTicketId, tt.id));
+    for (let i = 0; i < validStops.length; i++) {
+      const s = validStops[i];
+      await db.insert(schema.itineraryStops).values({
+        tripTicketId: tt.id,
+        tripRequestId: tt.tripRequestId,
+        orderIndex: i + 1,
+        tripDate: s.tripDate?.trim() || null,
+        fromPlace: s.fromPlace.trim(),
+        toPlace: s.toPlace.trim(),
+        departureTime: s.departureTime?.trim() || null,
+        arrivalTime: s.arrivalTime?.trim() || null,
+        kmsTravelled: Number(s.kmsTravelled) || 0,
+        purpose: s.purpose?.trim() || null,
+      });
+    }
+  }
+
+  // Adjust vehicle tank balance & odometer if changed
+  if (tt.vehicleId) {
+    const [veh] = await db
+      .select()
+      .from(schema.vehicles)
+      .where(eq(schema.vehicles.id, tt.vehicleId));
+    if (veh) {
+      const curTank = parseFloat(veh.fuelBalanceLiters || "0") || 0;
+      const nextTank = Math.max(0, curTank + fuelDelta);
+      await db
+        .update(schema.vehicles)
+        .set({
+          fuelBalanceLiters: nextTank.toFixed(1),
+          ...(!data.hasOdometerOverride && data.endingOdometer > 0
+            ? { odometerKm: data.endingOdometer }
+            : {}),
+        })
+        .where(eq(schema.vehicles.id, veh.id));
+    }
+  }
+
+  if (tt.tripRequestId) {
+    await logTripRequestActivity({
+      tripRequestId: tt.tripRequestId,
+      actionType: "liquidated",
+      actorName: amendedByLabel,
+      actorRole: session.role === "admin" ? "PGSO Admin" : "PGSO TTP",
+      summary: "Closed Liquidation Amended (Final)",
+      note: noteTrimmed,
+    });
+  }
+
+  revalidatePath("/trip-tickets");
+  revalidatePath("/dashboard");
+  revalidatePath("/ro/requests");
+  revalidatePath(`/trip-tickets/${encodeURIComponent(tt.tripTicketNumber)}`);
+  revalidatePath(`/trip-tickets/liquidate/${encodeURIComponent(tt.tripTicketNumber)}`);
+  revalidatePath(`/ro/requests/${encodeURIComponent(tt.tripTicketNumber)}`);
+  revalidatePath(`/ro/liquidate/${encodeURIComponent(tt.tripTicketNumber)}`);
+
+  return {
+    success: true,
+    message: `Amended liquidation saved for ${tt.tripTicketNumber}. Original record archived for audit.`,
   };
 }

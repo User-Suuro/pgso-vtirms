@@ -518,8 +518,7 @@ export async function submitRoRequestAction(input: RoNewRequestInput): Promise<{
     }
   }
 
-  revalidatePath("/dashboard");
-
+  // Do NOT revalidate /ro/requests/new here so RoNewRequestWizard stays mounted and displays RoSubmittedScreen cleanly.
   return {
     success: true,
     summary: {

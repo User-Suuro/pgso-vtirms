@@ -19,12 +19,14 @@ interface VehicleEventDetailsDialogProps {
   event: CalendarExpirationEvent | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  readOnly?: boolean;
 }
 
 export function VehicleEventDetailsDialog({
   event,
   open,
   onOpenChange,
+  readOnly = false,
 }: VehicleEventDetailsDialogProps) {
   const router = useRouter();
 
@@ -197,14 +199,16 @@ export function VehicleEventDetailsDialog({
             <span>View Profile</span>
           </Button>
 
-          <Button
-            type="button"
-            className="h-10 text-xs font-semibold gap-1.5 bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer"
-            onClick={handleProcessRenewal}
-          >
-            <ArrowsClockwise className="size-3.5" />
-            <span>Process Renewal</span>
-          </Button>
+          {!readOnly && (
+            <Button
+              type="button"
+              className="h-10 text-xs font-semibold gap-1.5 bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer"
+              onClick={handleProcessRenewal}
+            >
+              <ArrowsClockwise className="size-3.5" />
+              <span>Process Renewal</span>
+            </Button>
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>

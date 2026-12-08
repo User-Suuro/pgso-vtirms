@@ -178,6 +178,8 @@ export function Step2TripTicket({
         purpose={values.purpose?.trim() || ""}
         chargeTo={values.chargeTo ?? (options.officeShort || options.officeName)}
         onChargeToChange={(val) => setValue("chargeTo", val)}
+        poNumber={values.poNumber || ""}
+        onPoNumberChange={(val) => setValue("poNumber", val)}
         requestorName={requestorName}
         onRequestorNameChange={handleRequestorChange}
         requestorError={requestorError}
@@ -199,7 +201,7 @@ export function Step2TripTicket({
     <section className="space-y-4">
       <div className="flex items-center justify-between gap-3 flex-wrap sm:flex-nowrap max-w-[860px] mx-auto pb-4">
         <p className="text-xs sm:text-sm font-medium text-foreground">
-          Pre-filled from Step 1. Edit <strong>Charge To</strong>, <strong>Passengers</strong>, optional <strong>Remarks</strong>, and <strong>Requestor</strong> at the bottom.
+          Pre-filled from Step 1. Edit <strong>Charge To</strong>, <strong>PO Number</strong>, <strong>Passengers</strong>, and optional <strong>Remarks</strong>.
         </p>
         {!isSameToLocked && (
           <Button

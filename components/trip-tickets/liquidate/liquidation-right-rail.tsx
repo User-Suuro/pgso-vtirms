@@ -10,6 +10,7 @@ import {
   CheckCircle,
   Eye,
   FileText,
+  Lock,
   Printer,
   ShieldCheck,
   Car,
@@ -51,10 +52,14 @@ interface LiquidationRightRailProps {
   needsFollowUpTo: boolean;
   isRoSubmitted?: boolean;
   isLiquidationReturned?: boolean;
+  isAmendingClosed?: boolean;
+  canAmendClosed?: boolean;
   isSubmitting: boolean;
   onOpenDoc: (docKey: "to" | "tt" | "ris" | "odo_photo") => void;
   onNavigateOut?: (e: React.MouseEvent<HTMLAnchorElement>, targetHref: string) => void;
   onOpenReturnModal?: () => void;
+  onOpenAmendModal?: () => void;
+  onCancelAmend?: () => void;
   onTtScanUploaded?: (fileId: number) => void;
 }
 
@@ -86,10 +91,14 @@ export function LiquidationRightRail({
   needsFollowUpTo,
   isRoSubmitted = false,
   isLiquidationReturned = false,
+  isAmendingClosed = false,
+  canAmendClosed = false,
   isSubmitting,
   onOpenDoc,
   onNavigateOut,
   onOpenReturnModal,
+  onOpenAmendModal,
+  onCancelAmend,
   onTtScanUploaded,
 }: LiquidationRightRailProps) {
   const router = useRouter();
@@ -553,10 +562,55 @@ export function LiquidationRightRail({
 
           {/* Primary & Utility Action Buttons */}
           <div className="pt-4 border-t border-border space-y-2.5">
-            {record.ticketStatus === "liquidated_closed" ? (
-              <div className="w-full h-10 px-3 rounded-lg bg-card border border-border text-foreground font-semibold text-xs flex items-center justify-center gap-2">
-                <CheckCircle className="size-4 shrink-0 text-emerald-600" weight="fill" />
-                <span>Liquidation Closed &amp; Archived</span>
+            {record.ticketStatus === "liquidated_closed" && !isAmendingClosed ? (
+              <div className="space-y-2">
+                <div className="w-full h-10 px-3 rounded-lg bg-card border border-border text-foreground font-semibold text-xs flex items-center justify-center gap-2">
+                  <CheckCircle className="size-4 shrink-0 text-emerald-600" weight="fill" />
+                  <span>
+                    {record.liquidation?.amendedAt
+                      ? "Liquidation Updated & Closed"
+                      : "Liquidation Closed & Saved"}
+                  </span>
+                </div>
+                {canAmendClosed && onOpenAmendModal && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={onOpenAmendModal}
+                    className="w-full h-10 text-xs font-semibold gap-2 cursor-pointer"
+                  >
+                    <Lock className="size-4 text-muted-foreground" />
+                    <span>Edit Liquidation (Admin Password)</span>
+                  </Button>
+                )}
+              </div>
+            ) : isAmendingClosed ? (
+              <div className="space-y-2">
+                <Button
+                  type="submit"
+                  disabled={isSubmitting || isOverTank}
+                  className="w-full h-10 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-xs gap-2 cursor-pointer shadow-xs disabled:opacity-50"
+                >
+                  <CheckCircle className="size-4" />
+                  <span>
+                    {isOverTank
+                      ? "Consumed Exceeds Total in Tank"
+                      : isSubmitting
+                        ? "Saving Changes..."
+                        : "Save Updated Liquidation"}
+                  </span>
+                </Button>
+                {onCancelAmend && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={isSubmitting}
+                    onClick={onCancelAmend}
+                    className="w-full h-10 text-xs font-semibold cursor-pointer"
+                  >
+                    Cancel
+                  </Button>
+                )}
               </div>
             ) : isRoSubmitted ? (
               <div className="w-full h-10 px-3 rounded-lg bg-card border border-border text-foreground font-semibold text-xs flex items-center justify-center gap-2">

@@ -17,6 +17,7 @@ import {
   InteractiveRisSheet,
   type RisSlipUnitItem,
 } from "@/components/trip-tickets/shared/interactive-ris-sheet";
+import { DocumentCoverCarousel } from "@/components/shared/document-cover-carousel";
 import { formatDate } from "@/lib/format-date";
 import type { RoNewRequestInput } from "@/schemas/ro-request.schema";
 import type { RoNewRequestOptions } from "@/types/ro.types";
@@ -199,50 +200,76 @@ export function Step3FuelRis({
     remainingSpace > 0 &&
     requestedNum > remainingSpace;
 
-  const slipItems: RisSlipUnitItem[] = activeUnit
-    ? exceedsTankSpace && !isEditingFuel
-      ? [
-          {
-            id: `${activeUnit.id}-1`,
-            inputId: activeUnit.inputId,
-            risNoLabel: "Pending PGSO",
-            plateNo: activeUnit.plateNo,
-            vehicleModel: activeUnit.vehicleModel,
-            driverName: activeUnit.driverName,
-            fuelType: activeUnit.fuelType,
-            fuelLiters: remainingSpace.toFixed(1),
-            onFuelLitersChange: activeUnit.onFuelLitersChange,
-            onFuelFocus: () => setIsEditingFuel(true),
-            onFuelBlur: () => setIsEditingFuel(false),
-            fuelError: activeUnit.fuelError,
-          },
-          {
-            id: `${activeUnit.id}-2`,
-            risNoLabel: "Pending PGSO",
-            plateNo: activeUnit.plateNo,
-            vehicleModel: activeUnit.vehicleModel,
-            driverName: activeUnit.driverName,
-            fuelType: activeUnit.fuelType,
-            fuelLiters: Math.max(0.5, requestedNum - remainingSpace).toFixed(1),
-          },
-        ]
-      : [
-          {
-            id: activeUnit.id,
-            inputId: activeUnit.inputId,
-            risNoLabel: "Pending PGSO",
-            plateNo: activeUnit.plateNo,
-            vehicleModel: activeUnit.vehicleModel,
-            driverName: activeUnit.driverName,
-            fuelType: activeUnit.fuelType,
-            fuelLiters: activeUnit.fuelLiters,
-            onFuelLitersChange: activeUnit.onFuelLitersChange,
-            onFuelFocus: () => setIsEditingFuel(true),
-            onFuelBlur: () => setIsEditingFuel(false),
-            fuelError: activeUnit.fuelError,
-          },
-        ]
-    : [];
+  const risSlides = unitEntries.map((u, idx) => {
+    const uRemainingSpace = Math.max(0, u.tankCapacity - u.fuelBalance);
+    const uRequestedNum = parseFloat(u.fuelLiters || "0") || 0;
+    const uExceeds =
+      !u.noFuelNeeded &&
+      uRequestedNum > 0 &&
+      uRemainingSpace > 0 &&
+      uRequestedNum > uRemainingSpace;
+
+    if (u.noFuelNeeded) {
+      return {
+        id: `ro-ris-slide-${u.id}`,
+        badgeLabel: `RIS ${idx + 1} of ${unitEntries.length} • ${u.plateNo} (No RIS)`,
+        content: (
+          <div className="max-w-[860px] mx-auto rounded-xl border border-border bg-muted/30 py-16 px-6 text-center space-y-3">
+            <div className="relative size-12 mx-auto flex items-center justify-center text-muted-foreground">
+              <GasPump className="size-7" />
+              <Prohibit className="size-12 absolute inset-0 text-muted-foreground/70" />
+            </div>
+            <h3 className="text-base font-bold text-foreground">
+              No RIS Needed for {u.plateNo} — Trip Ticket Only
+            </h3>
+            <p className="text-xs text-muted-foreground max-w-md mx-auto leading-relaxed">
+              This unit will run on its existing tank balance ({u.fuelBalance.toFixed(1)} L). No RIS slip will be generated — you can proceed to the next step.
+            </p>
+          </div>
+        ),
+      };
+    }
+
+    const primarySlip: RisSlipUnitItem = {
+      id: `${u.id}-copy-1`,
+      inputId: u.inputId,
+      risNoLabel: "Pending PGSO",
+      plateNo: u.plateNo,
+      vehicleModel: u.vehicleModel,
+      driverName: u.driverName,
+      fuelType: u.fuelType,
+      fuelLiters:
+        uExceeds && !isEditingFuel ? uRemainingSpace.toFixed(1) : u.fuelLiters,
+      onFuelLitersChange: u.onFuelLitersChange,
+      onFuelFocus: () => setIsEditingFuel(true),
+      onFuelBlur: () => setIsEditingFuel(false),
+      fuelError: u.fuelError,
+    };
+
+    const duplicateSlip: RisSlipUnitItem = {
+      ...primarySlip,
+      id: `${u.id}-copy-2`,
+      inputId: undefined,
+      fuelError: undefined,
+    };
+
+    return {
+      id: `ro-ris-slide-${u.id}`,
+      badgeLabel: `RIS Sheet ${idx + 1} of ${unitEntries.length} • ${u.plateNo}`,
+      content: (
+        <InteractiveRisSheet
+          officeName={options.officeName}
+          officeCode={options.officeShort || "PGSO"}
+          dateLabel={dateLabel}
+          destination={values.destination?.trim() || "As Authorized (Confidential)"}
+          purpose={values.purpose?.trim() || ""}
+          chargeTo={values.chargeTo?.trim() || options.officeShort || "PGSO"}
+          remarks={values.remarks || ""}
+          units={[primarySlip, duplicateSlip]}
+        />
+      ),
+    };
+  });
 
   return (
     <section className="space-y-4">
@@ -262,27 +289,6 @@ export function Step3FuelRis({
           Edit Trip Ticket
         </Button>
       </div>
-
-      {/* Vehicle Tab Switcher (centered) */}
-      {unitEntries.length > 1 && (
-        <div className="max-w-[860px] mx-auto flex items-center justify-center gap-2 flex-wrap">
-          {unitEntries.map((u, idx) => (
-            <button
-              key={u.id}
-              type="button"
-              onClick={() => setActiveUnitIdx(idx)}
-              className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
-                safeIdx === idx
-                  ? "bg-primary text-primary-foreground border-primary shadow-xs"
-                  : "bg-card text-muted-foreground border-border hover:bg-muted"
-              }`}
-            >
-              RIS {idx + 1}: {u.plateNo}
-              {u.noFuelNeeded ? " (No RIS)" : u.fuelLiters ? ` (${u.fuelLiters} L)` : ""}
-            </button>
-          ))}
-        </div>
-      )}
 
       {/* Tank Balance, Single-Destination Soft Check, & No-RIS Toggle */}
       {activeUnit && (
@@ -371,34 +377,13 @@ export function Step3FuelRis({
         </div>
       )}
 
-      {/* RIS Document Preview OR No-RIS Prompt */}
-      {activeUnit?.noFuelNeeded ? (
-        <div className="max-w-[860px] mx-auto rounded-xl bg-muted/30 py-14 px-6 text-center space-y-3">
-          <div className="relative size-12 mx-auto flex items-center justify-center text-muted-foreground">
-            <GasPump className="size-7" />
-            <Prohibit className="size-12 absolute inset-0 text-muted-foreground/70" />
-          </div>
-          <h3 className="text-base font-bold text-foreground">
-            No RIS Needed for {activeUnit.plateNo} — Trip Ticket Only
-          </h3>
-          <p className="text-xs text-muted-foreground max-w-md mx-auto leading-relaxed">
-            This unit will run on its existing tank balance ({activeUnit.fuelBalance.toFixed(1)} L). No RIS slip will be generated — you can proceed to the next step.
-          </p>
-        </div>
-      ) : (
-        <div className="max-w-[860px] mx-auto">
-          <InteractiveRisSheet
-            officeName={options.officeName}
-            officeCode={options.officeShort || "PGSO"}
-            dateLabel={dateLabel}
-            destination={values.destination?.trim() || "As Authorized (Confidential)"}
-            purpose={values.purpose?.trim() || ""}
-            chargeTo={values.chargeTo?.trim() || options.officeShort || "PGSO"}
-            remarks={values.remarks || ""}
-            units={slipItems}
-          />
-        </div>
-      )}
+      {/* Duplicate RIS Document Preview (Carousel when multiple vehicles) */}
+      <DocumentCoverCarousel
+        slides={risSlides}
+        activeIndex={safeIdx}
+        onIndexChange={setActiveUnitIdx}
+        slideWidthPx={860}
+      />
 
       <div className="max-w-[860px] mx-auto flex items-center justify-between gap-3 pt-2">
         <Button

@@ -9,11 +9,14 @@ import {
   CaretLeft,
   CaretRight,
   Check,
+  CheckCircle,
   Eye,
   FileText,
   GasPump,
   PencilSimple,
   Plus,
+  Prohibit,
+  Stamp,
   Ticket,
   Trash,
   Warning,
@@ -30,6 +33,8 @@ import { SearchableSelect } from "@/components/shared/searchable-select";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -207,6 +212,12 @@ export function CreateTripTicketForm({
   const [documentType, setDocumentType] = useState<
     "travel_order" | "project_proposal" | "request_letter"
   >("travel_order");
+  const [selectedDocTypes, setSelectedDocTypes] = useState<
+    ("travel_order" | "project_proposal" | "request_letter")[]
+  >(["travel_order"]);
+  const [extraDocScans, setExtraDocScans] = useState<
+    Record<string, UploadedScanMeta | null>
+  >({});
   const [officeId, setOfficeId] = useState<number>(options.offices[0]?.id ?? 0);
   const [destination, setDestination] = useState("");
   const [frequentPick, setFrequentPick] = useState("");
@@ -227,6 +238,7 @@ export function CreateTripTicketForm({
 
   // Step 2 State (Trip Ticket)
   const [requestorName, setRequestorName] = useState("");
+  const [poNumber, setPoNumber] = useState("");
   const [passengers, setPassengers] = useState<PassengerRow[]>([
     { name: "", designation: "" },
   ]);
@@ -239,6 +251,8 @@ export function CreateTripTicketForm({
 
   // Step 4 State (Counter Action)
   const [immediateDispatch, setImmediateDispatch] = useState(true);
+  const [isStampConfirmOpen, setIsStampConfirmOpen] = useState(false);
+  const [isStampConfirmed, setIsStampConfirmed] = useState(false);
 
   const selectedOffice = options.offices.find((o) => o.id === officeId);
   const officeLabel = selectedOffice?.name || "Requesting Office";
@@ -308,6 +322,7 @@ export function CreateTripTicketForm({
     setToScan(null);
     setUnits([createUnit("")]);
     setRequestorName("");
+    setPoNumber("");
     setPassengers([{ name: "", designation: "" }]);
     setChargeTo("");
     setRemarks("");
@@ -375,14 +390,6 @@ export function CreateTripTicketForm({
 
   const validateStep2 = (): boolean => {
     setFieldError(null);
-    const trimmedReq = requestorName.trim();
-    if (trimmedReq.length < 2 || !/\S+\s+\S+/.test(trimmedReq)) {
-      triggerFieldError(
-        "requestor",
-        "Enter the Requestor's full name (First and Last name, e.g. Juan Dela Cruz)."
-      );
-      return false;
-    }
     const cleaned = passengers.filter((p) => p.name.trim().length > 0);
     setPassengers(cleaned.length > 0 ? cleaned : [{ name: "", designation: "" }]);
     return true;
@@ -392,13 +399,13 @@ export function CreateTripTicketForm({
     setFieldError(null);
     for (let i = 0; i < units.length; i++) {
       const u = units[i];
+      if (u.noFuelNeeded) continue;
       const liters = parseFloat(u.fuelLiters);
       if (!Number.isFinite(liters) || liters <= 0) {
-        const targetPage = Math.floor(i / 2);
-        setStep3UnitIdx(targetPage);
+        setStep3UnitIdx(i);
         triggerFieldError(
           `unit-${i}-fuel`,
-          `Enter a valid fuel quantity in liters for Vehicle #${i + 1} (0 L is not allowed on an RIS).`
+          `Enter a valid fuel quantity in liters for Vehicle #${i + 1}, or turn on "No RIS Needed".`
         );
         return false;
       }
@@ -427,13 +434,22 @@ export function CreateTripTicketForm({
     if (!validateStep1() || !validateStep2() || !validateStep3()) return;
 
     const cleanPassengers = passengers.filter((p) => p.name.trim().length > 0);
-    const resolvedRequestor = requestorName.trim() || "Walk-In Requestor";
-    const passengerNames = [
-      resolvedRequestor,
-      ...cleanPassengers.map((p) =>
-        p.designation.trim() ? `${p.name.trim()} (${p.designation.trim()})` : p.name.trim()
-      ),
-    ].join("; ");
+    const firstValidPassenger = cleanPassengers.find((p) =>
+      /\S+\s+\S+/.test(p.name.trim())
+    );
+    const resolvedRequestor =
+      requestorName.trim() ||
+      firstValidPassenger?.name.trim() ||
+      "Walk-In Requestor";
+    const passengerNames = (
+      cleanPassengers.length > 0
+        ? cleanPassengers.map((p) =>
+            p.designation.trim()
+              ? `${p.name.trim()} (${p.designation.trim()})`
+              : p.name.trim()
+          )
+        : [resolvedRequestor]
+    ).join("; ");
 
     const primary = units[0];
     const resolvedDest =
@@ -456,7 +472,13 @@ export function CreateTripTicketForm({
         travelOrderFileId: toScan?.fileId,
         officeId,
         requesterName: resolvedRequestor,
-        purpose: remarks.trim() ? `${purpose.trim()} [Remarks: ${remarks.trim()}]` : purpose.trim(),
+        purpose: [
+          purpose.trim(),
+          poNumber.trim() ? `[PO NUMBER: ${poNumber.trim()}]` : "",
+          remarks.trim() ? `[Remarks: ${remarks.trim()}]` : "",
+        ]
+          .filter(Boolean)
+          .join(" "),
         destination: resolvedDest,
         departureDate,
         departureTime,
@@ -774,18 +796,32 @@ export function CreateTripTicketForm({
 
             <div className="grid gap-2">
               <label className="text-xs font-semibold text-foreground leading-none">
-                Supporting Document Type <span className="text-destructive">*</span>
+                Supporting Document Type <span className="text-destructive">*</span>{" "}
+                <span className="text-[11px] font-normal text-muted-foreground">
+                  (Select one or more)
+                </span>
               </label>
               <div className="grid grid-cols-3 gap-2">
                 {DOCUMENT_TYPES.map((dt) => {
-                  const active = documentType === dt.value;
+                  const active = selectedDocTypes.includes(dt.value);
                   return (
                     <button
                       key={dt.value}
                       type="button"
-                      role="radio"
+                      role="checkbox"
                       aria-checked={active}
-                      onClick={() => setDocumentType(dt.value)}
+                      onClick={() => {
+                        const next = active
+                          ? selectedDocTypes.length > 1
+                            ? selectedDocTypes.filter((v) => v !== dt.value)
+                            : selectedDocTypes
+                          : [...selectedDocTypes, dt.value];
+                        setSelectedDocTypes(next);
+                        const primary = next.includes("travel_order")
+                          ? "travel_order"
+                          : next[0];
+                        setDocumentType(primary);
+                      }}
                       className={`py-3.5 px-2.5 rounded-lg text-xs font-semibold border transition-all flex items-center gap-2 cursor-pointer text-left truncate ${
                         active
                           ? "border-primary bg-primary/10 text-primary"
@@ -793,13 +829,15 @@ export function CreateTripTicketForm({
                       }`}
                     >
                       <span
-                        className={`size-4 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors ${
+                        className={`size-4 rounded border-2 flex items-center justify-center shrink-0 transition-colors ${
                           active
-                            ? "border-primary bg-primary"
+                            ? "border-primary bg-primary text-white"
                             : "border-muted-foreground/40 bg-background"
                         }`}
                       >
-                        {active && <span className="size-1.5 rounded-full bg-white" />}
+                        {active && (
+                          <span className="text-[10px] font-bold leading-none">✓</span>
+                        )}
                       </span>
                       <span className="truncate">{dt.label}</span>
                     </button>
@@ -1376,13 +1414,43 @@ export function CreateTripTicketForm({
                 </div>
               </div>
 
-              <WalkinFileUploadBox
-                label={`Signed ${selectedDocLabel} Scan (Optional for Walk-In)`}
-                placeholder="Attach Signed Document Scan (PDF, JPG, PNG)"
-                value={toScan}
-                onUploaded={(meta) => setToScan(meta)}
-                onClear={() => setToScan(null)}
-              />
+              <div className="space-y-3">
+                {selectedDocTypes.map((dt) => {
+                  const dtLabel =
+                    DOCUMENT_TYPES.find((d) => d.value === dt)?.label ||
+                    "Supporting Document";
+                  const primaryDt = selectedDocTypes.includes("travel_order")
+                    ? "travel_order"
+                    : selectedDocTypes[0];
+                  const isPrimary = dt === primaryDt;
+                  if (isPrimary) {
+                    return (
+                      <WalkinFileUploadBox
+                        key={dt}
+                        label={`Signed ${dtLabel} Scan (Optional for Walk-In)`}
+                        placeholder={`Attach Signed ${dtLabel} Scan (PDF, JPG, PNG)`}
+                        value={toScan}
+                        onUploaded={(meta) => setToScan(meta)}
+                        onClear={() => setToScan(null)}
+                      />
+                    );
+                  }
+                  return (
+                    <WalkinFileUploadBox
+                      key={dt}
+                      label={`Signed ${dtLabel} Scan (Optional)`}
+                      placeholder={`Attach Signed ${dtLabel} Scan (PDF, JPG, PNG)`}
+                      value={extraDocScans[dt] || null}
+                      onUploaded={(meta) =>
+                        setExtraDocScans((prev) => ({ ...prev, [dt]: meta }))
+                      }
+                      onClear={() =>
+                        setExtraDocScans((prev) => ({ ...prev, [dt]: null }))
+                      }
+                    />
+                  );
+                })}
+              </div>
             </div>
           )}
 
@@ -1438,6 +1506,8 @@ export function CreateTripTicketForm({
                 purpose={purpose.trim()}
                 chargeTo={chargeTo || officeCode}
                 onChargeToChange={setChargeTo}
+                poNumber={poNumber}
+                onPoNumberChange={setPoNumber}
                 requestorName={requestorName}
                 onRequestorNameChange={(val) => {
                   setRequestorName(val);
@@ -1472,7 +1542,7 @@ export function CreateTripTicketForm({
           <section className="space-y-4">
             <div className="flex items-center justify-between gap-3 flex-wrap sm:flex-nowrap max-w-[860px] mx-auto pb-2">
               <p className="text-sm font-medium text-foreground">
-                Pre-filled from Step 1. Edit <strong>Charge To</strong>, <strong>Passengers</strong>, optional <strong>Remarks</strong>, and <strong>Requestor</strong> at the bottom.
+                Pre-filled from Step 1. Edit <strong>Charge To</strong>, <strong>PO #</strong>, <strong>Passengers</strong>, and optional <strong>Remarks</strong>.
               </p>
               <Button
                 type="button"
@@ -1521,7 +1591,7 @@ export function CreateTripTicketForm({
         );
       })()}
 
-      {/* STEP 3: Physical Paper Requisition and Issue Slip (RIS) — 2 Slips per A4 Sheet */}
+      {/* STEP 3: Physical Paper Requisition and Issue Slip (RIS) — Duplicate Copy per A4 Sheet */}
       {step === 3 && (() => {
         const risDateLabel = issuanceDate
           ? formatDate(issuanceDate)
@@ -1529,11 +1599,55 @@ export function CreateTripTicketForm({
             ? formatDate(departureDate)
             : "";
 
-        const risUnitItems = units.map((u, idx) => {
+        const safeStep3Idx = Math.min(step3UnitIdx, Math.max(0, units.length - 1));
+        const activeUnitRow = units[safeStep3Idx];
+        const activeSummary = unitSummaries[safeStep3Idx];
+        const activeVehObj =
+          activeUnitRow?.source === "pool" && activeUnitRow.vehicleId
+            ? options.vehicles.find((v) => v.id === activeUnitRow.vehicleId)
+            : null;
+        const activeTankBalance =
+          parseFloat(activeVehObj?.fuelBalanceLiters || "0") || 0;
+        const activeTankCapacity = 60;
+        const activeRemainingSpace = Math.max(
+          0,
+          activeTankCapacity - activeTankBalance
+        );
+
+        let runningRisOffset = 0;
+        const risSlides = units.map((u, idx) => {
           const summary = unitSummaries[idx];
-          const unitRisNo = `RIS-${risYear}-${String(nextRisCounter + idx).padStart(4, "0")}`;
-          return {
-            id: `ris-${u.uid}`,
+          if (u.noFuelNeeded) {
+            const vehObj =
+              u.source === "pool" && u.vehicleId
+                ? options.vehicles.find((v) => v.id === u.vehicleId)
+                : null;
+            const bal = parseFloat(vehObj?.fuelBalanceLiters || "0") || 0;
+            return {
+              id: `ris-sheet-${u.uid}`,
+              badgeLabel: `RIS ${idx + 1} of ${units.length} • ${summary.plateNo} (No RIS)`,
+              content: (
+                <div className="max-w-[860px] mx-auto rounded-xl border border-border bg-muted/30 py-16 px-6 text-center space-y-3">
+                  <div className="relative size-12 mx-auto flex items-center justify-center text-muted-foreground">
+                    <GasPump className="size-7" />
+                    <Prohibit className="size-12 absolute inset-0 text-muted-foreground/70" />
+                  </div>
+                  <h3 className="text-base font-bold text-foreground">
+                    No RIS Needed for {summary.plateNo} — Trip Ticket Only
+                  </h3>
+                  <p className="text-xs text-muted-foreground max-w-md mx-auto leading-relaxed">
+                    This unit will run on its existing tank balance ({bal.toFixed(1)} L). No RIS slip will be generated — you can proceed to the next step.
+                  </p>
+                </div>
+              ),
+            };
+          }
+
+          const unitRisNo = `RIS-${risYear}-${String(nextRisCounter + runningRisOffset).padStart(4, "0")}`;
+          runningRisOffset += 1;
+
+          const primaryItem: RisSlipUnitItem = {
+            id: `ris-${u.uid}-copy-1`,
             inputId: `walkin-field-unit-${idx}-fuel`,
             risNoLabel: unitRisNo,
             plateNo: summary.plateNo,
@@ -1548,18 +1662,17 @@ export function CreateTripTicketForm({
             fuelError:
               fieldError?.field === `unit-${idx}-fuel` ? fieldError.message : undefined,
           };
-        });
 
-        const pageChunks: (typeof risUnitItems)[] = [];
-        for (let i = 0; i < risUnitItems.length; i += 2) {
-          pageChunks.push(risUnitItems.slice(i, i + 2));
-        }
+          const duplicateItem: RisSlipUnitItem = {
+            ...primaryItem,
+            id: `ris-${u.uid}-copy-2`,
+            inputId: undefined,
+            fuelError: undefined,
+          };
 
-        const risSlides = pageChunks.map((chunk, pageIdx) => {
-          const platesLabel = chunk.map((u) => u.plateNo).join(" & ");
           return {
-            id: `ris-sheet-${pageIdx}`,
-            badgeLabel: `RIS Sheet ${pageIdx + 1} of ${pageChunks.length} • ${platesLabel}`,
+            id: `ris-sheet-${u.uid}`,
+            badgeLabel: `RIS Sheet ${idx + 1} of ${units.length} • ${summary.plateNo}`,
             content: (
               <InteractiveRisSheet
                 officeName={officeLabel}
@@ -1569,7 +1682,7 @@ export function CreateTripTicketForm({
                 purpose={purpose.trim()}
                 chargeTo={resolvedChargeTo}
                 remarks={remarks}
-                units={chunk}
+                units={[primaryItem, duplicateItem]}
               />
             ),
           };
@@ -1577,9 +1690,10 @@ export function CreateTripTicketForm({
 
         return (
           <section className="space-y-4">
-            <div className="flex items-center justify-between gap-3 flex-wrap max-w-[860px] mx-auto pb-6 mb-2">
+            <div className="flex items-center justify-between gap-3 flex-wrap max-w-[860px] mx-auto">
               <p className="text-sm font-medium text-foreground">
-                Enter the <strong>Fuel Quantity (Liters)</strong> directly on each slip. Up to 2 RIS slips fit on one A4 bond paper.
+                Enter the <strong>Fuel Quantity (Liters)</strong> on the RIS slip, or toggle{" "}
+                <strong>No RIS Needed</strong> if the tank already has enough fuel.
               </p>
               <Button
                 type="button"
@@ -1593,9 +1707,52 @@ export function CreateTripTicketForm({
               </Button>
             </div>
 
+            {activeUnitRow && activeSummary && (
+              <div className="max-w-[860px] mx-auto rounded-xl border border-border bg-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex items-center gap-3">
+                  <div className="size-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                    <GasPump className="size-4" />
+                  </div>
+                  <div className="text-xs space-y-0.5">
+                    <p className="font-bold text-foreground">
+                      {activeSummary.plateNo} &bull; Balance in Tank:{" "}
+                      <span className="font-mono text-primary">
+                        {activeTankBalance.toFixed(1)} L
+                      </span>{" "}
+                      / {activeTankCapacity.toFixed(1)} L Max
+                    </p>
+                    <p className="text-muted-foreground">
+                      Remaining tank space: {activeRemainingSpace.toFixed(1)} L
+                    </p>
+                  </div>
+                </div>
+
+                <label className="flex items-center gap-2.5 cursor-pointer shrink-0">
+                  <span className="text-xs font-semibold text-foreground">
+                    No RIS Needed (Use Tank Balance)
+                  </span>
+                  <Switch
+                    checked={Boolean(activeUnitRow.noFuelNeeded)}
+                    onCheckedChange={(checked) => {
+                      updateUnit(safeStep3Idx, {
+                        noFuelNeeded: checked,
+                        fuelLiters: checked
+                          ? "0"
+                          : activeUnitRow.fuelLiters &&
+                              parseFloat(activeUnitRow.fuelLiters) > 0
+                            ? activeUnitRow.fuelLiters
+                            : "",
+                      });
+                      clearFieldError(`unit-${safeStep3Idx}-fuel`);
+                    }}
+                  />
+                </label>
+              </div>
+            )}
+
             <DocumentCoverCarousel
               slides={risSlides}
-              activeIndex={step3UnitIdx}
+              activeIndex={safeStep3Idx}
               onIndexChange={setStep3UnitIdx}
               slideWidthPx={860}
             />
@@ -1660,6 +1817,7 @@ export function CreateTripTicketForm({
                 destination={destination.trim() || "As Authorized (Confidential)"}
                 purpose={purpose.trim()}
                 chargeTo={resolvedChargeTo}
+                poNumber={poNumber}
                 requestorName={requestorName}
                 passengers={cleanPassengers}
                 remarks={remarks}
@@ -1668,49 +1826,103 @@ export function CreateTripTicketForm({
           };
         });
 
-        const previewRisChunks: RisSlipUnitItem[][] = [];
-        for (let i = 0; i < units.length; i += 2) {
-          previewRisChunks.push(
-            units.slice(i, i + 2).map((u, subIdx) => {
-              const idx = i + subIdx;
-              const summary = unitSummaries[idx];
-              return {
-                id: `w4-ris-${u.uid}`,
-                risNoLabel: `RIS-${risYear}-${String(nextRisCounter + idx).padStart(4, "0")}`,
-                plateNo: summary.plateNo,
-                vehicleModel: summary.vehicleModel,
-                driverName: summary.driverName,
-                fuelType: summary.fuelType,
-                fuelLiters: u.noFuelNeeded ? "0" : u.fuelLiters || "",
-                noFuelNeeded: u.noFuelNeeded,
-              };
-            })
-          );
-        }
+        const fuelNeedingUnits = units
+          .map((u, idx) => ({ u, idx, summary: unitSummaries[idx] }))
+          .filter(({ u }) => !u.noFuelNeeded && (parseFloat(u.fuelLiters) || 0) > 0);
 
-        const previewRisSlides = previewRisChunks.map((chunk, pageIdx) => ({
-          id: `w4-ris-page-${pageIdx}`,
-          badgeLabel: `RIS Sheet ${pageIdx + 1} of ${previewRisChunks.length} • ${chunk.map((c) => c.plateNo).join(" & ")}`,
-          content: (
-            <InteractiveRisSheet
-              readOnly
-              officeName={officeLabel}
-              officeCode={officeCode}
-              dateLabel={sheetDateLabel}
-              destination={destination.trim() || "As Authorized (Confidential)"}
-              purpose={purpose.trim()}
-              chargeTo={resolvedChargeTo}
-              remarks={remarks}
-              units={chunk}
-            />
-          ),
-        }));
+        const previewRisSlides = fuelNeedingUnits.map(({ u, summary }, fuelIdx) => {
+          const risNoLabel = `RIS-${risYear}-${String(nextRisCounter + fuelIdx).padStart(4, "0")}`;
+          const baseItem: RisSlipUnitItem = {
+            id: `w4-ris-${u.uid}-1`,
+            risNoLabel,
+            plateNo: summary.plateNo,
+            vehicleModel: summary.vehicleModel,
+            driverName: summary.driverName,
+            fuelType: summary.fuelType,
+            fuelLiters: u.fuelLiters || "",
+            noFuelNeeded: false,
+          };
+          const duplicateItem: RisSlipUnitItem = {
+            ...baseItem,
+            id: `w4-ris-${u.uid}-2`,
+          };
+          return {
+            id: `w4-ris-page-${u.uid}`,
+            badgeLabel: `RIS Sheet ${fuelIdx + 1} of ${fuelNeedingUnits.length} • ${summary.plateNo}`,
+            content: (
+              <InteractiveRisSheet
+                readOnly
+                officeName={officeLabel}
+                officeCode={officeCode}
+                dateLabel={sheetDateLabel}
+                destination={destination.trim() || "As Authorized (Confidential)"}
+                purpose={purpose.trim()}
+                chargeTo={resolvedChargeTo}
+                remarks={remarks}
+                units={[baseItem, duplicateItem]}
+              />
+            ),
+          };
+        });
+
+        const primaryDocKey = selectedDocTypes.includes("travel_order")
+          ? "travel_order"
+          : selectedDocTypes[0];
+        const combinedDocLabels = selectedDocTypes
+          .map((dt) => DOCUMENT_TYPES.find((d) => d.value === dt)?.label || "Supporting Document")
+          .join(" + ");
+        const uploadedSupportingDocs = selectedDocTypes
+          .map((dt) => ({
+            key: dt,
+            label:
+              DOCUMENT_TYPES.find((d) => d.value === dt)?.label ||
+              "Supporting Document",
+            scan: dt === primaryDocKey ? toScan : extraDocScans[dt] || null,
+          }))
+          .filter(
+            (
+              d
+            ): d is {
+              key: "travel_order" | "project_proposal" | "request_letter";
+              label: string;
+              scan: UploadedScanMeta;
+            } => Boolean(d.scan?.url)
+          );
+
+        const toPreviewSlides = uploadedSupportingDocs.map((doc, idx) => {
+          const isPdf = doc.scan.filename.toLowerCase().endsWith(".pdf");
+          return {
+            id: `w4-to-${doc.key}`,
+            badgeLabel: `${doc.label} (${idx + 1} of ${uploadedSupportingDocs.length})`,
+            content: isPdf ? (
+              <iframe
+                src={doc.scan.url}
+                title={doc.scan.filename}
+                className="w-full h-[72vh] rounded border border-border bg-white"
+              />
+            ) : (
+              <div className="flex flex-col items-center gap-2 bg-card p-3 rounded-lg border border-border">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={doc.scan.url}
+                  alt={doc.scan.filename}
+                  className="max-h-[72vh] w-auto rounded border border-border shadow-sm bg-white object-contain"
+                />
+                <p className="text-xs font-medium text-muted-foreground">
+                  {doc.label}: {doc.scan.filename}
+                </p>
+              </div>
+            ),
+          };
+        });
 
         const openPreview = (kind: "to" | "tt" | "ris") => {
           setPreviewSlideIdx(0);
           setPreviewModal(kind);
         };
-        const isPdfScan = Boolean(toScan?.filename?.toLowerCase().endsWith(".pdf"));
+        const risNumbersToStamp = fuelNeedingUnits.map(
+          (_, idx) => `RIS #${nextRisCounter + idx}`
+        );
 
         return (
           <section className="space-y-6">
@@ -1735,7 +1947,7 @@ export function CreateTripTicketForm({
                   }`}
                 >
                   <p className="text-xs sm:text-sm font-bold text-foreground">
-                    Issue RIS &amp; Dispatch Now
+                    Issue RIS &amp; Dispatch (Complete Signed Documents)
                   </p>
                   <p className="text-xs text-muted-foreground mt-1">
                     Generates {nextRisPreview} immediately and makes Trip Ticket &amp; RIS ready to print.
@@ -1771,13 +1983,13 @@ export function CreateTripTicketForm({
                     </div>
                     <div>
                       <h3 className="text-sm font-bold text-foreground">
-                        1. {selectedDocLabel} Summary
+                        1. {combinedDocLabels} Summary
                       </h3>
                       <p className="text-[11px] text-muted-foreground">
                         {isEmergency
                           ? "Emergency Trip (Scan to follow)"
-                          : toScan
-                            ? `Attached scan: ${toScan.filename}`
+                          : uploadedSupportingDocs.length > 0
+                            ? `Attached (${uploadedSupportingDocs.length}): ${uploadedSupportingDocs.map((d) => `${d.label} (${d.scan.filename})`).join(" • ")}`
                             : "Supporting document details"}
                       </p>
                     </div>
@@ -1801,7 +2013,7 @@ export function CreateTripTicketForm({
                       className="h-8 text-xs font-semibold cursor-pointer"
                     >
                       <Eye className="size-3.5 mr-1.5" />
-                      Preview Document
+                      Preview
                     </Button>
                   </div>
                 </div>
@@ -1869,7 +2081,7 @@ export function CreateTripTicketForm({
                       className="h-8 text-xs font-semibold cursor-pointer"
                     >
                       <Eye className="size-3.5 mr-1.5" />
-                      Preview Document
+                      Preview
                     </Button>
                   </div>
                 </div>
@@ -1922,8 +2134,9 @@ export function CreateTripTicketForm({
                         3. Fuel Voucher (RIS) Summary
                       </h3>
                       <p className="text-[11px] text-muted-foreground">
-                        Total Requested: {totalLiters} L &bull; {previewRisChunks.length}{" "}
-                        {previewRisChunks.length === 1 ? "A4 Sheet" : "A4 Sheets"} (2 slips per sheet)
+                        {fuelNeedingUnits.length === 0
+                          ? "No fuel RIS requested — running on existing tank balance"
+                          : `Total Requested: ${totalLiters} L • ${fuelNeedingUnits.length} ${fuelNeedingUnits.length === 1 ? "RIS Sheet (duplicate copy)" : "RIS Sheets (duplicate copy each)"}`}
                       </p>
                     </div>
                   </div>
@@ -1949,7 +2162,7 @@ export function CreateTripTicketForm({
                       className="h-8 text-xs font-semibold cursor-pointer"
                     >
                       <Eye className="size-3.5 mr-1.5" />
-                      Preview Document
+                      Preview
                     </Button>
                   </div>
                 </div>
@@ -1998,14 +2211,21 @@ export function CreateTripTicketForm({
               <Button
                 type="button"
                 disabled={isSubmitting}
-                onClick={handleSubmit}
+                onClick={() => {
+                  if (immediateDispatch && fuelNeedingUnits.length > 0) {
+                    setIsStampConfirmed(false);
+                    setIsStampConfirmOpen(true);
+                  } else {
+                    void handleSubmit();
+                  }
+                }}
                 className="h-10 px-6 text-xs sm:text-sm font-semibold cursor-pointer"
               >
                 <Check className="size-4 mr-1.5" />
                 {isSubmitting
                   ? "Saving..."
                   : immediateDispatch
-                    ? "Issue RIS & Dispatch"
+                    ? "Issue RIS & Dispatch (Complete Signed Documents)"
                     : "Save to Trips"}
               </Button>
             </div>
@@ -2030,49 +2250,24 @@ export function CreateTripTicketForm({
 
                 <div className="p-4 sm:p-6 bg-muted/30">
                   {previewModal === "to" &&
-                    (toScan?.url ? (
-                      isPdfScan ? (
-                        <iframe
-                          src={toScan.url}
-                          title={toScan.filename}
-                          className="w-full h-[75vh] rounded border border-border bg-white"
-                        />
-                      ) : (
-                        <div className="flex flex-col items-center gap-2">
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
-                            src={toScan.url}
-                            alt={toScan.filename}
-                            className="max-h-[75vh] w-auto rounded border border-border shadow-sm bg-white object-contain"
-                          />
-                          <p className="text-xs text-muted-foreground">{toScan.filename}</p>
-                        </div>
-                      )
+                    (toPreviewSlides.length > 0 ? (
+                      <DocumentCoverCarousel
+                        slides={toPreviewSlides}
+                        activeIndex={previewSlideIdx}
+                        onIndexChange={setPreviewSlideIdx}
+                        slideWidthPx={860}
+                      />
                     ) : (
-                      <div className="flex flex-col items-center gap-3">
-                        <p className="text-xs text-muted-foreground">
-                          No scanned picture attached yet (Emergency / To Follow). Reference summary:
+                      <div className="py-12 px-6 text-center space-y-2 rounded-xl border border-dashed border-border bg-card">
+                        <FileText className="size-8 mx-auto text-muted-foreground" />
+                        <p className="text-sm font-semibold text-foreground">
+                          No Uploaded Supporting Document Yet
                         </p>
-                        <TravelOrderPreviewSheet
-                          data={{
-                            documentType,
-                            issuanceDate: issuanceDate || null,
-                            requestingOffice: officeLabel,
-                            passengers: cleanPassengerNames,
-                            destination: destination.trim() || "As Authorized (Confidential)",
-                            departureDate,
-                            departureTime,
-                            returnDate: returnDate || departureDate,
-                            returnTime,
-                            returnTimeUponCompletion,
-                            purpose,
-                            allowanceBasis:
-                              allowanceBasis === "per_diems" ? "per_diem" : "official_time_only",
-                            approvingAuthority: resolvedApprover,
-                            vehicleLabel: `${primaryUnit.plateNo} — ${primaryUnit.vehicleModel}`,
-                            driverLabel: primaryUnit.driverName,
-                          }}
-                        />
+                        <p className="text-xs text-muted-foreground max-w-md mx-auto">
+                          {isEmergency
+                            ? "Emergency trip selected — the signed Travel Order scan will be uploaded to follow."
+                            : "Go back to Step 1 to attach a photo or PDF of the signed supporting document."}
+                        </p>
                       </div>
                     ))}
 
@@ -2086,14 +2281,132 @@ export function CreateTripTicketForm({
                   )}
 
                   {previewModal === "ris" && (
-                    <DocumentCoverCarousel
-                      slides={previewRisSlides}
-                      activeIndex={previewSlideIdx}
-                      onIndexChange={setPreviewSlideIdx}
-                      slideWidthPx={860}
-                    />
+                    previewRisSlides.length > 0 ? (
+                      <DocumentCoverCarousel
+                        slides={previewRisSlides}
+                        activeIndex={previewSlideIdx}
+                        onIndexChange={setPreviewSlideIdx}
+                        slideWidthPx={860}
+                      />
+                    ) : (
+                      <div className="py-12 px-6 text-center space-y-2 rounded-xl border border-dashed border-border bg-card">
+                        <GasPump className="size-8 mx-auto text-muted-foreground" />
+                        <p className="text-sm font-semibold text-foreground">
+                          No Fuel RIS Requested
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          All selected vehicles are marked as No RIS Needed (running on existing tank balance).
+                        </p>
+                      </div>
+                    )
                   )}
                 </div>
+              </DialogContent>
+            </Dialog>
+
+            {/* Verify Physical RIS Stamp Confirmation Modal */}
+            <Dialog
+              open={isStampConfirmOpen}
+              onOpenChange={(open) => {
+                if (!open && !isSubmitting) {
+                  setIsStampConfirmOpen(false);
+                  setIsStampConfirmed(false);
+                }
+              }}
+            >
+              <DialogContent className="sm:max-w-lg p-0 overflow-hidden bg-card border-border gap-0">
+                <DialogHeader className="p-5 sm:p-6 border-b border-border bg-amber-500/10">
+                  <div className="flex items-start gap-3">
+                    <div className="size-10 rounded-xl bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/30 flex items-center justify-center shrink-0">
+                      <Stamp className="size-5" />
+                    </div>
+                    <div>
+                      <DialogTitle className="text-base font-bold text-foreground">
+                        Verify Physical RIS Stamp (Paper Mode)
+                      </DialogTitle>
+                      <DialogDescription className="text-xs text-muted-foreground mt-0.5">
+                        Stamp {risNumbersToStamp.length > 1 ? "these RIS numbers" : "this RIS number"} on the printed RIS form before releasing.
+                      </DialogDescription>
+                    </div>
+                  </div>
+                </DialogHeader>
+
+                <div className="p-5 sm:p-6 space-y-4 text-xs">
+                  <div className="rounded-xl border-2 border-dashed border-primary/40 bg-primary/5 p-4 text-center space-y-1">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                      {risNumbersToStamp.length > 1
+                        ? "Numbers to Stamp on Physical RIS"
+                        : "Number to Stamp on Physical RIS"}
+                    </p>
+                    <p className="text-2xl sm:text-3xl font-black font-mono text-primary tracking-tight">
+                      {risNumbersToStamp.join(", ")}
+                    </p>
+                    <p className="text-[11px] font-mono text-muted-foreground">
+                      {officeLabel} &bull; {totalLiters.toFixed(1)} L Total
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    role="checkbox"
+                    aria-checked={isStampConfirmed}
+                    onClick={() => setIsStampConfirmed((prev) => !prev)}
+                    className={`w-full flex items-center gap-3 p-3.5 rounded-xl border text-left select-none transition-colors cursor-pointer ${
+                      isStampConfirmed
+                        ? "border-primary/40 bg-primary/5"
+                        : "border-border bg-card hover:bg-muted/30"
+                    }`}
+                  >
+                    <span
+                      className={`size-4 rounded-[5px] border flex items-center justify-center shrink-0 transition-colors ${
+                        isStampConfirmed
+                          ? "bg-primary border-primary text-primary-foreground"
+                          : "border-muted-foreground/40 bg-background"
+                      }`}
+                    >
+                      {isStampConfirmed && <Check className="size-3" weight="bold" />}
+                    </span>
+                    <span className="text-xs font-semibold text-foreground leading-snug">
+                      I have stamped{" "}
+                      <span className="font-mono text-primary font-bold">
+                        {risNumbersToStamp.join(", ")}
+                      </span>{" "}
+                      on the printed RIS form.
+                    </span>
+                  </button>
+                </div>
+
+                <DialogFooter className="p-4 sm:px-6 border-t border-border bg-muted/15 flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={isSubmitting}
+                    onClick={() => {
+                      setIsStampConfirmOpen(false);
+                      setIsStampConfirmed(false);
+                    }}
+                    className="h-9 px-4 text-xs font-semibold cursor-pointer"
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    type="button"
+                    disabled={isSubmitting || !isStampConfirmed}
+                    onClick={async () => {
+                      setIsStampConfirmOpen(false);
+                      setIsStampConfirmed(false);
+                      await handleSubmit();
+                    }}
+                    className="h-9 px-4 text-xs font-bold gap-1.5 bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer"
+                  >
+                    <CheckCircle className="size-4" />
+                    <span>
+                      {isSubmitting
+                        ? "Issuing..."
+                        : `Confirm Stamped & Issue ${risNumbersToStamp[0] || "RIS"}`}
+                    </span>
+                  </Button>
+                </DialogFooter>
               </DialogContent>
             </Dialog>
           </section>

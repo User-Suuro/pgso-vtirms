@@ -243,6 +243,7 @@ export function InteractiveRisSheet({
                     max="5000"
                     value={unit.fuelLiters}
                     onChange={(e) => unit.onFuelLitersChange?.(e.target.value)}
+                    onWheel={(e) => e.currentTarget.blur()}
                     onFocus={() => unit.onFuelFocus?.()}
                     onBlur={() => unit.onFuelBlur?.()}
                     onKeyDown={(e) => {

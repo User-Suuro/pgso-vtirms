@@ -60,6 +60,7 @@ export const DEFAULT_ADMIN_NAV_LINKS: NavLinkItem[] = [
   { label: "Dispatch", href: "/dispatch" },
   { label: "Users", href: "/users" },
   { label: "Vehicles", href: "/vehicles" },
+  { label: "LTO & GSIS", href: "/expiry" },
   { label: "Drivers", href: "/drivers" },
   { label: "Audit Reports", href: "/audit-reports" },
   { label: "Settings", href: "/settings" },

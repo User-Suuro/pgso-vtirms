@@ -69,6 +69,9 @@ export function RoNewRequestWizard({
   const [toScan, setToScan] = useState<UploadedScanMeta | null>(
     editPayload?.toScan || null
   );
+  const [extraDocScans, setExtraDocScans] = useState<
+    Record<string, UploadedScanMeta | null>
+  >({});
   const [borrowedFiles, setBorrowedFiles] = useState<Record<number, BorrowedFileMap>>(
     editPayload
       ? {
@@ -1110,6 +1113,11 @@ export function RoNewRequestWizard({
                   setToScan(scan);
                   if (editPayload) markStepEdited(1);
                 }}
+                extraDocScans={extraDocScans}
+                onExtraDocScanChange={(docKey, scan) => {
+                  setExtraDocScans((prev) => ({ ...prev, [docKey]: scan }));
+                  if (editPayload) markStepEdited(1);
+                }}
                 borrowedFiles={borrowedFiles}
                 onBorrowedFileChange={handleBorrowedFileChange}
                 busyVehicleIds={busyVehicleIds}
@@ -1141,6 +1149,7 @@ export function RoNewRequestWizard({
                 options={effectiveOptions}
                 hasToScan={Boolean(toScan)}
                 toScan={toScan}
+                extraDocScans={extraDocScans}
                 isSameToLocked={isSameToLocked}
                 isSubmitting={isSubmitting}
                 isEditing={Boolean(editPayload)}

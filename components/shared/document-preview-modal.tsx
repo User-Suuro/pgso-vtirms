@@ -2,11 +2,14 @@
 
 import { useEffect, useState } from "react";
 import {
+  ArrowCounterClockwise,
   ArrowSquareOut,
   DownloadSimple,
   FilePdf,
   FileText,
   Image as ImageIcon,
+  MagnifyingGlassMinus,
+  MagnifyingGlassPlus,
   SpinnerGap,
 } from "@phosphor-icons/react/dist/ssr";
 import { Button } from "@/components/ui/button";
@@ -61,6 +64,7 @@ export function DocumentPreviewModal({
   const [detectedByUrl, setDetectedByUrl] = useState<
     Record<string, "image" | "pdf">
   >({});
+  const [zoom, setZoom] = useState(100);
 
   const activeDoc =
     documents && documents.length > 0
@@ -78,6 +82,10 @@ export function DocumentPreviewModal({
   const resolvedKind =
     guessedKind || (currentUrl ? detectedByUrl[currentUrl] : null);
   const isProbing = Boolean(open && currentUrl && !resolvedKind);
+
+  useEffect(() => {
+    setZoom(100);
+  }, [currentUrl, open]);
 
   useEffect(() => {
     if (!open || !currentUrl || guessedKind || detectedByUrl[currentUrl]) {
@@ -167,12 +175,23 @@ export function DocumentPreviewModal({
               <span>Loading document preview...</span>
             </div>
           ) : resolvedKind === "image" ? (
-            <div className="w-full max-h-[65vh] overflow-auto p-4 flex items-center justify-center">
+            <div className="w-full h-[65vh] overflow-auto p-4 flex items-start justify-center">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={currentUrl}
                 alt={currentTitle}
-                className="max-h-[60vh] w-auto object-contain rounded-lg shadow-xs"
+                onClick={() => setZoom((z) => (z === 100 ? 175 : 100))}
+                title={zoom === 100 ? "Click to zoom in" : "Click to reset zoom"}
+                style={
+                  zoom === 100
+                    ? undefined
+                    : { width: `${zoom}%`, maxWidth: "none" }
+                }
+                className={
+                  zoom === 100
+                    ? "max-h-[60vh] w-auto object-contain rounded-lg shadow-xs cursor-zoom-in transition-all"
+                    : "h-auto rounded-lg shadow-xs cursor-zoom-out transition-all"
+                }
               />
             </div>
           ) : (
@@ -184,8 +203,43 @@ export function DocumentPreviewModal({
           )}
         </div>
 
-        <DialogFooter className="flex flex-row items-center justify-between sm:justify-between gap-2">
-          <div className="flex items-center gap-2">
+        <DialogFooter className="flex flex-row items-center justify-between sm:justify-between gap-2 flex-wrap">
+          <div className="flex items-center gap-2 flex-wrap">
+            {currentUrl && resolvedKind === "image" && (
+              <div className="inline-flex items-center rounded-lg border border-border bg-card overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => setZoom((z) => Math.max(50, z - 25))}
+                  disabled={zoom <= 50}
+                  aria-label="Zoom out"
+                  className="h-9 px-2.5 hover:bg-muted text-foreground disabled:opacity-40 cursor-pointer"
+                >
+                  <MagnifyingGlassMinus className="size-4" />
+                </button>
+                <span className="px-2 text-xs font-mono font-semibold text-foreground min-w-[48px] text-center border-x border-border">
+                  {zoom}%
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setZoom((z) => Math.min(250, z + 25))}
+                  disabled={zoom >= 250}
+                  aria-label="Zoom in"
+                  className="h-9 px-2.5 hover:bg-muted text-foreground disabled:opacity-40 cursor-pointer"
+                >
+                  <MagnifyingGlassPlus className="size-4" />
+                </button>
+                {zoom !== 100 && (
+                  <button
+                    type="button"
+                    onClick={() => setZoom(100)}
+                    aria-label="Reset zoom"
+                    className="h-9 px-2 hover:bg-muted text-muted-foreground hover:text-foreground border-l border-border cursor-pointer"
+                  >
+                    <ArrowCounterClockwise className="size-3.5" />
+                  </button>
+                )}
+              </div>
+            )}
             {currentUrl && (
               <>
                 <a

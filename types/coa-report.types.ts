@@ -1,9 +1,10 @@
-export type CoaReportTab = "fuel" | "expiry" | "office" | "driver";
+export type CoaReportTab = "vehicle_travels" | "fuel" | "expiry" | "office" | "driver";
 
 export interface CoaFuelLedgerRow {
   id: string;
   plateNo: string;
   vehicleLabel: string;
+  vehicleType: string;
   fuelType: string;
   officeCode: string;
   officeName: string;
@@ -13,9 +14,16 @@ export interface CoaFuelLedgerRow {
   monthLabel: string;
   earliestDateIso: string;
   latestDateIso: string;
+  beginningOdometer: number | null;
+  endingOdometer: number | null;
+  odometerDamaged: boolean;
+  normalKmPerLiter: number;
   litersConsumed: number;
   distanceKm: number;
+  tripCount: number;
+  driverNames: string[];
   routeNote: string;
+  remarks: string;
 }
 
 export interface CoaExpiryForecastRow {
@@ -63,20 +71,27 @@ export interface CoaDriverLogRow {
 
 export interface CoaTripDetailEntry {
   dateIso: string;
+  returnDateIso: string;
   monthKey: string;
   monthLabel: string;
   vehicleId: number | null;
   plateNo: string;
   vehicleLabel: string;
+  vehicleType: string;
   fuelType: string;
   officeCode: string;
   officeName: string;
   tripTicketRef: string;
   risRef: string;
+  startingOdometer: number | null;
+  endingOdometer: number | null;
+  hasOdometerOverride: boolean;
   litersConsumed: number;
   distanceKm: number;
   routeNote: string;
+  remarks: string;
   driverIds: number[];
+  driverNames: string[];
   driverRatingOverall: number | null;
 }
 

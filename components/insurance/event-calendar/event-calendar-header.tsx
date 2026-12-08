@@ -9,12 +9,14 @@ interface EventCalendarHeaderProps {
   viewMode: EventCalendarPageViewMode;
   onViewModeChange: (mode: EventCalendarPageViewMode) => void;
   renewalHref?: string;
+  readOnly?: boolean;
 }
 
 export function EventCalendarHeader({
   viewMode,
   onViewModeChange,
   renewalHref = "/vehicles",
+  readOnly = false,
 }: EventCalendarHeaderProps) {
   return (
     <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-1">
@@ -56,27 +58,31 @@ export function EventCalendarHeader({
             <span>Validity Matrix</span>
           </button>
 
-          <button
-            type="button"
-            onClick={() => onViewModeChange("transmittal")}
-            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs transition-all cursor-pointer whitespace-nowrap ${
-              viewMode === "transmittal"
-                ? "bg-card text-foreground font-bold shadow-xs"
-                : "text-muted-foreground hover:text-foreground font-semibold"
-            }`}
-          >
-            <FileText className={`size-3.5 ${viewMode === "transmittal" ? "text-primary" : ""}`} />
-            <span>GSIS Transmittal</span>
-          </button>
+          {!readOnly && (
+            <button
+              type="button"
+              onClick={() => onViewModeChange("transmittal")}
+              className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs transition-all cursor-pointer whitespace-nowrap ${
+                viewMode === "transmittal"
+                  ? "bg-card text-foreground font-bold shadow-xs"
+                  : "text-muted-foreground hover:text-foreground font-semibold"
+              }`}
+            >
+              <FileText className={`size-3.5 ${viewMode === "transmittal" ? "text-primary" : ""}`} />
+              <span>GSIS Transmittal</span>
+            </button>
+          )}
         </div>
 
-        <Link
-          href={renewalHref}
-          className="h-9 px-4 text-xs font-semibold rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 inline-flex items-center gap-1.5 shadow-xs transition-colors whitespace-nowrap"
-        >
-          <Plus className="size-3.5" />
-          <span>Process Renewal</span>
-        </Link>
+        {!readOnly && (
+          <Link
+            href={renewalHref}
+            className="h-9 px-4 text-xs font-semibold rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 inline-flex items-center gap-1.5 shadow-xs transition-colors whitespace-nowrap"
+          >
+            <Plus className="size-3.5" />
+            <span>Process Renewal</span>
+          </Link>
+        )}
       </div>
     </div>
   );

@@ -74,6 +74,8 @@ interface Step1TravelOrderProps {
   options: RoNewRequestOptions;
   toScan: UploadedScanMeta | null;
   onToScanChange: (meta: UploadedScanMeta | null) => void;
+  extraDocScans?: Record<string, UploadedScanMeta | null>;
+  onExtraDocScanChange?: (docKey: string, meta: UploadedScanMeta | null) => void;
   borrowedFiles: Record<number, BorrowedFileMap>;
   onBorrowedFileChange: (index: number, patch: Partial<BorrowedFileMap>) => void;
   busyVehicleIds: number[];
@@ -86,6 +88,8 @@ export function Step1TravelOrder({
   options,
   toScan,
   onToScanChange,
+  extraDocScans: controlledExtraDocScans,
+  onExtraDocScanChange,
   borrowedFiles,
   onBorrowedFileChange,
   busyVehicleIds,
@@ -101,9 +105,25 @@ export function Step1TravelOrder({
   const borrowedArray = useFieldArray({ control, name: "borrowedUnits" });
 
   const documentType = watch("documentType") || "travel_order";
+  const watchedSelectedDocs = watch("selectedDocumentTypes");
   const [selectedDocTypes, setSelectedDocTypes] = useState<
     ("travel_order" | "project_proposal" | "request_letter")[]
-  >([documentType]);
+  >(
+    watchedSelectedDocs && watchedSelectedDocs.length > 0
+      ? watchedSelectedDocs
+      : [documentType]
+  );
+  const [localExtraDocScans, setLocalExtraDocScans] = useState<
+    Record<string, UploadedScanMeta | null>
+  >({});
+  const extraDocScans = controlledExtraDocScans ?? localExtraDocScans;
+  const setExtraDocScan = (docKey: string, meta: UploadedScanMeta | null) => {
+    if (onExtraDocScanChange) {
+      onExtraDocScanChange(docKey, meta);
+    } else {
+      setLocalExtraDocScans((prev) => ({ ...prev, [docKey]: meta }));
+    }
+  };
   const isEmergency = watch("isEmergency");
   const departureDate = watch("departureDate");
   const returnTimeUponCompletion = watch("returnTimeUponCompletion");
@@ -122,9 +142,12 @@ export function Step1TravelOrder({
   const poolDrivers = options.poolDrivers ?? [];
 
   const isDestinationOptional =
-    documentType === "project_proposal" || documentType === "request_letter";
+    selectedDocTypes.length === 1 && selectedDocTypes[0] === "project_proposal";
+  const primaryDocType = selectedDocTypes.includes("travel_order")
+    ? "travel_order"
+    : selectedDocTypes[0] || documentType;
   const selectedDocLabel =
-    DOCUMENT_TYPES.find((d) => d.value === documentType)?.label || "Travel Order";
+    DOCUMENT_TYPES.find((d) => d.value === primaryDocType)?.label || "Travel Order";
 
   const handleFrequentLocationPick = (place: string | null) => {
     if (!place) return;
@@ -245,6 +268,7 @@ export function Step1TravelOrder({
                       ? "travel_order"
                       : next[0];
                     setValue("documentType", primary);
+                    setValue("selectedDocumentTypes", next);
                   }}
                   className={`py-3.5 px-3.5 rounded-lg text-xs font-semibold border transition-all flex items-center gap-2.5 cursor-pointer text-left ${
                     active
@@ -1140,31 +1164,61 @@ export function Step1TravelOrder({
               </div>
             </div>
 
-            {/* Signed Document Scan */}
-            <FormField
-              control={control}
-              name="travelOrderFileId"
-              render={() => (
-                <FormItem>
-                  <WalkinFileUploadBox
-                    label={`Signed ${selectedDocLabel} Scan`}
-                    placeholder="Attach Signed Document Scan (PDF, JPG, PNG)"
-                    required
-                    value={toScan}
-                    onUploaded={(meta) => {
-                      onToScanChange(meta);
-                      setValue("travelOrderFileId", meta.fileId);
-                      clearErrors("travelOrderFileId");
-                    }}
-                    onClear={() => {
-                      onToScanChange(null);
-                      setValue("travelOrderFileId", null);
-                    }}
-                  />
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+            {/* Signed Supporting Document Scans (one per selected document type) */}
+            <div className="space-y-3">
+              {selectedDocTypes.map((dt) => {
+                const dtLabel =
+                  DOCUMENT_TYPES.find((d) => d.value === dt)?.label ||
+                  "Supporting Document";
+                const isPrimary = dt === primaryDocType;
+                if (isPrimary) {
+                  return (
+                    <FormField
+                      key={dt}
+                      control={control}
+                      name="travelOrderFileId"
+                      render={() => (
+                        <FormItem>
+                          <WalkinFileUploadBox
+                            label={`Signed ${dtLabel} Scan`}
+                            placeholder={`Attach Signed ${dtLabel} Scan (PDF, JPG, PNG)`}
+                            required
+                            value={toScan}
+                            onUploaded={(meta) => {
+                              onToScanChange(meta);
+                              setValue("travelOrderFileId", meta.fileId);
+                              clearErrors("travelOrderFileId");
+                            }}
+                            onClear={() => {
+                              onToScanChange(null);
+                              setValue("travelOrderFileId", null);
+                            }}
+                          />
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  );
+                }
+                return (
+                  <div key={dt}>
+                    <WalkinFileUploadBox
+                      label={`Signed ${dtLabel} Scan`}
+                      placeholder={`Attach Signed ${dtLabel} Scan (PDF, JPG, PNG)`}
+                      value={extraDocScans[dt] || null}
+                      onUploaded={(meta) => {
+                        setExtraDocScan(dt, meta);
+                        setValue(`additionalDocumentFileIds.${dt}`, meta.fileId);
+                      }}
+                      onClear={() => {
+                        setExtraDocScan(dt, null);
+                        setValue(`additionalDocumentFileIds.${dt}`, null);
+                      }}
+                    />
+                  </div>
+                );
+              })}
+            </div>
           </div>
         )}
 

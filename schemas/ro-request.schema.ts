@@ -59,6 +59,13 @@ export const roNewRequestSchema = z
     documentType: z
       .enum(["travel_order", "project_proposal", "request_letter"])
       .optional(),
+    selectedDocumentTypes: z
+      .array(z.enum(["travel_order", "project_proposal", "request_letter"]))
+      .optional(),
+    additionalDocumentFileIds: z
+      .record(z.string(), z.number().int().nullable())
+      .optional(),
+    poNumber: z.string().trim().max(80).optional(),
     isEmergency: z.boolean(),
     urgentReason: z.string().optional(),
     travelOrderNo: z.string().optional(),
@@ -109,8 +116,14 @@ export const roNewRequestSchema = z
       });
     }
 
-    // Destination is required for Travel Orders, optional for Project Proposals / Request Letters (e.g. confidential Army/PNP requests)
-    if (docType === "travel_order" && data.destination.trim().length < 2) {
+    // Destination is optional ONLY when Project Proposal alone is selected
+    const docTypes =
+      data.selectedDocumentTypes && data.selectedDocumentTypes.length > 0
+        ? data.selectedDocumentTypes
+        : [docType];
+    const isProjectProposalAlone =
+      docTypes.length === 1 && docTypes[0] === "project_proposal";
+    if (!isProjectProposalAlone && data.destination.trim().length < 2) {
       ctx.addIssue({
         code: "custom",
         path: ["destination"],

@@ -13,9 +13,13 @@ import type { VehicleWithDetails } from "@/types/vehicle.types";
 
 interface EventCalendarViewProps {
   vehicles: VehicleWithDetails[];
+  readOnly?: boolean;
 }
 
-export function EventCalendarView({ vehicles }: EventCalendarViewProps) {
+export function EventCalendarView({
+  vehicles,
+  readOnly = false,
+}: EventCalendarViewProps) {
   const [viewMode, setViewMode] = useState<EventCalendarPageViewMode>("calendar");
 
   const targetVehicle =
@@ -38,15 +42,16 @@ export function EventCalendarView({ vehicles }: EventCalendarViewProps) {
         viewMode={viewMode}
         onViewModeChange={setViewMode}
         renewalHref={renewalHref}
+        readOnly={readOnly}
       />
 
       {viewMode === "calendar" ? (
-        <VehicleCalendarView vehicles={vehicles} />
-      ) : viewMode === "transmittal" ? (
+        <VehicleCalendarView vehicles={vehicles} readOnly={readOnly} />
+      ) : viewMode === "transmittal" && !readOnly ? (
         <BatchTransmittalView vehicles={vehicles} />
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 items-start">
-          <LtoRenewalCycleMatrixCard vehicles={vehicles} />
+          <LtoRenewalCycleMatrixCard vehicles={vehicles} readOnly={readOnly} />
           <GsisPolicyTrackingCard vehicles={vehicles} />
         </div>
       )}

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   CalendarBlank,
+  CalendarPlus,
   CaretRight,
   Car,
   Check,
@@ -38,6 +39,8 @@ import { VehicleComboboxField } from "@/components/trip-tickets/new/vehicle-comb
 import { DriverComboboxField } from "@/components/trip-tickets/new/driver-combobox-field";
 import { LiquidationAuditCard } from "@/components/trip-tickets/shared/liquidation-audit-card";
 import { FollowUpToCard } from "@/components/trip-tickets/shared/follow-up-to-card";
+import { AdditionalToModal } from "@/components/trip-tickets/shared/additional-to-modal";
+import { AdditionalToBanner } from "@/components/trip-tickets/shared/additional-to-banner";
 import { TripActivityTimelineCard } from "@/components/trip-tickets/shared/trip-activity-timeline-card";
 import { PassengerChips } from "@/components/shared/passenger-chips";
 import { DeficiencyNoticeModal } from "@/components/trip-tickets/modals/deficiency-notice-modal";
@@ -79,6 +82,7 @@ interface TtpRequestReviewViewProps {
 
 type DocFocusType =
   | "to"
+  | "additional_to"
   | "tt"
   | "ris"
   | "memo"
@@ -204,6 +208,7 @@ export function TtpRequestReviewView({
   const [isCancelConfirmOpen, setIsCancelConfirmOpen] = useState(false);
   const [isCancelInvalidatedOpen, setIsCancelInvalidatedOpen] = useState(false);
   const [isRescheduleOpen, setIsRescheduleOpen] = useState(false);
+  const [isAdditionalToOpen, setIsAdditionalToOpen] = useState(false);
   const [rescheduleDepDate, setRescheduleDepDate] = useState(record.departureDate);
   const [rescheduleDepTime, setRescheduleDepTime] = useState(
     record.departureTime || "08:00"
@@ -484,6 +489,17 @@ export function TtpRequestReviewView({
         fileName: record.documents.travelOrderFileName,
         url: record.documents.travelOrderFileUrl,
       },
+      ...(record.additionalTravelOrder?.fileUrl
+        ? [
+          {
+            key: "additional_to" as const,
+            label: "Additional Travel Order (2nd TO)",
+            refNo: record.additionalTravelOrder.travelOrderNo,
+            fileName: record.additionalTravelOrder.fileName,
+            url: record.additionalTravelOrder.fileUrl,
+          },
+        ]
+        : []),
       {
         key: "tt" as const,
         label: "Driver's Trip Ticket (TT)",
@@ -931,6 +947,19 @@ export function TtpRequestReviewView({
             </div>
           ) : null}
 
+          {record.additionalTravelOrder && (
+            <AdditionalToBanner
+              additionalTravelOrder={record.additionalTravelOrder}
+              canEdit={
+                record.isTripTicket &&
+                (record.ticketStatus === "scheduled" ||
+                  record.ticketStatus === "in_transit")
+              }
+              onViewFile={() => setScanFocus("additional_to")}
+              onEdit={() => setIsAdditionalToOpen(true)}
+            />
+          )}
+
           {/* Grouped Convoy Units Bar (Matches 02-ttp-request-review.html when TO has 2+ vehicles) */}
           {isConvoy && (
             <section className="rounded-xl border border-blue-200 dark:border-primary/30 bg-blue-50/40 dark:bg-primary/5 p-4 space-y-3">
@@ -1005,25 +1034,41 @@ export function TtpRequestReviewView({
                 {record.isTripTicket &&
                   (record.ticketStatus === "scheduled" ||
                     record.ticketStatus === "in_transit") && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => {
-                        setRescheduleDepDate(record.departureDate);
-                        setRescheduleDepTime(record.departureTime || "08:00");
-                        setRescheduleRetDate(
-                          record.returnDate || record.departureDate
-                        );
-                        setRescheduleRetTime(record.returnTime || "17:00");
-                        setRescheduleError(null);
-                        setIsRescheduleOpen(true);
-                      }}
-                      className="h-9 px-3 text-xs font-semibold gap-2 cursor-pointer"
-                    >
-                      <CalendarBlank className="size-4 text-primary" />
-                      <span>Reschedule Date</span>
-                    </Button>
+                    <>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setIsAdditionalToOpen(true)}
+                        className="h-9 px-3 text-xs font-semibold gap-2 cursor-pointer"
+                      >
+                        <CalendarPlus className="size-4 text-primary" />
+                        <span>
+                          {record.additionalTravelOrder
+                            ? "Update 2nd TO"
+                            : "Additional TO"}
+                        </span>
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          setRescheduleDepDate(record.departureDate);
+                          setRescheduleDepTime(record.departureTime || "08:00");
+                          setRescheduleRetDate(
+                            record.returnDate || record.departureDate
+                          );
+                          setRescheduleRetTime(record.returnTime || "17:00");
+                          setRescheduleError(null);
+                          setIsRescheduleOpen(true);
+                        }}
+                        className="h-9 px-3 text-xs font-semibold gap-2 cursor-pointer"
+                      >
+                        <CalendarBlank className="size-4 text-primary" />
+                        <span>Reschedule Date</span>
+                      </Button>
+                    </>
                   )}
                 <Button
                   type="button"
@@ -2124,6 +2169,18 @@ export function TtpRequestReviewView({
         documents={uploadedDocs}
         activeKey={scanFocus || "to"}
         onSelectKey={(k) => setScanFocus(k as DocFocusType)}
+      />
+
+      <AdditionalToModal
+        open={isAdditionalToOpen}
+        onOpenChange={setIsAdditionalToOpen}
+        tripRequestId={record.tripRequestId || record.id}
+        currentDepartureDate={record.departureDate}
+        currentReturnDate={record.returnDate || record.departureDate}
+        currentDepartureTime={record.departureTime}
+        currentReturnTime={record.returnTime}
+        existingAdditionalTo={record.additionalTravelOrder}
+        onSuccess={() => router.refresh()}
       />
 
       <ConfirmationModal

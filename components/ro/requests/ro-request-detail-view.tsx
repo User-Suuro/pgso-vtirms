@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {
   ArrowLeft,
+  CalendarPlus,
   CaretRight,
   Check,
   CheckCircle,
@@ -41,6 +42,8 @@ import {
 } from "@/components/ro/head/ro-head-decision-modals";
 import { RoCancelRequestModal } from "@/components/ro/requests/ro-cancel-request-modal";
 import { FollowUpToCard } from "@/components/trip-tickets/shared/follow-up-to-card";
+import { AdditionalToModal } from "@/components/trip-tickets/shared/additional-to-modal";
+import { AdditionalToBanner } from "@/components/trip-tickets/shared/additional-to-banner";
 import { TripActivityTimelineCard } from "@/components/trip-tickets/shared/trip-activity-timeline-card";
 import { saveTripTicketDocumentAction } from "@/actions/trip-ticket.actions";
 import { markQueueIdsViewed } from "@/lib/user-preferences";
@@ -55,6 +58,7 @@ export function RoRequestDetailView({ data }: RoRequestDetailViewProps) {
   const [approveOpen, setApproveOpen] = useState(false);
   const [returnOpen, setReturnOpen] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
+  const [additionalToOpen, setAdditionalToOpen] = useState(false);
   const [formPreviewTab, setFormPreviewTab] = useState<"tt" | "ris" | null>(null);
   const [uploadingStage, setUploadingStage] = useState<"trip_ticket" | "ris" | null>(null);
   const ttScanInputRef = useRef<HTMLInputElement | null>(null);
@@ -275,6 +279,27 @@ export function RoRequestDetailView({ data }: RoRequestDetailViewProps) {
           currentTravelOrderNo={data.travelOrderNo}
           urgentReason={extractedUrgentReason}
           onSuccess={() => router.refresh()}
+        />
+      )}
+
+      {/* Additional Travel Order Banner (Rescheduled Post-RIS) */}
+      {data.additionalTravelOrder && (
+        <AdditionalToBanner
+          additionalTravelOrder={data.additionalTravelOrder}
+          canEdit={
+            Boolean(data.tripTicketId) &&
+            (data.ticketStatus === "scheduled" ||
+              data.ticketStatus === "in_transit")
+          }
+          onViewFile={() => {
+            if (!data.additionalTravelOrder?.fileUrl) return;
+            setPreviewDoc({
+              title: "Additional Travel Order (2nd TO)",
+              url: data.additionalTravelOrder.fileUrl,
+              subtitle: `${data.additionalTravelOrder.travelOrderNo} • ${data.identifier}`,
+            });
+          }}
+          onEdit={() => setAdditionalToOpen(true)}
         />
       )}
 
@@ -930,6 +955,47 @@ export function RoRequestDetailView({ data }: RoRequestDetailViewProps) {
                   </div>
                 )}
 
+                {data.additionalTravelOrder?.fileUrl && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setPreviewDoc({
+                        title: "Additional Travel Order (2nd TO)",
+                        url: data.additionalTravelOrder?.fileUrl as string,
+                        subtitle: `${data.additionalTravelOrder?.travelOrderNo} • ${data.identifier}`,
+                      })
+                    }
+                    className="w-full h-9 px-3 rounded-lg border border-primary/25 bg-primary/5 hover:bg-primary/10 text-primary font-semibold text-xs flex items-center justify-between gap-2 transition-colors cursor-pointer"
+                  >
+                    <span className="inline-flex items-center gap-2 truncate">
+                      <Eye className="size-4 shrink-0" />
+                      <span>View 2nd Travel Order</span>
+                    </span>
+                    <span className="font-mono text-[11px] shrink-0">
+                      {data.additionalTravelOrder.travelOrderNo}
+                    </span>
+                  </button>
+                )}
+
+                {Boolean(data.tripTicketId) &&
+                  (data.ticketStatus === "scheduled" ||
+                    data.ticketStatus === "in_transit") && (
+                    <button
+                      type="button"
+                      onClick={() => setAdditionalToOpen(true)}
+                      className="w-full h-9 px-3 rounded-lg border border-border bg-card hover:bg-muted text-foreground font-semibold text-xs flex items-center justify-between gap-2 transition-colors cursor-pointer"
+                    >
+                      <span className="inline-flex items-center gap-2 truncate">
+                        <CalendarPlus className="size-4 text-primary shrink-0" />
+                        <span>
+                          {data.additionalTravelOrder
+                            ? "Update Additional TO"
+                            : "Add Additional TO (Reschedule)"}
+                        </span>
+                      </span>
+                    </button>
+                  )}
+
                 {data.attachments
                   .filter((att) => att.url !== data.travelOrderFileUrl)
                   .map((att) => (
@@ -1067,6 +1133,18 @@ export function RoRequestDetailView({ data }: RoRequestDetailViewProps) {
         request={data}
         open={cancelOpen}
         onOpenChange={setCancelOpen}
+      />
+
+      <AdditionalToModal
+        open={additionalToOpen}
+        onOpenChange={setAdditionalToOpen}
+        tripRequestId={data.requestId}
+        currentDepartureDate={data.departureDateIso}
+        currentReturnDate={data.returnDateIso || data.departureDateIso}
+        currentDepartureTime={data.departureTimeRaw}
+        currentReturnTime={data.returnTimeRaw}
+        existingAdditionalTo={data.additionalTravelOrder}
+        onSuccess={() => router.refresh()}
       />
 
       <DocumentPreviewModal

@@ -414,6 +414,14 @@ export interface RoRequestDetailViewData extends RoRequestRecord {
   driverValidityLabel: string;
   driverValidityTone: "emerald" | "amber" | "destructive" | "muted";
   travelOrderFileUrl: string | null;
+  additionalTravelOrder?: {
+    travelOrderNo: string;
+    fileId: number | null;
+    fileName: string | null;
+    fileUrl: string | null;
+    reason: string | null;
+    addedAt: string | null;
+  } | null;
   signedTtFileUrl: string | null;
   signedRisFileUrl: string | null;
   vehiclePlateNo: string | null;

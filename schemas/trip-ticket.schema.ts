@@ -455,3 +455,38 @@ export const rescheduleTripTicketSchema = z
 
 export type RescheduleTripTicketInput = z.infer<typeof rescheduleTripTicketSchema>;
 
+export const additionalTravelOrderSchema = z
+  .object({
+    tripRequestId: z.number({ message: "Trip Request ID is required." }).int().positive(),
+    additionalTravelOrderNo: z
+      .string()
+      .trim()
+      .min(2, { message: "Enter the 2nd Travel Order number." })
+      .max(100, { message: "Travel Order number is too long." }),
+    additionalTravelOrderFileId: z
+      .number({ message: "Attach a scan or photo of the signed 2nd Travel Order." })
+      .int()
+      .positive({ message: "Attach a scan or photo of the signed 2nd Travel Order." }),
+    newDepartureDate: z.string().min(1, { message: "Select the new departure date." }),
+    newReturnDate: z.string().min(1, { message: "Select the new return date." }),
+    newDepartureTime: z.string().optional(),
+    newReturnTime: z.string().optional(),
+    reason: z
+      .string()
+      .trim()
+      .min(5, { message: "Enter a short reason for rescheduling (at least 5 characters)." })
+      .max(500, { message: "Keep the reason under 500 characters." }),
+  })
+  .superRefine((data, ctx) => {
+    if (data.newReturnDate < data.newDepartureDate) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["newReturnDate"],
+        message: "Return date cannot be earlier than departure date.",
+      });
+    }
+  });
+
+export type AdditionalTravelOrderInput = z.infer<typeof additionalTravelOrderSchema>;
+
+

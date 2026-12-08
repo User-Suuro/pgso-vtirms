@@ -72,6 +72,16 @@ export async function getCoaComplianceReportAction(): Promise<CoaReportData> {
     const liqByTtId = new Map(allLiquidations.map((l) => [l.tripTicketId, l]));
     const risByTtId = new Map(allRis.map((r) => [r.tripTicketId, r]));
     const vehicleById = new Map(allVehicles.map((v) => [v.id, v]));
+    const driverById = new Map(allDrivers.map((d) => [d.id, d]));
+
+    const inferNormalKmPerLiter = (vehicleType: string, model: string): number => {
+      const text = `${vehicleType} ${model}`.toLowerCase();
+      if (/motorcycle|tricycle|motor/i.test(text)) return 25;
+      if (/dump|truck|bus|heavy|grader|loader|coaster/i.test(text)) return 6;
+      if (/l-?300|van|fb|pickup|pick-up|pick up|hilux|strada|ranger|navara/i.test(text)) return 9;
+      if (/innova|everest|fortuner|montero|suv|mpv|avanza|adventure|crosswind/i.test(text)) return 8;
+      return 8;
+    };
 
     // 1. Fuel & Distance Ledger per Vehicle x Month + granular tripEntries for Start/End Date filtering
     const ledgerMap = new Map<string, CoaFuelLedgerRow>();
@@ -95,6 +105,9 @@ export async function getCoaComplianceReportAction(): Promise<CoaReportData> {
       const { key: monthKey, label: monthLabel, isoDate } = getMonthKeyAndLabel(
         tt.departureDateTime || req?.departureDate || tt.createdAt
       );
+      const { isoDate: returnDateIso } = getMonthKeyAndLabel(
+        liq?.actualReturnDate || tt.returnDateTime || req?.returnDate || tt.departureDateTime || tt.createdAt
+      );
       monthsMap.set(monthKey, monthLabel);
 
       const officeName = req?.requestingOffice || veh?.assignedOffice || "PGSO";
@@ -106,9 +119,22 @@ export async function getCoaComplianceReportAction(): Promise<CoaReportData> {
       const driverIds = [tt.driverId, tt.relayDriverId].filter(
         (id): id is number => typeof id === "number" && id > 0
       );
+      const driverNames = driverIds
+        .map((id) => driverById.get(id)?.fullName)
+        .filter((n): n is string => Boolean(n && n.trim()));
+      if (driverNames.length === 0 && req?.borrowedDriverName) {
+        driverNames.push(req.borrowedDriverName);
+      }
+      const startOdo = typeof liq?.startingOdometer === "number" && liq.startingOdometer > 0 ? liq.startingOdometer : null;
+      const endOdo = typeof liq?.endingOdometer === "number" && liq.endingOdometer > 0 ? liq.endingOdometer : null;
+      const isOdoDamaged = Boolean(liq?.hasOdometerOverride);
+      const cleanRemarks = (liq?.remarks || tt.remarks || "")
+        .replace(/^\[[^\]]+\]\s*/gm, "")
+        .trim();
 
       tripEntries.push({
         dateIso: isoDate,
+        returnDateIso,
         monthKey,
         monthLabel,
         vehicleId: veh?.id ?? null,
@@ -116,15 +142,21 @@ export async function getCoaComplianceReportAction(): Promise<CoaReportData> {
         vehicleLabel: veh
           ? `${veh.brand} ${veh.model}`
           : req?.borrowedModel || "Official Vehicle",
+        vehicleType: veh?.vehicleType || veh?.model || "Official Vehicle",
         fuelType: veh?.fuelType || ris?.fuelType || "Diesel",
         officeCode,
         officeName,
         tripTicketRef: tt.tripTicketNumber,
         risRef: ris?.risNumber || `RIS-${veh?.plateNo || tt.tripTicketNumber}`,
+        startingOdometer: startOdo,
+        endingOdometer: endOdo,
+        hasOdometerOverride: isOdoDamaged,
         litersConsumed: Number(liters.toFixed(1)),
         distanceKm: km,
         routeNote: `${tt.destination} — ${tt.purpose}`,
+        remarks: cleanRemarks,
         driverIds,
+        driverNames,
         driverRatingOverall: liq?.driverRatingOverall ?? null,
       });
 
@@ -135,8 +167,22 @@ export async function getCoaComplianceReportAction(): Promise<CoaReportData> {
       if (existing) {
         existing.litersConsumed = Number((existing.litersConsumed + liters).toFixed(1));
         existing.distanceKm += km;
+        existing.tripCount += 1;
         if (isoDate < existing.earliestDateIso) existing.earliestDateIso = isoDate;
         if (isoDate > existing.latestDateIso) existing.latestDateIso = isoDate;
+        if (isOdoDamaged) existing.odometerDamaged = true;
+        if (startOdo !== null && (existing.beginningOdometer === null || startOdo < existing.beginningOdometer)) {
+          existing.beginningOdometer = startOdo;
+        }
+        if (endOdo !== null && (existing.endingOdometer === null || endOdo > existing.endingOdometer)) {
+          existing.endingOdometer = endOdo;
+        }
+        for (const dn of driverNames) {
+          if (!existing.driverNames.includes(dn)) existing.driverNames.push(dn);
+        }
+        if (cleanRemarks && !existing.remarks.includes(cleanRemarks)) {
+          existing.remarks = existing.remarks ? `${existing.remarks}; ${cleanRemarks}` : cleanRemarks;
+        }
         if (!existing.tripTicketRef.includes(tt.tripTicketNumber)) {
           existing.tripTicketRef = `${existing.tripTicketRef}, ${tt.tripTicketNumber}`;
         }
@@ -148,6 +194,7 @@ export async function getCoaComplianceReportAction(): Promise<CoaReportData> {
           id: `FUEL-${veh.id}-${monthKey}`,
           plateNo: veh.plateNo,
           vehicleLabel: `${veh.brand} ${veh.model}`,
+          vehicleType: veh.vehicleType || veh.model,
           fuelType: veh.fuelType || "Diesel",
           officeCode,
           officeName: officeName,
@@ -157,9 +204,16 @@ export async function getCoaComplianceReportAction(): Promise<CoaReportData> {
           monthLabel,
           earliestDateIso: isoDate,
           latestDateIso: isoDate,
+          beginningOdometer: startOdo,
+          endingOdometer: endOdo,
+          odometerDamaged: isOdoDamaged,
+          normalKmPerLiter: inferNormalKmPerLiter(veh.vehicleType || "", veh.model || ""),
           litersConsumed: Number(liters.toFixed(1)),
           distanceKm: km,
+          tripCount: 1,
+          driverNames: [...driverNames],
           routeNote: `${tt.destination} — ${tt.purpose}`,
+          remarks: cleanRemarks,
         });
       }
     }
@@ -388,12 +442,16 @@ export async function getCoaComplianceReportAction(): Promise<CoaReportData> {
       .sort(([a], [b]) => b.localeCompare(a))
       .map(([value, label]) => ({ value, label }));
 
-    const availableOffices = allOffices
-      .map((o) => ({
-        code: extractAcronym(o.officeName, o.shortCode),
-        name: o.officeName,
-      }))
-      .sort((a, b) => a.code.localeCompare(b.code));
+    const officeMap = new Map<string, { code: string; name: string }>();
+    for (const o of allOffices) {
+      const code = extractAcronym(o.officeName, o.shortCode);
+      if (!officeMap.has(code)) {
+        officeMap.set(code, { code, name: o.officeName });
+      }
+    }
+    const availableOffices = Array.from(officeMap.values()).sort((a, b) =>
+      a.code.localeCompare(b.code)
+    );
 
     const driverMeta = allDrivers.map((drv) => {
       const assignedVeh = drv.assignedVehicleId

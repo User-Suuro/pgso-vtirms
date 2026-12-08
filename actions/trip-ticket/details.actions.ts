@@ -159,6 +159,7 @@ export async function getTripTicketByNumberAction(
 
     const [
       toFile,
+      additionalToFile,
       goMemoFile,
       risFile,
       ttFile,
@@ -178,6 +179,7 @@ export async function getTripTicketByNumberAction(
       requestingOfficeMeta,
     ] = await Promise.all([
       getFileMeta(req.travelOrderFileId),
+      getFileMeta(req.additionalTravelOrderFileId),
       getFileMeta(req.goEndorsementMemoFileId),
       getFileMeta(tt.risFileId || req.risFileId),
       getFileMeta(tt.tripTicketFileId || req.tripTicketFileId),
@@ -294,6 +296,18 @@ export async function getTripTicketByNumberAction(
       signedCopyReceivedAt: tt.signedCopyReceivedAt ? new Date(tt.signedCopyReceivedAt).toISOString() : null,
       requestStatus: req.status,
       ticketStatus: tt.status,
+      additionalTravelOrder: req.additionalTravelOrderNo
+        ? {
+            travelOrderNo: req.additionalTravelOrderNo,
+            fileId: additionalToFile.id,
+            fileName: additionalToFile.filename,
+            fileUrl: additionalToFile.url,
+            reason: req.additionalTravelOrderReason || null,
+            addedAt: req.additionalTravelOrderAddedAt
+              ? new Date(req.additionalTravelOrderAddedAt).toISOString()
+              : null,
+          }
+        : null,
       cancellationReason: tt.cancellationReason,
       deficiencyReason: req.deficiencyReason,
       deficiencyRemarks: req.deficiencyRemarks,
@@ -398,6 +412,17 @@ export async function getTripTicketByNumberAction(
               return Array.isArray(parsed)
                 ? parsed.filter((x): x is string => typeof x === "string")
                 : null;
+            } catch {
+              return null;
+            }
+          })(),
+          amendmentNote: liq.amendmentNote || null,
+          amendedBy: liq.amendedBy || null,
+          amendedAt: liq.amendedAt ? new Date(liq.amendedAt).toISOString() : null,
+          originalSnapshot: (() => {
+            if (!liq.originalSnapshotJson) return null;
+            try {
+              return JSON.parse(liq.originalSnapshotJson);
             } catch {
               return null;
             }
@@ -562,6 +587,7 @@ export async function getTripTicketByNumberAction(
 
     const [
       toFile,
+      additionalToFile,
       goMemoFile,
       dvFile,
       agreementFile,
@@ -579,6 +605,7 @@ export async function getTripTicketByNumberAction(
       requestingOfficeMeta,
     ] = await Promise.all([
       getFileMeta(req.travelOrderFileId),
+      getFileMeta(req.additionalTravelOrderFileId),
       getFileMeta(req.goEndorsementMemoFileId),
       getFileMeta(req.disbursementVoucherFileId || associatedTt?.disbursementVoucherFileId),
       getFileMeta(req.borrowedAgreementFileId),
@@ -669,6 +696,18 @@ export async function getTripTicketByNumberAction(
       isWalkIn: Boolean(req.isWalkIn),
       isEmergency: Boolean(req.isEmergency),
       travelOrderNo: req.travelOrderNo || associatedTt?.travelOrderNo,
+      additionalTravelOrder: req.additionalTravelOrderNo
+        ? {
+            travelOrderNo: req.additionalTravelOrderNo,
+            fileId: additionalToFile.id,
+            fileName: additionalToFile.filename,
+            fileUrl: additionalToFile.url,
+            reason: req.additionalTravelOrderReason || null,
+            addedAt: req.additionalTravelOrderAddedAt
+              ? new Date(req.additionalTravelOrderAddedAt).toISOString()
+              : null,
+          }
+        : null,
       signedCopyReceivedAt: associatedTt?.signedCopyReceivedAt
         ? new Date(associatedTt.signedCopyReceivedAt).toISOString()
         : null,

@@ -15,7 +15,7 @@ export const driverItineraryStopSchema = z.object({
     .max(200),
   departureTime: z.string().trim().max(20).optional(),
   arrivalTime: z.string().trim().max(20).optional(),
-  kmsTravelled: z.number().int().min(0).max(10000),
+  kmsTravelled: z.number().min(0).max(10000),
   purpose: z.string().trim().max(250).optional(),
 });
 

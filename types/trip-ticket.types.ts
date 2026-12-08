@@ -289,6 +289,14 @@ export interface TripTicketDetailRecord {
   isEmergency: boolean;
   travelOrderNo?: string | null;
   travelOrderGroupId?: string | null;
+  additionalTravelOrder?: {
+    travelOrderNo: string;
+    fileId: number | null;
+    fileName: string | null;
+    fileUrl: string | null;
+    reason: string | null;
+    addedAt: string | null;
+  } | null;
   trackingSlipNo?: string | null;
   signedCopyReceivedAt?: string | null;
   
@@ -380,6 +388,22 @@ export interface TripTicketDetailRecord {
     driverRatingProfessionalism?: number | null;
     driverRatingRemarks?: string | null;
     boardedPassengers?: string[] | null;
+    amendmentNote?: string | null;
+    amendedBy?: string | null;
+    amendedAt?: string | null;
+    originalSnapshot?: {
+      startingOdometer: number;
+      endingOdometer: number;
+      totalDistanceKm: number;
+      actualFuelConsumedLiters: string;
+      fuelCost?: string | null;
+      excessFuelCreditedLiters?: string | null;
+      actualReturnDate?: string | null;
+      remarks?: string | null;
+      liquidatedBy?: string | null;
+      liquidatedAt: string;
+      itineraryStops?: ItineraryStopRecord[];
+    } | null;
   } | null;
   
   // Itinerary Stops

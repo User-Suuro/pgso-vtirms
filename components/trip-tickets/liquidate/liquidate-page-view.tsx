@@ -11,9 +11,21 @@ import {
   ArrowLeft,
   CaretRight,
   Check,
+  ClockCounterClockwise,
   FileText,
+  Lock,
+  ShieldCheck,
   WarningCircle,
 } from "@phosphor-icons/react/dist/ssr";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
 import {
   Form,
   FormControl,
@@ -38,7 +50,11 @@ import {
   liquidateTripTicketSchema,
   type LiquidateTripTicketInput,
 } from "@/schemas/trip-ticket.schema";
-import { liquidateTripTicketAction } from "@/actions/trip-ticket.actions";
+import {
+  amendClosedLiquidationAction,
+  liquidateTripTicketAction,
+  verifyAdminPasswordForLiquidationEditAction,
+} from "@/actions/trip-ticket.actions";
 import { formatDate } from "@/lib/format-date";
 import { getOfficeShortcut } from "@/lib/format-office";
 import { isSinglePassLiquidation } from "@/lib/trip-liquidation-mode";
@@ -89,11 +105,33 @@ export function LiquidatePageView({
     useState<LiquidateTripTicketInput | null>(null);
   const [justSubmittedCurrent, setJustSubmittedCurrent] = useState(false);
   const [pendingExitHref, setPendingExitHref] = useState<string | null>(null);
+  const [isAmendingClosed, setIsAmendingClosed] = useState(false);
+  const [adminAuthOpen, setAdminAuthOpen] = useState(false);
+  const [adminPasswordInput, setAdminPasswordInput] = useState("");
+  const [adminAuthError, setAdminAuthError] = useState<string | null>(null);
+  const [isVerifyingAdmin, setIsVerifyingAdmin] = useState(false);
+  const [verifiedAdminPassword, setVerifiedAdminPassword] = useState("");
+  const [amendmentNote, setAmendmentNote] = useState("");
+  const [amendmentNoteError, setAmendmentNoteError] = useState<string | null>(null);
+  const [liquidationViewVersion, setLiquidationViewVersion] = useState<
+    "amended" | "original"
+  >("amended");
+  const hasOriginalSnapshot = Boolean(record.liquidation?.originalSnapshot);
+  const canAmendClosed =
+    isClosed &&
+    portalMode === "ttp" &&
+    !record.liquidation?.amendedAt &&
+    !hasOriginalSnapshot;
+  const viewingOriginal =
+    isClosed &&
+    !isAmendingClosed &&
+    hasOriginalSnapshot &&
+    liquidationViewVersion === "original";
   const isRoSubmitted =
     portalMode === "ro" &&
     !isLiquidationReturned &&
     (Boolean(record.liquidation) || justSubmittedCurrent);
-  const isReadOnlyView = isClosed || isRoSubmitted;
+  const isReadOnlyView = (isClosed && !isAmendingClosed) || isRoSubmitted;
   const [scanFocus, setScanFocus] = useState<LiquidationDocKey | null>(null);
   const [physicalTicketScan, setPhysicalTicketScan] =
     useState<UploadedScanMeta | null>(() => {
@@ -843,6 +881,7 @@ export function LiquidatePageView({
     }
 
     if (
+      !isAmendingClosed &&
       portalMode === "ttp" &&
       stagedDiffs.length > 0 &&
       (!values.auditEditReason || values.auditEditReason.trim().length < 5)
@@ -936,6 +975,47 @@ export function LiquidatePageView({
     setPendingLiquidationValues(values);
   };
 
+  const handleVerifyAdminForAmendment = async () => {
+    setAdminAuthError(null);
+    setAmendmentNoteError(null);
+
+    if (!adminPasswordInput.trim()) {
+      setAdminAuthError("Enter the administrator password.");
+      return;
+    }
+    if (amendmentNote.trim().length < 5) {
+      setAmendmentNoteError(
+        "Enter a brief reason for amending this closed liquidation (minimum 5 characters)."
+      );
+      return;
+    }
+
+    try {
+      setIsVerifyingAdmin(true);
+      const res = await verifyAdminPasswordForLiquidationEditAction(
+        adminPasswordInput
+      );
+      if (!res.success) {
+        setAdminAuthError(res.error || "Incorrect administrator password.");
+        return;
+      }
+      setVerifiedAdminPassword(adminPasswordInput);
+      setAdminPasswordInput("");
+      setAdminAuthOpen(false);
+      setIsAmendingClosed(true);
+      toast.success("Editing Unlocked", {
+        description:
+          "You can now update this liquidation. After saving, it can't be edited again.",
+      });
+    } catch (err: unknown) {
+      setAdminAuthError(
+        err instanceof Error ? err.message : "Failed to verify administrator password."
+      );
+    } finally {
+      setIsVerifyingAdmin(false);
+    }
+  };
+
   const executeConfirmedLiquidation = async () => {
     if (!pendingLiquidationValues) return;
     const values = pendingLiquidationValues;
@@ -946,6 +1026,36 @@ export function LiquidatePageView({
 
     try {
       setIsSubmitting(true);
+
+      if (isAmendingClosed) {
+        const res = await amendClosedLiquidationAction({
+          ...values,
+          tripTicketId: record.id,
+          excessFuelCreditedLiters: calculatedCredit,
+          adminPassword: verifiedAdminPassword,
+          amendmentNote: amendmentNote.trim(),
+        });
+
+        setPendingLiquidationValues(null);
+
+        if (res.success) {
+          setIsAmendingClosed(false);
+          setVerifiedAdminPassword("");
+          setAmendmentNote("");
+          setLiquidationViewVersion("amended");
+          toast.success("Liquidation Updated", {
+            description:
+              "Changes saved. You can switch between the latest and previous versions anytime.",
+          });
+          router.refresh();
+        } else {
+          toast.error("Amendment Failed", {
+            description: res.error || "Could not save amended liquidation.",
+          });
+        }
+        return;
+      }
+
       const res = await liquidateTripTicketAction({
         ...values,
         ...(isSinglePass && !includeDriverRating
@@ -1253,8 +1363,125 @@ export function LiquidatePageView({
               </section>
             )}
 
+            {/* EDITING CLOSED LIQUIDATION BANNER */}
+            {isAmendingClosed && (
+              <div className="rounded-xl border border-amber-500/20 bg-amber-500/10 p-4 flex items-start gap-3">
+                <Lock className="size-5 text-amber-700 shrink-0 mt-0.5" />
+                <div className="space-y-1 text-xs min-w-0">
+                  <p className="font-bold text-amber-900 dark:text-amber-300">
+                    Editing Closed Liquidation
+                  </p>
+                  <p className="text-amber-800/90 dark:text-amber-200/80 leading-relaxed">
+                    Reason: <span className="font-semibold">{amendmentNote}</span>. Please review your entries carefully — once saved, this liquidation can&apos;t be edited again. The previous version will stay saved for reference.
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {/* LATEST vs PREVIOUS VERSION SWITCHER */}
+            {isClosed && hasOriginalSnapshot && !isAmendingClosed && record.liquidation && (
+              <section className="rounded-xl border border-border bg-card p-4 space-y-3 shadow-2xs">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="flex items-start gap-3 min-w-0">
+                    <div className="size-9 rounded-lg bg-muted border border-border flex items-center justify-center shrink-0 text-muted-foreground">
+                      <ClockCounterClockwise className="size-5" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold text-foreground">
+                        Updated Liquidation
+                      </p>
+                      <p className="text-[11px] text-muted-foreground mt-0.5">
+                        Updated by {record.liquidation.amendedBy || "PGSO"}
+                        {record.liquidation.amendedAt
+                          ? ` on ${formatDate(record.liquidation.amendedAt)}`
+                          : ""}
+                        {record.liquidation.amendmentNote
+                          ? ` • Reason: "${record.liquidation.amendmentNote}"`
+                          : ""}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="inline-flex rounded-lg border border-border bg-muted/40 p-1 shrink-0 w-fit">
+                    <button
+                      type="button"
+                      onClick={() => setLiquidationViewVersion("amended")}
+                      className={cn(
+                        "px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer",
+                        liquidationViewVersion === "amended"
+                          ? "bg-card text-foreground shadow-2xs border border-border"
+                          : "text-muted-foreground hover:text-foreground"
+                      )}
+                    >
+                      Latest Version
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setLiquidationViewVersion("original")}
+                      className={cn(
+                        "px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer",
+                        liquidationViewVersion === "original"
+                          ? "bg-card text-foreground shadow-2xs border border-border"
+                          : "text-muted-foreground hover:text-foreground"
+                      )}
+                    >
+                      Previous Version
+                    </button>
+                  </div>
+                </div>
+                {viewingOriginal && (
+                  <div className="px-3 py-2 rounded-lg bg-muted/50 border border-border text-[11px] text-muted-foreground">
+                    You are viewing the <strong className="text-foreground">Previous Version</strong> saved before the update. Switch back to <strong className="text-foreground">Latest Version</strong> to see the current official record.
+                  </div>
+                )}
+              </section>
+            )}
+
             {/* DIGITAL DRIVER'S TRIP TICKET (MAIN LIQUIDATION FORM / FINAL PRINTABLE RECORD WHEN SUBMITTED OR CLOSED) */}
             <div className="overflow-x-auto px-2 pt-1 pb-6">
+              {(() => {
+                const origSnap = viewingOriginal
+                  ? record.liquidation?.originalSnapshot || null
+                  : null;
+                const displayStops = origSnap
+                  ? (origSnap.itineraryStops || []).map((s) => ({
+                      travelDateTime: [s.tripDate, s.departureTime]
+                        .filter(Boolean)
+                        .join(" "),
+                      origin: s.fromPlace,
+                      destination: s.toPlace,
+                      distanceKm: Number(s.kmsTravelled) || 0,
+                    }))
+                  : watchedStops.map((s) => ({
+                      travelDateTime: [s.tripDate, s.departureTime]
+                        .filter(Boolean)
+                        .join(" "),
+                      origin: s.fromPlace,
+                      destination: s.toPlace,
+                      distanceKm: Number(s.kmsTravelled) || 0,
+                    }));
+                const displayStartOdo = origSnap
+                  ? String(origSnap.startingOdometer)
+                  : String(startingOdo);
+                const displayEndOdo = origSnap
+                  ? String(origSnap.endingOdometer)
+                  : String(endingOdo);
+                const displayDistance = origSnap
+                  ? origSnap.totalDistanceKm
+                  : totalDistance;
+                const displayConsumedNum = origSnap
+                  ? parseFloat(origSnap.actualFuelConsumedLiters || "0") || 0
+                  : actualConsumed;
+                const displayEndingTank = origSnap
+                  ? Math.max(0, totalInTank - displayConsumedNum)
+                  : endingTankBalance;
+                const displayFuelAmount = origSnap
+                  ? origSnap.fuelCost || ""
+                  : watchedFuelCost;
+                const displayRemarks = origSnap
+                  ? origSnap.remarks || ""
+                  : watchedRemarks;
+
+                return (
               <InteractiveTripTicketSheet
                 readOnly
                 liquidationEditable={!isReadOnlyView}
@@ -1341,7 +1568,7 @@ export function LiquidatePageView({
                     });
                   }
                 }}
-                fuelAmount={watchedFuelCost}
+                fuelAmount={displayFuelAmount}
                 onFuelAmountChange={(val) => {
                   pushUndoSnapshot();
                   form.setValue("fuelCost", val, { shouldValidate: true });
@@ -1351,14 +1578,7 @@ export function LiquidatePageView({
                     setFuelUnitPrice((amtNum / litersBasis).toFixed(2));
                   }
                 }}
-                itineraryStops={watchedStops.map((s) => ({
-                  travelDateTime: [s.tripDate, s.departureTime]
-                    .filter(Boolean)
-                    .join(" "),
-                  origin: s.fromPlace,
-                  destination: s.toPlace,
-                  distanceKm: Number(s.kmsTravelled) || 0,
-                }))}
+                itineraryStops={displayStops}
                 onItineraryStopChange={(idx, patch) => {
                   pushUndoSnapshot();
                   if (patch.origin !== undefined) {
@@ -1400,14 +1620,14 @@ export function LiquidatePageView({
                   handleAddWaypointLeg();
                 }}
                 onRemoveItineraryStop={promptRemoveLeg}
-                startOdometer={String(startingOdo)}
+                startOdometer={displayStartOdo}
                 onStartOdometerChange={(val) => {
                   pushUndoSnapshot();
                   form.setValue("startingOdometer", Number(val) || 0, {
                     shouldValidate: true,
                   });
                 }}
-                endOdometer={String(endingOdo)}
+                endOdometer={displayEndOdo}
                 onEndOdometerChange={(val) => {
                   pushUndoSnapshot();
                   form.setValue("endingOdometer", Number(val) || 0, {
@@ -1419,7 +1639,7 @@ export function LiquidatePageView({
                     ? priorBalanceOverride
                     : `${priorBalance.toFixed(1)} L`
                 }
-                canEditTankBalance={portalMode === "ttp" && hasFuelRis}
+                canEditTankBalance={portalMode === "ttp" && hasFuelRis && !isReadOnlyView}
                 showTankBalanceNote={isTankBalanceEdited}
                 onTankPriorBalanceChange={(val) => setPriorBalanceOverride(val)}
                 tankBalanceNote={tankBalanceNote}
@@ -1428,9 +1648,9 @@ export function LiquidatePageView({
                 tankTotalFuel={`${totalInTank.toFixed(1)} L`}
                 actualFuelConsumed={
                   isReadOnlyView
-                    ? hasFuelRis || actualConsumed > 0
-                      ? `${totalDistance} km / ${actualConsumed.toFixed(1)} L`
-                      : `${totalDistance} km`
+                    ? hasFuelRis || displayConsumedNum > 0
+                      ? `${displayDistance} km / ${displayConsumedNum.toFixed(1)} L`
+                      : `${displayDistance} km`
                     : actualFuelRaw
                 }
                 onActualFuelConsumedChange={(val) => {
@@ -1446,8 +1666,8 @@ export function LiquidatePageView({
                     });
                   }
                 }}
-                totalDistanceKm={totalDistance}
-                tankEndingBalance={`${endingTankBalance.toFixed(1)} L`}
+                totalDistanceKm={displayDistance}
+                tankEndingBalance={`${displayEndingTank.toFixed(1)} L`}
                 hasBrokenOdometer={hasOdometerOverride}
                 onHasBrokenOdometerChange={(checked) => {
                   pushUndoSnapshot();
@@ -1463,12 +1683,14 @@ export function LiquidatePageView({
                   });
                 }}
                 isFuelOverTank={isOverTank}
-                remarks={watchedRemarks}
+                remarks={displayRemarks}
                 onRemarksChange={(val) => {
                   pushUndoSnapshot();
                   form.setValue("remarks", val, { shouldValidate: true });
                 }}
               />
+                );
+              })()}
             </div>
 
             {/* FUEL & RECEIPT (Visible in read-only mode when submitted/closed, inputs disabled) */}
@@ -1735,6 +1957,8 @@ export function LiquidatePageView({
             needsFollowUpTo={needsFollowUpTo}
             isRoSubmitted={isRoSubmitted}
             isLiquidationReturned={isLiquidationReturned}
+            isAmendingClosed={isAmendingClosed}
+            canAmendClosed={canAmendClosed}
             isSubmitting={isSubmitting}
             onOpenDoc={(key) => setScanFocus(key)}
             onNavigateOut={handleNavigateOut}
@@ -1743,6 +1967,20 @@ export function LiquidatePageView({
                 ? () => setReturnModalOpen(true)
                 : undefined
             }
+            onOpenAmendModal={
+              canAmendClosed
+                ? () => {
+                    setAdminAuthError(null);
+                    setAmendmentNoteError(null);
+                    setAdminAuthOpen(true);
+                  }
+                : undefined
+            }
+            onCancelAmend={() => {
+              setIsAmendingClosed(false);
+              setVerifiedAdminPassword("");
+              form.reset();
+            }}
             onTtScanUploaded={(fileId) => {
               setPhysicalTicketScan((prev) => ({
                 fileId,
@@ -1796,23 +2034,29 @@ export function LiquidatePageView({
           if (!open && !isSubmitting) setPendingLiquidationValues(null);
         }}
         title={
-          portalMode === "ro"
-            ? "Submit Post-Trip Liquidation to PGSO?"
-            : "Approve Liquidation & Close COA Audit?"
+          isAmendingClosed
+            ? "Save Updated Liquidation?"
+            : portalMode === "ro"
+              ? "Submit Post-Trip Liquidation to PGSO?"
+              : "Approve Liquidation & Close COA Audit?"
         }
         description={
-          portalMode === "ro"
-            ? hasFuelRis
-              ? `Submit liquidation for ${ticketKey} (${totalDistance.toLocaleString()} km logged, ${actualConsumed.toFixed(1)} L fuel consumed, ${endingTankBalance.toFixed(1)} L remaining tank balance) to PGSO for final audit?`
-              : `Submit liquidation for ${ticketKey} (${totalDistance.toLocaleString()} km logged) to PGSO for final audit?`
-            : hasFuelRis
-              ? `Finalize and close Trip Ticket ${ticketKey} (${totalDistance.toLocaleString()} km logged, ${actualConsumed.toFixed(1)} L fuel consumed, ${endingTankBalance.toFixed(1)} L remaining tank balance)? Once closed, vehicle odometer and fuel ledger balances update permanently.`
-              : `Finalize and close Trip Ticket ${ticketKey} (${totalDistance.toLocaleString()} km logged)? Once closed, vehicle odometer records update permanently.`
+          isAmendingClosed
+            ? `Save your updated figures for ${ticketKey} (${totalDistance.toLocaleString()} km logged, ${actualConsumed.toFixed(1)} L fuel consumed)? After saving, this liquidation can't be edited again, and the previous version will stay viewable for reference.`
+            : portalMode === "ro"
+              ? hasFuelRis
+                ? `Submit liquidation for ${ticketKey} (${totalDistance.toLocaleString()} km logged, ${actualConsumed.toFixed(1)} L fuel consumed, ${endingTankBalance.toFixed(1)} L remaining tank balance) to PGSO for final audit?`
+                : `Submit liquidation for ${ticketKey} (${totalDistance.toLocaleString()} km logged) to PGSO for final audit?`
+              : hasFuelRis
+                ? `Finalize and close Trip Ticket ${ticketKey} (${totalDistance.toLocaleString()} km logged, ${actualConsumed.toFixed(1)} L fuel consumed, ${endingTankBalance.toFixed(1)} L remaining tank balance)? Once closed, vehicle odometer and fuel ledger balances update permanently.`
+                : `Finalize and close Trip Ticket ${ticketKey} (${totalDistance.toLocaleString()} km logged)? Once closed, vehicle odometer records update permanently.`
         }
         confirmText={
-          portalMode === "ro"
-            ? "Confirm & Submit to PGSO"
-            : "Confirm & Close Audit"
+          isAmendingClosed
+            ? "Save Changes"
+            : portalMode === "ro"
+              ? "Confirm & Submit to PGSO"
+              : "Confirm & Close Audit"
         }
         variant="primary"
         isLoading={isSubmitting}
@@ -1872,6 +2116,115 @@ export function LiquidatePageView({
           router.refresh();
         }}
       />
+
+      {/* Admin Password Authorization Modal for One-Time Closed Liquidation Amendment */}
+      <Dialog
+        open={adminAuthOpen}
+        onOpenChange={(open) => {
+          if (!isVerifyingAdmin) {
+            setAdminAuthOpen(open);
+            if (!open) {
+              setAdminPasswordInput("");
+              setAdminAuthError(null);
+              setAmendmentNoteError(null);
+            }
+          }
+        }}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-base font-bold">
+              <ShieldCheck className="size-5 text-primary" />
+              <span>Admin Password Required</span>
+            </DialogTitle>
+            <DialogDescription className="text-xs leading-relaxed">
+              Enter an administrator password to edit this closed liquidation. Just a heads-up: once you save your changes, it can&apos;t be edited again, and the previous version will stay saved for viewing.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4 py-2">
+            <div className="space-y-1.5">
+              <label
+                htmlFor="admin-amend-password"
+                className={cn(
+                  "text-xs font-semibold block",
+                  adminAuthError ? "text-destructive" : "text-foreground"
+                )}
+              >
+                Administrator Password <span className="text-destructive">*</span>
+              </label>
+              <Input
+                id="admin-amend-password"
+                type="password"
+                value={adminPasswordInput}
+                onChange={(e) => {
+                  setAdminPasswordInput(e.target.value);
+                  setAdminAuthError(null);
+                }}
+                placeholder="Enter PGSO Admin password"
+                aria-invalid={Boolean(adminAuthError)}
+                className={cn(
+                  "h-10 text-xs",
+                  adminAuthError && "border-destructive ring-destructive"
+                )}
+              />
+              {adminAuthError && (
+                <p className="text-xs text-destructive mt-1">{adminAuthError}</p>
+              )}
+            </div>
+
+            <div className="space-y-1.5">
+              <label
+                htmlFor="admin-amend-note"
+                className={cn(
+                  "text-xs font-semibold block",
+                  amendmentNoteError ? "text-destructive" : "text-foreground"
+                )}
+              >
+                Reason for Edit <span className="text-destructive">*</span>
+              </label>
+              <Textarea
+                id="admin-amend-note"
+                rows={3}
+                value={amendmentNote}
+                onChange={(e) => {
+                  setAmendmentNote(e.target.value);
+                  setAmendmentNoteError(null);
+                }}
+                placeholder="Explain the correction (e.g. corrected odometer reading or fuel receipt amount)..."
+                aria-invalid={Boolean(amendmentNoteError)}
+                className={cn(
+                  "text-xs",
+                  amendmentNoteError && "border-destructive ring-destructive"
+                )}
+              />
+              {amendmentNoteError && (
+                <p className="text-xs text-destructive mt-1">{amendmentNoteError}</p>
+              )}
+            </div>
+          </div>
+
+          <DialogFooter className="gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={isVerifyingAdmin}
+              onClick={() => setAdminAuthOpen(false)}
+              className="h-10 text-xs font-semibold cursor-pointer"
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              disabled={isVerifyingAdmin}
+              onClick={handleVerifyAdminForAmendment}
+              className="h-10 text-xs font-semibold cursor-pointer"
+            >
+              {isVerifyingAdmin ? "Checking..." : "Continue to Edit"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

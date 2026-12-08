@@ -988,51 +988,13 @@ export function InteractiveTripTicketSheet({
         </p>
 
         <div
-          style={
-            relayDriverName
-              ? { display: "grid", gridTemplateColumns: "2fr 3fr 3fr 2fr", gap: "16px" }
-              : undefined
-          }
           className={
             relayDriverName
-              ? "items-start text-center pt-2"
-              : "grid grid-cols-3 gap-6 items-start text-center pt-2"
+              ? "grid grid-cols-3 gap-6 items-start text-center pt-2"
+              : "grid grid-cols-2 gap-12 max-w-[580px] mx-auto w-full items-start text-center pt-2"
           }
         >
-          {/* 1. Editable Requestor */}
-          <div className="flex flex-col justify-start min-w-0">
-            <span className="text-[10px] font-semibold text-slate-600 uppercase mb-1 block">
-              Requested by:
-            </span>
-            <div className="h-8" />
-            {readOnly ? (
-              <div className="border-b border-slate-800 pb-0.5 font-bold uppercase text-xs text-slate-900 min-h-[20px] flex items-end justify-center truncate">
-                {requestorName}
-              </div>
-            ) : (
-              <input
-                id="walkin-field-requestor"
-                type="text"
-                value={requestorName}
-                aria-invalid={Boolean(requestorError)}
-                onChange={(e) => onRequestorNameChange?.(e.target.value)}
-                placeholder="Requestor full name *"
-                className={`w-full border rounded bg-blue-50/80 focus:bg-white focus:outline-none px-2 h-7 text-xs font-bold uppercase text-center text-slate-900 placeholder:normal-case placeholder:font-normal placeholder:text-slate-400 ${
-                  requestorError
-                    ? "border-destructive bg-rose-50/70"
-                    : "border-blue-300 focus:border-primary"
-                }`}
-              />
-            )}
-            <span className="text-[10px] text-slate-600 mt-1 block">Requestor</span>
-            {requestorError && (
-              <span className="text-[10px] text-destructive font-medium mt-0.5 block">
-                {requestorError}
-              </span>
-            )}
-          </div>
-
-          {/* 2. Certified by Driver (or Driver 1 when 2 drivers assigned) */}
+          {/* 1. Certified by Driver (or Driver 1 when 2 drivers assigned) */}
           <div className="flex flex-col justify-start min-w-0">
             <span className="text-[10px] font-semibold text-slate-600 uppercase mb-1 block">
               Certified by:
@@ -1046,7 +1008,7 @@ export function InteractiveTripTicketSheet({
             </span>
           </div>
 
-          {/* 2b. Relief / Second Driver (when 2 drivers in one vehicle — 20/30/30/20 split) */}
+          {/* 1b. Relief / Second Driver (when 2 drivers in one vehicle) */}
           {relayDriverName && (
             <div className="flex flex-col justify-start min-w-0">
               <span className="text-[10px] font-semibold text-slate-600 uppercase mb-1 block">
@@ -1060,7 +1022,7 @@ export function InteractiveTripTicketSheet({
             </div>
           )}
 
-          {/* 3. Approved: Requisitioning Office Head */}
+          {/* 2. Approved: Requisitioning Office Head */}
           <div className="flex flex-col justify-start min-w-0">
             <span className="text-[10px] font-semibold text-slate-600 uppercase mb-1 block">
               Approved:

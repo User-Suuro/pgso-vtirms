@@ -34,6 +34,7 @@ interface Step4ReviewSubmitProps {
   options: RoNewRequestOptions;
   hasToScan: boolean;
   toScan?: UploadedScanMeta | null;
+  extraDocScans?: Record<string, UploadedScanMeta | null>;
   isSameToLocked: boolean;
   isSubmitting: boolean;
   isEditing?: boolean;
@@ -50,6 +51,7 @@ export function Step4ReviewSubmit({
   options,
   hasToScan,
   toScan,
+  extraDocScans = {},
   isSameToLocked,
   isSubmitting,
   isEditing = false,
@@ -111,7 +113,26 @@ export function Step4ReviewSubmit({
 
   const totalLiters = unitSummaries.reduce((sum, u) => sum + u.liters, 0);
   const chargeToCode = values.chargeTo?.trim() || options.officeShort || "PGSO";
-  const docLabel = DOC_TYPE_LABELS[values.documentType || "travel_order"] || "Travel Order";
+  const selectedDocTypes =
+    values.selectedDocumentTypes && values.selectedDocumentTypes.length > 0
+      ? values.selectedDocumentTypes
+      : [values.documentType || "travel_order"];
+  const primaryDocType = selectedDocTypes.includes("travel_order")
+    ? "travel_order"
+    : selectedDocTypes[0];
+  const docLabel = selectedDocTypes
+    .map((dt) => DOC_TYPE_LABELS[dt] || "Supporting Document")
+    .join(" + ");
+  const uploadedSupportingDocs = selectedDocTypes
+    .map((dt) => {
+      const scan = dt === primaryDocType ? toScan || null : extraDocScans[dt] || null;
+      return {
+        key: dt,
+        label: DOC_TYPE_LABELS[dt] || "Supporting Document",
+        scan,
+      };
+    })
+    .filter((d): d is { key: "travel_order" | "project_proposal" | "request_letter"; label: string; scan: UploadedScanMeta } => Boolean(d.scan?.url));
 
   const approvingAuthorityText =
     values.approvingAuthority === "Other"
@@ -164,46 +185,71 @@ export function Step4ReviewSubmit({
   }));
 
   const fuelUnits = unitSummaries.filter((u) => u.liters > 0);
-  const risChunks: RisSlipUnitItem[][] = [];
-  for (let i = 0; i < fuelUnits.length; i += 2) {
-    risChunks.push(
-      fuelUnits.slice(i, i + 2).map((u) => ({
-        id: `step4-ris-${u.id}`,
-        risNoLabel: "Pending PGSO",
-        plateNo: u.plateNo,
-        vehicleModel: u.vehicleModel,
-        driverName: u.driverName,
-        fuelType: u.fuelType,
-        fuelLiters: u.litersStr,
-        noFuelNeeded: false,
-      }))
-    );
-  }
+  const risSlides = fuelUnits.map((u, idx) => {
+    const baseItem: RisSlipUnitItem = {
+      id: `step4-ris-${u.id}-1`,
+      risNoLabel: "Pending PGSO",
+      plateNo: u.plateNo,
+      vehicleModel: u.vehicleModel,
+      driverName: u.driverName,
+      fuelType: u.fuelType,
+      fuelLiters: u.litersStr,
+      noFuelNeeded: false,
+    };
+    const duplicateItem: RisSlipUnitItem = {
+      ...baseItem,
+      id: `step4-ris-${u.id}-2`,
+    };
+    return {
+      id: `step4-ris-page-${idx}`,
+      badgeLabel: `RIS Sheet ${idx + 1} of ${fuelUnits.length} • ${u.plateNo}`,
+      content: (
+        <InteractiveRisSheet
+          readOnly
+          officeName={options.officeName}
+          officeCode={options.officeShort || "PGSO"}
+          dateLabel={issuanceDateLabel}
+          destination={values.destination?.trim() || "As Authorized (Confidential)"}
+          purpose={values.purpose?.trim() || ""}
+          chargeTo={chargeToCode}
+          remarks={values.remarks || ""}
+          units={[baseItem, duplicateItem]}
+        />
+      ),
+    };
+  });
 
-  const risSlides = risChunks.map((chunk, idx) => ({
-    id: `step4-ris-page-${idx}`,
-    badgeLabel: `RIS Sheet ${idx + 1} of ${risChunks.length} • ${chunk.map((c) => c.plateNo).join(" & ")}`,
-    content: (
-      <InteractiveRisSheet
-        readOnly
-        officeName={options.officeName}
-        officeCode={options.officeShort || "PGSO"}
-        dateLabel={issuanceDateLabel}
-        destination={values.destination?.trim() || "As Authorized (Confidential)"}
-        purpose={values.purpose?.trim() || ""}
-        chargeTo={chargeToCode}
-        remarks={values.remarks || ""}
-        units={chunk}
-      />
-    ),
-  }));
+  const toPreviewSlides = uploadedSupportingDocs.map((doc, idx) => {
+    const isPdf = doc.scan.filename.toLowerCase().endsWith(".pdf");
+    return {
+      id: `step4-to-${doc.key}`,
+      badgeLabel: `${doc.label} (${idx + 1} of ${uploadedSupportingDocs.length})`,
+      content: isPdf ? (
+        <iframe
+          src={doc.scan.url}
+          title={doc.scan.filename}
+          className="w-full h-[72vh] rounded border border-border bg-white"
+        />
+      ) : (
+        <div className="flex flex-col items-center gap-2 bg-card p-3 rounded-lg border border-border">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={doc.scan.url}
+            alt={doc.scan.filename}
+            className="max-h-[72vh] w-auto rounded border border-border shadow-sm bg-white object-contain"
+          />
+          <p className="text-xs font-medium text-muted-foreground">
+            {doc.label}: {doc.scan.filename}
+          </p>
+        </div>
+      ),
+    };
+  });
 
   const openPreview = (kind: "to" | "tt" | "ris") => {
     setPreviewSlideIdx(0);
     setPreviewModal(kind);
   };
-
-  const isPdfScan = Boolean(toScan?.filename?.toLowerCase().endsWith(".pdf"));
 
   return (
     <section className="space-y-6">
@@ -282,8 +328,8 @@ export function Step4ReviewSubmit({
                 <p className="text-[11px] text-muted-foreground">
                   {values.isEmergency
                     ? "Emergency Trip (Scan to follow)"
-                    : hasToScan && toScan
-                      ? `Attached scan: ${toScan.filename}`
+                    : uploadedSupportingDocs.length > 0
+                      ? `Attached (${uploadedSupportingDocs.length}): ${uploadedSupportingDocs.map((d) => `${d.label} (${d.scan.filename})`).join(" • ")}`
                       : "Supporting document details"}
                 </p>
               </div>
@@ -309,7 +355,7 @@ export function Step4ReviewSubmit({
                 className="h-8 text-xs font-semibold cursor-pointer"
               >
                 <Eye className="size-3.5 mr-1.5" />
-                Preview Document
+                Preview
               </Button>
             </div>
           </div>
@@ -374,7 +420,7 @@ export function Step4ReviewSubmit({
                 className="h-8 text-xs font-semibold cursor-pointer"
               >
                 <Eye className="size-3.5 mr-1.5" />
-                Preview Document
+                Preview
               </Button>
             </div>
           </div>
@@ -449,7 +495,7 @@ export function Step4ReviewSubmit({
                 className="h-8 text-xs font-semibold cursor-pointer"
               >
                 <Eye className="size-3.5 mr-1.5" />
-                Preview Document
+                Preview
               </Button>
             </div>
           </div>
@@ -522,50 +568,24 @@ export function Step4ReviewSubmit({
 
           <div className="p-4 sm:p-6 bg-muted/30">
             {previewModal === "to" && (
-              toScan?.url ? (
-                isPdfScan ? (
-                  <iframe
-                    src={toScan.url}
-                    title={toScan.filename}
-                    className="w-full h-[75vh] rounded border border-border bg-white"
-                  />
-                ) : (
-                  <div className="flex flex-col items-center gap-2">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={toScan.url}
-                      alt={toScan.filename}
-                      className="max-h-[75vh] w-auto rounded border border-border shadow-sm bg-white object-contain"
-                    />
-                    <p className="text-xs text-muted-foreground">{toScan.filename}</p>
-                  </div>
-                )
+              toPreviewSlides.length > 0 ? (
+                <DocumentCoverCarousel
+                  slides={toPreviewSlides}
+                  activeIndex={previewSlideIdx}
+                  onIndexChange={setPreviewSlideIdx}
+                  slideWidthPx={860}
+                />
               ) : (
-                <div className="flex flex-col items-center gap-3">
-                  <p className="text-xs text-muted-foreground">
-                    No scanned picture attached yet (Emergency / To Follow). Reference summary:
+                <div className="py-12 px-6 text-center space-y-2 rounded-xl border border-dashed border-border bg-card">
+                  <FileText className="size-8 mx-auto text-muted-foreground" />
+                  <p className="text-sm font-semibold text-foreground">
+                    No Uploaded Supporting Document Yet
                   </p>
-                  <TravelOrderPreviewSheet
-                    data={{
-                      documentType: values.documentType || "travel_order",
-                      issuanceDate: values.travelOrderDateIssued || null,
-                      requestingOffice: options.officeName,
-                      passengers: cleanOfficials.map((o) => o.name),
-                      destination: values.destination?.trim() || "As Authorized (Confidential)",
-                      departureDate: values.departureDate,
-                      departureTime: values.departureTime,
-                      returnDate: values.returnDate || values.departureDate,
-                      returnTime: values.returnTime,
-                      returnTimeUponCompletion: Boolean(values.returnTimeUponCompletion),
-                      purpose: values.purpose,
-                      allowanceBasis:
-                        values.allowanceBasis === "per_diems" ? "per_diem" : "official_time_only",
-                      approvingAuthority: approvingAuthorityText,
-                      recommendingApprover: options.officeHeadName,
-                      vehicleLabel: `${unitSummaries[0]?.plateNo || "—"} — ${unitSummaries[0]?.vehicleModel || ""}`,
-                      driverLabel: unitSummaries[0]?.driverName || "Assigned Driver",
-                    }}
-                  />
+                  <p className="text-xs text-muted-foreground max-w-md mx-auto">
+                    {values.isEmergency
+                      ? "Emergency trip selected — the signed Travel Order scan will be uploaded to follow."
+                      : "Go back to Step 1 to attach a photo or PDF of your signed supporting document."}
+                  </p>
                 </div>
               )
             )}

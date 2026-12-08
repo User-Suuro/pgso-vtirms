@@ -11,6 +11,7 @@ import type { VehicleWithDetails } from "@/types/vehicle.types";
 
 interface LtoRenewalCycleMatrixCardProps {
   vehicles: VehicleWithDetails[];
+  readOnly?: boolean;
 }
 
 interface CycleRow {
@@ -106,6 +107,7 @@ function computeCycleStatus(cycleVehicles: VehicleWithDetails[], cycleKey: strin
 
 export function LtoRenewalCycleMatrixCard({
   vehicles,
+  readOnly = false,
 }: LtoRenewalCycleMatrixCardProps) {
   // By default, expand cycle "1" if it has due vehicles, or "3"
   const [expandedRow, setExpandedRow] = useState<string | null>("1");
@@ -294,6 +296,10 @@ export function LtoRenewalCycleMatrixCard({
                                 {isRenewed ? (
                                   <Badge className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20 font-semibold px-2.5 py-1 text-xs">
                                     Done
+                                  </Badge>
+                                ) : readOnly ? (
+                                  <Badge className="bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20 font-semibold px-2.5 py-1 text-xs">
+                                    Due for Renewal
                                   </Badge>
                                 ) : (
                                   <Link

@@ -77,6 +77,10 @@ export const tripRequests = mysqlTable("trip_requests", {
   executiveApprovedByTitle: varchar("executive_approved_by_title", { length: 120 }),
   executiveApprovedAt: timestamp("executive_approved_at"),
   travelOrderFileId: int("travel_order_file_id").references(() => files.id, { onDelete: "set null" }),
+  additionalTravelOrderNo: varchar("additional_travel_order_no", { length: 100 }),
+  additionalTravelOrderFileId: int("additional_travel_order_file_id").references(() => files.id, { onDelete: "set null" }),
+  additionalTravelOrderReason: text("additional_travel_order_reason"),
+  additionalTravelOrderAddedAt: timestamp("additional_travel_order_added_at"),
   tripTicketFileId: int("trip_ticket_file_id").references(() => files.id, { onDelete: "set null" }),
   risFileId: int("ris_file_id").references(() => files.id, { onDelete: "set null" }),
   borrowedAgreementFileId: int("borrowed_agreement_file_id").references(() => files.id, { onDelete: "set null" }),
@@ -221,6 +225,10 @@ export const tripLiquidations = mysqlTable("trip_liquidations", {
   boardedPassengersJson: text("boarded_passengers_json"),
   liquidatedBy: varchar("liquidated_by", { length: 150 }),
   liquidatedAt: timestamp("liquidated_at").defaultNow().notNull(),
+  originalSnapshotJson: text("original_snapshot_json"),
+  amendmentNote: text("amendment_note"),
+  amendedBy: varchar("amended_by", { length: 150 }),
+  amendedAt: timestamp("amended_at"),
 });
 
 export const itineraryStops = mysqlTable("itinerary_stops", {

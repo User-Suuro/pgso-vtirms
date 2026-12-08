@@ -330,7 +330,11 @@ export async function submitDriverFieldLogAction(input: SubmitDriverFieldLogInpu
   revalidatePath("/driver/history");
   revalidatePath(`/driver/trips/${encodeURIComponent(tt.tripTicketNumber)}`);
   revalidatePath("/trip-tickets");
+  revalidatePath(`/trip-tickets/${encodeURIComponent(tt.tripTicketNumber)}`);
+  revalidatePath(`/trip-tickets/liquidate/${encodeURIComponent(tt.tripTicketNumber)}`);
   revalidatePath("/ro/requests");
+  revalidatePath(`/ro/requests/${encodeURIComponent(tt.tripTicketNumber)}`);
+  revalidatePath(`/ro/liquidate/${encodeURIComponent(tt.tripTicketNumber)}`);
   revalidatePath("/dashboard");
 
   return {

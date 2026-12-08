@@ -12,9 +12,13 @@ import type { CalendarViewMode, CalendarFilterType, CalendarExpirationEvent } fr
 
 interface VehicleCalendarViewProps {
   vehicles: VehicleWithDetails[];
+  readOnly?: boolean;
 }
 
-export function VehicleCalendarView({ vehicles }: VehicleCalendarViewProps) {
+export function VehicleCalendarView({
+  vehicles,
+  readOnly = false,
+}: VehicleCalendarViewProps) {
   const [currentDate, setCurrentDate] = useState<Date>(() => new Date());
   const [viewMode, setViewMode] = useState<CalendarViewMode>("agenda");
   const [filterType, setFilterType] = useState<CalendarFilterType>("all");
@@ -221,6 +225,7 @@ export function VehicleCalendarView({ vehicles }: VehicleCalendarViewProps) {
         event={selectedEvent}
         open={isDetailsOpen}
         onOpenChange={setIsDetailsOpen}
+        readOnly={readOnly}
       />
     </div>
   );

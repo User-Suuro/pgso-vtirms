@@ -178,12 +178,9 @@ export function PrintDocumentsView({
     );
   }, [slides]);
 
+  // Each RIS voucher prints as 2 identical stacked copies on one A4 sheet
   const risPageChunks = useMemo(() => {
-    const chunks: TripTicketDetailRecord[][] = [];
-    for (let i = 0; i < risSlides.length; i += 2) {
-      chunks.push(risSlides.slice(i, i + 2));
-    }
-    return chunks;
+    return risSlides.map((item) => [item, item]);
   }, [risSlides]);
 
   const safeTtIndex = Math.min(ttIndex, Math.max(0, slides.length - 1));
@@ -257,11 +254,14 @@ export function PrintDocumentsView({
 
   const activeTtSlide = slides[safeTtIndex] || record;
   const activeRisChunk = risPageChunks[safeRisIndex] || [];
-  const activeRisLiters = activeRisChunk.reduce(
-    (sum, item) =>
-      sum + (parseFloat(item.ris?.netIssuedLiters || item.estimatedFuelLiters || "0") || 0),
-    0
-  );
+  const activeRisPrimary = activeRisChunk[0];
+  const activeRisLiters = activeRisPrimary
+    ? parseFloat(
+        activeRisPrimary.ris?.netIssuedLiters ||
+          activeRisPrimary.estimatedFuelLiters ||
+          "0"
+      ) || 0
+    : 0;
 
   return (
     <div className="space-y-8 max-w-[1340px] mx-auto pb-16 print:pb-0 print:space-y-0">
@@ -718,10 +718,10 @@ export function PrintDocumentsView({
             </div>
           </div>
 
-          {risPageChunks.length > 0 && activeRisChunk.length > 0 && (
+          {risPageChunks.length > 0 && activeRisPrimary && (
             <span className="whitespace-nowrap text-[11px] font-semibold tracking-wide px-3 py-1 rounded-full bg-amber-500/10 text-amber-800 dark:text-amber-300 border border-amber-500/30 shrink-0 shadow-2xs">
               Sheet {safeRisIndex + 1} of {risPageChunks.length}:{" "}
-              {activeRisChunk.map((item) => getSlidePlate(item)).join(" & ")} ({activeRisLiters.toFixed(1)}L)
+              {getSlidePlate(activeRisPrimary)} ({activeRisLiters.toFixed(1)}L • 2 Copies)
             </span>
           )}
         </div>
@@ -741,7 +741,7 @@ export function PrintDocumentsView({
                         : "bg-card text-muted-foreground border-border hover:bg-muted"
                     }`}
                   >
-                    Sheet {idx + 1}: {chunk.map((item) => getSlidePlate(item)).join(" & ")}
+                    Sheet {idx + 1}: {chunk[0] ? getSlidePlate(chunk[0]) : ""} (2 Copies)
                   </button>
                 ))}
               </div>
